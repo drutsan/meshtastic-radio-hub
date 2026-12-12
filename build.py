@@ -68,31 +68,56 @@ def sha(b):
     return hashlib.sha256(b).hexdigest()[:12]
 
 
-def head(title, desc, canonical, rel, versions, target):
+def ld_json(slug, title, desc, canonical):
+    """Structured data for the perunlight copy: WebPage + breadcrumbs, and the tool itself (free, no offers)."""
+    hub_url = f'{SITE}/tools/'
+    graph = [{'@type': 'WebPage', '@id': canonical + '#page', 'url': canonical, 'name': title, 'description': desc,
+              'inLanguage': 'en', 'isPartOf': {'@id': SITE + '/#website'}}]
+    crumbs = [{'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': SITE + '/'},
+              {'@type': 'ListItem', 'position': 2, 'name': en(DATA['hub']['name']), 'item': hub_url}]
+    if slug:
+        t = BY_SLUG[slug]
+        crumbs.append({'@type': 'ListItem', 'position': 3, 'name': en(t['name']), 'item': canonical})
+        graph.append({'@type': 'WebApplication', 'name': en(t['name']), 'url': canonical, 'description': desc,
+                      'applicationCategory': 'UtilitiesApplication', 'operatingSystem': 'Any (runs in a web browser)',
+                      'isAccessibleForFree': True, 'inLanguage': ['en', 'ru'], 'license': 'https://opensource.org/licenses/MIT',
+                      'codeRepository': DATA['repo']})
+    graph.append({'@type': 'BreadcrumbList', 'itemListElement': crumbs})
+    data = json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False, separators=(',', ':'))
+    return '<script type="application/ld+json">' + data.replace('</', '<\\/') + '</script>\n'
+
+
+def head(title, desc, canonical, rel, versions, target, slug=''):
     icon = '/favicon.svg' if target == 'perunlight' else f'{rel}favicon.svg'
+    full = f'{title} | Perunlight'
+    extra = ('<meta name="robots" content="index, follow">\n' + ld_json(slug, full, desc, canonical)) if target == 'perunlight' else ''
     return f'''<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{E(title)} | Perunlight</title>
+<title>{E(full)}</title>
 <meta name="description" content="{E(desc)}">
 <link rel="canonical" href="{canonical}">
 <meta property="og:site_name" content="Perunlight">
 <meta property="og:type" content="website">
-<meta property="og:title" content="{E(title)}">
+<meta property="og:title" content="{E(full)}">
 <meta property="og:description" content="{E(desc)}">
 <meta property="og:url" content="{canonical}">
 <meta name="theme-color" content="#f6f6f3">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="{icon}" type="image/svg+xml">
 <link rel="stylesheet" href="{rel}hub.css?v={versions['hub.css']}">
-</head>'''
+{extra}</head>'''
 
 
 def header(site, rel, current):
     nav = [('store', f'{site}/store/'), ('guides', f'{site}/guides/'), ('recover', f'{site}/checkout/?recover=1'), ('support', f'{site}/support/')]
     items = ''.join(f'<li><a href="{href}" data-s="shell.{k}">{E(en(SHELL[k]))}</a></li>' for k, href in nav)
+    # The site menu's Radio hub item (perunlight menu since 2026-12-12) sits after Guides.
+    hub_cur = ' aria-current="page"' if current == '' else ''
+    hub_item = f'<li><a href="{rel or "./"}"{hub_cur} data-s="hub.name">{E(en(DATA["hub"]["name"]))}</a></li>'
+    items = items.replace('data-s="shell.guides">' + E(en(SHELL['guides'])) + '</a></li>', 'data-s="shell.guides">' + E(en(SHELL['guides'])) + '</a></li>' + hub_item, 1)
     home_cur = ' aria-current="page"' if current == '' else ''
     hub_items = [f'<li><a class="hub-home" href="{rel or './'}"{home_cur} data-s="hub.name">{E(en(DATA["hub"]["name"]))}</a></li>']
     for t in TOOLS:
@@ -199,7 +224,7 @@ def build(target):
         if js:
             (dest / 'app.js').write_text(js)
             scripts += f'\n<script src="app.js?v={sha(js.encode())}"></script>'
-        page = '\n'.join([head(title, desc, canonical, rel, versions, target), header(site, rel, slug),
+        page = '\n'.join([head(title, desc, canonical, rel, versions, target, slug), header(site, rel, slug),
                           f'<main id="main">\n{hero(site, slug)}\n{body}\n</main>', footer(site, rel, target), scripts, '</body>\n</html>\n'])
         (dest / 'index.html').write_text(page)
     files = sorted(p.relative_to(out).as_posix() for p in out.rglob('*') if p.is_file())
