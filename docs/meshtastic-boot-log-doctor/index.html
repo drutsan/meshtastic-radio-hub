@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meshtastic boot log doctor | Perunlight</title>
+<meta name="description" content="Paste a Meshtastic node&#x27;s serial boot log and get a plain-language diagnosis of why the LoRa radio did or did not start: RadioLib codes, TCXO and crystal mismatches, SPI wiring, region, brownouts. Runs in your browser.">
+<link rel="canonical" href="https://perunlight.com/tools/meshtastic-boot-log-doctor/">
+<meta property="og:site_name" content="Perunlight">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Meshtastic boot log doctor">
+<meta property="og:description" content="Paste a Meshtastic node&#x27;s serial boot log and get a plain-language diagnosis of why the LoRa radio did or did not start: RadioLib codes, TCXO and crystal mismatches, SPI wiring, region, brownouts. Runs in your browser.">
+<meta property="og:url" content="https://perunlight.com/tools/meshtastic-boot-log-doctor/">
+<meta name="theme-color" content="#f6f6f3">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../hub.css?v=e34645cf5ac5">
+</head>
+<body data-title="tools.meshtastic-boot-log-doctor.title">
+<a class="skip" href="#main" data-s="shell.skip">Skip to content</a>
+<div class="topbar"><div class="wrap"><p><strong data-s="shell.top1">Radio hub.</strong> <span data-s="shell.top2">Free tools for Meshtastic and LoRa. Everything runs in your browser.</span></p></div></div>
+<header class="site-head"><div class="wrap head-row"><a class="mark" href="https://perunlight.com/" aria-label="Perunlight: home"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><nav class="nav" aria-label="Primary"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Find a tool</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Guides</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Recover download</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Support</a></li></ul></nav><details class="menu"><summary><svg viewBox="0 0 20 20" aria-hidden="true"><path class="menu-open" d="M3 6h14M3 10h14M3 14h14"/><path class="menu-close" d="m5 5 10 10M15 5 5 15"/></svg><span data-s="shell.menu">Menu</span></summary><nav class="menu-panel" aria-label="Primary"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Find a tool</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Guides</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Recover download</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Support</a></li></ul></nav></details></div></header>
+<nav class="hub-bar" aria-label="Radio hub"><div class="wrap hub-row"><ul><li><a class="hub-home" href="../" data-s="hub.name">Radio hub</a></li><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.short">Planner</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.short">Channel</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.short">Link</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.short">Antenna</a></li><li><a href="../meshtastic-boot-log-doctor/" aria-current="page" data-s="tools.meshtastic-boot-log-doctor.short">Boot log</a></li></ul><div class="lang" role="group" aria-label="Language / Язык"><button id="l-en" type="button" data-lang="en" aria-pressed="true">EN</button><button id="l-ru" type="button" data-lang="ru" aria-pressed="false">RU</button></div></div></nav>
+<main id="main">
+<section class="doc-hero"><div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="https://perunlight.com/">Perunlight</a></li><li><a href="../" data-s="hub.name">Radio hub</a></li><li aria-current="page" data-s="tools.meshtastic-boot-log-doctor.name">Boot log doctor</li></ol></nav>
+<p class="eyebrow" data-s="tools.meshtastic-boot-log-doctor.kicker">Fix · radio does not start</p>
+<h1 data-s="tools.meshtastic-boot-log-doctor.name">Boot log doctor</h1>
+<p class="lede" data-s="tools.meshtastic-boot-log-doctor.lede">Paste a Meshtastic node&#x27;s serial boot log. The page explains why the LoRa radio did or did not start.</p>
+</div></section>
+<div class="wrap tool even">
+  <section class="panel">
+    <div class="bar">
+      <label for="log" class="panel-h lbl-h" data-i="logLabel">Serial log</label><span class="sp"></span>
+      <label class="btn btn-ghost btn-sm file" for="file"><input type="file" id="file" accept=".txt,.log,text/plain"><span data-i="open">Open file</span></label>
+      <button id="clear" class="btn btn-ghost btn-sm" type="button" data-i="clear">Clear</button>
+    </div>
+    <textarea id="log" spellcheck="false" autocomplete="off" data-ip="ph" placeholder="Paste the log here, or drop a .txt or .log file"></textarea>
+    <div class="samples bar" id="samples"><span data-i="samples">Examples:</span></div>
+    <p class="note" id="snote" data-i="sampleNote">The log shown is a made-up example. Paste your own to replace it.</p>
+  </section>
+  <section class="panel" aria-live="polite" id="out">
+    <p class="eyebrow" id="kicker"></p>
+    <h2 id="verdict">Paste a boot log to start</h2>
+    <dl id="facts" class="stats" hidden></dl>
+    <div class="lad" id="ladder" hidden><p data-i="ladder">Radio probes, in the order the firmware tried them</p><ol id="steps"></ol></div>
+    <div id="findings"></div>
+    <div class="copyrow bar" id="copyrow" hidden>
+      <button id="copy" class="btn" type="button" data-i="copy">Copy report (English, for GitHub or a forum)</button>
+      <span id="copied" class="fine" role="status"></span>
+    </div>
+    <textarea id="fallback" readonly hidden aria-label="Report"></textarea>
+  </section>
+</div>
+<div class="wrap tool-more">
+  <section class="panel" id="codes">
+    <h2 class="panel-h" data-i="refH">Error code reference</h2>
+    <input id="q" type="search" class="search" data-ip="q" placeholder="Search a code or a word, e.g. -707 or TCXO" aria-label="Search codes">
+    <div class="cols">
+      <div><h3 data-i="rlH">RadioLib result codes</h3><div class="scroll"><table class="data stack" id="rl"></table></div></div>
+      <div><h3 data-i="ceH">Meshtastic critical errors</h3><div class="scroll"><table class="data stack" id="ce"></table></div></div>
+    </div>
+  </section>
+</div>
+<div class="wrap">
+  <div class="about">
+    <section><h2 data-s="hub.srcH">Sources</h2><p data-i="foot2">The rules follow the firmware source (src/mesh/RadioInterface.cpp, src/mesh/SX126xInterface.cpp, mesh.proto) and RadioLib's src/TypeDef.h as of December 2026. A diagnosis is a starting point, not a verdict: check it against your hardware.</p></section>
+    <section><h2 data-s="hub.linksH">Links</h2><ul><li><a href="https://meshtastic.org/docs/development/device/error-codes" data-i="docs">Official list of critical error codes</a></li><li><a href="../meshtastic-node-planner/" data-i="plan">Choosing hardware? Node planner</a></li></ul></section>
+  </div>
+</div>
+
+</main>
+<footer class="site-foot"><div class="wrap foot-grid"><div class="foot-intro"><a class="mark" href="https://perunlight.com/"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><p data-s="shell.footIntro">Free browser tools for Meshtastic and LoRa radio. Calculations run on your device; nothing is sent anywhere.</p></div>
+<nav class="foot-nav" aria-label="Radio hub"><h2 class="foot-h" data-s="hub.name">Radio hub</h2><ul><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.name">Node planner</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.name">Channel calculator</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.name">Link budget</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.name">Antenna calculator</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.name">Boot log doctor</a></li><li><a href="https://github.com/drutsan/meshtastic-radio-hub" data-s="shell.source">Source code (MIT)</a></li></ul></nav>
+<nav class="foot-nav" aria-label="Perunlight"><h2 class="foot-h">Perunlight</h2><ul><li><a href="https://perunlight.com/support/" data-s="shell.support">Support</a></li><li><a href="https://perunlight.com/privacy/" data-s="shell.privacy">Privacy</a></li><li><a href="https://perunlight.com/license/" data-s="shell.license">Licenses</a></li><li><a href="https://perunlight.com/terms/" data-s="shell.terms">Terms</a></li></ul></nav></div>
+<div class="wrap foot-base"><p data-s="shell.tm">Unofficial community tools, not affiliated with or endorsed by Meshtastic LLC. Meshtastic® is a registered trademark of Meshtastic LLC.</p><p data-s="shell.ghBase">© 2026 Perunlight. Source code under the MIT license.</p></div></footer>
+<script src="../hub.js?v=637020b722c2"></script>
+<script src="app.js?v=6816d3e485bb"></script>
+</body>
+</html>

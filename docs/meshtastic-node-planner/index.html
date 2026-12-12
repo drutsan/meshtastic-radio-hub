@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meshtastic node planner | Perunlight</title>
+<meta name="description" content="Pick a Meshtastic board for your region and use: the band version to buy, a parts list, a solar and battery estimate and a setup checklist. Runs in your browser.">
+<link rel="canonical" href="https://perunlight.com/tools/meshtastic-node-planner/">
+<meta property="og:site_name" content="Perunlight">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Meshtastic node planner">
+<meta property="og:description" content="Pick a Meshtastic board for your region and use: the band version to buy, a parts list, a solar and battery estimate and a setup checklist. Runs in your browser.">
+<meta property="og:url" content="https://perunlight.com/tools/meshtastic-node-planner/">
+<meta name="theme-color" content="#f6f6f3">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../hub.css?v=e34645cf5ac5">
+</head>
+<body data-title="tools.meshtastic-node-planner.title">
+<a class="skip" href="#main" data-s="shell.skip">Skip to content</a>
+<div class="topbar"><div class="wrap"><p><strong data-s="shell.top1">Radio hub.</strong> <span data-s="shell.top2">Free tools for Meshtastic and LoRa. Everything runs in your browser.</span></p></div></div>
+<header class="site-head"><div class="wrap head-row"><a class="mark" href="https://perunlight.com/" aria-label="Perunlight: home"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><nav class="nav" aria-label="Primary"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Find a tool</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Guides</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Recover download</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Support</a></li></ul></nav><details class="menu"><summary><svg viewBox="0 0 20 20" aria-hidden="true"><path class="menu-open" d="M3 6h14M3 10h14M3 14h14"/><path class="menu-close" d="m5 5 10 10M15 5 5 15"/></svg><span data-s="shell.menu">Menu</span></summary><nav class="menu-panel" aria-label="Primary"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Find a tool</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Guides</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Recover download</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Support</a></li></ul></nav></details></div></header>
+<nav class="hub-bar" aria-label="Radio hub"><div class="wrap hub-row"><ul><li><a class="hub-home" href="../" data-s="hub.name">Radio hub</a></li><li><a href="../meshtastic-node-planner/" aria-current="page" data-s="tools.meshtastic-node-planner.short">Planner</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.short">Channel</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.short">Link</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.short">Antenna</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.short">Boot log</a></li></ul><div class="lang" role="group" aria-label="Language / Язык"><button id="l-en" type="button" data-lang="en" aria-pressed="true">EN</button><button id="l-ru" type="button" data-lang="ru" aria-pressed="false">RU</button></div></div></nav>
+<main id="main">
+<section class="doc-hero"><div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="https://perunlight.com/">Perunlight</a></li><li><a href="../" data-s="hub.name">Radio hub</a></li><li aria-current="page" data-s="tools.meshtastic-node-planner.name">Node planner</li></ol></nav>
+<p class="eyebrow" data-s="tools.meshtastic-node-planner.kicker">Plan · hardware</p>
+<h1 data-s="tools.meshtastic-node-planner.name">Node planner</h1>
+<p class="lede" data-s="tools.meshtastic-node-planner.lede">Answer four questions. The page picks a board, says which band version to buy, lists the other parts and gives a setup checklist.</p>
+</div></section>
+<div class="wrap tool even">
+  <form id="form" class="panel" autocomplete="off">
+    <fieldset>
+      <legend><span class="n">1</span><span data-i="q1">Where will it run?</span></legend>
+      <label for="region" class="hint" data-i="q1h">Meshtastic region. Use the same one as the mesh around you.</label>
+      <select id="region"></select>
+      <p class="rinfo" id="rinfo"></p>
+    </fieldset>
+    <fieldset>
+      <legend><span class="n">2</span><span data-i="q2">What is it for?</span></legend>
+      <div class="opts" id="use"></div>
+    </fieldset>
+    <fieldset>
+      <legend><span class="n">3</span><span data-i="q3">How do you want to build it?</span></legend>
+      <div class="opts three" id="build"></div>
+    </fieldset>
+    <fieldset>
+      <legend><span class="n">4</span><span data-i="q4">Must have</span></legend>
+      <div class="checks" id="musts"></div>
+    </fieldset>
+  </form>
+  <section class="panel" aria-live="polite" id="out">
+    <p class="eyebrow" id="kicker"></p>
+    <h2 id="verdict"></h2>
+    <p class="out-lede" id="lede"></p>
+    <dl id="facts" class="stats"></dl>
+    <div id="why"></div>
+    <div id="alts"></div>
+  </section>
+</div>
+<div class="wrap tool-more">
+  <section class="panel dark" id="partsband">
+    <div class="bar"><h2 class="panel-h" data-i="partsH">Parts list</h2><span class="sp"></span><button id="copy" class="btn btn-light" type="button" data-i="copy">Copy list</button><span id="copied" class="fine" role="status"></span></div>
+    <ol id="parts"></ol>
+    <textarea id="fallback" readonly hidden aria-label="Parts list"></textarea>
+  </section>
+  <section class="panel power" id="powerband">
+    <div>
+      <h2 class="panel-h" data-i="powH">Solar and battery</h2>
+      <p class="hint" data-i="powSub">A rough sizing for a node that runs on its own. Measure your node's real average current with a USB power meter and type it in: it decides everything else.</p>
+      <div class="row">
+        <label class="field" for="ma"><span data-i="pMa">Average current, mA</span><input id="ma" type="number" min="1" max="2000" step="1" inputmode="decimal"></label>
+        <label class="field" for="sun"><span data-i="pSun">Sun hours on a bad month</span><input id="sun" type="number" min="0.5" max="12" step="0.5" inputmode="decimal"></label>
+        <label class="field" for="days"><span data-i="pDays">Days without sun to survive</span><input id="days" type="number" min="1" max="14" step="1" inputmode="numeric"></label>
+      </div>
+      <p class="note" id="maNote"></p>
+    </div>
+    <div class="res" id="powres"></div>
+  </section>
+  <section class="panel" id="stepsband">
+    <h2 class="panel-h" data-i="stepsH">Setup checklist</h2>
+    <ol id="steps"></ol>
+  </section>
+  <section class="panel" id="all">
+    <h2 class="panel-h" data-i="refH">All boards in the planner</h2>
+    <p class="hint" data-i="refSub">Radio chips and firmware target names come from the Meshtastic firmware source. Band versions come from the makers' pages: check the exact version on the shop page before you buy.</p>
+    <input id="q" type="search" class="search" data-ip="q" placeholder="Search a board, chip or band, e.g. 433 or nRF52" aria-label="Search boards">
+    <div class="scroll"><table class="data stack" id="tbl"></table></div>
+  </section>
+</div>
+<div class="wrap">
+  <div class="about">
+    <section><h2 data-s="hub.srcH">Sources</h2><p data-i="foot2">Region limits are taken from the firmware region table (src/mesh/RadioInterface.cpp) as of December 2026. Laws differ by country and change: the region setting does not make a power level or band legal where you are.</p></section>
+    <section><h2 data-s="hub.linksH">Links</h2><ul><li><a href="https://meshtastic.org/docs/hardware/devices/" data-i="docs">Official device list</a></li><li><a href="../meshtastic-boot-log-doctor/" data-i="doc">Node will not start? Boot log doctor</a></li></ul></section>
+  </div>
+</div>
+<a id="jump" href="#out" hidden><span id="jumpT"></span><b aria-hidden="true">↓</b></a>
+
+</main>
+<footer class="site-foot"><div class="wrap foot-grid"><div class="foot-intro"><a class="mark" href="https://perunlight.com/"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><p data-s="shell.footIntro">Free browser tools for Meshtastic and LoRa radio. Calculations run on your device; nothing is sent anywhere.</p></div>
+<nav class="foot-nav" aria-label="Radio hub"><h2 class="foot-h" data-s="hub.name">Radio hub</h2><ul><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.name">Node planner</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.name">Channel calculator</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.name">Link budget</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.name">Antenna calculator</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.name">Boot log doctor</a></li><li><a href="https://github.com/drutsan/meshtastic-radio-hub" data-s="shell.source">Source code (MIT)</a></li></ul></nav>
+<nav class="foot-nav" aria-label="Perunlight"><h2 class="foot-h">Perunlight</h2><ul><li><a href="https://perunlight.com/support/" data-s="shell.support">Support</a></li><li><a href="https://perunlight.com/privacy/" data-s="shell.privacy">Privacy</a></li><li><a href="https://perunlight.com/license/" data-s="shell.license">Licenses</a></li><li><a href="https://perunlight.com/terms/" data-s="shell.terms">Terms</a></li></ul></nav></div>
+<div class="wrap foot-base"><p data-s="shell.tm">Unofficial community tools, not affiliated with or endorsed by Meshtastic LLC. Meshtastic® is a registered trademark of Meshtastic LLC.</p><p data-s="shell.ghBase">© 2026 Perunlight. Source code under the MIT license.</p></div></footer>
+<script src="../hub.js?v=637020b722c2"></script>
+<script src="app.js?v=0f2ec635b37f"></script>
+</body>
+</html>

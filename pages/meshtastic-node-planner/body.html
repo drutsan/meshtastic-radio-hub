@@ -1,0 +1,67 @@
+<div class="wrap tool even">
+  <form id="form" class="panel" autocomplete="off">
+    <fieldset>
+      <legend><span class="n">1</span><span data-i="q1">Where will it run?</span></legend>
+      <label for="region" class="hint" data-i="q1h">Meshtastic region. Use the same one as the mesh around you.</label>
+      <select id="region"></select>
+      <p class="rinfo" id="rinfo"></p>
+    </fieldset>
+    <fieldset>
+      <legend><span class="n">2</span><span data-i="q2">What is it for?</span></legend>
+      <div class="opts" id="use"></div>
+    </fieldset>
+    <fieldset>
+      <legend><span class="n">3</span><span data-i="q3">How do you want to build it?</span></legend>
+      <div class="opts three" id="build"></div>
+    </fieldset>
+    <fieldset>
+      <legend><span class="n">4</span><span data-i="q4">Must have</span></legend>
+      <div class="checks" id="musts"></div>
+    </fieldset>
+  </form>
+  <section class="panel" aria-live="polite" id="out">
+    <p class="eyebrow" id="kicker"></p>
+    <h2 id="verdict"></h2>
+    <p class="out-lede" id="lede"></p>
+    <dl id="facts" class="stats"></dl>
+    <div id="why"></div>
+    <div id="alts"></div>
+  </section>
+</div>
+<div class="wrap tool-more">
+  <section class="panel dark" id="partsband">
+    <div class="bar"><h2 class="panel-h" data-i="partsH">Parts list</h2><span class="sp"></span><button id="copy" class="btn btn-light" type="button" data-i="copy">Copy list</button><span id="copied" class="fine" role="status"></span></div>
+    <ol id="parts"></ol>
+    <textarea id="fallback" readonly hidden aria-label="Parts list"></textarea>
+  </section>
+  <section class="panel power" id="powerband">
+    <div>
+      <h2 class="panel-h" data-i="powH">Solar and battery</h2>
+      <p class="hint" data-i="powSub">A rough sizing for a node that runs on its own. Measure your node's real average current with a USB power meter and type it in: it decides everything else.</p>
+      <div class="row">
+        <label class="field" for="ma"><span data-i="pMa">Average current, mA</span><input id="ma" type="number" min="1" max="2000" step="1" inputmode="decimal"></label>
+        <label class="field" for="sun"><span data-i="pSun">Sun hours on a bad month</span><input id="sun" type="number" min="0.5" max="12" step="0.5" inputmode="decimal"></label>
+        <label class="field" for="days"><span data-i="pDays">Days without sun to survive</span><input id="days" type="number" min="1" max="14" step="1" inputmode="numeric"></label>
+      </div>
+      <p class="note" id="maNote"></p>
+    </div>
+    <div class="res" id="powres"></div>
+  </section>
+  <section class="panel" id="stepsband">
+    <h2 class="panel-h" data-i="stepsH">Setup checklist</h2>
+    <ol id="steps"></ol>
+  </section>
+  <section class="panel" id="all">
+    <h2 class="panel-h" data-i="refH">All boards in the planner</h2>
+    <p class="hint" data-i="refSub">Radio chips and firmware target names come from the Meshtastic firmware source. Band versions come from the makers' pages: check the exact version on the shop page before you buy.</p>
+    <input id="q" type="search" class="search" data-ip="q" placeholder="Search a board, chip or band, e.g. 433 or nRF52" aria-label="Search boards">
+    <div class="scroll"><table class="data stack" id="tbl"></table></div>
+  </section>
+</div>
+<div class="wrap">
+  <div class="about">
+    <section><h2 data-s="hub.srcH">Sources</h2><p data-i="foot2">Region limits are taken from the firmware region table (src/mesh/RadioInterface.cpp) as of December 2026. Laws differ by country and change: the region setting does not make a power level or band legal where you are.</p></section>
+    <section><h2 data-s="hub.linksH">Links</h2><ul><li><a href="https://meshtastic.org/docs/hardware/devices/" data-i="docs">Official device list</a></li><li><a href="../meshtastic-boot-log-doctor/" data-i="doc">Node will not start? Boot log doctor</a></li></ul></section>
+  </div>
+</div>
+<a id="jump" href="#out" hidden><span id="jumpT"></span><b aria-hidden="true">↓</b></a>

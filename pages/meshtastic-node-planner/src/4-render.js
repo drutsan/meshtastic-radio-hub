@@ -1,0 +1,186 @@
+// ---- parts list ----
+function bom(b, fam, calc) {
+  const P = [], portable = ['pocket', 'standalone', 'tracker'].includes(S.u), outdoor = ['solar', 'base'].includes(S.u);
+  const need = k => S.m.includes(k) || (k === 'gps' && S.u === 'tracker');
+  P.push([L(b.name, b.name), L(`Version: ${T(b.ver?.[fam] ?? FAM[fam])}.`, `Версия: ${T(b.ver?.[fam] ?? FAM[fam])}.`), b.incl]);
+  if (b.module) P.push([L('Radio module', 'Радиомодуль'), b.module[fam] || b.module.any, L('The module\'s frequency version must match your region.', 'Частотная версия модуля должна совпадать с регионом.')]);
+  if (b.ant === 'int') {
+    if (outdoor) P.push([L('No external antenna possible', 'Внешнюю антенну не поставить'), L('The antenna is inside the case. Place the node high and in the open.', 'Антенна внутри корпуса. Ставьте узел повыше и на открытом месте.'), null]);
+  } else if (outdoor) {
+    P.push([L(`Outdoor antenna for ${FAM[fam].en}`, `Наружная антенна на ${FAM[fam].ru}`), L('Fibreglass collinear, about 3–6 dBi, with an N-type connector. Mount it above the roof line, clear of other antennas and metal.', 'Стеклопластиковый коллинеар, примерно 3–6 дБи, разъём N. Ставьте выше конька крыши, подальше от других антенн и металла.'), L('Height matters more than power: a few metres higher beats more watts.', 'Высота важнее мощности: несколько метров вверх дают больше, чем лишние ватты.')]);
+    P.push([L('Low-loss 50 Ω coax', 'Коаксиальный кабель 50 Ом с малыми потерями'), L('As short as possible, with connectors to match the antenna and the board.', 'Как можно короче, с разъёмами под антенну и плату.'), L('At 868/915 MHz thin cable loses half the power in a few metres.', 'На 868/915 МГц тонкий кабель теряет половину мощности уже на нескольких метрах.')]);
+    P.push([L('Lightning arrester and mast grounding', 'Грозоразрядник и заземление мачты'), L('Inline arrester at the entry point, mast bonded to ground.', 'Разрядник на вводе кабеля, мачта соединена с заземлением.'), null]);
+  } else {
+    const where = S.u === 'home' ? L(' Put it at a window, as high as you can.', ' Поставьте у окна, как можно выше.') : L('', '');
+    P.push([L(`Antenna for ${FAM[fam].en}`, `Антенна на ${FAM[fam].ru}`), L(`Tuned to your band. Connector: ${b.conn?.en || 'the same as on the device'}.${where.en}`, `Настроенная на ваш диапазон. Разъём: ${b.conn?.ru || 'как на устройстве'}.${where.ru}`), L('Stock antennas are often weak; a tuned one is the cheapest range upgrade.', 'Штатные антенны часто слабые; настроенная антенна — самый дешёвый способ добавить дальность.')]);
+  }
+  if (b.ant === 'ufl' && (outdoor || S.u === 'home')) P.push([L('U.FL (IPEX) to SMA bulkhead pigtail', 'Переходник-пигтейл U.FL (IPEX) → SMA на корпус'), L('Brings the antenna socket out through the case wall.', 'Выводит антенный разъём через стенку корпуса.'), L('U.FL sockets survive only a few dozen reconnections.', 'Разъём U.FL выдерживает лишь несколько десятков подключений.')]);
+  if (S.u === 'solar') {
+    if (b.panelIn) P.push([L('Solar panel', 'Солнечная панель'), b.solarIn, L(`For your numbers the calculator below suggests about ${calc.w} W.`, `Для ваших цифр расчёт ниже даёт около ${calc.w} Вт.`)]);
+    else P.push([L(`Solar panel, about ${calc.w} W`, `Солнечная панель, около ${calc.w} Вт`), b.solar ? (b.solarIn || L('Into the board\'s solar input.', 'В солнечный вход платы.')) : L('Through a 1S Li-ion solar charger module; the board has no solar input.', 'Через модуль солнечной зарядки для 1S Li-ion: на плате нет солнечного входа.'), L('Sized by the calculator below.', 'Размер из расчёта ниже.')]);
+    if (b.battKit) P.push([L('Battery', 'Аккумулятор'), b.battKit, null]);
+    else if (b.cellsText) P.push([L('18650 cells', 'Аккумуляторы 18650'), b.cellsText, L(`For your numbers the calculator suggests about ${calc.mah} mAh. Li-ion does not charge below 0 °C.`, `Для ваших цифр расчёт даёт около ${calc.mah} мА·ч. Li-ion не заряжается ниже 0 °C.`)]);
+    else if (b.batt !== 'in' || b.extBatt) P.push([L(`Li-ion battery, about ${calc.mah} mAh`, `Li-ion аккумулятор, около ${calc.mah} мА·ч`), L(`${T(UI.pow.cells)(calc.cells)}, protected cells. ${b.plug ? b.plug.en : ''}`, `${T(UI.pow.cells)(calc.cells)}, ячейки с защитой. ${b.plug ? b.plug.ru : ''}`), L('Li-ion does not charge below 0 °C; in a cold climate keep the battery inside the building or insulated.', 'Li-ion нельзя заряжать ниже 0 °C; в холодном климате держите аккумулятор в утеплённом месте.')]);
+  } else if ((b.batt === 'jst' || b.batt === 'pads') && S.u !== 'home' && S.u !== 'base') {
+    P.push([L('1S Li-ion/LiPo battery, 3.7 V', 'Аккумулятор 1S Li-ion/LiPo, 3,7 В'), b.plug, L('Check polarity before plugging in: battery leads are not standardised, and a reversed plug can burn the charger.', 'Проверьте полярность до подключения: распиновка проводов не стандартизирована, и перевёрнутый разъём может сжечь контроллер заряда.')]);
+  } else if (b.batt === '18650' && S.u !== 'home' && S.u !== 'base') {
+    P.push([L('18650 Li-ion cell', 'Аккумулятор 18650 Li-ion'), L('Fits the holder on the board. Mind the polarity marks.', 'Ставится в держатель на плате. Соблюдайте полярность.'), L('Buy a known brand: fake high-capacity cells are common.', 'Берите известный бренд: подделок с завышенной ёмкостью много.')]);
+  }
+  if (S.u === 'home' || S.u === 'base') P.push([L('Power supply', 'Блок питания'), b.psu || L('5 V USB, 1 A or more, with a good cable.', '5 В USB, от 1 А, с хорошим кабелем.'), null]);
+  if (need('gps') && b.gps === 'opt') P.push([L('GPS module', 'GPS-модуль'), b.gpsAdd, null]);
+  if (need('screen') && b.screen === 'opt') P.push([L('Screen', 'Экран'), b.screenAdd, null]);
+  if (outdoor && !b.rugged) P.push([L('Weatherproof box, IP65 or better', 'Герметичный корпус, IP65 или выше'), L('Cable glands, a breathable vent against condensation, a clamp for the mast.', 'Кабельные вводы, дышащий клапан от конденсата, хомут на мачту.'), null]);
+  if (portable && b.kind !== 'ready') P.push([L('Case', 'Корпус'), L(`Printed or bought for this board: search "${b.name}" on Printables or in the maker's shop.`, `Напечатанный или купленный под эту плату: ищите «${b.name}» на Printables или в магазине производителя.`), null]);
+  if (b.kind === 'diy') P.push([L('Wire, header pins, soldering iron', 'Провода, штыревые разъёмы, паяльник'), b.wiring, null]);
+  if (b.cable) P.push([L('Cable', 'Кабель'), b.cable, null]); else P.push([L('USB-C data cable', 'Кабель USB-C с передачей данных'), L('For flashing and charging.', 'Для прошивки и зарядки.'), L('Some cables only charge; with one of those the flasher sees no device.', 'Некоторые кабели только заряжают; с таким флешер не увидит устройство.')]);
+  return P;
+}
+
+// ---- setup steps ----
+function steps(b, r) {
+  const st = [];
+  st.push([L('Antenna first', 'Сначала антенна'), b.ant === 'int' ? L('The antenna is built in.', 'Антенна встроена.') : L('Fit the antenna before the first power-up. Transmitting without one can damage the radio.', 'Подключите антенну до первого включения. Передача без антенны может повредить радиомодуль.')]);
+  if (b.pio) st.push([L('Build the firmware', 'Соберите прошивку'), L(`This target is not in the web flasher. Build and upload <code>${esc(b.flash)}</code> with PlatformIO from the firmware repository.`, `Этой цели нет в веб-флешере. Соберите и залейте <code>${esc(b.flash)}</code> через PlatformIO из репозитория прошивки.`)]);
+  else st.push([L('Flash Meshtastic', 'Прошейте Meshtastic'), L(`Open flasher.meshtastic.org in Chrome or Edge, connect over USB and pick <code>${esc(b.flash)}</code>.${b.lp ? ' On nRF52840 boards: double-press reset so the board appears as a USB drive, then copy the .uf2 file the flasher gives you onto it.' : ''}${b.kind === 'ready' ? ' Ready devices usually ship with Meshtastic; update it anyway.' : ''}`, `Откройте flasher.meshtastic.org в Chrome или Edge, подключите по USB и выберите <code>${esc(b.flash)}</code>.${b.lp ? ' На платах с nRF52840: дважды нажмите reset, плата появится как USB-диск, скопируйте на неё .uf2-файл из флешера.' : ''}${b.kind === 'ready' ? ' Готовые устройства обычно уже с Meshtastic, но обновите прошивку.' : ''}`)]);
+  st.push([L('Pair the app', 'Подключите приложение'), L(`Install the Meshtastic app and pair over Bluetooth. ${b.screen === 'no' ? 'This board has no screen, so the PIN is 123456.' : 'The PIN appears on the screen.'}`, `Установите приложение Meshtastic и подключитесь по Bluetooth. ${b.screen === 'no' ? 'Экрана нет, поэтому PIN — 123456.' : 'PIN появится на экране.'}`)]);
+  st.push([L(`Set the region to ${r[0]}`, `Выставьте регион ${r[0]}`), L('In LoRa settings. Until the region is set the radio does not transmit at all.', 'В настройках LoRa. Пока регион не задан, радио вообще не передаёт.')]);
+  st.push([L('Keep the preset and channel', 'Оставьте пресет и канал'), L('LongFast and the default channel, unless your local mesh uses others. Nodes only hear nodes with the same region, preset and channel.', 'LongFast и канал по умолчанию, если местная сеть не использует другие. Узлы слышат только узлы с тем же регионом, пресетом и каналом.')]);
+  const role = {
+    pocket: L('Keep CLIENT. It is the default and right for a node you carry.', 'Оставьте CLIENT. Это значение по умолчанию, и оно правильное для носимого узла.'),
+    standalone: L('Keep CLIENT.', 'Оставьте CLIENT.'),
+    tracker: L('TRACKER sends position first; with power saving on it sleeps between fixes. Use CLIENT if you also chat with it.', 'TRACKER шлёт координаты в первую очередь; с энергосбережением спит между отправками. Если с него ещё и переписываетесь, оставьте CLIENT.'),
+    home: L('Keep CLIENT.', 'Оставьте CLIENT.'),
+    solar: L('ROUTER only for a high site your local mesh agrees on; ROUTER_LATE to fill a gap; otherwise CLIENT. REPEATER is deprecated since firmware 2.7.11.', 'ROUTER только для высокой точки, о которой договорились с местной сетью; ROUTER_LATE, чтобы закрыть дыру в покрытии; иначе CLIENT. Роль REPEATER устарела с прошивки 2.7.11.'),
+    base: L('CLIENT_BASE if this roof node serves your own indoor nodes (mark them as favourites); otherwise CLIENT.', 'CLIENT_BASE, если узел на крыше обслуживает ваши же домашние узлы (отметьте их избранными); иначе CLIENT.'),
+  }[S.u];
+  st.push([L('Choose the role', 'Выберите роль'), role]);
+  if (b.wifi && (S.u === 'home' || S.u === 'base' || S.m.includes('wifi'))) st.push([L('Wi-Fi, if you want it', 'Wi-Fi, если нужен'), L('Enter your network in Network settings. Bluetooth switches off while Wi-Fi is on; open http://meshtastic.local in a browser instead.', 'Впишите сеть в настройках Network. Пока Wi-Fi включён, Bluetooth выключен; заходите через браузер на http://meshtastic.local.')]);
+  st.push([L('If it will not start', 'Если не запускается'), L('Copy the serial log and paste it into the <a href="../meshtastic-boot-log-doctor/">Boot log doctor</a>.', 'Скопируйте лог из последовательного порта и вставьте в <a href="../meshtastic-boot-log-doctor/">Boot log doctor</a>.')]);
+  return st;
+}
+
+// ---- power ----
+function power(b) {
+  const ma = S.ma ?? (b.lp ? 10 : 70), sun = S.sun, days = S.days;
+  const day = ma * 24;
+  const mah = Math.ceil(day * (days + 1) / 0.8 / 500) * 500;
+  const cells = Math.max(1, Math.ceil(mah / 3000));
+  const w = Math.max(1, Math.ceil(day / 1000 * 3.7 / (sun * 0.6) * 2) / 2);
+  return { ma, day, mah, cells, w, life: 3000 * 0.8 / ma / 24 };
+}
+
+// ---- render ----
+let ranked = [];
+function render() {
+  const r = region(), fam = r[5];
+  $('#rinfo').innerHTML = UI.regionInfo[lang](r);
+  ranked = BOARDS.map(judge);
+  const fit = ranked.filter(j => !j.out.length).sort((a, b) => b.s - a.s);
+  let top = fit[0], picked = false;
+  if (S.pick) { const j = fit.find(j => j.b.id === S.pick); if (j) { top = j; picked = j !== fit[0]; } }
+  const alts = fit.filter(j => j !== top && j.s > 0 && j.s >= fit[0].s - 6).slice(0, 3);
+  const useName = T(USES.find(u => u[0] === S.u)[1]), buildName = T(BUILDS.find(x => x[0] === S.b)[1]);
+  $('#kicker').textContent = `${picked ? T(UI.yourPick) : T(UI.best)} · ${r[0]} · ${useName} · ${buildName}`;
+  const show = !!top;
+  ['#partsband', '#stepsband', '#powerband'].forEach(s => $(s).hidden = !show);
+  if (!show) {
+    $('#verdict').textContent = T(UI.none);
+    $('#lede').textContent = '';
+    $('#facts').innerHTML = '';
+    const counts = {};
+    ranked.forEach(j => j.out.forEach(o => { const k = o[0]; counts[k] = (counts[k] || 0) + 1; }));
+    $('#why').innerHTML = `<div class="empty"><p>${esc(T(UI.noneWhy))}</p><ul>${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<li>${esc(UI.out[k][lang](fam))}: ${n}</li>`).join('')}</ul><p>${esc(T(UI.relax))}</p></div>`;
+    $('#alts').innerHTML = '';
+    table(null, fit, fam);
+    $('#jumpT').textContent = T(UI.none);
+    jump();
+    save();
+    return;
+  }
+  const b = top.b;
+  $('#verdict').textContent = b.name;
+  $('#lede').textContent = T(b.note);
+  const facts = [
+    ['f_buy', T(b.ver?.[fam] ?? FAM[fam]), true],
+    ['f_chip', `${b.chip} · ${b.mcu}`],
+    ['f_gps', T(UI.gps[b.gps]) + (b.gpsNote ? ` (${T(b.gpsNote)})` : '')],
+    ['f_screen', b.screen === 'no' ? T(UI.screen.no) : T(UI.screen[b.screen]) + (b.kbd ? (lang === 'ru' ? ' + клавиатура' : ' + keyboard') : '')],
+    ['f_power', T(b.battNote)],
+    ['f_tx', b.txText ? T(b.txText) : b.tx ? `${b.tx} ${lang === 'ru' ? 'дБм' : 'dBm'}` : ''],
+    [b.pio ? 'f_pio' : 'f_flash', b.flash],
+  ].filter(f => f[1]);
+  $('#facts').innerHTML = facts.map(([k, v, hot]) => `<div${hot ? ' class="hot"' : ''}><dt>${esc(T(UI[k]))}</dt><dd>${esc(v)}</dd></div>`).join('');
+  const regionCap = !b.module && r[4] < (b.tx || 0) ? [L(`Your region allows ${r[4]} dBm and the firmware limits output to that, so this board's extra power goes unused here.`, `Ваш регион разрешает ${r[4]} дБм, и прошивка ограничит мощность этим значением: запас платы здесь не используется.`)] : [];
+  const cav = [...(b.badFam?.[fam] ? [b.badFam[fam]] : []), ...(b.cav || []), ...regionCap];
+  $('#why').innerHTML = `<div><h3>${esc(T(UI.whyH))}</h3><ul>${[...new Set(top.why)].map(k => `<li>${esc(T(WHY[k]))}</li>`).join('')}</ul></div>` +
+    (cav.length ? `<div class="warn"><h3>${esc(T(UI.watchH))}</h3><ul>${cav.map(c => `<li>${esc(T(c))}</li>`).join('')}</ul></div>` : '');
+  const altList = picked ? [fit[0], ...alts.filter(j => j !== fit[0])].slice(0, 3) : alts;
+  $('#alts').innerHTML = altList.length ? `<h3>${esc(T(UI.altH))}</h3>` + altList.map(j => `<div class="alt"><div><b>${esc(j.b.name)}</b><p>${esc(T(j.b.note))}</p></div><button class="btn" type="button" data-pick="${esc(j.b.id)}">${esc(T(j === fit[0] && picked ? UI.backTop : UI.use))}</button></div>`).join('') : '';
+  const calc = power(b);
+  const P = bom(b, fam, calc);
+  $('#parts').innerHTML = P.map(([t, d, w]) => `<li><b>${esc(T(t))}</b><span>${esc(T(d))}</span>${w ? `<em>${esc(T(w))}</em>` : ''}</li>`).join('');
+  $('#steps').innerHTML = steps(b, r).map(([t, d]) => `<li><b>${esc(T(t))}</b><span>${T(d)}</span></li>`).join('');
+  for (const [id, v] of [['#ma', calc.ma], ['#sun', S.sun], ['#days', S.days]]) if (document.activeElement !== $(id)) $(id).value = v;
+  $('#maNote').textContent = S.ma == null ? T(b.lp ? UI.pow.lowNote : UI.pow.hiNote)(calc.ma) : '';
+  const u = lang === 'ru' ? { mah: 'мА·ч', w: 'Вт' } : { mah: 'mAh', w: 'W' };
+  $('#powres').innerHTML = `<div class="row"><span>${esc(T(UI.pow.day))}</span><span class="big">${calc.day.toLocaleString(lang)}<small> ${u.mah}</small></span></div>` +
+    `<div class="row"><span>${esc(T(UI.pow.batt))}</span><span class="big">${calc.mah.toLocaleString(lang)}<small> ${u.mah}</small></span></div>` +
+    `<div class="row"><span>${esc(T(UI.pow.panel))}</span><span class="big">${String(calc.w).replace('.', lang === 'ru' ? ',' : '.')}<small> ${u.w}</small></span></div>` +
+    `<p>${esc(T(UI.pow.cells)(calc.cells))}. ${esc(T(UI.pow.life)(T(UI.pow.days)(calc.life)))}</p><p>${esc(T(UI.pow.assume))}</p>`;
+  $('#powerband').hidden = !['solar', 'base', 'home'].includes(S.u) && !S.m.includes('lp') && S.u !== 'tracker';
+  window._text = () => [`Meshtastic node plan · ${r[0]} (${r[1]}–${r[2]} MHz) · ${T(USES.find(x => x[0] === S.u)[1])}`, '', `${b.name} — ${T(b.ver?.[fam] ?? FAM[fam])}`, `${T(b.pio ? UI.f_pio : UI.f_flash)}: ${b.flash}`, '', T(UI.partsH) + ':', ...P.map(([t, d], i) => `${i + 1}. ${T(t)} — ${T(d)}`), '', T(UI.stepsH) + ':', ...steps(b, r).map(([t, d], i) => `${i + 1}. ${T(t)}: ${T(d).replace(/<[^>]+>/g, '')}`), '', location.href].join('\n');
+  table(top, fit, fam);
+  $('#jumpT').textContent = `${T(UI.best)}: ${b.name}`;
+  jump();
+  save();
+}
+function jump() { const r = $('#out').getBoundingClientRect(); $('#jump').hidden = !$('#jumpT').textContent || r.top < innerHeight - 60; }
+addEventListener('scroll', jump, { passive: true });
+$('#jump').addEventListener('click', e => { e.preventDefault(); $('#out').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
+function table(top, fit, fam) {
+  const th = T(UI.th), q = ($('#q').value || '').trim().toLowerCase();
+  const rows = ranked.filter(j => !q || [j.b.name, j.b.chip, j.b.mcu, j.b.flash, ...j.b.bands.map(famShort), T(UI.kind[j.b.kind])].join(' ').toLowerCase().includes(q));
+  const status = j => j === top ? T(UI.topPick) : j.out.length ? UI.out[j.out[0][0]][lang](fam) : fit.indexOf(j) > 0 && fit.indexOf(j) < 4 ? T(UI.alt) : T(UI.fits);
+  $('#tbl').innerHTML = `<thead><tr>${th.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` + rows.map(j => {
+    const b = j.b;
+    return `<tr${j === top ? ' class="pick"' : ''}><td>${esc(b.name)}</td><td>${esc(T(UI.kind[b.kind]))}</td><td>${esc(b.chip)} · ${esc(b.mcu)}</td><td>${esc(b.bands.map(famShort).join(', '))}</td><td>${esc(T(UI.gps[b.gps]))}</td><td>${esc(T(UI.screen[b.screen]))}${b.kbd ? ' + ⌨' : ''}</td><td>${esc(T(b.battNote))}</td><td><code>${esc(b.flash)}</code></td><td${j.out.length ? ' class="no"' : ''}>${esc(status(j))}</td></tr>`;
+  }).join('') + '</tbody>';
+}
+
+// ---- controls ----
+function opts(el, list, key) {
+  $(el).innerHTML = list.map(([v, t, d]) => `<button type="button" class="opt" role="radio" id="${key}-${v}" data-v="${v}" aria-checked="${S[key] === v}"><b>${esc(T(t))}</b><small>${esc(T(d))}</small></button>`).join('');
+  $(el).setAttribute('role', 'radiogroup');
+}
+function build() {
+  $('#region').innerHTML = REGIONS.map(r => `<option value="${r[0]}"${r[0] === S.r ? ' selected' : ''}>${r[0]} — ${esc(T(r[6]))}</option>`).join('');
+  opts('#use', USES, 'u'); opts('#build', BUILDS, 'b');
+  $('#musts').innerHTML = MUSTS.map(([v, t]) => `<label for="m-${v}"><input type="checkbox" id="m-${v}" value="${v}"${S.m.includes(v) ? ' checked' : ''}>${esc(T(t))}</label>`).join('');
+}
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i]').forEach(e => { const v = UI[e.dataset.i]; if (v) e.textContent = T(v); });
+  document.querySelectorAll('[data-ip]').forEach(e => e.placeholder = T(UI[e.dataset.ip]));
+  build(); render();
+}
+$('#region').addEventListener('change', e => { S.r = e.target.value; S.pick = null; render(); });
+for (const [el, key] of [['#use', 'u'], ['#build', 'b']]) $(el).addEventListener('click', e => {
+  const o = e.target.closest('.opt'); if (!o) return;
+  S[key] = o.dataset.v; S.pick = null;
+  $(el).querySelectorAll('.opt').forEach(x => x.setAttribute('aria-checked', String(x === o)));
+  render();
+});
+$('#musts').addEventListener('change', () => { S.m = [...$('#musts').querySelectorAll('input:checked')].map(i => i.value); S.pick = null; render(); });
+$('#alts').addEventListener('click', e => { const p = e.target.closest('[data-pick]'); if (!p) return; S.pick = p.dataset.pick; render(); $('#out').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+for (const [id, key] of [['#ma', 'ma'], ['#sun', 'sun'], ['#days', 'days']]) $(id).addEventListener('input', e => {
+  const v = parseFloat(e.target.value); if (!(v > 0)) return;
+  S[key] = v; render();
+});
+$('#q').addEventListener('input', () => render());
+RH.onLang(() => { lang = RH.lang; applyLang(); });
+$('#copy').addEventListener('click', async () => {
+  const txt = window._text ? window._text() : '';
+  try { await navigator.clipboard.writeText(txt); $('#copied').textContent = T(UI.copied); $('#fallback').hidden = true; }
+  catch (e) { $('#fallback').hidden = false; $('#fallback').value = txt; $('#fallback').select(); $('#copied').textContent = T(UI.copyFail); }
+});
+load(); applyLang();

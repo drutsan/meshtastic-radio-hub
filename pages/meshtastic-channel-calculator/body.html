@@ -1,0 +1,63 @@
+<div class="wrap tool">
+  <form class="panel sticky" id="form" autocomplete="off" novalidate>
+    <h2 class="panel-h" data-i="setH">Your settings</h2>
+    <label class="field"><span data-i="fw">Firmware</span><select id="fw"><option value="28" data-i="fw28">2.8 or later</option><option value="27" data-i="fw27">2.7.x</option></select></label>
+    <label class="field"><span data-i="region">Region</span><select id="region"></select><small id="rnote"></small></label>
+    <label class="field"><span data-i="preset">Modem preset</span><select id="preset"></select></label>
+    <div id="custom" class="row" hidden>
+      <label class="field"><span data-i="bw">Bandwidth, kHz</span><select id="bw"></select></label>
+      <label class="field"><span data-i="sf">Spreading factor</span><input id="sf" type="number" min="5" max="12" step="1" inputmode="numeric"></label>
+      <label class="field"><span data-i="cr">Coding rate 4/x</span><input id="cr" type="number" min="5" max="8" step="1" inputmode="numeric"></label>
+    </div>
+    <label class="field"><span data-i="name">Primary channel name</span><input id="name" type="text" maxlength="11" spellcheck="false"><small data-i="nameHint">Leave empty for the default channel. Only the primary channel's name can move the frequency.</small></label>
+    <label class="field"><span data-i="msg">Message to time</span><textarea id="msg" rows="3" maxlength="600"></textarea><small id="msgInfo"></small></label>
+    <label class="check"><input type="checkbox" id="pki"><span data-i="pki">Direct message with public-key encryption (+12 bytes)</span></label>
+    <label class="check"><input type="checkbox" id="sig"><span data-i="sig">Signed broadcast: firmware 2.8+, signature policy Balanced or Strict (+66 bytes)</span></label>
+    <details class="more-opts" id="adv"><summary data-i="adv">Pinned slot and frequency override</summary>
+      <label class="field"><span data-i="slotIn">Frequency slot (0 = chosen from the name)</span><input id="slot" type="number" min="0" step="1" inputmode="numeric"></label>
+      <label class="field"><span data-i="ovr">Override frequency, MHz (0 = off)</span><input id="ovr" type="number" min="0" step="0.001" inputmode="decimal"></label>
+      <label class="field"><span data-i="off">Frequency offset, MHz</span><input id="off" type="number" step="0.001" inputmode="decimal"><small data-i="offHint">Corrects a crystal that is off frequency. Usually 0.</small></label>
+    </details>
+    <div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="reset" data-i="reset">Reset to defaults</button></div>
+  </form>
+  <div>
+    <section class="panel" aria-live="polite">
+      <p class="eyebrow" data-i="freqH">Frequency</p>
+      <p class="big" id="freq"></p>
+      <dl class="stats" id="fstats"></dl>
+      <div class="strip" id="strip"></div>
+      <div id="fnotes"></div>
+    </section>
+    <section class="panel">
+      <p class="eyebrow" data-i="airH">Time on air</p>
+      <p class="big" id="air"></p>
+      <dl class="stats" id="astats"></dl>
+      <div id="duty"></div>
+      <div id="anotes"></div>
+    </section>
+  </div>
+</div>
+<div class="wrap tool-more">
+  <section class="panel">
+    <h2 class="panel-h" id="tblH">Presets</h2>
+    <p class="hint" data-i="tblHint">Every preset this region allows, for the message and channel name above. Lower data rates reach further but hold the channel longer.</p>
+    <div class="scroll"><table class="data stack" id="tbl"></table></div>
+  </section>
+  <section class="panel" id="links">
+    <h2 class="panel-h" data-i="linkH">Check a channel link</h2>
+    <p class="hint" data-i="linkHint">Paste a link from the app's QR code or Share button; it starts with https://meshtastic.org/e/. Add a second link to compare two nodes. Links stay on this page: they are not saved or sent anywhere.</p>
+    <div class="pair">
+      <label class="field"><span data-i="linkA">Link A</span><textarea id="la" rows="3" spellcheck="false" data-ip="linkPh"></textarea></label>
+      <label class="field"><span data-i="linkB">Link B, optional</span><textarea id="lb" rows="3" spellcheck="false" data-ip="linkPh"></textarea></label>
+    </div>
+    <div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="sample" data-i="sample">Try an example</button><button class="btn btn-ghost btn-sm" type="button" id="clearLinks" data-i="clearLinks">Clear links</button></div>
+    <div id="cmp"></div>
+    <div class="pair" id="lout"></div>
+  </section>
+</div>
+<div class="wrap">
+  <div class="about">
+    <section><h2 data-i="ab1h">How the frequency is chosen</h2><p data-i="ab1">The firmware divides the region's band into slots as wide as the preset's bandwidth. Unless you pin a slot, it hashes the primary channel's name (djb2) and takes the remainder by the number of slots. The default channel has no name, so the preset name, such as LongFast, is hashed instead. Rename the primary channel and the whole node moves to another frequency.</p></section>
+    <section><h2 data-i="ab2h">Sources</h2><p data-i="ab2">Meshtastic firmware 2.8: src/mesh/RadioInterface.cpp (region table, slots, time on air, preamble 16 symbols), src/mesh/MeshRadio.h (presets), src/mesh/Channels.cpp (default names and keys), src/mesh/Router.cpp and src/airtime.cpp (duty-cycle limits), and the ChannelSet protobuf for links. Firmware 2.7 has the same arithmetic for the common regions but fewer regions and presets.</p></section>
+  </div>
+</div>

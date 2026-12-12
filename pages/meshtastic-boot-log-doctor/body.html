@@ -1,0 +1,40 @@
+<div class="wrap tool even">
+  <section class="panel">
+    <div class="bar">
+      <label for="log" class="panel-h lbl-h" data-i="logLabel">Serial log</label><span class="sp"></span>
+      <label class="btn btn-ghost btn-sm file" for="file"><input type="file" id="file" accept=".txt,.log,text/plain"><span data-i="open">Open file</span></label>
+      <button id="clear" class="btn btn-ghost btn-sm" type="button" data-i="clear">Clear</button>
+    </div>
+    <textarea id="log" spellcheck="false" autocomplete="off" data-ip="ph" placeholder="Paste the log here, or drop a .txt or .log file"></textarea>
+    <div class="samples bar" id="samples"><span data-i="samples">Examples:</span></div>
+    <p class="note" id="snote" data-i="sampleNote">The log shown is a made-up example. Paste your own to replace it.</p>
+  </section>
+  <section class="panel" aria-live="polite" id="out">
+    <p class="eyebrow" id="kicker"></p>
+    <h2 id="verdict">Paste a boot log to start</h2>
+    <dl id="facts" class="stats" hidden></dl>
+    <div class="lad" id="ladder" hidden><p data-i="ladder">Radio probes, in the order the firmware tried them</p><ol id="steps"></ol></div>
+    <div id="findings"></div>
+    <div class="copyrow bar" id="copyrow" hidden>
+      <button id="copy" class="btn" type="button" data-i="copy">Copy report (English, for GitHub or a forum)</button>
+      <span id="copied" class="fine" role="status"></span>
+    </div>
+    <textarea id="fallback" readonly hidden aria-label="Report"></textarea>
+  </section>
+</div>
+<div class="wrap tool-more">
+  <section class="panel" id="codes">
+    <h2 class="panel-h" data-i="refH">Error code reference</h2>
+    <input id="q" type="search" class="search" data-ip="q" placeholder="Search a code or a word, e.g. -707 or TCXO" aria-label="Search codes">
+    <div class="cols">
+      <div><h3 data-i="rlH">RadioLib result codes</h3><div class="scroll"><table class="data stack" id="rl"></table></div></div>
+      <div><h3 data-i="ceH">Meshtastic critical errors</h3><div class="scroll"><table class="data stack" id="ce"></table></div></div>
+    </div>
+  </section>
+</div>
+<div class="wrap">
+  <div class="about">
+    <section><h2 data-s="hub.srcH">Sources</h2><p data-i="foot2">The rules follow the firmware source (src/mesh/RadioInterface.cpp, src/mesh/SX126xInterface.cpp, mesh.proto) and RadioLib's src/TypeDef.h as of December 2026. A diagnosis is a starting point, not a verdict: check it against your hardware.</p></section>
+    <section><h2 data-s="hub.linksH">Links</h2><ul><li><a href="https://meshtastic.org/docs/development/device/error-codes" data-i="docs">Official list of critical error codes</a></li><li><a href="../meshtastic-node-planner/" data-i="plan">Choosing hardware? Node planner</a></li></ul></section>
+  </div>
+</div>

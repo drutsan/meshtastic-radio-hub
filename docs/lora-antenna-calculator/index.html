@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LoRa antenna calculator: ground plane, dipole, J-pole, collinear | Perunlight</title>
+<meta name="description" content="Antenna calculator for LoRa and Meshtastic: ground plane, dipole, J-pole and coaxial collinear lengths at your frequency, velocity factor, and SWR to mismatch loss.">
+<link rel="canonical" href="https://perunlight.com/tools/lora-antenna-calculator/">
+<meta property="og:site_name" content="Perunlight">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LoRa antenna calculator: ground plane, dipole, J-pole, collinear">
+<meta property="og:description" content="Antenna calculator for LoRa and Meshtastic: ground plane, dipole, J-pole and coaxial collinear lengths at your frequency, velocity factor, and SWR to mismatch loss.">
+<meta property="og:url" content="https://perunlight.com/tools/lora-antenna-calculator/">
+<meta name="theme-color" content="#f6f6f3">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../hub.css?v=e34645cf5ac5">
+</head>
+<body data-title="tools.lora-antenna-calculator.title">
+<a class="skip" href="#main" data-s="shell.skip">Skip to content</a>
+<div class="topbar"><div class="wrap"><p><strong data-s="shell.top1">Radio hub.</strong> <span data-s="shell.top2">Free tools for Meshtastic and LoRa. Everything runs in your browser.</span></p></div></div>
+<header class="site-head"><div class="wrap head-row"><a class="mark" href="https://perunlight.com/" aria-label="Perunlight: home"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><nav class="nav" aria-label="Primary"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Find a tool</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Guides</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Recover download</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Support</a></li></ul></nav><details class="menu"><summary><svg viewBox="0 0 20 20" aria-hidden="true"><path class="menu-open" d="M3 6h14M3 10h14M3 14h14"/><path class="menu-close" d="m5 5 10 10M15 5 5 15"/></svg><span data-s="shell.menu">Menu</span></summary><nav class="menu-panel" aria-label="Primary"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Find a tool</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Guides</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Recover download</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Support</a></li></ul></nav></details></div></header>
+<nav class="hub-bar" aria-label="Radio hub"><div class="wrap hub-row"><ul><li><a class="hub-home" href="../" data-s="hub.name">Radio hub</a></li><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.short">Planner</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.short">Channel</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.short">Link</a></li><li><a href="../lora-antenna-calculator/" aria-current="page" data-s="tools.lora-antenna-calculator.short">Antenna</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.short">Boot log</a></li></ul><div class="lang" role="group" aria-label="Language / Язык"><button id="l-en" type="button" data-lang="en" aria-pressed="true">EN</button><button id="l-ru" type="button" data-lang="ru" aria-pressed="false">RU</button></div></div></nav>
+<main id="main">
+<section class="doc-hero"><div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="https://perunlight.com/">Perunlight</a></li><li><a href="../" data-s="hub.name">Radio hub</a></li><li aria-current="page" data-s="tools.lora-antenna-calculator.name">Antenna calculator</li></ol></nav>
+<p class="eyebrow" data-s="tools.lora-antenna-calculator.kicker">Build · antennas</p>
+<h1 data-s="tools.lora-antenna-calculator.name">Antenna calculator</h1>
+<p class="lede" data-s="tools.lora-antenna-calculator.lede">Cut lengths for a ground plane, a dipole, a J-pole and a coaxial collinear at your exact frequency, plus SWR in plain numbers.</p>
+</div></section>
+<div class="wrap tool">
+  <form class="panel sticky" id="form" autocomplete="off" novalidate>
+    <h2 class="panel-h" data-i="setH">Your antenna</h2>
+    <label class="field"><span data-i="freq">Frequency, MHz</span><input id="f" type="number" min="100" max="2500" step="0.001" inputmode="decimal"><small id="fnote"></small></label>
+    <label class="field"><span data-i="fromRegion">Or take the default channel of a region</span><select id="region"></select></label>
+    <fieldset><legend data-i="type">Antenna</legend><div class="opts" id="types" role="radiogroup"></div></fieldset>
+    <label class="field"><span data-i="k">Shortening factor for wire and tube</span><input id="k" type="number" min="0.85" max="1" step="0.005" inputmode="decimal"><small data-i="kHint">A conductor of real thickness resonates a little shorter than the ideal length. 0.95 is a common start for 1–3 mm wire at 433–915 MHz; thicker tube needs less. Cut a little long and trim while you watch the SWR.</small></label>
+    <div id="cocoOpts" hidden>
+      <label class="field"><span data-i="cable">Coax for the segments</span><select id="cable"></select></label>
+      <label class="field"><span data-i="vf">Velocity factor</span><input id="vf" type="number" min="0.5" max="1" step="0.005" inputmode="decimal"><small data-i="vfHint">From the cable's datasheet. Foam cables vary from batch to batch, so measure it if you can.</small></label>
+      <label class="field"><span data-i="seg">Number of segments</span><input id="seg" type="number" min="2" max="12" step="1" inputmode="numeric"></label>
+    </div>
+    <div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="reset" data-i="reset">Reset to defaults</button></div>
+  </form>
+  <div>
+    <section class="panel" aria-live="polite">
+      <p class="eyebrow" id="resH">Cut list</p>
+      <p class="big" id="lenBig"></p>
+      <p class="hint" id="lenLbl"></p>
+      <div class="ant-fig" id="fig"></div>
+      <div class="scroll"><table class="data stack" id="cut"></table></div>
+      <div id="notes"></div>
+    </section>
+  </div>
+</div>
+<div class="wrap tool-more">
+  <section class="panel" id="swr">
+    <h2 class="panel-h" data-i="swrH">SWR in plain numbers</h2>
+    <p class="hint" data-i="swrHint">Type any one of the three readings; the others follow. A NanoVNA shows SWR and return loss directly.</p>
+    <div class="row">
+      <label class="field"><span data-i="swrIn">SWR</span><input id="sw" type="number" min="1" step="0.01" inputmode="decimal"></label>
+      <label class="field"><span data-i="rlIn">Return loss, dB</span><input id="rl" type="number" min="0" step="0.1" inputmode="decimal"></label>
+      <label class="field"><span data-i="reflIn">Reflected power, %</span><input id="rp" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label>
+    </div>
+    <dl class="stats" id="swrOut"></dl>
+    <div id="swrNote"></div>
+  </section>
+  <section class="panel" id="whip">
+    <h2 class="panel-h" data-i="whipH">Which band is this whip for?</h2>
+    <p class="hint" data-i="whipHint">Measure the straight radiating part, from the connector or feed point to the tip. Whips with a coil or a spring inside are electrically longer than they look, so this only works for straight wire and rod.</p>
+    <label class="field narrow"><span data-i="whipIn">Length, mm</span><input id="wl" type="number" min="10" max="3000" step="1" inputmode="numeric"></label>
+    <div class="scroll"><table class="data stack" id="whipOut"></table></div>
+  </section>
+  <section class="panel">
+    <h2 class="panel-h" data-i="tabH">Wavelengths on Meshtastic default channels</h2>
+    <p class="hint" data-i="tabHint">Ideal free-space lengths, before any shortening factor.</p>
+    <div class="scroll"><table class="data stack" id="waves"></table></div>
+  </section>
+</div>
+<div class="wrap">
+  <div class="about">
+    <section><h2 data-i="ab1h">How it is calculated</h2><p data-i="ab1">Wavelength is the speed of light divided by the frequency: λ = 299.792458 / f(MHz) metres. Elements made of wire or tube are the ideal fraction of λ times the shortening factor. Coax segments are electrical half-waves, so their length is λ/2 times the cable's velocity factor. SWR, return loss and mismatch loss follow from the reflection coefficient Γ = (SWR − 1) / (SWR + 1).</p></section>
+    <section><h2 data-i="ab2h">Before you cut</h2><p data-i="ab2">Every result here is a starting length. Nearby metal, the mast, the enclosure and the cable all detune an antenna. Build it a few percent long, put it where it will live and trim it with an SWR meter or NanoVNA. Never transmit without an antenna attached: it can damage the radio's output stage.</p></section>
+  </div>
+</div>
+
+</main>
+<footer class="site-foot"><div class="wrap foot-grid"><div class="foot-intro"><a class="mark" href="https://perunlight.com/"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><p data-s="shell.footIntro">Free browser tools for Meshtastic and LoRa radio. Calculations run on your device; nothing is sent anywhere.</p></div>
+<nav class="foot-nav" aria-label="Radio hub"><h2 class="foot-h" data-s="hub.name">Radio hub</h2><ul><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.name">Node planner</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.name">Channel calculator</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.name">Link budget</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.name">Antenna calculator</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.name">Boot log doctor</a></li><li><a href="https://github.com/drutsan/meshtastic-radio-hub" data-s="shell.source">Source code (MIT)</a></li></ul></nav>
+<nav class="foot-nav" aria-label="Perunlight"><h2 class="foot-h">Perunlight</h2><ul><li><a href="https://perunlight.com/support/" data-s="shell.support">Support</a></li><li><a href="https://perunlight.com/privacy/" data-s="shell.privacy">Privacy</a></li><li><a href="https://perunlight.com/license/" data-s="shell.license">Licenses</a></li><li><a href="https://perunlight.com/terms/" data-s="shell.terms">Terms</a></li></ul></nav></div>
+<div class="wrap foot-base"><p data-s="shell.tm">Unofficial community tools, not affiliated with or endorsed by Meshtastic LLC. Meshtastic® is a registered trademark of Meshtastic LLC.</p><p data-s="shell.ghBase">© 2026 Perunlight. Source code under the MIT license.</p></div></footer>
+<script src="../hub.js?v=637020b722c2"></script>
+<script src="app.js?v=86308c03ea96"></script>
+</body>
+</html>
