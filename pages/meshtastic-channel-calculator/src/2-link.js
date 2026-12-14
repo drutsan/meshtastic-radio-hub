@@ -149,7 +149,8 @@ function loraToCfg(l, firstName, fw, fallbackRegion) {
   if (l.usePreset && !key) return { error: 'preset', code: String(l.preset) };
   return {
     unset, fw, region: r.code, usePreset: l.usePreset, preset: key || 'LONG_FAST',
-    bw: bwCodeToKHz(l.bandwidth || 250), sf: l.sf || 11, cr: l.cr || 5,
+    // with a preset, coding_rate is an override (0 = none); custom settings need one
+    bw: bwCodeToKHz(l.bandwidth || 250), sf: l.sf || 11, cr: l.usePreset ? l.cr : l.cr || 5,
     channelNum: l.channelNum, overrideFreq: l.overrideFreq, offset: l.offset, name: firstName,
   };
 }

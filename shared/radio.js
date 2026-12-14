@@ -103,48 +103,95 @@ function djb2(str) {
   return h;
 }
 
+// A node keeps 11 bytes of a channel name (channel.pb.h: char name[12]); Cyrillic letters take 2 bytes each.
+// The longest run of whole characters that fits, and the original length in bytes.
+const NAME_BYTES = 11;
+function fitName(str) {
+  const enc = new TextEncoder();
+  const bytes = enc.encode(str).length;
+  if (bytes <= NAME_BYTES) return { name: str, bytes, cut: false };
+  let name = '', n = 0;
+  for (const ch of str) {
+    const k = enc.encode(ch).length;
+    if (n + k > NAME_BYTES) break;
+    name += ch; n += k;
+  }
+  return { name, bytes, cut: true };
+}
+
 // Frequency slots, same arithmetic as the firmware, in 32-bit floats like the C code.
 // 2.8+: RadioInterface::frequencySlotCount / resolveFrequencySlot / applyModemConfig.
 // 2.7:  numChannels = floor(span / bw), slot = (channel_num ? channel_num - 1 : hash) % numChannels.
 // cfg: { fw: '28'|'27', region, usePreset, preset, bw, sf, cr, channelNum, overrideFreq, offset, name }
+// With a preset, cr is the coding_rate setting (0 = none): applyModemConfig still applies a value of 5–8,
+// in 2.8 only above the preset's own rate, in 2.7 whenever it differs.
+// The firmware's own corrections come first and are reported back:
+// 2.8 checkOrClampConfigLora: a preset the region does not list moves an EU_868/EU_866/EU_N_868 node to the sibling
+//   that lists it (swapFrom), otherwise the region's default preset replaces it (fallback, why 'region').
+// 2.7 applyModemConfig: a preset it does not know runs LongFast settings under the name "Invalid" (unknown27), and a
+//   bandwidth wider than the band, preset or custom, falls back to the LongFast preset (fallback, why 'span').
+// Channels::fixupChannel blanks a channel named "Default" (defaultBlanked).
 const f32 = Math.fround;
+const EU_TRIO = ['EU_868', 'EU_866', 'EU_N_868'];
 function radioPlan(cfg) {
-  const r = REGION[cfg.region];
+  let r = REGION[cfg.region];
   const v27 = cfg.fw === '27';
+  let usePreset = cfg.usePreset, preset = cfg.preset, swapFrom = null, fallback = null;
+  if (usePreset && !v27 && !PROFILES[r.prof][0].includes(preset)) {
+    const sib = EU_TRIO.includes(r.code) && EU_TRIO.map(c => REGION[c]).find(x => x !== r && PROFILES[x.prof][0].includes(preset));
+    if (sib) { swapFrom = r.code; r = sib; }
+    else { fallback = { from: preset, why: 'region' }; preset = r.def; }
+  }
+  let unknown27 = v27 && usePreset && !!PRESETS[preset].since;
   const [, spacing, padding] = v27 ? [null, 0, 0] : PROFILES[r.prof];
-  let params = cfg.usePreset ? presetParams(cfg.preset, r) : { bw: cfg.bw, sf: cfg.sf, cr: cfg.cr };
-  let bwClamped = false;
+  let params = !usePreset ? { bw: cfg.bw, sf: cfg.sf, cr: cfg.cr } : presetParams(unknown27 ? 'LONG_FAST' : preset, r);
   const span = f32(f32(r.b) - f32(r.a));
+  if (v27 && span < params.bw / 1000) {
+    fallback = { from: usePreset ? preset : 'CUSTOM', why: 'span', bw: params.bw };
+    usePreset = true; preset = 'LONG_FAST'; unknown27 = false;
+    params = presetParams(preset, r);
+  }
+  let crIgnored = false;
+  if (usePreset && cfg.cr >= 5 && cfg.cr <= 8 && cfg.cr !== params.cr) {
+    if (v27 || cfg.cr > params.cr) params = { ...params, cr: cfg.cr };
+    else crIgnored = true;
+  }
+  let bwClamped = false;
   const edges = f32(spacing + padding * 2);
-  if (!v27 && !cfg.usePreset && span < edges + params.bw / 1000) {
+  if (!v27 && !usePreset && span < edges + params.bw / 1000) {
     params = { ...params, bw: presetParams(r.def, r).bw };
     bwClamped = true;
   }
   const width = f32(edges + f32(params.bw / 1000));
   const count = v27 ? Math.floor(f32(span / width)) : Math.round(f32(f32(span + spacing) / width));
-  const presetName = cfg.usePreset ? PRESETS[cfg.preset].name : 'Custom';
-  const name = cfg.name || presetName;
+  const presetName = !usePreset ? 'Custom' : unknown27 ? 'Invalid' : PRESETS[preset].name;
+  const fitted = fitName(cfg.name || '').name;
+  const defaultBlanked = fitted === 'Default';
+  const typed = defaultBlanked ? '' : fitted;
+  const name = typed || presetName;
   let slot, how;
   const pinnedBad = !v27 && cfg.channelNum > count;
   if (!count) { slot = 1; how = 'none'; }
   else if (v27) {
     slot = ((cfg.channelNum ? cfg.channelNum - 1 : djb2(name)) % count) + 1;
-    how = cfg.channelNum ? 'pinned' : cfg.name ? 'name' : 'preset';
+    how = cfg.channelNum ? 'pinned' : typed ? 'name' : 'preset';
   } else if (cfg.channelNum > 0 && cfg.channelNum <= count) { slot = cfg.channelNum; how = 'pinned'; }
   else if (r.slot > 0 && r.slot <= count) { slot = r.slot; how = 'region'; }
-  else { slot = (djb2(name) % count) + 1; how = cfg.name ? 'name' : 'preset'; }
+  else { slot = (djb2(name) % count) + 1; how = typed ? 'name' : 'preset'; }
   const centre = r.a + params.bw / 2000 + padding + (slot - 1) * width;
   const freq = (cfg.overrideFreq > 0 ? cfg.overrideFreq : centre) + (cfg.offset || 0);
   // Upper edge of the top slot's occupied bandwidth past the band end, in MHz (round() can add a slot that sticks out)
   const overhang = count ? Math.max(0, r.a + padding + (count - 1) * width + params.bw / 1000 - r.b) : 0;
-  return { r, params, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, overhang };
+  return { r, preset: usePreset ? preset : null, swapFrom, fallback, unknown27, defaultBlanked, params, crIgnored, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, overhang };
 }
 
-// Time on air: RadioInterface::computeTimeOnAirMsec (explicit header, CRC on, LDRO above 16 ms symbols)
+// Time on air: RadioInterface::computeTimeOnAirMsec (explicit header, CRC on, LDRO above 16 ms symbols).
+// 2.4 GHz (SX1280) has no LDRO switch but always counts SF11 and SF12 with SF - 2 (datasheet rev 3.3 section 7.4.4,
+// RadioLib SX128x::calculateTimeOnAir).
 function airtime(plBytes, { bw, sf, cr }, wide = false) {
   const preamble = wide ? 12 : 16;
   const tSym = (2 ** sf) / (bw * 1000);
-  const ldro = tSym > 16e-3;
+  const ldro = wide ? sf > 10 : tSym > 16e-3;
   const tPre = (preamble + 4.25) * tSym;
   const nPay = 8 + Math.max(Math.ceil((8 * plBytes - 4 * sf + 28 + 16) / (4 * (sf - 2 * (ldro ? 1 : 0)))) * cr, 0);
   return { ms: (tPre + nPay * tSym) * 1000, tSym: tSym * 1000, pre: tPre * 1000, nPay, ldro, preamble };
