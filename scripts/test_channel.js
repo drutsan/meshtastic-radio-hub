@@ -219,5 +219,47 @@ t('AEAD counts only on 2.8 and only with a key', () => {
   ok(html('#lout').includes('0x' + channelHash('LongFast', keyInfo(Uint8Array.from([0])), false).toString(16).padStart(2, '0')), html('#lout'));
 });
 
+// 7. Out-of-range numbers: mark the field, give the limits, say the result is not for the typed value
+const invalid = id => String(RH.$('#' + id).ariaInvalid) === 'true';
+t('a spreading factor of 20 is marked, not used, and the result says so', () => {
+  go('#r=EU_868&p=CUSTOM&bw=250&sf=11&cr=5');
+  input('sf', '20');
+  eq(S.sf, 11);
+  ok(invalid('sf'), 'sf not marked');
+  ok(/5/.test(text('#sfErr')) && /12/.test(text('#sfErr')), text('#sfErr'));
+  ok(/not for the value you typed/.test(html('#stale')) && /11/.test(html('#stale')), html('#stale'));
+  input('sf', '9');
+  eq(S.sf, 9);
+  ok(!invalid('sf'), 'sf still marked');
+  eq(text('#sfErr'), '');
+  eq(html('#stale'), '');
+});
+t('coding rate, slot and override are checked the same way', () => {
+  go('#r=EU_868&p=CUSTOM&bw=250&sf=11&cr=5');
+  input('cr', '9'); eq(S.cr, 5); ok(invalid('cr'));
+  input('cr', ''); eq(S.cr, 5); ok(invalid('cr'));
+  input('cr', '7'); eq(S.cr, 7); ok(!invalid('cr'));
+  input('slot', '-1'); eq(S.s, 0); ok(invalid('slot')); ok(/0/.test(text('#slotErr')), text('#slotErr'));
+  input('slot', '2.5'); eq(S.s, 0); ok(invalid('slot'));
+  input('slot', ''); eq(S.s, 0); ok(!invalid('slot'));
+  input('ovr', '-3'); eq(S.o, 0); ok(invalid('ovr')); ok(html('#stale').length > 0);
+  input('ovr', '0'); ok(!invalid('ovr')); eq(html('#stale'), '');
+});
+t('a hidden custom field does not hold up a preset result', () => {
+  go('#r=EU_868&p=CUSTOM&bw=250&sf=11&cr=5');
+  input('sf', '30');
+  change('preset', 'LONG_FAST');
+  eq(html('#stale'), '');
+});
+t('an out-of-range value in the URL is marked too', () => {
+  go('#r=EU_868&p=CUSTOM&bw=250&sf=20&cr=5');
+  eq(S.sf, 11);
+  ok(invalid('sf'));
+  eq(String(RH.$('#sf').value), '20');
+  ok(/not for the value you typed/.test(html('#stale')), html('#stale'));
+  go('#r=EU_868&p=CUSTOM&bw=250&sf=10&cr=5');
+  ok(!invalid('sf')); eq(html('#stale'), '');
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

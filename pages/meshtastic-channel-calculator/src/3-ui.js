@@ -36,15 +36,31 @@ const defRegion = DEFAULT_REGION;
 const DEFAULTS = { fw: '28', r: defRegion, p: '', n: '', bw: 250, sf: 11, cr: 5, pcr: 0, s: 0, o: 0, f: 0, pki: false, sig: false };
 const S = { ...DEFAULTS };
 let nameCut = null; // { from, bytes } when a name over 11 bytes was cut to fit
+// Number fields: state key, limits, whole numbers only, value of an empty field (none: it must be filled in)
+const NUMS = {
+  sf: { k: 'sf', min: 5, max: 12, int: true, short: L('Spreading factor', 'SF', 'SF'), msg: L('Not used: the spreading factor is a whole number from 5 to 12.', 'Не принято: SF — целое число от 5 до 12.', 'Не прийнято: SF — ціле число від 5 до 12.') },
+  cr: { k: 'cr', min: 5, max: 8, int: true, short: L('Coding rate 4/x', 'Скорость кодирования 4/x', 'Швидкість кодування 4/x'), msg: L('Not used: x is a whole number from 5 to 8.', 'Не принято: x — целое число от 5 до 8.', 'Не прийнято: x — ціле число від 5 до 8.') },
+  slot: { k: 's', min: 0, max: Infinity, int: true, empty: 0, short: L('Frequency slot', 'Частотный слот', 'Частотний слот'), msg: L('Not used: the slot is a whole number, 0 or more.', 'Не принято: слот — целое число, 0 или больше.', 'Не прийнято: слот — ціле число, 0 або більше.') },
+  ovr: { k: 'o', min: 0, max: Infinity, empty: 0, short: L('Override frequency, MHz', 'Своя частота, МГц', 'Власна частота, МГц'), msg: L('Not used: a frequency in MHz, or 0 for none.', 'Не принято: частота в МГц или 0, если не нужна.', 'Не прийнято: частота в МГц або 0, якщо не потрібна.') },
+  off: { k: 'f', min: -Infinity, max: Infinity, empty: 0, short: L('Frequency offset, MHz', 'Сдвиг частоты, МГц', 'Зсув частоти, МГц'), msg: L('Not used: a number of MHz, 0 for none.', 'Не принято: число МГц, 0 — без сдвига.', 'Не прийнято: кількість МГц, 0 — без зсуву.') },
+};
+const bad = {}; // field id -> what was typed there or given in the URL, outside the field's limits
+function setNum(id, v) {
+  const n = NUMS[id], t = String(v).trim(), x = t === '' ? n.empty : +t;
+  if (x === undefined || !isFinite(x) || x < n.min || x > n.max || (n.int && !Number.isInteger(x))) { bad[id] = t; return false; }
+  delete bad[id]; S[n.k] = x; return true;
+}
 function readHash() {
   const qs = new URLSearchParams(location.hash.slice(1));
   Object.assign(S, DEFAULTS);
   nameCut = null;
+  for (const id in bad) delete bad[id];
   if (qs.get('fw') === '27') S.fw = '27';
   if (REGION[qs.get('r')]) S.r = qs.get('r');
   if (PRESETS[qs.get('p')] || qs.get('p') === 'CUSTOM') S.p = qs.get('p');
   if (qs.has('n')) setName(qs.get('n'));
-  for (const k of ['bw', 'sf', 'cr', 's', 'o', 'f']) if (qs.has(k) && qs.get(k) !== '' && isFinite(+qs.get(k))) S[k] = +qs.get(k);
+  if (qs.has('bw') && qs.get('bw') !== '' && isFinite(+qs.get('bw'))) S.bw = +qs.get('bw');
+  for (const [id, n] of Object.entries(NUMS)) if (qs.has(n.k)) setNum(id, qs.get(n.k));
   if (['5', '6', '7', '8'].includes(qs.get('pcr'))) S.pcr = +qs.get('pcr');
   S.pki = qs.get('pki') === '1'; S.sig = qs.get('sig') === '1';
 }
@@ -122,6 +138,7 @@ function buildForm() {
   $('#name').value = S.n;
   $('#name').placeholder = S.p === 'CUSTOM' ? 'Custom' : PRESETS[S.p].name;
   $('#slot').value = S.s; $('#ovr').value = S.o; $('#off').value = S.f;
+  for (const id in bad) $('#' + id).value = bad[id];
   $('#pki').checked = S.pki; $('#sig').checked = S.sig;
   if (!msgEdited) $('#msg').value = T(MSG_DEFAULT);
   if (S.s || S.o || S.f) $('#adv').open = true;
@@ -263,7 +280,21 @@ function render() {
   }
 
   renderTable(reg, data, tooLong);
+  markFields();
   save();
+}
+
+// Fields holding a value outside their limits, and a warning over the results while one of them counts
+function markFields() {
+  for (const id of Object.keys(NUMS)) {
+    const on = id in bad;
+    $('#' + id).ariaInvalid = on ? 'true' : 'false';
+    $(`#${id}Err`).textContent = on ? T(NUMS[id].msg) : '';
+    $(`#${id}Err`).hidden = !on;
+  }
+  const used = Object.keys(bad).filter(id => S.p === 'CUSTOM' || (id !== 'sf' && id !== 'cr'));
+  const list = used.map(id => `${esc(T(NUMS[id].short))} = ${fmt(S[NUMS[id].k])}`).join(', ');
+  $('#stale').innerHTML = used.length ? callout('bad', T(L(`<b>The result is not for the value you typed.</b> It still uses ${list}. Correct the marked field to update it.`, `<b>Результат посчитан не для введённого значения.</b> В нём по-прежнему ${list}. Исправьте отмеченное поле, чтобы его обновить.`, `<b>Результат пораховано не для введеного значення.</b> У ньому досі ${list}. Виправте позначене поле, щоб його оновити.`))) : '';
 }
 
 function renderTable(reg, data, tooLong) {
@@ -412,16 +443,11 @@ function save() {
   if (S.pki) p.set('pki', '1'); if (S.sig) p.set('sig', '1');
   history.replaceState(null, '', '#' + p.toString());
 }
-const num = (v, d = 0) => (v === '' || !isFinite(+v)) ? d : +v;
 $('#form').addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'msg') { msgEdited = true; render(); return; }
   if (t.id === 'name' && setName(t.value).cut) t.value = S.n;
-  if (t.id === 'sf') S.sf = Math.min(12, Math.max(5, num(t.value, 11)));
-  if (t.id === 'cr') S.cr = Math.min(8, Math.max(5, num(t.value, 5)));
-  if (t.id === 'slot') S.s = Math.max(0, Math.floor(num(t.value)));
-  if (t.id === 'ovr') S.o = Math.max(0, num(t.value));
-  if (t.id === 'off') S.f = num(t.value);
+  if (t.id in NUMS) setNum(t.id, t.value);
   if (t.id === 'pki') S.pki = t.checked;
   if (t.id === 'sig') S.sig = t.checked;
   if (['name', 'sf', 'cr', 'slot', 'ovr', 'off', 'pki', 'sig'].includes(t.id)) render();
@@ -439,6 +465,7 @@ $('#form').addEventListener('submit', e => e.preventDefault());
 addEventListener('hashchange', () => { readHash(); buildForm(); render(); });
 $('#reset').addEventListener('click', () => {
   Object.assign(S, DEFAULTS); nameCut = null;
+  for (const id in bad) delete bad[id];
   msgEdited = false; $('#adv').open = false; buildForm(); render();
 });
 ['#la', '#lb'].forEach(s => $(s).addEventListener('input', renderLinks));

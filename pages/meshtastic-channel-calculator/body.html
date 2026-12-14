@@ -7,21 +7,22 @@
     <label class="field" id="pcrField"><span data-i="pcr">Coding rate</span><select id="pcr"></select><small id="pcrNote"></small></label>
     <div id="custom" class="row" hidden>
       <label class="field"><span data-i="bw">Bandwidth, kHz</span><select id="bw"></select></label>
-      <label class="field"><span data-i="sf">Spreading factor</span><input id="sf" type="number" min="5" max="12" step="1" inputmode="numeric"></label>
-      <label class="field"><span data-i="cr">Coding rate 4/x</span><input id="cr" type="number" min="5" max="8" step="1" inputmode="numeric"></label>
+      <label class="field"><span data-i="sf">Spreading factor</span><input id="sf" type="number" min="5" max="12" step="1" inputmode="numeric" aria-describedby="sfErr"><small id="sfErr" hidden></small></label>
+      <label class="field"><span data-i="cr">Coding rate 4/x</span><input id="cr" type="number" min="5" max="8" step="1" inputmode="numeric" aria-describedby="crErr"><small id="crErr" hidden></small></label>
     </div>
     <label class="field"><span data-i="name">Primary channel name</span><input id="name" type="text" maxlength="11" spellcheck="false"><small data-i="nameHint">Leave empty for the default channel. Only the primary channel's name can move the frequency.</small><small id="nameInfo"></small></label>
     <label class="field"><span data-i="msg">Message to time</span><textarea id="msg" rows="3" maxlength="600"></textarea><small id="msgInfo"></small></label>
     <label class="check"><input type="checkbox" id="pki"><span data-i="pki">Direct message with public-key encryption (+12 bytes)</span></label>
     <label class="check"><input type="checkbox" id="sig"><span data-i="sig">Signed broadcast: firmware 2.8+, signature policy Balanced or Strict (+66 bytes)</span></label>
     <details class="more-opts" id="adv"><summary data-i="adv">Pinned slot and frequency override</summary>
-      <label class="field"><span data-i="slotIn">Frequency slot (0 = chosen from the name)</span><input id="slot" type="number" min="0" step="1" inputmode="numeric"></label>
-      <label class="field"><span data-i="ovr">Override frequency, MHz (0 = off)</span><input id="ovr" type="number" min="0" step="0.001" inputmode="decimal"></label>
-      <label class="field"><span data-i="off">Frequency offset, MHz</span><input id="off" type="number" step="0.001" inputmode="decimal"><small data-i="offHint">Corrects a crystal that is off frequency. Usually 0.</small></label>
+      <label class="field"><span data-i="slotIn">Frequency slot (0 = chosen from the name)</span><input id="slot" type="number" min="0" step="1" inputmode="numeric" aria-describedby="slotErr"><small id="slotErr" hidden></small></label>
+      <label class="field"><span data-i="ovr">Override frequency, MHz (0 = off)</span><input id="ovr" type="number" min="0" step="0.001" inputmode="decimal" aria-describedby="ovrErr"><small id="ovrErr" hidden></small></label>
+      <label class="field"><span data-i="off">Frequency offset, MHz</span><input id="off" type="number" step="0.001" inputmode="decimal" aria-describedby="offErr"><small id="offErr" hidden></small><small data-i="offHint">Corrects a crystal that is off frequency. Usually 0.</small></label>
     </details>
     <div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="reset" data-i="reset">Reset to defaults</button></div>
   </form>
   <div>
+    <div id="stale" aria-live="polite"></div>
     <section class="panel" aria-live="polite">
       <p class="eyebrow" data-i="freqH">Frequency</p>
       <p class="big" id="freq"></p>
