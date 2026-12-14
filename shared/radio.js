@@ -37,10 +37,10 @@ const PROFILES = {
 // code, enum, start, end, duty %, power dBm, profile, default preset, override slot, wide LoRa, label, flags
 const R = (code, n, a, b, duty, pow, prof, def, slot, label, x = {}) => ({ code, n, a, b, duty, pow, prof, def, slot, label, ...x });
 const REGIONS = [
-  R('EU_868', 3, 869.4, 869.65, 10, 27, 'EU868', 'LONG_FAST', 0, L('Ukraine, EU, UK and most of Europe', 'Украина, ЕС, Великобритания и большая часть Европы', 'Україна, ЄС, Велика Британія й більша частина Європи')),
-  R('EU_433', 2, 433, 434, 10, 10, 'STD', 'LONG_FAST', 0, L('Europe, 433 MHz meshes', 'Европа, сети на 433 МГц', 'Європа, мережі на 433 МГц')),
+  R('EU_868', 3, 869.4, 869.65, 10, 27, 'EU868', 'LONG_FAST', 0, L('EU, UK and most of Europe; Ukraine\'s former UA_868 nodes', 'ЕС, Великобритания и большая часть Европы; бывшие узлы UA_868 в Украине', 'ЄС, Велика Британія й більша частина Європи; колишні вузли UA_868 в Україні')),
+  R('EU_433', 2, 433, 434, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine (the national network, 433.125 MHz) and Europe, 433 MHz', 'Украина (общая сеть, 433,125 МГц) и Европа, 433 МГц', 'Україна (загальна мережа, 433,125 МГц) і Європа, 433 МГц')),
   R('RU', 9, 868.7, 869.2, 100, 20, 'STD', 'LONG_FAST', 0, L('Russia', 'Россия', 'Росія')),
-  R('UA_433', 14, 433, 434.7, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine, 433 MHz', 'Украина, 433 МГц', 'Україна, 433 МГц')),
+  R('UA_433', 14, 433, 434.7, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine, 433 MHz band plan (the national network uses EU_433)', 'Украина, частотный план 433 МГц (общая сеть работает на EU_433)', 'Україна, частотний план 433 МГц (загальна мережа працює на EU_433)')),
   R('KZ_863', 24, 863, 868, 100, 30, 'STD', 'LONG_FAST', 0, L('Kazakhstan, 863 MHz', 'Казахстан, 863 МГц', 'Казахстан, діапазон 863 МГц')),
   R('KZ_433', 23, 433.075, 434.775, 100, 10, 'STD', 'LONG_FAST', 0, L('Kazakhstan, 433 MHz', 'Казахстан, 433 МГц', 'Казахстан, діапазон 433 МГц')),
   R('US', 1, 902, 928, 100, 30, 'STD', 'LONG_FAST', 0, L('USA, Canada, Mexico', 'США, Канада, Мексика', 'США, Канада та Мексика')),
@@ -73,8 +73,11 @@ const REGIONS = [
   R('ITU2_70CM', 35, 420, 450, 100, 30, 'HAM100', 'NARROW_SLOW', 137, L('Amateur 70 cm, ITU Region 2', 'Любительский 70 см, Район 2 МСЭ', 'Аматорський 70 см, Район 2 МСЕ'), { since: '2.8', ham: true }),
   R('ITU3_70CM', 36, 430, 450, 100, 30, 'HAM100', 'NARROW_SLOW', 37, L('Amateur 70 cm, ITU Region 3', 'Любительский 70 см, Район 3 МСЭ', 'Аматорський 70 см, Район 3 МСЕ'), { since: '2.8', ham: true }),
 ];
-// The hub's default: Ukraine. Firmware 2.8 puts Ukraine's 868 MHz nodes on EU_868 (UA_868 was removed).
-const DEFAULT_REGION = 'EU_868';
+// The hub's default: Ukraine's national Meshtastic network, EU_433 at 433.125 MHz with LongFast (meshtastic.kyiv.ua/join).
+const DEFAULT_REGION = 'EU_433';
+// Ukraine's national network as its QR code at meshtastic.kyiv.ua/join sets it: LongFast with Frequency slot 1 pinned,
+// 433.125 MHz. The code itself says UA_433; EU_433 puts slot 1 on the same frequency, so the two hear each other.
+const UA_NET = { region: 'EU_433', regions: ['EU_433', 'UA_433'], preset: 'LONG_FAST', slot: 1, freq: 433.125, url: 'https://meshtastic.kyiv.ua/join' };
 const REGION = Object.fromEntries(REGIONS.map(r => [r.code, r]));
 const REGION_BY_N = Object.fromEntries(REGIONS.map(r => [r.n, r]));
 // Codes a channel link can carry that are not in the table above

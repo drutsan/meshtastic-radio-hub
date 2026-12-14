@@ -95,7 +95,7 @@ const UI = {
 };
 
 // ---- state ----
-const DEF = { r: 'EU_868', u: 'pocket', b: 'ready', m: [] };
+const DEF = { r: 'EU_433', u: 'pocket', b: 'ready', m: [] };
 let S = { ...DEF, pick: null, ma: null, sun: 2, days: 3 };
 function load() {
   const h = new URLSearchParams(location.hash.slice(1));

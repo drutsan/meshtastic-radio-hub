@@ -2,7 +2,7 @@
 
 Free, unofficial tools for Meshtastic and LoRa, in Ukrainian, English and Russian. Every page is a small static app: inputs, logs and channel links stay in your browser. There is no account, no tracking and no server-side processing.
 
-Pages open in the visitor's browser language (Ukrainian for `uk`, Russian for `ru`, `be` and `kk`, English otherwise) until they pick one with the UA / EN / RU switch. Every tool starts on Ukraine's region, EU_868: firmware 2.8 moved Ukraine's 868 MHz nodes there when it removed UA_868. Every text is written as `L(en, ru, uk)`; `scripts/test_i18n.py` fails if a string anywhere lacks its Ukrainian.
+Pages open in the visitor's browser language (Ukrainian for `uk`, Russian for `ru`, `be` and `kk`, English otherwise) until they pick one with the UA / EN / RU switch. Every tool starts on Ukraine's region, EU_433, where the national Meshtastic network runs (LongFast with Frequency slot 1 pinned, 433.125 MHz, as its QR code at meshtastic.kyiv.ua/join sets it); the channel calculator and the node planner say so when a node would miss it. Every text is written as `L(en, ru, uk)`; `scripts/test_i18n.py` fails if a string anywhere lacks its Ukrainian.
 
 **Live:** https://drutsan.github.io/meshtastic-radio-hub/
 

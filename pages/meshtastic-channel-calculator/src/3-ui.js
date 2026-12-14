@@ -53,7 +53,7 @@ const ms = n => n >= 1000 ? `${fmt(n / 1000, 2)} ${T(L('s', 'с', 'с'))}` : `${
 const callout = (cls, html) => `<p class="callout ${cls}">${html.replace(/^<b>/, '<b class="lead">')}</p>`;
 const modemText = p => `${kHz(p.bw)} · SF${p.sf} · 4/${p.cr}`;
 
-function validRegion() { const list = regionsFor(S.fw); if (!list.includes(REGION[S.r])) S.r = list.find(r => r.code === 'EU_868') ? 'EU_868' : list[0].code; return REGION[S.r]; }
+function validRegion() { const list = regionsFor(S.fw); if (!list.includes(REGION[S.r])) S.r = list.find(r => r.code === DEFAULT_REGION) ? DEFAULT_REGION : list[0].code; return REGION[S.r]; }
 function cfg(extra = {}) {
   const r = REGION[S.r];
   const custom = S.p === 'CUSTOM';
@@ -155,6 +155,14 @@ function render() {
   }
   if (plan.count === 1 && !plan.overridden) fn.push(callout('', T(L('This modem has a single slot here, so every channel name uses the same frequency. Channels are told apart only by name and key.', 'Здесь у этого модема один слот, поэтому любое имя канала даёт ту же частоту. Каналы различаются только именем и ключом.', 'Тут у цього модема один слот, тому будь-яка назва каналу дає ту саму частоту. Канали розрізняються лише назвою та ключем.'))));
   if (plan.overhang > 0.0005 && plan.slot === plan.count && !plan.overridden) fn.push(callout('warn', T(L(`This is the top slot: its signal reaches ${fmt(plan.overhang * 1000, 0)} kHz past the band edge at ${mhz(reg.b)}. Check your local rules.`, `Это верхний слот: сигнал выходит на ${fmt(plan.overhang * 1000, 0)} кГц за край полосы ${mhz(reg.b)}. Сверьтесь с местными правилами.`, `Це верхній слот: сигнал виходить на ${fmt(plan.overhang * 1000, 0)} кГц за край смуги ${mhz(reg.b)}. Звіртеся з місцевими правилами.`))));
+  // Ukraine's national network pins slot 1; LongFast with no pinned slot sits elsewhere in the same band
+  const c = cfg();
+  if (UA_NET.regions.includes(reg.code) && !(c.usePreset && c.preset === UA_NET.preset && plan.count && Math.abs(plan.freq - UA_NET.freq) < 0.0005)) {
+    const site = `<a href="${UA_NET.url}">meshtastic.kyiv.ua</a>`;
+    fn.push(callout('warn', T(L(`<b>Ukraine's national network is on ${mhz(UA_NET.freq)}.</b> Its QR code (${site}) sets LongFast and pins Frequency slot 1. These settings put your node on ${plan.count ? mhz(plan.freq) : 'no slot'}, so it will not hear that network: choose LongFast and set Frequency slot = 1 in the LoRa settings, or scan the code.`,
+      `<b>Общая сеть Украины работает на ${mhz(UA_NET.freq)}.</b> Её QR-код (${site}) задаёт LongFast и закрепляет частотный слот 1. С этими настройками ваш узел ${plan.count ? `на ${mhz(plan.freq)}` : 'без слота'} и эту сеть не услышит: выберите LongFast и укажите в настройках LoRa «Частотный слот» = 1 или отсканируйте код.`,
+      `<b>Загальна мережа України працює на ${mhz(UA_NET.freq)}.</b> Її QR-код (${site}) задає LongFast і закріплює частотний слот 1. З цими налаштуваннями ваш вузол ${plan.count ? `на ${mhz(plan.freq)}` : 'без слота'} і цієї мережі не почує: виберіть LongFast і вкажіть у налаштуваннях LoRa «Частотний слот» = 1 або відскануйте код.`))));
+  }
   // Firmware 2.7 vs 2.8 slot count
   if (!plan.overridden && !reg.since && !reg.only27 && S.p !== 'CUSTOM' && !PRESETS[S.p].since) {
     const other = radioPlan(cfg({ fw: S.fw === '28' ? '27' : '28' }));
