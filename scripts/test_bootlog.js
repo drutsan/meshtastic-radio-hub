@@ -283,5 +283,15 @@ t('samples', () => {
   ok(/region is not set/.test(v('unset')), v('unset'));
 });
 
+// ---- the search field's name is translated ----
+t('the code search field has a name in Ukrainian and Russian', () => {
+  const q = IL.find(e => e.id === 'q'); ok(q, 'no data-il on #q');
+  setLang('uk'); const uk = q.set['aria-label'];
+  setLang('ru'); const ru = q.set['aria-label'];
+  setLang('en'); const en = q.set['aria-label'];
+  ok(uk && ru && en && uk !== en && ru !== en && uk !== ru, [en, ru, uk].join(' / '));
+  ok(/[а-яіїєґ]/i.test(uk) && /[а-я]/i.test(ru), [ru, uk].join(' / '));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

@@ -25,6 +25,7 @@ const UI = {
   copyFail: {en: 'Copying was blocked: select the text below and copy it.', ru: 'Браузер не дал скопировать: выделите текст ниже и скопируйте вручную.', uk: 'Браузер не дав скопіювати: виділіть текст нижче й скопіюйте вручну.'},
   refH: {en: 'Error code reference', ru: 'Справочник кодов', uk: 'Довідник кодів'},
   q: {en: 'Search a code or a word, e.g. -707 or TCXO', ru: 'Поиск по коду или слову, например -707 или TCXO', uk: 'Пошук за кодом або словом, наприклад -707 чи TCXO'},
+  qL: {en: 'Search codes', ru: 'Поиск по кодам', uk: 'Пошук за кодами'},
   rlH: {en: 'RadioLib result codes', ru: 'Коды результата RadioLib', uk: 'Коди результату RadioLib'},
   ceH: {en: 'Meshtastic critical errors', ru: 'Критические ошибки Meshtastic', uk: 'Критичні помилки Meshtastic'},
   foot1: {en: 'Unofficial community tool, not affiliated with or endorsed by Meshtastic LLC. Meshtastic® is a registered trademark of Meshtastic LLC.', ru: 'Неофициальный инструмент сообщества, не связан с Meshtastic LLC и не одобрен ею. Meshtastic® — зарегистрированный товарный знак Meshtastic LLC.', uk: 'Неофіційний інструмент спільноти, не пов’язаний з Meshtastic LLC і не схвалений нею. Meshtastic® — зареєстрована торговельна марка Meshtastic LLC.'},
@@ -518,6 +519,7 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i]').forEach(e => { const v = UI[e.dataset.i]; if (v) e.textContent = T(v); });
   document.querySelectorAll('[data-ip]').forEach(e => { const v = UI[e.dataset.ip]; if (v) e.placeholder = T(v); });
+  document.querySelectorAll('[data-il]').forEach(e => { const v = UI[e.dataset.il]; if (v) e.setAttribute('aria-label', T(v)); });
   renderSamples(); render(); renderRef();
 }
 
