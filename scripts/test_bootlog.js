@@ -1,0 +1,87 @@
+// Headless tests for the boot log doctor (pages/meshtastic-boot-log-doctor/app.js). Run: sh scripts/test_bootlog.sh (JavaScriptCore).
+// The test logs are built from the firmware's own format strings; each block names the file it was taken from.
+// Line layout (src/RedirectablePrint.cpp, v2.7.26 and develop): level ("INFO " etc., DebugConfiguration.h), a space,
+// "| ??:??:?? <uptime> " before the clock is set, then the message. With colour on, the level and the message are
+// wrapped in "\u001b[3Xm" ... "\u001b[0m", and the reset after a message lands at the start of the next line.
+var MutationObserver = class { observe() {} };
+const BODY = readFile('pages/meshtastic-boot-log-doctor/body.html');
+const IL = [...BODY.matchAll(/<(\w+)\b([^>]*)>/g)].filter(m => /\sdata-il="/.test(m[2])).map(m => {
+  const attr = k => (m[2].match(new RegExp('\\s' + k + '="([^"]*)"')) || [])[1];
+  const set = {};
+  return { id: attr('id'), dataset: { il: attr('data-il') }, set, setAttribute(k, v) { set[k] = v; } };
+});
+var document = { documentElement: {}, querySelector: s => RH.$(s), querySelectorAll: s => (s === '[data-il]' ? IL : []) };
+let langHook = null;
+RH.onLang = f => { langHook = f; };
+RH.$('#q').value = ''; // the code search box starts empty
+load('pages/meshtastic-boot-log-doctor/app.js');
+
+let fails = 0;
+function t(name, fn) {
+  try { fn(); print('ok   ' + name); } catch (e) { fails++; print('FAIL ' + name + ': ' + e.message); }
+}
+function eq(a, b) { const A = JSON.stringify(a), B = JSON.stringify(b); if (A !== B) throw new Error(A + ' != ' + B); }
+function ok(v, msg) { if (!v) throw new Error(msg || 'expected true'); }
+const D = text => { const P = parse(text); return { P, F: diagnose(P) }; };
+const list = F => F.map(f => f.sev + ': ' + f.title.en).join(' | ');
+const find = (F, re) => F.find(f => re.test(f.title.en));
+const probes = P => P.at.map(a => (a.name || a.fam) + ' ' + (a.code != null ? a.code : a.done ? 'ok' : 'failed'));
+const log = (...lines) => lines.join('\n');
+const setLang = l => { RH.lang = l; langHook(); };
+
+// ---- 2.8.3 / develop (the files are identical at v2.8.3.65961e2 and develop) ----
+// src/mesh/SX126xInterface.cpp:171 "SX126x init result %d"; :175-177 "Frequency set to %f", "Bandwidth set to %f",
+// "Power output set to %d"; :263 "SX126x re-init failed %s%d" with radioLibErr = "RadioLib err=" (RadioLibInterface.h);
+// :361-366 "SX126x rejected modem params, chip state lost? Full re-init", "SX126x unrecoverable %s%d, radio down until reboot",
+// "SX126x recovered after re-init". src/mesh/RadioInterface.cpp initLoRa(): "No SX1262 radio", "SX1262 init success",
+// "No SX1268 radio", "No STM32WL radio". src/mesh/NodeDB.cpp: "NOTE! Record critical error %d at %s:%lu".
+// src/main.cpp:369 "S:B:%d,%s,%s,%s"; src/sleep.cpp:176 "Booted, wake cause %d (boot count %d), reset_reason=%s".
+const SX1268_28 = log(
+  'INFO  | ??:??:?? 0 SX126x init result -2',
+  'WARN  | ??:??:?? 0 No SX1262 radio',
+  'INFO  | ??:??:?? 0 SX126x init result -707',
+  'WARN  | ??:??:?? 0 No SX1268 radio',
+  'ERROR | ??:??:?? 0 NOTE! Record critical error 3 at src/main.cpp:1246');
+
+// ---- 1. colour codes that lost their ESC ----
+// As pasted on GitHub (issue #11513): "^[[0m^[[32mINFO  ^[[0m| 08:21:48 134 [Screen] ^[[32mTurn on screen".
+const colour = esc => SX1268_28.split('\n').map(l => {
+  const m = l.match(/^(\w+ +)\| (\S+ \S+) (.*)$/), c = { INFO: 32, WARN: 33, ERROR: 31 }[m[1].trim()];
+  return `${esc}[0m${esc}[${c}m${m[1]}${esc}[0m| ${m[2]} ${esc}[${c}m${m[3]}`;
+}).join('\n');
+for (const [name, esc] of [['ESC', '\x1b'], ['caret ^[', '^['], ['symbol ␛', '␛'], ['bare', '']]) {
+  t('colour codes with ' + name + ' are stripped', () => {
+    const { P, F } = D(colour(esc));
+    eq(probes(P), ['SX1262 -2', 'SX1268 -707']);
+    ok(find(F, /SX1268 was started without its TCXO/), list(F));
+  });
+}
+t('stripping colour codes keeps thread tags such as [mqtt]', () => {
+  eq(parse('^[[0m^[[32mINFO  ^[[0m| 08:21:57 143 [mqtt] ^[[32mSubscribe to msh/EU_433/2/e/LongFast/+').lines[0],
+    'INFO  | 08:21:57 143 [mqtt] Subscribe to msh/EU_433/2/e/LongFast/+');
+  eq(parse('[0;32m[    65][I][esp32-hal-i2c-ng.c:112] i2cInit(): Initializing I2C Master[0m').lines[0],
+    '[    65][I][esp32-hal-i2c-ng.c:112] i2cInit(): Initializing I2C Master');
+});
+
+// ---- 7. serial monitor timestamps ----
+// Arduino IDE "12:00:00.123 -> "; PlatformIO's time filter "%H:%M:%S.%f"[:-3] + " > " (platformio/device/monitor/filters/time.py).
+t('timestamp prefixes do not hide the rst: and Backtrace: lines', () => {
+  for (const pre of ['12:00:00.123 -> ', '12:00:00.123 > ']) {
+    const { F } = D(log(pre + 'ESP-ROM:esp32s3-20210327', pre + 'rst:0xf (BROWN_OUT_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)',
+      pre + 'Backtrace: 0x42023f1d:0x3fcebd40 0x4201a0c2:0x3fcebd60'));
+    ok(find(F, /low supply voltage/), pre + list(F));
+    ok(find(F, /crashed/), pre + list(F));
+  }
+  eq(parse('12:00:00.123 -> INFO  | ??:??:?? 0 SX126x init result 0').lines[0], 'INFO  | ??:??:?? 0 SX126x init result 0');
+});
+
+// ---- the shipped samples keep their verdicts ----
+t('samples', () => {
+  const v = id => (loadSample(id), String(RH.$('#verdict').textContent));
+  ok(/SX1268 was started without its TCXO/.test(v('tcxo')), v('tcxo'));
+  ok(/Nothing on the SPI bus/.test(v('wiring')), v('wiring'));
+  ok(/region is not set/.test(v('unset')), v('unset'));
+});
+
+print(fails ? fails + ' failed' : 'all passed');
+if (fails) throw new Error(fails + ' test(s) failed');

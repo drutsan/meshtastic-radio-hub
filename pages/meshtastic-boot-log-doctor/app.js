@@ -177,9 +177,15 @@ INFO  | ??:??:?? 0 Booted, wake cause 0 (boot count 1), reset_reason=brownout`}
 ];
 
 const CHIPS = /^(SX1262|SX1268|LLCC68|LR1110|LR1120|LR1121|LR2021|RF95|SX1280|STM32WL)$/;
+// src/RedirectablePrint.cpp colours the level and the message ("\u001b[32m" … "\u001b[0m"). Pasted logs often lose the ESC:
+// "^[[32m" (caret notation), "␛[32m" (U+241B) or a bare "[32m". The bare form needs a digit, so thread tags like [mqtt] stay.
+const COLOUR = /(?:\x1b|\^\[|\u241b)\[[0-9;]*m|\[\d+(?:;\d+)*m/g;
+// Serial monitor timestamps in front of each line: Arduino IDE "12:00:00.123 -> ", PlatformIO's time filter "12:00:00.123 > "
+// (platformio/device/monitor/filters/time.py), or "[12:00:00.123] ".
+const STAMP = /^\s*(?:\[(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d(?:[.,]\d+)?\]|(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d(?:[.,]\d+)? -?>) ?/;
 
 function parse(text) {
-  const lines = text.split(/\r?\n/).map(s => s.replace(/\x1b\[[0-9;]*m/g, ''));
+  const lines = text.split(/\r?\n/).map(s => s.replace(COLOUR, '').replace(STAMP, ''));
   const P = {lines, at: [], crit: [], fx: {}, boots: [], rom: [], unset: [], crash: [], down: [], no24: [], xosc: [], tcxoRetry: []};
   let tcxoSeen = false, cur = null, m;
   lines.forEach((s, i) => {
