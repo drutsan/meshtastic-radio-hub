@@ -229,7 +229,7 @@ const REGS = regionsFor('28').filter(r => r.b < 1000);
 const regDefault = code => radioPlan({ fw: '28', region: code, usePreset: true, preset: REGION[code].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' });
 const lang0 = (navigator.language || '').toLowerCase();
 const defRegion = /^ru\b/.test(lang0) ? 'RU' : /^kk\b/.test(lang0) ? 'KZ_863' : 'EU_868';
-const DEFAULTS = { r: defRegion, p: '', f: 0, chip: 'sx126x', sens: -130, tx: 22, ga: 2, gb: 2, ha: 2, hb: 10, ca: '', cb: '', la: 0, lb: 0, na: 0, nb: 0, d: 5 };
+const DEFAULTS = { r: defRegion, p: '', f: 0, chip: 'sx126x', sens: -130, tx: 22, ga: 2, gb: 2, ha: 2, hb: 10, ca: '', cb: '', la: 0, lb: 0, na: 0, nb: 0, d: 5, tl: null };
 const S = { ...DEFAULTS };
 function fixDefaults() {
   const r = REGION[S.r];
@@ -245,6 +245,9 @@ function readHash() {
   for (const k of ['ca', 'cb']) if (q.has(k) && (q.get(k) === '' || COAX.some(c => c.name === q.get(k)))) S[k] = q.get(k);
   const lim = { f: [137, 1000], sens: [-160, -80], tx: [0, 36], ga: [-10, 20], gb: [-10, 20], ha: [0.5, 500], hb: [0.5, 500], la: [0, 200], lb: [0, 200], na: [0, 10], nb: [0, 10], d: [0.05, 500] };
   for (const [k, [lo, hi]] of Object.entries(lim)) { const v = +q.get(k); if (q.has(k) && q.get(k) !== '' && isFinite(v) && v >= lo && v <= hi) S[k] = v; }
+  // Terrain loss handed over by the path profile (dB); it only holds for the distance, heights and frequency it came with.
+  const tl = q.get('tl');
+  if (tl !== null && tl !== '' && isFinite(+tl) && +tl >= 0 && +tl <= 60) S.tl = +tl;
   if (!q.has('tx')) S.tx = Math.min(REGION[S.r].pow, 22);
   fixDefaults();
 }
@@ -268,7 +271,7 @@ function calc(presetKey = S.p) {
   const lossA = sideLoss(S.ca, S.la, S.na), lossB = sideLoss(S.cb, S.lb, S.nb);
   const eirp = S.tx + S.ga - lossA;
   const budget = eirp + S.gb - lossB - sens;
-  const pl = fspl(S.d, S.f);
+  const pl = fspl(S.d, S.f) + (S.tl ?? 0);
   return { pp, sens, lossA, lossB, eirp, budget, pl, margin: budget - pl, fs0: fsRange(budget, S.f), fs10: fsRange(budget - 10, S.f) };
 }
 
@@ -278,18 +281,20 @@ function render() {
   $('#customSens').hidden = S.chip !== 'custom';
   $('#txNote').textContent = T(L(`Firmware cap in ${reg.code}: ${reg.pow} dBm. Most SX1262 boards top out at 22 dBm; boards with an extra amplifier go higher.`, `Предел прошивки в ${reg.code}: ${reg.pow} дБм. Большинство плат на SX1262 выдают максимум 22 дБм; платы с дополнительным усилителем — больше.`));
   // Margin
-  $('#marginH').textContent = T(L(`Margin at ${km(S.d)}, free space`, `Запас на ${km(S.d)}, свободное пространство`));
+  $('#marginH').textContent = S.tl !== null ? T(L(`Margin at ${km(S.d)}, terrain included`, `Запас на ${km(S.d)} с учётом рельефа`))
+    : T(L(`Margin at ${km(S.d)}, free space`, `Запас на ${km(S.d)}, свободное пространство`));
   $('#margin').innerHTML = `${c.margin > 0 ? '+' : ''}${fmt(c.margin, 1)}<small>${T(L('dB', 'дБ'))}</small>`;
   const v = c.margin >= 20 ? ['ok', L('<b>Plenty of margin.</b> Enough to ride through fading, rain and some foliage on this path.', '<b>Запас большой.</b> Хватит, чтобы пережить замирания, дождь и немного листвы на трассе.')]
     : c.margin >= 10 ? ['ok', L('<b>Good on a clear line of sight.</b> Trees, walls or a hill in the path can still eat this margin.', '<b>Хорошо при прямой видимости.</b> Деревья, стены или холм на трассе могут съесть этот запас.')]
     : c.margin >= 0 ? ['warn', L('<b>Thin margin.</b> It should work on a perfectly clear path, but fading and obstacles will drop packets.', '<b>Запас мал.</b> На идеально чистой трассе должно работать, но замирания и препятствия будут терять пакеты.')]
     : ['bad', L('<b>Out of reach even in free space.</b> Use higher antennas with more gain, shorter or thicker cable, or a slower preset.', '<b>Не достаёт даже в свободном пространстве.</b> Поднимите антенны и возьмите с большим усилением, укоротите или утолстите кабель, или выберите более медленный пресет.')];
   const pi = pathInfo();
-  $('#verdict').innerHTML = callout(v[0], T(v[1])) + (c.margin >= 0 && (pi.worst < 0.6 || S.d > horizon(S.ha, S.hb))
+  $('#verdict').innerHTML = callout(v[0], T(v[1])) + (S.tl === null && c.margin >= 0 && (pi.worst < 0.6 || S.d > horizon(S.ha, S.hb))
     ? callout('warn', T(L('This assumes a clear path. Here the antennas are too low for the distance, so expect much less: see the path below.', 'Это при свободной трассе. Здесь антенны слишком низко для такого расстояния, так что реальный запас будет намного меньше: см. трассу ниже.'))) : '');
   $('#bstats').innerHTML = stats([
     [L('Link budget', 'Энергетика линии'), dB(c.budget)],
     [L('Path loss at this distance', 'Потери на трассе'), dB(c.pl)],
+    ...(S.tl !== null ? [[L('Terrain, from the path profile', 'Рельеф, из профиля трассы'), dB(S.tl)]] : []),
     [L('Sensitivity', 'Чувствительность'), dBm(c.sens)],
     [L('EIRP of node A', 'ЭИИМ узла A'), `${dBm(c.eirp)} · ${mW(c.eirp)}`],
     [L('ERP of node A', 'ЭИМ узла A'), `${dBm(c.eirp - 2.15)} · ${mW(c.eirp - 2.15)}`],
@@ -356,6 +361,14 @@ function renderPath() {
     [L('Earth bulge at midpoint', 'Выпуклость Земли посередине'), m(bm)],
     [L('Worst clearance', 'Худший просвет'), worst.r >= 1 ? T(L('full zone clear', 'зона свободна полностью')) : `${fmt(Math.max(worst.r, -9.99) * 100, 0)}% ${T(L('of the zone', 'зоны'))}`],
   ]);
+  $('#pathHint').textContent = T(S.tl === null ? D.pathHint : L('Flat ground with the curve of the Earth (k = 4/3). The path profile drew this path over the real ground; this picture is only the flat-ground reference.', 'Ровная земля с учётом кривизны Земли (k = 4/3). Профиль трассы построил эту трассу по реальному рельефу; эта картинка — только сравнение с ровной землёй.'));
+  if (S.tl !== null) {
+    const link = `<a href="../lora-path-profile/">${esc(T(L('path profile', 'профиле трассы')))}</a>`;
+    $('#pnotes').innerHTML = S.tl > 0
+      ? callout('warn', T(L(`<b>Terrain checked in the ${link}.</b> Its knife-edge estimate, ${dB(S.tl)}, is in the path loss above. Change the distance, a height or the frequency here and it no longer applies.`, `<b>Рельеф проверен в ${link}.</b> Оценка потерь на препятствии, ${dB(S.tl)}, уже входит в потери на трассе выше. Если изменить здесь расстояние, высоту или частоту, она перестаёт действовать.`)))
+      : callout('ok', T(L(`<b>Terrain checked in the ${link}.</b> No obstacle loss over the real ground for these heights, so the flat-ground warnings do not apply.`, `<b>Рельеф проверен в ${link}.</b> Для этих высот препятствия на реальном рельефе не добавляют потерь, так что предупреждения для ровной земли не нужны.`)));
+    return;
+  }
   const pn = [];
   if (S.d > horizon(h1, h2)) pn.push(callout('bad', T(L(`<b>Beyond the radio horizon.</b> At ${km(d)} the Earth itself blocks the straight path between ${m(h1)} and ${m(h2)}.`, `<b>За радиогоризонтом.</b> На ${km(d)} прямую трассу между ${m(h1)} и ${m(h2)} закрывает сама Земля.`))));
   if (blocked) pn.push(callout('warn', T(L(`<b>The Fresnel zone touches the ground.</b> Even over flat land the signal loses several decibels. Antennas at about ${m(need)} or more at both ends keep 60% of the zone clear over this distance.`, `<b>Зона Френеля касается земли.</b> Даже над ровной местностью сигнал теряет несколько децибел. Антенны на высоте около ${m(need)} и выше с обеих сторон оставят свободными 60% зоны на этом расстоянии.`))));
@@ -400,6 +413,7 @@ function save() {
   for (const k of ['r', 'p', 'f', 'chip', 'tx', 'ga', 'gb', 'ha', 'hb', 'd']) p.set(k, S[k]);
   if (S.chip === 'custom') p.set('sens', S.sens);
   for (const k of ['ca', 'cb', 'la', 'lb', 'na', 'nb']) if (S[k]) p.set(k, S[k]);
+  if (S.tl !== null) p.set('tl', S.tl);
   history.replaceState(null, '', '#' + p.toString());
 }
 
@@ -411,11 +425,12 @@ $('#form').addEventListener('input', e => {
   const v = +t.value;
   if (t.value === '' || !isFinite(v) || v < lim[0] || v > lim[1]) return;
   S[t.id] = (t.id === 'na' || t.id === 'nb') ? Math.round(v) : v;
+  if (['d', 'ha', 'hb', 'f'].includes(t.id)) S.tl = null;
   render();
 });
 $('#form').addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'region') { S.r = t.value; S.p = ''; S.f = 0; S.tx = Math.min(REGION[S.r].pow, S.tx); fixDefaults(); buildForm(); }
+  if (t.id === 'region') { S.r = t.value; S.p = ''; S.f = 0; S.tl = null; S.tx = Math.min(REGION[S.r].pow, S.tx); fixDefaults(); buildForm(); }
   else if (t.id === 'preset') S.p = t.value;
   else if (t.id === 'chip') S.chip = t.value;
   else if (t.id === 'ca' || t.id === 'cb') { S[t.id] = t.value; const l = t.id === 'ca' ? 'la' : 'lb'; if (t.value && !S[l]) { S[l] = 5; $('#' + l).value = 5; } }
