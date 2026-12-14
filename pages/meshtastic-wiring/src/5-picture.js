@@ -31,17 +31,17 @@ const ART_BOARDS = {
       { side: 'r', x: 10.3, pins: ['GND', '5V', 14, 13, 12, 11, 10, 9, 46, 3, 8, 18, 17, 16, 15, 7, 6, 5, 4, 'RST', '3V3', '3V3'] }],
     text: { 43: 'TX', 44: 'RX' },
     rails: { v5: ['5V'], v3: ['3V3'], gnd: ['GND'] },
-    deco: [['usb', 2.2, -0.9, 2.6, 2.4], ['usb', 6.2, -0.9, 2.6, 2.4], ['part', 2.4, 12.6, 6.2, 8.8, 'ESP32-S3-WROOM-1'], ['ant', 2.4, 21.4, 6.2, 3.6, L('Wi-Fi antenna', 'антенна Wi-Fi')]],
-    note: L('Drawn as the Espressif ESP32-S3-DevKitC-1, turned USB end up. The YD-ESP32-S3 (VCC-GND) has the same pin order on a wider board; there the 5V pin is marked 5Vin and gets USB power only after you bridge its IN-OUT pads.', 'Нарисована Espressif ESP32-S3-DevKitC-1, повёрнутая разъёмами USB вверх. У YD-ESP32-S3 (VCC-GND) тот же порядок выводов на более широкой плате; там вывод 5V подписан 5Vin и получает питание от USB, только если замкнуть площадки IN-OUT.'),
+    deco: [['usb', 2.2, -0.9, 2.6, 2.4], ['usb', 6.2, -0.9, 2.6, 2.4], ['part', 2.4, 12.6, 6.2, 8.8, 'ESP32-S3-WROOM-1'], ['ant', 2.4, 21.4, 6.2, 3.6, L('Wi-Fi antenna', 'антенна Wi-Fi', 'антена Wi-Fi')]],
+    note: L('Drawn as the Espressif ESP32-S3-DevKitC-1, turned USB end up. The YD-ESP32-S3 (VCC-GND) has the same pin order on a wider board; there the 5V pin is marked 5Vin and gets USB power only after you bridge its IN-OUT pads.', 'Нарисована Espressif ESP32-S3-DevKitC-1, повёрнутая разъёмами USB вверх. У YD-ESP32-S3 (VCC-GND) тот же порядок выводов на более широкой плате; там вывод 5V подписан 5Vin и получает питание от USB, только если замкнуть площадки IN-OUT.', 'На малюнку — Espressif ESP32-S3-DevKitC-1, повернута роз’ємами USB догори. У YD-ESP32-S3 (VCC-GND) той самий порядок виводів на ширшій платі; там вивід 5V підписаний 5Vin і отримує живлення від USB, лише якщо замкнути площадки IN-OUT.'),
   },
   esp32: {
-    title: L('ESP32 DevKit, 38 pins', 'ESP32 DevKit, 38 выводов'), fill: '#1d1f24', w: 11, h: 20.6, y0: 1.3, key: n => n,
+    title: L('ESP32 DevKit, 38 pins', 'ESP32 DevKit, 38 выводов', 'ESP32 DevKit, 38 виводів'), fill: '#1d1f24', w: 11, h: 20.6, y0: 1.3, key: n => n,
     cols: [{ side: 'l', x: 0.7, pins: [6, 7, 8, 15, 2, 0, 4, 16, 17, 5, 18, 19, 'GND', 21, 3, 1, 22, 23, 'GND'] },
       { side: 'r', x: 10.3, pins: ['5V', 11, 10, 9, 13, 'GND', 12, 14, 27, 26, 25, 33, 32, 35, 34, 39, 36, 'EN', '3V3'] }],
     text: { 6: 'CLK', 7: 'SD0', 8: 'SD1', 9: 'SD2', 10: 'SD3', 11: 'CMD', 1: 'TX', 3: 'RX', 36: 'VP', 39: 'VN' },
     rails: { v5: ['5V'], v3: ['3V3'], gnd: ['GND'] },
-    deco: [['usb', 4.4, -0.7, 2.2, 1.7], ['part', 2.4, 10.0, 6.2, 8.2, 'ESP32-WROOM-32'], ['ant', 2.4, 18.4, 6.2, 3.4, L('Wi-Fi antenna', 'антенна Wi-Fi')]],
-    note: L('Drawn as the Espressif ESP32-DevKitC V4 (38 pins), turned USB end up. 30-pin boards such as the DOIT DevKit V1 have the same GPIOs in a different order: go by the labels on your board.', 'Нарисована Espressif ESP32-DevKitC V4 (38 выводов), повёрнутая разъёмом USB вверх. На 30-выводных платах вроде DOIT DevKit V1 те же GPIO стоят в другом порядке: ориентируйтесь на подписи на своей плате.'),
+    deco: [['usb', 4.4, -0.7, 2.2, 1.7], ['part', 2.4, 10.0, 6.2, 8.2, 'ESP32-WROOM-32'], ['ant', 2.4, 18.4, 6.2, 3.4, L('Wi-Fi antenna', 'антенна Wi-Fi', 'антена Wi-Fi')]],
+    note: L('Drawn as the Espressif ESP32-DevKitC V4 (38 pins), turned USB end up. 30-pin boards such as the DOIT DevKit V1 have the same GPIOs in a different order: go by the labels on your board.', 'Нарисована Espressif ESP32-DevKitC V4 (38 выводов), повёрнутая разъёмом USB вверх. На 30-выводных платах вроде DOIT DevKit V1 те же GPIO стоят в другом порядке: ориентируйтесь на подписи на своей плате.', 'На малюнку — Espressif ESP32-DevKitC V4 (38 виводів), повернута роз’ємом USB догори. На 30-вивідних платах на кшталт DOIT DevKit V1 ті самі GPIO стоять в іншому порядку: орієнтуйтеся на підписи на своїй платі.'),
   },
   pico: {
     title: 'Raspberry Pi Pico / Pico 2', fill: '#2f6b40', w: 8.3, h: 20.6, y0: 0.8, key: n => n,
@@ -54,7 +54,7 @@ const ART_BOARDS = {
   xiao_rp2040: { title: 'Seeed XIAO RP2040', fill: '#1b2030', w: 6.9, h: 8.4, y0: 1.2, key: n => `D${XIAO_RP2040[n]}`, cols: XIAO_COLS, deco: XIAO_DECO, rails: { v5: ['5V'], v3: ['3V3'], gnd: ['GND'] } },
   xiao_rp2350: { title: 'Seeed XIAO RP2350', fill: '#1b2030', w: 6.9, h: 8.4, y0: 1.2, key: n => `D${XIAO_RP2350[n]}`, cols: XIAO_COLS, deco: XIAO_DECO, rails: { v5: ['5V'], v3: ['3V3'], gnd: ['GND'] } },
   rpi: {
-    title: L('Raspberry Pi, header end', 'Raspberry Pi, край с разъёмом'), fill: '#2f6b40', w: 9.4, h: 22, y0: 1, key: n => PI_HEADER[n], sides: ['right'], jog: true, plug: true,
+    title: L('Raspberry Pi, header end', 'Raspberry Pi, край с разъёмом', 'Raspberry Pi, край із роз’ємом'), fill: '#2f6b40', w: 9.4, h: 22, y0: 1, key: n => PI_HEADER[n], sides: ['right'], jog: true, plug: true,
     cols: [{ side: 'r', x: 7.6, pins: Array.from({ length: 20 }, (_, i) => 2 * i + 1) }, { side: 'r', x: 8.6, pins: Array.from({ length: 20 }, (_, i) => 2 * i + 2) }],
     text: () => '', num: p => p.key, short: k => `pin ${k}`,
     rails: { v5: [2, 4], v3: [1, 17], gnd: [6, 9, 14, 20, 25, 30, 34, 39] },
@@ -62,12 +62,12 @@ const ART_BOARDS = {
   },
 };
 ART_BOARDS.lilka = {
-  title: L('Lilka v2, extension header (turned)', 'Лілка v2, разъём расширения (повёрнут)'), fill: '#1d1f24', w: 6.4, h: 13, y0: 1, key: n => n, sides: ['right'],
+  title: L('Lilka v2, extension header (turned)', 'Лілка v2, разъём расширения (повёрнут)', 'Лілка v2, роз’єм розширення (повернутий)'), fill: '#1d1f24', w: 6.4, h: 13, y0: 1, key: n => n, sides: ['right'],
   cols: [{ side: 'r', x: 5.8, pins: ['GND', '3V3', 44, 43, 48, 47, 21, 14, 13, 12, '3V3', 'GND'] }],
   text: { 44: 'RX', 43: 'TX' }, num: p => p.i + 1,
   rails: { v3: ['3V3'], gnd: ['GND'] },
-  deco: [['part', 0.6, 2.2, 3.4, 8.6, L('screen', 'экран')]],
-  note: L('Only the edge of the console with its 12-pin extension header is drawn, turned so the header runs down the right side; pin 1 is the square pad.', 'Нарисован только край консоли с 12-выводным разъёмом расширения, повёрнутый так, чтобы разъём шёл по правой стороне; вывод 1 — квадратная площадка.'),
+  deco: [['part', 0.6, 2.2, 3.4, 8.6, L('screen', 'экран', 'екран')]],
+  note: L('Only the edge of the console with its 12-pin extension header is drawn, turned so the header runs down the right side; pin 1 is the square pad.', 'Нарисован только край консоли с 12-выводным разъёмом расширения, повёрнутый так, чтобы разъём шёл по правой стороне; вывод 1 — квадратная площадка.', 'На малюнку лише край консолі з 12-вивідним роз’ємом розширення, повернутий так, щоб роз’єм ішов уздовж правого боку; вивід 1 — квадратна площадка.'),
 };
 const NO_ART = new Set();
 
@@ -124,8 +124,8 @@ const MOD_ART = { e22_900m30s: 'm30s', e22_400m30s: 'm30s', e22_900m33s: 'm30s',
 const ART_EXTRAS = {
   oled: { title: 'OLED', pads: ['GND', 'VCC', 'SCL', 'SDA'] },
   gps: { title: 'GPS', pads: ['VCC', 'GND', 'TX', 'RX', 'EN'] },
-  button: { title: L('Button', 'Кнопка'), pads: ['BTN', 'GND'] },
-  buzzer: { title: L('Buzzer', 'Пищалка'), pads: ['+', 'GND'] },
+  button: { title: L('Button', 'Кнопка', 'Кнопка'), pads: ['BTN', 'GND'] },
+  buzzer: { title: L('Buzzer', 'Пищалка', 'Пищалка'), pads: ['+', 'GND'] },
   eth: { title: 'W5500', pads: ['VCC', 'GND', 'CS', 'SCK', 'MOSI', 'MISO', 'RST'] },
 };
 

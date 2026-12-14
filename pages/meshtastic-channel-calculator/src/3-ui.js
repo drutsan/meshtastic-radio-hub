@@ -1,35 +1,35 @@
 // Channel calculator page
 const { T, $, $$, esc, fmt } = RH;
-const MHZ = L('MHz', 'МГц');
+const MHZ = L('MHz', 'МГц', 'МГц');
 const D = {
-  setH: L('Your settings', 'Ваши настройки'),
-  fw: L('Firmware', 'Прошивка'), fw28: L('2.8 or later', '2.8 и новее'), fw27: L('2.7.x', '2.7.x'),
-  region: L('Region', 'Регион'), preset: L('Modem preset', 'Пресет модема'),
-  bw: L('Bandwidth, kHz', 'Полоса, кГц'), sf: L('Spreading factor', 'Коэффициент расширения (SF)'), cr: L('Coding rate 4/x', 'Скорость кодирования 4/x'),
-  name: L('Primary channel name', 'Имя основного канала'),
-  nameHint: L("Leave empty for the default channel. Only the primary channel's name can move the frequency.", 'Оставьте пустым для канала по умолчанию. Частоту может сдвинуть только имя основного канала.'),
-  msg: L('Message to time', 'Сообщение для расчёта'),
-  pki: L('Direct message with public-key encryption (+12 bytes)', 'Личное сообщение с шифрованием по открытому ключу (+12 байт)'),
-  sig: L('Signed broadcast: firmware 2.8+, signature policy Balanced or Strict (+66 bytes)', 'Подписанное сообщение в канал: прошивка 2.8+, политика подписи Balanced или Strict (+66 байт)'),
-  adv: L('Pinned slot and frequency override', 'Закреплённый слот и своя частота'),
-  slotIn: L('Frequency slot (0 = chosen from the name)', 'Частотный слот (0 = по имени канала)'),
-  ovr: L('Override frequency, MHz (0 = off)', 'Своя частота, МГц (0 = нет)'),
-  off: L('Frequency offset, MHz', 'Сдвиг частоты, МГц'),
-  offHint: L('Corrects a crystal that is off frequency. Usually 0.', 'Поправка на неточный кварц. Обычно 0.'),
-  reset: L('Reset to defaults', 'Сбросить'),
-  freqH: L('Frequency', 'Частота'), airH: L('Time on air', 'Время в эфире'),
-  tblHint: L('Every preset this region allows, for the message and channel name above. Lower data rates reach further but hold the channel longer.', 'Все пресеты, доступные в регионе, для сообщения и имени канала выше. Чем ниже скорость, тем дальше связь, но тем дольше занят эфир.'),
-  linkH: L('Check a channel link', 'Проверить ссылку канала'),
-  linkHint: L("Paste a link from the app's QR code or Share button; it starts with https://meshtastic.org/e/. Add a second link to compare two nodes. Links stay on this page: they are not saved or sent anywhere.", 'Вставьте ссылку из QR-кода или кнопки «Поделиться» в приложении; она начинается с https://meshtastic.org/e/. Добавьте вторую ссылку, чтобы сравнить два узла. Ссылки остаются на этой странице: они нигде не сохраняются и никуда не отправляются.'),
-  linkA: L('Link A', 'Ссылка A'), linkB: L('Link B, optional', 'Ссылка B, необязательно'),
-  linkPh: L('https://meshtastic.org/e/#…', 'https://meshtastic.org/e/#…'),
-  sample: L('Try an example', 'Показать пример'), clearLinks: L('Clear links', 'Очистить ссылки'),
-  ab1h: L('How the frequency is chosen', 'Как выбирается частота'),
-  ab1: L("The firmware divides the region's band into slots as wide as the preset's bandwidth. Unless you pin a slot, it hashes the primary channel's name (djb2) and takes the remainder by the number of slots. The default channel has no name, so the preset name, such as LongFast, is hashed instead. Rename the primary channel and the whole node moves to another frequency.", 'Прошивка делит полосу региона на слоты шириной в полосу пресета. Если слот не закреплён, она берёт хэш имени основного канала (djb2) и остаток от деления на число слотов. У канала по умолчанию имени нет, поэтому хэшируется имя пресета, например LongFast. Переименуйте основной канал, и весь узел уйдёт на другую частоту.'),
-  ab2h: L('Sources', 'Источники'),
-  ab2: L('Meshtastic firmware 2.8: src/mesh/RadioInterface.cpp (region table, slots, time on air, 16-symbol preamble), src/mesh/MeshRadio.h (presets), src/mesh/Channels.cpp (default names and keys), src/mesh/Router.cpp and src/airtime.cpp (duty-cycle limits), and the ChannelSet protobuf for links. Firmware 2.7.x counts slots with floor() instead of round(); the page follows whichever version you pick.', 'Прошивка Meshtastic 2.8: src/mesh/RadioInterface.cpp (таблица регионов, слоты, время в эфире, преамбула 16 символов), src/mesh/MeshRadio.h (пресеты), src/mesh/Channels.cpp (имена и ключи по умолчанию), src/mesh/Router.cpp и src/airtime.cpp (лимиты передачи) и protobuf ChannelSet для ссылок. Прошивка 2.7.x считает слоты через floor(), а не round(); страница считает по выбранной версии.'),
+  setH: L('Your settings', 'Ваши настройки', 'Ваші налаштування'),
+  fw: L('Firmware', 'Прошивка', 'Прошивка'), fw28: L('2.8 or later', '2.8 и новее', '2.8 і новіша'), fw27: L('2.7.x', '2.7.x', '2.7.x'),
+  region: L('Region', 'Регион', 'Регіон'), preset: L('Modem preset', 'Пресет модема', 'Пресет модема'),
+  bw: L('Bandwidth, kHz', 'Полоса, кГц', 'Смуга, кГц'), sf: L('Spreading factor', 'Коэффициент расширения (SF)', 'Коефіцієнт розширення (SF)'), cr: L('Coding rate 4/x', 'Скорость кодирования 4/x', 'Швидкість кодування 4/x'),
+  name: L('Primary channel name', 'Имя основного канала', 'Назва основного каналу'),
+  nameHint: L("Leave empty for the default channel. Only the primary channel's name can move the frequency.", 'Оставьте пустым для канала по умолчанию. Частоту может сдвинуть только имя основного канала.', 'Залиште порожнім для каналу за замовчуванням. Частоту може зсунути лише назва основного каналу.'),
+  msg: L('Message to time', 'Сообщение для расчёта', 'Повідомлення для розрахунку'),
+  pki: L('Direct message with public-key encryption (+12 bytes)', 'Личное сообщение с шифрованием по открытому ключу (+12 байт)', 'Особисте повідомлення з шифруванням відкритим ключем (+12 байтів)'),
+  sig: L('Signed broadcast: firmware 2.8+, signature policy Balanced or Strict (+66 bytes)', 'Подписанное сообщение в канал: прошивка 2.8+, политика подписи Balanced или Strict (+66 байт)', 'Підписане повідомлення в канал: прошивка 2.8+, політика підпису Balanced або Strict (+66 байтів)'),
+  adv: L('Pinned slot and frequency override', 'Закреплённый слот и своя частота', 'Закріплений слот і власна частота'),
+  slotIn: L('Frequency slot (0 = chosen from the name)', 'Частотный слот (0 = по имени канала)', 'Частотний слот (0 = за назвою каналу)'),
+  ovr: L('Override frequency, MHz (0 = off)', 'Своя частота, МГц (0 = нет)', 'Власна частота, МГц (0 = немає)'),
+  off: L('Frequency offset, MHz', 'Сдвиг частоты, МГц', 'Зсув частоти, МГц'),
+  offHint: L('Corrects a crystal that is off frequency. Usually 0.', 'Поправка на неточный кварц. Обычно 0.', 'Поправка на неточний кварц. Зазвичай 0.'),
+  reset: L('Reset to defaults', 'Сбросить', 'Скинути'),
+  freqH: L('Frequency', 'Частота', 'Частота'), airH: L('Time on air', 'Время в эфире', 'Час в ефірі'),
+  tblHint: L('Every preset this region allows, for the message and channel name above. Lower data rates reach further but hold the channel longer.', 'Все пресеты, доступные в регионе, для сообщения и имени канала выше. Чем ниже скорость, тем дальше связь, но тем дольше занят эфир.', 'Усі пресети, доступні в регіоні, для повідомлення й назви каналу вище. Що нижча швидкість, то далі зв’язок, але то довше зайнятий ефір.'),
+  linkH: L('Check a channel link', 'Проверить ссылку канала', 'Перевірити посилання каналу'),
+  linkHint: L("Paste a link from the app's QR code or Share button; it starts with https://meshtastic.org/e/. Add a second link to compare two nodes. Links stay on this page: they are not saved or sent anywhere.", 'Вставьте ссылку из QR-кода или кнопки «Поделиться» в приложении; она начинается с https://meshtastic.org/e/. Добавьте вторую ссылку, чтобы сравнить два узла. Ссылки остаются на этой странице: они нигде не сохраняются и никуда не отправляются.', 'Вставте посилання з QR-коду або кнопки «Поділитися» в застосунку; воно починається з https://meshtastic.org/e/. Додайте друге посилання, щоб порівняти два вузли. Посилання залишаються на цій сторінці: вони ніде не зберігаються й нікуди не надсилаються.'),
+  linkA: L('Link A', 'Ссылка A', 'Посилання A'), linkB: L('Link B, optional', 'Ссылка B, необязательно', 'Посилання B, необов’язково'),
+  linkPh: L('https://meshtastic.org/e/#…', 'https://meshtastic.org/e/#…', 'https://meshtastic.org/e/#…'),
+  sample: L('Try an example', 'Показать пример', 'Показати приклад'), clearLinks: L('Clear links', 'Очистить ссылки', 'Очистити посилання'),
+  ab1h: L('How the frequency is chosen', 'Как выбирается частота', 'Як вибирається частота'),
+  ab1: L("The firmware divides the region's band into slots as wide as the preset's bandwidth. Unless you pin a slot, it hashes the primary channel's name (djb2) and takes the remainder by the number of slots. The default channel has no name, so the preset name, such as LongFast, is hashed instead. Rename the primary channel and the whole node moves to another frequency.", 'Прошивка делит полосу региона на слоты шириной в полосу пресета. Если слот не закреплён, она берёт хэш имени основного канала (djb2) и остаток от деления на число слотов. У канала по умолчанию имени нет, поэтому хэшируется имя пресета, например LongFast. Переименуйте основной канал, и весь узел уйдёт на другую частоту.', 'Прошивка ділить смугу регіону на слоти, ширина яких дорівнює смузі пресету. Якщо слот не закріплено, вона бере хеш назви основного каналу (djb2) і остачу від ділення на кількість слотів. Канал за замовчуванням не має назви, тому хешується назва пресету, наприклад LongFast. Перейменуйте основний канал, і весь вузол перейде на іншу частоту.'),
+  ab2h: L('Sources', 'Источники', 'Джерела'),
+  ab2: L('Meshtastic firmware 2.8: src/mesh/RadioInterface.cpp (region table, slots, time on air, 16-symbol preamble), src/mesh/MeshRadio.h (presets), src/mesh/Channels.cpp (default names and keys), src/mesh/Router.cpp and src/airtime.cpp (duty-cycle limits), and the ChannelSet protobuf for links. Firmware 2.7.x counts slots with floor() instead of round(); the page follows whichever version you pick.', 'Прошивка Meshtastic 2.8: src/mesh/RadioInterface.cpp (таблица регионов, слоты, время в эфире, преамбула 16 символов), src/mesh/MeshRadio.h (пресеты), src/mesh/Channels.cpp (имена и ключи по умолчанию), src/mesh/Router.cpp и src/airtime.cpp (лимиты передачи) и protobuf ChannelSet для ссылок. Прошивка 2.7.x считает слоты через floor(), а не round(); страница считает по выбранной версии.', 'Прошивка Meshtastic 2.8: src/mesh/RadioInterface.cpp (таблиця регіонів, слоти, час в ефірі, преамбула 16 символів), src/mesh/MeshRadio.h (пресети), src/mesh/Channels.cpp (назви й ключі за замовчуванням), src/mesh/Router.cpp і src/airtime.cpp (ліміти передачі) та protobuf ChannelSet для посилань. Прошивка 2.7.x рахує слоти через floor(), а не round(); сторінка рахує за вибраною версією.'),
 };
-const MSG_DEFAULT = L('On my way, about 20 minutes', 'Выезжаю, буду минут через 20');
+const MSG_DEFAULT = L('On my way, about 20 minutes', 'Выезжаю, буду минут через 20', 'Виїжджаю, буду хвилин за 20');
 
 const defRegion = DEFAULT_REGION;
 const DEFAULTS = { fw: '28', r: defRegion, p: '', n: '', bw: 250, sf: 11, cr: 5, s: 0, o: 0, f: 0, pki: false, sig: false };
@@ -47,9 +47,9 @@ function readHash() {
 readHash();
 let msgEdited = false;
 
-const kHz = n => `${fmt(n, n % 1 ? (n * 10 % 1 ? 2 : 1) : 0)} ${RH.lang === 'ru' ? 'кГц' : 'kHz'}`;
+const kHz = n => `${fmt(n, n % 1 ? (n * 10 % 1 ? 2 : 1) : 0)} ${T(L('kHz', 'кГц', 'кГц'))}`;
 const mhz = (n, d = 3) => `${fmt(n, d)} ${T(MHZ)}`;
-const ms = n => n >= 1000 ? `${fmt(n / 1000, 2)} ${RH.lang === 'ru' ? 'с' : 's'}` : `${fmt(n, n < 100 ? 1 : 0)} ${RH.lang === 'ru' ? 'мс' : 'ms'}`;
+const ms = n => n >= 1000 ? `${fmt(n / 1000, 2)} ${T(L('s', 'с', 'с'))}` : `${fmt(n, n < 100 ? 1 : 0)} ${T(L('ms', 'мс', 'мс'))}`;
 const callout = (cls, html) => `<p class="callout ${cls}">${html.replace(/^<b>/, '<b class="lead">')}</p>`;
 const modemText = p => `${kHz(p.bw)} · SF${p.sf} · 4/${p.cr}`;
 
@@ -63,10 +63,10 @@ function cfg(extra = {}) {
 function buildForm() {
   const reg = validRegion();
   const groups = [
-    ['std', L('Regions', 'Регионы'), r => !r.since && !r.only27],
-    ['old', L('Firmware 2.7 only', 'Только прошивка 2.7'), r => r.only27],
-    ['new', L('Firmware 2.8 and later', 'Прошивка 2.8 и новее'), r => r.since && !r.ham],
-    ['ham', L('Amateur radio: licence needed, 2.8+', 'Радиолюбители: нужна лицензия, 2.8+'), r => r.ham],
+    ['std', L('Regions', 'Регионы', 'Регіони'), r => !r.since && !r.only27],
+    ['old', L('Firmware 2.7 only', 'Только прошивка 2.7', 'Лише прошивка 2.7'), r => r.only27],
+    ['new', L('Firmware 2.8 and later', 'Прошивка 2.8 и новее', 'Прошивка 2.8 і новіша'), r => r.since && !r.ham],
+    ['ham', L('Amateur radio: licence needed, 2.8+', 'Радиолюбители: нужна лицензия, 2.8+', 'Радіоаматори: потрібна ліцензія, 2.8+'), r => r.ham],
   ];
   const list = regionsFor(S.fw);
   $('#region').innerHTML = groups.map(([, label, f]) => {
@@ -77,8 +77,8 @@ function buildForm() {
   if (S.p !== 'CUSTOM' && !presets.includes(S.p)) S.p = presets.includes(reg.def) ? reg.def : presets[0];
   $('#preset').innerHTML = presets.map(k => {
     const pp = presetParams(k, reg);
-    return `<option value="${k}"${k === S.p ? ' selected' : ''}>${PRESETS[k].name} · ${modemText(pp)}${k === reg.def ? ' ' + T(L('(default)', '(по умолчанию)')) : ''}</option>`;
-  }).join('') + `<option value="CUSTOM"${S.p === 'CUSTOM' ? ' selected' : ''}>${esc(T(L('Custom: bandwidth, SF, CR', 'Свои: полоса, SF, CR')))}</option>`;
+    return `<option value="${k}"${k === S.p ? ' selected' : ''}>${PRESETS[k].name} · ${modemText(pp)}${k === reg.def ? ' ' + T(L('(default)', '(по умолчанию)', '(за замовчуванням)')) : ''}</option>`;
+  }).join('') + `<option value="CUSTOM"${S.p === 'CUSTOM' ? ' selected' : ''}>${esc(T(L('Custom: bandwidth, SF, CR', 'Свои: полоса, SF, CR', 'Власні: смуга, SF, CR')))}</option>`;
   $('#bw').innerHTML = [7.8, 10.4, 15.6, 20.8, 31.25, 41.7, 62.5, 125, 250, 500, ...(reg.wide ? [203.125, 406.25, 812.5, 1625] : [])]
     .map(b => `<option value="${b}"${b === S.bw ? ' selected' : ''}>${fmt(b, b % 1 ? (b * 10 % 1 ? 3 : 1) : 0)}</option>`).join('');
   $('#fw').value = S.fw;
@@ -106,29 +106,29 @@ function render() {
   const plan = radioPlan(cfg());
   const params = plan.params;
   // Region line
-  const rn = [`${fmt(reg.a, 3)}–${fmt(reg.b, 3)} ${T(MHZ)}`, `${T(L('up to', 'до'))} ${reg.pow} ${T(L('dBm', 'дБм'))}`,
-    reg.duty < 100 ? T(L(`transmit at most ${fmt(reg.duty, 1)}% of the time`, `передача не больше ${fmt(reg.duty, 1)}% времени`)) : T(L('no duty-cycle limit', 'без лимита передачи'))];
+  const rn = [`${fmt(reg.a, 3)}–${fmt(reg.b, 3)} ${T(MHZ)}`, `${T(L('up to', 'до', 'до'))} ${reg.pow} ${T(L('dBm', 'дБм', 'дБм'))}`,
+    reg.duty < 100 ? T(L(`transmit at most ${fmt(reg.duty, 1)}% of the time`, `передача не больше ${fmt(reg.duty, 1)}% времени`, `передача не більше ${fmt(reg.duty, 1)}% часу`)) : T(L('no duty-cycle limit', 'без лимита передачи', 'без ліміту передачі'))];
   let rnote = rn.join(' · ');
-  if (reg.since) rnote += ' · ' + T(L('firmware 2.8 or later', 'прошивка 2.8 и новее'));
-  if (reg.ham) rnote += ' · ' + T(L('licensed operators only', 'только для лицензированных операторов'));
+  if (reg.since) rnote += ' · ' + T(L('firmware 2.8 or later', 'прошивка 2.8 и новее', 'прошивка 2.8 і новіша'));
+  if (reg.ham) rnote += ' · ' + T(L('licensed operators only', 'только для лицензированных операторов', 'лише для ліцензованих операторів'));
   $('#rnote').textContent = rnote;
 
   // Frequency
   $('#freq').innerHTML = plan.count ? `${fmt(plan.freq, plan.freq < 1000 && params.bw < 100 ? 4 : 3)}<small>${T(MHZ)}</small>` : '—';
   const howText = {
-    preset: L(`hash of the preset name “${esc(plan.name)}”`, `хэш имени пресета «${esc(plan.name)}»`),
-    name: L(`hash of your channel name “${esc(plan.name)}”`, `хэш имени вашего канала «${esc(plan.name)}»`),
-    pinned: L('the pinned slot', 'закреплённый слот'),
-    region: L("the region's fixed slot", 'фиксированный слот региона'),
-    none: L('—', '—'),
+    preset: L(`hash of the preset name “${esc(plan.name)}”`, `хэш имени пресета «${esc(plan.name)}»`, `хеш назви пресету «${esc(plan.name)}»`),
+    name: L(`hash of your channel name “${esc(plan.name)}”`, `хэш имени вашего канала «${esc(plan.name)}»`, `хеш назви вашого каналу «${esc(plan.name)}»`),
+    pinned: L('the pinned slot', 'закреплённый слот', 'закріплений слот'),
+    region: L("the region's fixed slot", 'фиксированный слот региона', 'фіксований слот регіону'),
+    none: L('—', '—', '—'),
   }[plan.how];
   const fstats = [
-    [L('Slot', 'Слот'), plan.count ? T(L(`${plan.slot} of ${plan.count}`, `${plan.slot} из ${plan.count}`)) : '—'],
-    [L('Chosen by', 'Как выбран'), plan.overridden ? T(L('the override frequency', 'своя частота')) : T(howText)],
-    [L('Slot width', 'Ширина слота'), kHz(plan.width * 1000)],
-    [L('Modem', 'Модем'), modemText(params)],
-    [L('Band', 'Полоса'), `${fmt(reg.a, 3)}–${fmt(reg.b, 3)} ${T(MHZ)}`],
-    [L('Power limit', 'Предел мощности'), `${reg.pow} ${T(L('dBm', 'дБм'))}`],
+    [L('Slot', 'Слот', 'Слот'), plan.count ? T(L(`${plan.slot} of ${plan.count}`, `${plan.slot} из ${plan.count}`, `${plan.slot} з ${plan.count}`)) : '—'],
+    [L('Chosen by', 'Как выбран', 'Як вибрано'), plan.overridden ? T(L('the override frequency', 'своя частота', 'власна частота')) : T(howText)],
+    [L('Slot width', 'Ширина слота', 'Ширина слота'), kHz(plan.width * 1000)],
+    [L('Modem', 'Модем', 'Модем'), modemText(params)],
+    [L('Band', 'Полоса', 'Смуга'), `${fmt(reg.a, 3)}–${fmt(reg.b, 3)} ${T(MHZ)}`],
+    [L('Power limit', 'Предел мощности', 'Межа потужності'), `${reg.pow} ${T(L('dBm', 'дБм', 'дБм'))}`],
   ];
   $('#fstats').innerHTML = fstats.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${v}</dd></div>`).join('');
 
@@ -138,33 +138,33 @@ function render() {
     const w = 1000 / plan.count, gap = plan.count > 120 ? 0 : Math.min(2, w * 0.15);
     const rects = Array.from({ length: plan.count }, (_, i) => {
       const cls = i + 1 === plan.slot && !plan.overridden ? 'on' : i + 1 === def.slot ? 'def' : '';
-      return `<rect x="${(i * w + gap / 2).toFixed(2)}" y="4" width="${Math.max(0.6, w - gap).toFixed(2)}" height="28" rx="${w > 8 ? 2 : 0}"${cls ? ` class="${cls}"` : ''}><title>${T(L('Slot', 'Слот'))} ${i + 1}: ${fmt(reg.a + params.bw / 2000 + plan.padding + i * plan.width, 3)} ${T(MHZ)}</title></rect>`;
+      return `<rect x="${(i * w + gap / 2).toFixed(2)}" y="4" width="${Math.max(0.6, w - gap).toFixed(2)}" height="28" rx="${w > 8 ? 2 : 0}"${cls ? ` class="${cls}"` : ''}><title>${T(L('Slot', 'Слот', 'Слот'))} ${i + 1}: ${fmt(reg.a + params.bw / 2000 + plan.padding + i * plan.width, 3)} ${T(MHZ)}</title></rect>`;
     }).join('');
-    $('#strip').innerHTML = `<svg viewBox="0 0 1000 36" preserveAspectRatio="none" role="img" aria-label="${esc(T(L(`Band split into ${plan.count} slots; yours is slot ${plan.slot}`, `Полоса разбита на ${plan.count} слотов; ваш — ${plan.slot}`)))}">${rects}</svg>
-      <div class="strip-scale"><span>${fmt(reg.a, 3)}</span><span class="strip-key"><i class="k-on"></i>${esc(T(L('your slot', 'ваш слот')))}${def.slot !== plan.slot ? ` <i class="k-def"></i>${esc(T(L('default channel', 'канал по умолчанию')))}` : ''}</span><span>${fmt(reg.b, 3)} ${T(MHZ)}</span></div>`;
+    $('#strip').innerHTML = `<svg viewBox="0 0 1000 36" preserveAspectRatio="none" role="img" aria-label="${esc(T(L(`Band split into ${plan.count} slots; yours is slot ${plan.slot}`, `Полоса разбита на ${plan.count} слотов; ваш — ${plan.slot}`, `Смугу поділено на ${plan.count} слотів; ваш — ${plan.slot}`)))}">${rects}</svg>
+      <div class="strip-scale"><span>${fmt(reg.a, 3)}</span><span class="strip-key"><i class="k-on"></i>${esc(T(L('your slot', 'ваш слот', 'ваш слот')))}${def.slot !== plan.slot ? ` <i class="k-def"></i>${esc(T(L('default channel', 'канал по умолчанию', 'канал за замовчуванням')))}` : ''}</span><span>${fmt(reg.b, 3)} ${T(MHZ)}</span></div>`;
   } else $('#strip').innerHTML = '';
 
   const fn = [];
-  if (!plan.count) fn.push(callout('bad', T(L('This bandwidth does not fit in this region’s band.', 'Эта полоса не помещается в диапазон региона.'))));
-  if (plan.pinnedBad) fn.push(callout('bad', T(L(`Slot ${S.s} does not exist here: this modem has ${plan.count} slots in ${reg.code}. Firmware 2.8 rejects the setting and keeps the slot from the name.`, `Слота ${S.s} здесь нет: для этого модема в ${reg.code} всего ${plan.count} слотов. Прошивка 2.8 отклонит настройку и оставит слот по имени.`))));
-  if (plan.overridden) fn.push(callout('', T(L(`The override frequency replaces the slot: the node transmits on exactly ${mhz(plan.freq)}.`, `Своя частота заменяет слот: узел работает ровно на ${mhz(plan.freq)}.`))));
-  if (plan.bwClamped) fn.push(callout('warn', T(L('This custom bandwidth does not fit the region, so the firmware falls back to the default preset’s bandwidth.', 'Такая полоса не помещается в регион, поэтому прошивка возьмёт полосу пресета по умолчанию.'))));
+  if (!plan.count) fn.push(callout('bad', T(L('This bandwidth does not fit in this region’s band.', 'Эта полоса не помещается в диапазон региона.', 'Ця смуга не вміщається в діапазон регіону.'))));
+  if (plan.pinnedBad) fn.push(callout('bad', T(L(`Slot ${S.s} does not exist here: this modem has ${plan.count} slots in ${reg.code}. Firmware 2.8 rejects the setting and keeps the slot from the name.`, `Слота ${S.s} здесь нет: для этого модема в ${reg.code} всего ${plan.count} слотов. Прошивка 2.8 отклонит настройку и оставит слот по имени.`, `Слота ${S.s} тут немає: для цього модема в ${reg.code} лише ${plan.count} слотів. Прошивка 2.8 відхилить налаштування й залишить слот за назвою.`))));
+  if (plan.overridden) fn.push(callout('', T(L(`The override frequency replaces the slot: the node transmits on exactly ${mhz(plan.freq)}.`, `Своя частота заменяет слот: узел работает ровно на ${mhz(plan.freq)}.`, `Власна частота замінює слот: вузол працює точно на ${mhz(plan.freq)}.`))));
+  if (plan.bwClamped) fn.push(callout('warn', T(L('This custom bandwidth does not fit the region, so the firmware falls back to the default preset’s bandwidth.', 'Такая полоса не помещается в регион, поэтому прошивка возьмёт полосу пресета по умолчанию.', 'Така смуга не вміщається в регіон, тому прошивка візьме смугу пресету за замовчуванням.'))));
   if (plan.how === 'name' && plan.count > 1 && !plan.overridden) {
-    if (def.slot !== plan.slot) fn.push(callout('warn', T(L(`<b>Your channel name moves the node.</b> “${esc(plan.name)}” lands on slot ${plan.slot} (${mhz(plan.freq)}). Nodes that keep the default channel stay on slot ${def.slot} (${mhz(def.freq)}) and will not hear you. To stay with them, set Frequency slot = ${def.slot} in the LoRa settings.`, `<b>Имя канала сдвигает узел.</b> «${esc(plan.name)}» попадает в слот ${plan.slot} (${mhz(plan.freq)}). Узлы с каналом по умолчанию остаются в слоте ${def.slot} (${mhz(def.freq)}) и вас не услышат. Чтобы остаться с ними, укажите в настройках LoRa «Частотный слот» = ${def.slot}.`))));
-    else fn.push(callout('ok', T(L(`“${esc(plan.name)}” happens to land on the same slot as the default channel, so you share its frequency.`, `«${esc(plan.name)}» случайно попадает в тот же слот, что и канал по умолчанию, так что частота общая.`))));
+    if (def.slot !== plan.slot) fn.push(callout('warn', T(L(`<b>Your channel name moves the node.</b> “${esc(plan.name)}” lands on slot ${plan.slot} (${mhz(plan.freq)}). Nodes that keep the default channel stay on slot ${def.slot} (${mhz(def.freq)}) and will not hear you. To stay with them, set Frequency slot = ${def.slot} in the LoRa settings.`, `<b>Имя канала сдвигает узел.</b> «${esc(plan.name)}» попадает в слот ${plan.slot} (${mhz(plan.freq)}). Узлы с каналом по умолчанию остаются в слоте ${def.slot} (${mhz(def.freq)}) и вас не услышат. Чтобы остаться с ними, укажите в настройках LoRa «Частотный слот» = ${def.slot}.`, `<b>Назва каналу зсуває вузол.</b> «${esc(plan.name)}» потрапляє в слот ${plan.slot} (${mhz(plan.freq)}). Вузли з каналом за замовчуванням залишаються в слоті ${def.slot} (${mhz(def.freq)}) і вас не почують. Щоб залишитися з ними, вкажіть у налаштуваннях LoRa «Частотний слот» = ${def.slot}.`))));
+    else fn.push(callout('ok', T(L(`“${esc(plan.name)}” happens to land on the same slot as the default channel, so you share its frequency.`, `«${esc(plan.name)}» случайно попадает в тот же слот, что и канал по умолчанию, так что частота общая.`, `«${esc(plan.name)}» випадково потрапляє в той самий слот, що й канал за замовчуванням, тож частота спільна.`))));
   }
-  if (plan.count === 1 && !plan.overridden) fn.push(callout('', T(L('This modem has a single slot here, so every channel name uses the same frequency. Channels are told apart only by name and key.', 'Здесь у этого модема один слот, поэтому любое имя канала даёт ту же частоту. Каналы различаются только именем и ключом.'))));
-  if (plan.overhang > 0.0005 && plan.slot === plan.count && !plan.overridden) fn.push(callout('warn', T(L(`This is the top slot: its signal reaches ${fmt(plan.overhang * 1000, 0)} kHz past the band edge at ${mhz(reg.b)}. Check your local rules.`, `Это верхний слот: сигнал выходит на ${fmt(plan.overhang * 1000, 0)} кГц за край полосы ${mhz(reg.b)}. Сверьтесь с местными правилами.`))));
+  if (plan.count === 1 && !plan.overridden) fn.push(callout('', T(L('This modem has a single slot here, so every channel name uses the same frequency. Channels are told apart only by name and key.', 'Здесь у этого модема один слот, поэтому любое имя канала даёт ту же частоту. Каналы различаются только именем и ключом.', 'Тут у цього модема один слот, тому будь-яка назва каналу дає ту саму частоту. Канали розрізняються лише назвою та ключем.'))));
+  if (plan.overhang > 0.0005 && plan.slot === plan.count && !plan.overridden) fn.push(callout('warn', T(L(`This is the top slot: its signal reaches ${fmt(plan.overhang * 1000, 0)} kHz past the band edge at ${mhz(reg.b)}. Check your local rules.`, `Это верхний слот: сигнал выходит на ${fmt(plan.overhang * 1000, 0)} кГц за край полосы ${mhz(reg.b)}. Сверьтесь с местными правилами.`, `Це верхній слот: сигнал виходить на ${fmt(plan.overhang * 1000, 0)} кГц за край смуги ${mhz(reg.b)}. Звіртеся з місцевими правилами.`))));
   // Firmware 2.7 vs 2.8 slot count
   if (!plan.overridden && !reg.since && !reg.only27 && S.p !== 'CUSTOM' && !PRESETS[S.p].since) {
     const other = radioPlan(cfg({ fw: S.fw === '28' ? '27' : '28' }));
     if (other.count && Math.abs(other.freq - plan.freq) > 0.0005) {
       const [p27, p28] = S.fw === '27' ? [plan, other] : [other, plan];
-      fn.push(callout('bad', T(L(`<b>Firmware 2.7 and 2.8 disagree here.</b> 2.7.x puts this setup on slot ${p27.slot} of ${p27.count} (${mhz(p27.freq)}); 2.8 counts ${p28.count} slots and uses slot ${p28.slot} (${mhz(p28.freq)}). Nodes on different versions will not hear each other. Set Frequency slot = ${p27.slot} on every node to put them all on ${mhz(p27.freq)}.`, `<b>Прошивки 2.7 и 2.8 здесь расходятся.</b> 2.7.x ставит эту настройку в слот ${p27.slot} из ${p27.count} (${mhz(p27.freq)}), а 2.8 насчитывает ${p28.count} слотов и берёт слот ${p28.slot} (${mhz(p28.freq)}). Узлы на разных версиях не услышат друг друга. Укажите «Частотный слот» = ${p27.slot} на всех узлах, и все будут на ${mhz(p27.freq)}.`))));
+      fn.push(callout('bad', T(L(`<b>Firmware 2.7 and 2.8 disagree here.</b> 2.7.x puts this setup on slot ${p27.slot} of ${p27.count} (${mhz(p27.freq)}); 2.8 counts ${p28.count} slots and uses slot ${p28.slot} (${mhz(p28.freq)}). Nodes on different versions will not hear each other. Set Frequency slot = ${p27.slot} on every node to put them all on ${mhz(p27.freq)}.`, `<b>Прошивки 2.7 и 2.8 здесь расходятся.</b> 2.7.x ставит эту настройку в слот ${p27.slot} из ${p27.count} (${mhz(p27.freq)}), а 2.8 насчитывает ${p28.count} слотов и берёт слот ${p28.slot} (${mhz(p28.freq)}). Узлы на разных версиях не услышат друг друга. Укажите «Частотный слот» = ${p27.slot} на всех узлах, и все будут на ${mhz(p27.freq)}.`, `<b>Прошивки 2.7 і 2.8 тут розходяться.</b> 2.7.x ставить це налаштування в слот ${p27.slot} з ${p27.count} (${mhz(p27.freq)}), а 2.8 нараховує ${p28.count} слотів і бере слот ${p28.slot} (${mhz(p28.freq)}). Вузли на різних версіях не почують один одного. Вкажіть «Частотний слот» = ${p27.slot} на всіх вузлах, і всі будуть на ${mhz(p27.freq)}.`))));
     }
   }
-  if (S.f) fn.push(callout('', T(L(`Offset ${fmt(S.f, 3)} MHz is included in the frequency above.`, `Сдвиг ${fmt(S.f, 3)} МГц уже учтён в частоте выше.`))));
-  if (reg.ham) fn.push(callout('warn', T(L('Amateur bands are for licensed operators. Licensed (ham) mode sends without encryption and identifies with your call sign.', 'Любительские диапазоны только для лицензированных операторов. В режиме радиолюбителя сообщения идут без шифрования и с вашим позывным.'))));
+  if (S.f) fn.push(callout('', T(L(`Offset ${fmt(S.f, 3)} MHz is included in the frequency above.`, `Сдвиг ${fmt(S.f, 3)} МГц уже учтён в частоте выше.`, `Зсув ${fmt(S.f, 3)} МГц уже враховано в частоті вище.`))));
+  if (reg.ham) fn.push(callout('warn', T(L('Amateur bands are for licensed operators. Licensed (ham) mode sends without encryption and identifies with your call sign.', 'Любительские диапазоны только для лицензированных операторов. В режиме радиолюбителя сообщения идут без шифрования и с вашим позывным.', 'Аматорські діапазони лише для ліцензованих операторів. У режимі радіоаматора повідомлення йдуть без шифрування і з вашим позивним.'))));
   $('#fnotes').innerHTML = fn.join('');
 
   // Airtime
@@ -174,21 +174,21 @@ function render() {
   const pl = 16 + data;
   const tooLong = pl > 255;
   const at = airtime(Math.min(pl, 255), params, !!reg.wide);
-  $('#msgInfo').textContent = T(L(`${tb} bytes of text · packet ${pl} bytes (16-byte header + ${data})`, `${tb} байт текста · пакет ${pl} байт (заголовок 16 + ${data})`))
-    + (/[^\x00-\x7f]/.test(text) ? T(L(' · non-Latin letters take 2–4 bytes each', ' · буквы кириллицы занимают по 2 байта')) : '');
-  $('#air').innerHTML = `${fmt(at.ms >= 1000 ? at.ms / 1000 : at.ms, at.ms >= 1000 ? 2 : 0)}<small>${at.ms >= 1000 ? (RH.lang === 'ru' ? 'с' : 's') : (RH.lang === 'ru' ? 'мс' : 'ms')}</small>`;
+  $('#msgInfo').textContent = T(L(`${tb} bytes of text · packet ${pl} bytes (16-byte header + ${data})`, `${tb} байт текста · пакет ${pl} байт (заголовок 16 + ${data})`, `${tb} байтів тексту · пакет ${pl} байтів (заголовок 16 + ${data})`))
+    + (/[^\x00-\x7f]/.test(text) ? T(L(' · non-Latin letters take 2–4 bytes each', ' · буквы кириллицы занимают по 2 байта', ' · літери кирилиці займають по 2 байти')) : '');
+  $('#air').innerHTML = `${fmt(at.ms >= 1000 ? at.ms / 1000 : at.ms, at.ms >= 1000 ? 2 : 0)}<small>${at.ms >= 1000 ? T(L('s', 'с', 'с')) : T(L('ms', 'мс', 'мс'))}</small>`;
   const astats = [
-    [L('Packet', 'Пакет'), `${Math.min(pl, 255)} ${T(L('bytes', 'байт'))}`],
-    [L('Data rate', 'Скорость'), `${fmt(bitrate(params), 0)} ${T(L('bit/s', 'бит/с'))}`],
-    [L('Symbol time', 'Длина символа'), ms(at.tSym)],
-    [L('Preamble', 'Преамбула'), `${at.preamble} ${T(L('symbols', 'символов'))} · ${ms(at.pre)}`],
-    [L('Payload symbols', 'Символов данных'), String(at.nPay)],
-    [L('Low data rate optimisation', 'Оптимизация низкой скорости'), at.ldro ? T(L('on', 'вкл.')) : T(L('off', 'выкл.'))],
+    [L('Packet', 'Пакет', 'Пакет'), `${Math.min(pl, 255)} ${T(L('bytes', 'байт', 'байтів'))}`],
+    [L('Data rate', 'Скорость', 'Швидкість'), `${fmt(bitrate(params), 0)} ${T(L('bit/s', 'бит/с', 'біт/с'))}`],
+    [L('Symbol time', 'Длина символа', 'Тривалість символу'), ms(at.tSym)],
+    [L('Preamble', 'Преамбула', 'Преамбула'), `${at.preamble} ${T(L('symbols', 'символов', 'символів'))} · ${ms(at.pre)}`],
+    [L('Payload symbols', 'Символов данных', 'Символів даних'), String(at.nPay)],
+    [L('Low data rate optimisation', 'Оптимизация низкой скорости', 'Оптимізація низької швидкості'), at.ldro ? T(L('on', 'вкл.', 'увімк.')) : T(L('off', 'выкл.', 'вимк.'))],
   ];
   $('#astats').innerHTML = astats.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${v}</dd></div>`).join('');
   const an = [];
-  if (tooLong) an.push(callout('bad', T(L(`Too long: a LoRa packet holds 255 bytes, so this text can be at most ${Math.max(0, 255 - dataBytes(0) - 16 - 3)} bytes here. The apps stop at 200 bytes of text.`, `Слишком длинно: пакет LoRa вмещает 255 байт, значит текст здесь не длиннее ${Math.max(0, 255 - dataBytes(0) - 16 - 3)} байт. Приложения ограничивают текст 200 байтами.`))));
-  an.push(callout('', T(L(`Relays send it again. With the default hop limit of 3, a message that crosses three relays holds the channel for at least ${ms(at.ms * 4)}.`, `Ретрансляторы передают его повторно. С лимитом хопов 3 по умолчанию сообщение через три ретранслятора занимает эфир минимум на ${ms(at.ms * 4)}.`))));
+  if (tooLong) an.push(callout('bad', T(L(`Too long: a LoRa packet holds 255 bytes, so this text can be at most ${Math.max(0, 255 - dataBytes(0) - 16 - 3)} bytes here. The apps stop at 200 bytes of text.`, `Слишком длинно: пакет LoRa вмещает 255 байт, значит текст здесь не длиннее ${Math.max(0, 255 - dataBytes(0) - 16 - 3)} байт. Приложения ограничивают текст 200 байтами.`, `Занадто довгий текст: пакет LoRa вміщує 255 байтів, тож тут текст не може бути довшим за ${Math.max(0, 255 - dataBytes(0) - 16 - 3)} байтів. Застосунки обмежують текст 200 байтами.`))));
+  an.push(callout('', T(L(`Relays send it again. With the default hop limit of 3, a message that crosses three relays holds the channel for at least ${ms(at.ms * 4)}.`, `Ретрансляторы передают его повторно. С лимитом хопов 3 по умолчанию сообщение через три ретранслятора занимает эфир минимум на ${ms(at.ms * 4)}.`, `Ретранслятори передають його повторно. Із лімітом хопів 3 за замовчуванням повідомлення через три ретранслятори займає ефір щонайменше на ${ms(at.ms * 4)}.`))));
   $('#anotes').innerHTML = an.join('');
 
   // Duty cycle
@@ -198,13 +198,13 @@ function render() {
     const per = at.ms / 1000;
     const n = Math.floor(budget / per);
     const share = Math.min(100, per / budget * 100);
-    $('#duty').innerHTML = `<div class="meter"><span class="lbl">${esc(T(L(`One message uses ${fmt(share, share < 1 ? 2 : 1)}% of the hourly budget`, `Одно сообщение тратит ${fmt(share, share < 1 ? 2 : 1)}% часового лимита`)))}</span><div class="bar"><i></i></div></div>`
-      + callout('warn', T(L(`<b>${reg.code} allows ${fmt(duty, 1)}% of each hour on air: ${fmt(budget, 0)} s.</b> That is about ${fmt(n, 0)} messages of this size an hour, counting everything the node sends and relays. When the hour's budget is used up, the firmware refuses to send until it frees up. Position, telemetry and node info stop at half the budget.`, `<b>${reg.code} разрешает ${fmt(duty, 1)}% эфира в час: ${fmt(budget, 0)} с.</b> Это около ${fmt(n, 0)} таких сообщений в час, включая всё, что узел ретранслирует. Когда часовой лимит исчерпан, прошивка не отправляет ничего, пока он не освободится. Координаты, телеметрия и сведения об узле останавливаются уже на половине лимита.`))
-        + (reg.dutyFixed ? ' ' + T(L(`For ROUTER and ROUTER_LATE roles the limit is ${reg.dutyFixed}%.`, `Для ролей ROUTER и ROUTER_LATE лимит ${reg.dutyFixed}%.`)) : ''));
+    $('#duty').innerHTML = `<div class="meter"><span class="lbl">${esc(T(L(`One message uses ${fmt(share, share < 1 ? 2 : 1)}% of the hourly budget`, `Одно сообщение тратит ${fmt(share, share < 1 ? 2 : 1)}% часового лимита`, `Одне повідомлення витрачає ${fmt(share, share < 1 ? 2 : 1)}% годинного ліміту`)))}</span><div class="bar"><i></i></div></div>`
+      + callout('warn', T(L(`<b>${reg.code} allows ${fmt(duty, 1)}% of each hour on air: ${fmt(budget, 0)} s.</b> That is about ${fmt(n, 0)} messages of this size an hour, counting everything the node sends and relays. When the hour's budget is used up, the firmware refuses to send until it frees up. Position, telemetry and node info stop at half the budget.`, `<b>${reg.code} разрешает ${fmt(duty, 1)}% эфира в час: ${fmt(budget, 0)} с.</b> Это около ${fmt(n, 0)} таких сообщений в час, включая всё, что узел ретранслирует. Когда часовой лимит исчерпан, прошивка не отправляет ничего, пока он не освободится. Координаты, телеметрия и сведения об узле останавливаются уже на половине лимита.`, `<b>${reg.code} дозволяє ${fmt(duty, 1)}% ефіру на годину: ${fmt(budget, 0)} с.</b> Це близько ${fmt(n, 0)} таких повідомлень на годину, включно з усім, що вузол ретранслює. Коли годинний ліміт вичерпано, прошивка нічого не надсилає, доки він не звільниться. Координати, телеметрія й відомості про вузол зупиняються вже на половині ліміту.`))
+        + (reg.dutyFixed ? ' ' + T(L(`For ROUTER and ROUTER_LATE roles the limit is ${reg.dutyFixed}%.`, `Для ролей ROUTER и ROUTER_LATE лимит ${reg.dutyFixed}%.`, `Для ролей ROUTER і ROUTER_LATE ліміт ${reg.dutyFixed}%.`)) : ''));
     $('#duty .bar i').style.width = `${Math.max(0.6, share)}%`;
     if (share > 2) $('#duty .bar i').className = share > 10 ? 'bad' : 'warn';
   } else {
-    $('#duty').innerHTML = callout('ok', T(L('No duty-cycle limit in this region. The firmware still holds back position, telemetry and node info when the channel is more than 25–40% busy.', 'В этом регионе нет лимита передачи. Но прошивка всё равно придерживает координаты, телеметрию и сведения об узле, когда эфир занят больше чем на 25–40%.')));
+    $('#duty').innerHTML = callout('ok', T(L('No duty-cycle limit in this region. The firmware still holds back position, telemetry and node info when the channel is more than 25–40% busy.', 'В этом регионе нет лимита передачи. Но прошивка всё равно придерживает координаты, телеметрию и сведения об узле, когда эфир занят больше чем на 25–40%.', 'У цьому регіоні немає ліміту передачі. Але прошивка все одно притримує координати, телеметрію й відомості про вузол, коли ефір зайнятий більш ніж на 25–40%.')));
   }
 
   renderTable(reg, data, tooLong);
@@ -212,15 +212,15 @@ function render() {
 }
 
 function renderTable(reg, data, tooLong) {
-  $('#tblH').textContent = T(L(`Presets in ${reg.code}`, `Пресеты в ${reg.code}`));
+  $('#tblH').textContent = T(L(`Presets in ${reg.code}`, `Пресеты в ${reg.code}`, `Пресети в ${reg.code}`));
   const pl = Math.min(255, 16 + data);
-  const heads = [L('Preset', 'Пресет'), L('Modem', 'Модем'), L('Data rate', 'Скорость'), L('Time on air', 'Время в эфире'), L('Slots', 'Слотов'), L('Frequency', 'Частота'), ...(reg.duty < 100 ? [L('Messages an hour', 'Сообщений в час')] : [])];
+  const heads = [L('Preset', 'Пресет', 'Пресет'), L('Modem', 'Модем', 'Модем'), L('Data rate', 'Скорость', 'Швидкість'), L('Time on air', 'Время в эфире', 'Час в ефірі'), L('Slots', 'Слотов', 'Слотів'), L('Frequency', 'Частота', 'Частота'), ...(reg.duty < 100 ? [L('Messages an hour', 'Сообщений в час', 'Повідомлень на годину')] : [])];
   const rows = regionPresets(reg, S.fw).map(k => {
     const p = radioPlan(cfg({ usePreset: true, preset: k }));
     const at = airtime(pl, p.params, !!reg.wide);
     const cells = [
-      `<b>${PRESETS[k].name}</b>${k === reg.def ? ` <span class="badge">${esc(T(L('default', 'по умолч.')))}</span>` : ''}`,
-      modemText(p.params), `${fmt(bitrate(p.params), 0)} ${T(L('bit/s', 'бит/с'))}`, ms(at.ms), String(p.count || '—'),
+      `<b>${PRESETS[k].name}</b>${k === reg.def ? ` <span class="badge">${esc(T(L('default', 'по умолч.', 'за замовч.')))}</span>` : ''}`,
+      modemText(p.params), `${fmt(bitrate(p.params), 0)} ${T(L('bit/s', 'бит/с', 'біт/с'))}`, ms(at.ms), String(p.count || '—'),
       p.count ? mhz(p.freq) : '—',
       ...(reg.duty < 100 ? [fmt(Math.floor(3600 * reg.duty / 100 / (at.ms / 1000)), 0)] : []),
     ];
@@ -231,79 +231,79 @@ function renderTable(reg, data, tooLong) {
 
 // Channel links ---------------------------------------------------------------
 const KEY_TEXT = {
-  none: L('No encryption', 'Без шифрования'),
-  default: L('Default public key (AQ==)', 'Общий ключ по умолчанию (AQ==)'),
-  simple: i => L(`Public key #${i} (simple${i - 1})`, `Общий ключ №${i} (simple${i - 1})`),
-  defaultLong: L('Default public key, full form', 'Общий ключ по умолчанию, полная запись'),
-  aes128: L('Private AES-128 key', 'Личный ключ AES-128'),
-  aes256: L('Private AES-256 key', 'Личный ключ AES-256'),
+  none: L('No encryption', 'Без шифрования', 'Без шифрування'),
+  default: L('Default public key (AQ==)', 'Общий ключ по умолчанию (AQ==)', 'Спільний ключ за замовчуванням (AQ==)'),
+  simple: i => L(`Public key #${i} (simple${i - 1})`, `Общий ключ №${i} (simple${i - 1})`, `Спільний ключ №${i} (simple${i - 1})`),
+  defaultLong: L('Default public key, full form', 'Общий ключ по умолчанию, полная запись', 'Спільний ключ за замовчуванням, повний запис'),
+  aes128: L('Private AES-128 key', 'Личный ключ AES-128', 'Приватний ключ AES-128'),
+  aes256: L('Private AES-256 key', 'Личный ключ AES-256', 'Приватний ключ AES-256'),
 };
 const LINK_ERR = {
-  chars: L('This is not a channel link: it has characters a base64 link does not use.', 'Это не ссылка канала: в ней символы, которых нет в base64.'),
-  nofrag: L('The link has no channel data after the # sign.', 'В ссылке нет данных канала после знака #.'),
-  notchannel: L('This is not a channel link; those start with https://meshtastic.org/e/.', 'Это не ссылка канала; такие начинаются с https://meshtastic.org/e/.'),
-  other: L('Could not read the channel data: the link may be cut off. Copy it again in full.', 'Не удалось прочитать данные канала: возможно, ссылка обрезана. Скопируйте её целиком ещё раз.'),
+  chars: L('This is not a channel link: it has characters a base64 link does not use.', 'Это не ссылка канала: в ней символы, которых нет в base64.', 'Це не посилання каналу: у ньому є символи, яких немає в base64.'),
+  nofrag: L('The link has no channel data after the # sign.', 'В ссылке нет данных канала после знака #.', 'У посиланні немає даних каналу після знака #.'),
+  notchannel: L('This is not a channel link; those start with https://meshtastic.org/e/.', 'Это не ссылка канала; такие начинаются с https://meshtastic.org/e/.', 'Це не посилання каналу; такі починаються з https://meshtastic.org/e/.'),
+  other: L('Could not read the channel data: the link may be cut off. Copy it again in full.', 'Не удалось прочитать данные канала: возможно, ссылка обрезана. Скопируйте её целиком ещё раз.', 'Не вдалося прочитати дані каналу: можливо, посилання обрізане. Скопіюйте його повністю ще раз.'),
 };
 function precisionText(bits) {
   if (bits == null) return '—';
-  if (bits === 0) return T(L('not shared', 'не передаётся'));
-  if (bits >= 32) return T(L('exact', 'точно'));
+  if (bits === 0) return T(L('not shared', 'не передаётся', 'не передається'));
+  if (bits >= 32) return T(L('exact', 'точно', 'точно'));
   const km = 0.5 * 2 ** (32 - bits) * 1e-7 * 111.32;
-  return km >= 1 ? `≈${fmt(km, 1)} ${T(L('km', 'км'))}` : `≈${fmt(km * 1000, 0)} ${T(L('m', 'м'))}`;
+  return km >= 1 ? `≈${fmt(km, 1)} ${T(L('km', 'км', 'км'))}` : `≈${fmt(km * 1000, 0)} ${T(L('m', 'м', 'м'))}`;
 }
 function describeLink(set, label) {
   const l = set.lora;
-  const parts = [`<h3>${esc(T(label))} <span class="badge ${set.add ? '' : 'warn'}">${esc(T(set.add ? L('adds channels', 'добавляет каналы') : L('replaces channels', 'заменяет каналы')))}</span></h3>`];
+  const parts = [`<h3>${esc(T(label))} <span class="badge ${set.add ? '' : 'warn'}">${esc(T(set.add ? L('adds channels', 'добавляет каналы', 'додає канали') : L('replaces channels', 'заменяет каналы', 'замінює канали')))}</span></h3>`];
   let plan = null, presetName = 'LongFast';
   if (l) {
     const c = loraToCfg(l, set.channels[0]?.name || '', S.fw, S.r);
     const rows = [];
-    const why = { new: L('needs firmware 2.8 or later', 'нужна прошивка 2.8 или новее'), gone: L('removed in firmware 2.8: such nodes move to EU_868', 'удалён в прошивке 2.8: такие узлы переходят на EU_868'), unknown: L('not known to this page', 'неизвестен этой странице') };
-    if (c.error === 'region') rows.push([L('Region', 'Регион'), `${esc(c.code)} · ${esc(T(why[c.why]))}`]);
-    else if (c.error === 'preset') rows.push([L('Preset', 'Пресет'), `#${esc(c.code)} · ${esc(T(L('unknown or retired', 'неизвестный или устаревший')))}`]);
+    const why = { new: L('needs firmware 2.8 or later', 'нужна прошивка 2.8 или новее', 'потрібна прошивка 2.8 або новіша'), gone: L('removed in firmware 2.8: such nodes move to EU_868', 'удалён в прошивке 2.8: такие узлы переходят на EU_868', 'вилучений у прошивці 2.8: такі вузли переходять на EU_868'), unknown: L('not known to this page', 'неизвестен этой странице', 'невідомий цій сторінці') };
+    if (c.error === 'region') rows.push([L('Region', 'Регион', 'Регіон'), `${esc(c.code)} · ${esc(T(why[c.why]))}`]);
+    else if (c.error === 'preset') rows.push([L('Preset', 'Пресет', 'Пресет'), `#${esc(c.code)} · ${esc(T(L('unknown or retired', 'неизвестный или устаревший', 'невідомий або застарілий')))}`]);
     else {
       plan = radioPlan(c);
       presetName = plan.presetName;
-      rows.push([L('Region', 'Регион'), c.unset ? `<span class="badge warn">UNSET</span> ${esc(T(L(`not in the link; ${c.region} from the form is used below`, `не задан в ссылке; ниже взят ${c.region} из формы`)))}` : `${c.region} · ${esc(T(REGION[c.region].label))}`]);
-      rows.push([L('Modem', 'Модем'), `${c.usePreset ? `${PRESETS[c.preset].name} · ` : `${T(L('custom', 'свои'))} · `}${modemText(plan.params)}`]);
-      rows.push([L('Frequency', 'Частота'), plan.count ? `<b>${mhz(plan.freq)}</b> · ${T(L(`slot ${plan.slot} of ${plan.count}`, `слот ${plan.slot} из ${plan.count}`))}` : '—']);
+      rows.push([L('Region', 'Регион', 'Регіон'), c.unset ? `<span class="badge warn">UNSET</span> ${esc(T(L(`not in the link; ${c.region} from the form is used below`, `не задан в ссылке; ниже взят ${c.region} из формы`, `не задано в посиланні; нижче взято ${c.region} з форми`)))}` : `${c.region} · ${esc(T(REGION[c.region].label))}`]);
+      rows.push([L('Modem', 'Модем', 'Модем'), `${c.usePreset ? `${PRESETS[c.preset].name} · ` : `${T(L('custom', 'свои', 'власні'))} · `}${modemText(plan.params)}`]);
+      rows.push([L('Frequency', 'Частота', 'Частота'), plan.count ? `<b>${mhz(plan.freq)}</b> · ${T(L(`slot ${plan.slot} of ${plan.count}`, `слот ${plan.slot} из ${plan.count}`, `слот ${plan.slot} з ${plan.count}`))}` : '—']);
     }
-    if (l.hopLimit) rows.push([L('Hop limit', 'Лимит хопов'), String(l.hopLimit)]);
-    rows.push([L('TX power', 'Мощность'), l.txPower ? `${l.txPower} ${T(L('dBm', 'дБм'))}` : T(L('region maximum', 'максимум региона'))]);
-    if (!l.txEnabled) rows.push([L('Transmit', 'Передача'), `<span class="badge bad">${esc(T(L('off', 'выключена')))}</span>`]);
-    if (l.channelNum) rows.push([L('Pinned slot', 'Закреплённый слот'), String(l.channelNum)]);
-    if (l.overrideFreq) rows.push([L('Override frequency', 'Своя частота'), mhz(l.overrideFreq)]);
-    if (l.offset) rows.push([L('Frequency offset', 'Сдвиг частоты'), mhz(l.offset)]);
-    if (l.overrideDuty) rows.push([L('Duty-cycle limit', 'Лимит передачи'), `<span class="badge warn">${esc(T(L('overridden', 'отключён')))}</span>`]);
-    if (l.ignoreMqtt) rows.push([L('MQTT', 'MQTT'), T(L('ignores packets that came through MQTT', 'игнорирует пакеты, пришедшие через MQTT'))]);
-    if (l.okToMqtt) rows.push([L('OK to MQTT', 'Разрешение MQTT'), T(L('lets others upload its packets to MQTT', 'разрешает выгружать свои пакеты в MQTT'))]);
-    if (l.ignoreIncoming) rows.push([L('Ignored nodes', 'Игнорируемые узлы'), String(l.ignoreIncoming)]);
+    if (l.hopLimit) rows.push([L('Hop limit', 'Лимит хопов', 'Ліміт хопів'), String(l.hopLimit)]);
+    rows.push([L('TX power', 'Мощность', 'Потужність'), l.txPower ? `${l.txPower} ${T(L('dBm', 'дБм', 'дБм'))}` : T(L('region maximum', 'максимум региона', 'максимум регіону'))]);
+    if (!l.txEnabled) rows.push([L('Transmit', 'Передача', 'Передача'), `<span class="badge bad">${esc(T(L('off', 'выключена', 'вимкнена')))}</span>`]);
+    if (l.channelNum) rows.push([L('Pinned slot', 'Закреплённый слот', 'Закріплений слот'), String(l.channelNum)]);
+    if (l.overrideFreq) rows.push([L('Override frequency', 'Своя частота', 'Власна частота'), mhz(l.overrideFreq)]);
+    if (l.offset) rows.push([L('Frequency offset', 'Сдвиг частоты', 'Зсув частоти'), mhz(l.offset)]);
+    if (l.overrideDuty) rows.push([L('Duty-cycle limit', 'Лимит передачи', 'Ліміт передачі'), `<span class="badge warn">${esc(T(L('overridden', 'отключён', 'вимкнено')))}</span>`]);
+    if (l.ignoreMqtt) rows.push([L('MQTT', 'MQTT', 'MQTT'), T(L('ignores packets that came through MQTT', 'игнорирует пакеты, пришедшие через MQTT', 'ігнорує пакети, що надійшли через MQTT'))]);
+    if (l.okToMqtt) rows.push([L('OK to MQTT', 'Разрешение MQTT', 'Дозвіл MQTT'), T(L('lets others upload its packets to MQTT', 'разрешает выгружать свои пакеты в MQTT', 'дозволяє вивантажувати свої пакети в MQTT'))]);
+    if (l.ignoreIncoming) rows.push([L('Ignored nodes', 'Игнорируемые узлы', 'Ігноровані вузли'), String(l.ignoreIncoming)]);
     parts.push(`<dl class="stats">${rows.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${v}</dd></div>`).join('')}</dl>`);
-  } else parts.push(callout('', T(L('This link carries no radio settings, so a node that opens it keeps its own region, preset and frequency.', 'В ссылке нет настроек радио, поэтому узел, открывший её, оставит свой регион, пресет и частоту.'))));
-  const heads = [L('Channel', 'Канал'), L('Name', 'Имя'), L('Key', 'Ключ'), L('Hash', 'Хэш'), L('MQTT', 'MQTT'), L('Position', 'Координаты')];
+  } else parts.push(callout('', T(L('This link carries no radio settings, so a node that opens it keeps its own region, preset and frequency.', 'В ссылке нет настроек радио, поэтому узел, открывший её, оставит свой регион, пресет и частоту.', 'У посиланні немає налаштувань радіо, тому вузол, який його відкриє, залишить свій регіон, пресет і частоту.'))));
+  const heads = [L('Channel', 'Канал', 'Канал'), L('Name', 'Имя', 'Назва'), L('Key', 'Ключ', 'Ключ'), L('Hash', 'Хэш', 'Хеш'), L('MQTT', 'MQTT', 'MQTT'), L('Position', 'Координаты', 'Координати')];
   const chans = set.channels.map((c, i) => {
     const key = keyInfo(c.psk);
     const name = c.name || presetName;
     const h = channelHash(name, key, c.aead);
     const keyLabel = key.kind === 'simple' ? KEY_TEXT.simple(key.idx) : KEY_TEXT[key.kind];
     const cells = [
-      i === 0 ? T(L('primary', 'основной')) : T(L(`secondary ${i}`, `доп. ${i}`)),
-      c.name ? `<b>${esc(c.name)}</b>` : `<b>${esc(presetName)}</b> <span class="fine">${esc(T(L('(default name)', '(имя по умолчанию)')))}</span>`,
-      `${esc(T(keyLabel))}${key.padded ? ' · ' + esc(T(L('short key, padded with zeros', 'короткий ключ, дополнен нулями'))) : ''}${c.aead ? ' · AEAD' : ''}`,
+      i === 0 ? T(L('primary', 'основной', 'основний')) : T(L(`secondary ${i}`, `доп. ${i}`, `дод. ${i}`)),
+      c.name ? `<b>${esc(c.name)}</b>` : `<b>${esc(presetName)}</b> <span class="fine">${esc(T(L('(default name)', '(имя по умолчанию)', '(назва за замовчуванням)')))}</span>`,
+      `${esc(T(keyLabel))}${key.padded ? ' · ' + esc(T(L('short key, padded with zeros', 'короткий ключ, дополнен нулями', 'короткий ключ, доповнений нулями'))) : ''}${c.aead ? ' · AEAD' : ''}`,
       `<span class="mono">0x${h.toString(16).padStart(2, '0')}</span>`,
-      [c.uplink && T(L('up', 'вверх')), c.downlink && T(L('down', 'вниз'))].filter(Boolean).join(', ') || '—',
-      precisionText(c.precision) + (c.muted ? ' · ' + T(L('muted', 'без звука')) : ''),
+      [c.uplink && T(L('up', 'вверх', 'вгору')), c.downlink && T(L('down', 'вниз', 'вниз'))].filter(Boolean).join(', ') || '—',
+      precisionText(c.precision) + (c.muted ? ' · ' + T(L('muted', 'без звука', 'без звуку')) : ''),
     ];
     return { html: `<tr>${cells.map((x, j) => `<td data-label="${esc(T(heads[j]))}">${x}</td>`).join('')}</tr>`, name, key, h };
   });
   if (chans.length) parts.push(`<div class="scroll"><table class="data stack"><thead><tr>${heads.map(x => `<th>${esc(T(x))}</th>`).join('')}</tr></thead><tbody>${chans.map(c => c.html).join('')}</tbody></table></div>`);
   if (set.channels.some(c => keyInfo(c.psk).kind !== 'aes128' && keyInfo(c.psk).kind !== 'aes256'))
-    parts.push(`<p class="hint">${esc(T(L('Channels with a public or no key can be read by anyone with the same channel name and preset.', 'Каналы с общим ключом или без ключа может читать любой, у кого то же имя канала и пресет.')))}</p>`);
+    parts.push(`<p class="hint">${esc(T(L('Channels with a public or no key can be read by anyone with the same channel name and preset.', 'Каналы с общим ключом или без ключа может читать любой, у кого то же имя канала и пресет.', 'Канали зі спільним ключем або без ключа може читати будь-хто, у кого та сама назва каналу й пресет.')))}</p>`);
   return { html: parts.join(''), plan, chans };
 }
 
 function renderLinks() {
-  const inputs = [['#la', L('Link A', 'Ссылка A')], ['#lb', L('Link B', 'Ссылка B')]];
+  const inputs = [['#la', L('Link A', 'Ссылка A', 'Посилання A')], ['#lb', L('Link B', 'Ссылка B', 'Посилання B')]];
   const res = inputs.map(([sel, label]) => {
     const v = $(sel).value;
     if (!v.trim()) return null;
@@ -316,19 +316,19 @@ function renderLinks() {
   if (a && b && !a.error && !b.error) {
     if (a.plan && b.plan) {
       const pa = a.plan.params, pb = b.plan.params;
-      if (pa.bw !== pb.bw || pa.sf !== pb.sf) cmp.push(callout('bad', T(L(`<b>Different modem.</b> A uses ${modemText(pa)}, B uses ${modemText(pb)}. LoRa radios need the same bandwidth and spreading factor to hear each other.`, `<b>Разные настройки модема.</b> У A ${modemText(pa)}, у B ${modemText(pb)}. Чтобы слышать друг друга, нужны одинаковые полоса и SF.`))));
-      else if (Math.abs(a.plan.freq - b.plan.freq) > 0.0005) cmp.push(callout('bad', T(L(`<b>Different frequency.</b> A is on ${mhz(a.plan.freq)}, B on ${mhz(b.plan.freq)}. They cannot hear each other.`, `<b>Разные частоты.</b> A на ${mhz(a.plan.freq)}, B на ${mhz(b.plan.freq)}. Они не слышат друг друга.`))));
+      if (pa.bw !== pb.bw || pa.sf !== pb.sf) cmp.push(callout('bad', T(L(`<b>Different modem.</b> A uses ${modemText(pa)}, B uses ${modemText(pb)}. LoRa radios need the same bandwidth and spreading factor to hear each other.`, `<b>Разные настройки модема.</b> У A ${modemText(pa)}, у B ${modemText(pb)}. Чтобы слышать друг друга, нужны одинаковые полоса и SF.`, `<b>Різні налаштування модема.</b> У A ${modemText(pa)}, у B ${modemText(pb)}. Щоб чути один одного, потрібні однакові смуга й SF.`))));
+      else if (Math.abs(a.plan.freq - b.plan.freq) > 0.0005) cmp.push(callout('bad', T(L(`<b>Different frequency.</b> A is on ${mhz(a.plan.freq)}, B on ${mhz(b.plan.freq)}. They cannot hear each other.`, `<b>Разные частоты.</b> A на ${mhz(a.plan.freq)}, B на ${mhz(b.plan.freq)}. Они не слышат друг друга.`, `<b>Різні частоти.</b> A на ${mhz(a.plan.freq)}, B на ${mhz(b.plan.freq)}. Вони не чують один одного.`))));
       else {
-        cmp.push(callout('ok', T(L(`<b>Same frequency and modem.</b> Both use ${mhz(a.plan.freq)}, ${modemText(pa)}, so the radios hear each other.`, `<b>Частота и модем совпадают.</b> Оба на ${mhz(a.plan.freq)}, ${modemText(pa)}, так что радио слышат друг друга.`))));
-        if (pa.cr !== pb.cr) cmp.push(callout('', T(L('Only the coding rate differs. LoRa sends it in each packet header, so this does not stop reception.', 'Отличается только скорость кодирования. LoRa передаёт её в заголовке пакета, так что приёму это не мешает.'))));
-        if (a.plan.r.code !== b.plan.r.code) cmp.push(callout('warn', T(L(`The regions differ (${a.plan.r.code} and ${b.plan.r.code}), so power and duty-cycle limits differ too.`, `Регионы разные (${a.plan.r.code} и ${b.plan.r.code}), значит, различаются и мощность, и лимит передачи.`))));
+        cmp.push(callout('ok', T(L(`<b>Same frequency and modem.</b> Both use ${mhz(a.plan.freq)}, ${modemText(pa)}, so the radios hear each other.`, `<b>Частота и модем совпадают.</b> Оба на ${mhz(a.plan.freq)}, ${modemText(pa)}, так что радио слышат друг друга.`, `<b>Частота й модем збігаються.</b> Обидва на ${mhz(a.plan.freq)}, ${modemText(pa)}, тож радіо чують одне одного.`))));
+        if (pa.cr !== pb.cr) cmp.push(callout('', T(L('Only the coding rate differs. LoRa sends it in each packet header, so this does not stop reception.', 'Отличается только скорость кодирования. LoRa передаёт её в заголовке пакета, так что приёму это не мешает.', 'Відрізняється лише швидкість кодування. LoRa передає її в заголовку пакета, тож прийманню це не заважає.'))));
+        if (a.plan.r.code !== b.plan.r.code) cmp.push(callout('warn', T(L(`The regions differ (${a.plan.r.code} and ${b.plan.r.code}), so power and duty-cycle limits differ too.`, `Регионы разные (${a.plan.r.code} и ${b.plan.r.code}), значит, различаются и мощность, и лимит передачи.`, `Регіони різні (${a.plan.r.code} і ${b.plan.r.code}), отже, різняться й потужність, і ліміт передачі.`))));
       }
-    } else cmp.push(callout('', T(L('One of the links has no radio settings, so only the channels are compared.', 'В одной из ссылок нет настроек радио, поэтому сравниваются только каналы.'))));
+    } else cmp.push(callout('', T(L('One of the links has no radio settings, so only the channels are compared.', 'В одной из ссылок нет настроек радио, поэтому сравниваются только каналы.', 'В одному з посилань немає налаштувань радіо, тому порівнюються лише канали.'))));
     const shared = a.chans.filter(x => b.chans.some(y => y.name === x.name && y.key.bytes.join() === x.key.bytes.join()));
-    if (shared.length) cmp.push(callout('ok', T(L(`Shared channels: ${shared.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Messages on them can be read on both nodes.`, `Общие каналы: ${shared.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Сообщения в них читаются на обоих узлах.`))));
-    else cmp.push(callout('warn', T(L('<b>No shared channel.</b> The nodes can relay each other’s packets but cannot read each other’s messages: channel name and key must both match.', '<b>Общих каналов нет.</b> Узлы могут ретранслировать пакеты друг друга, но не прочитают сообщения: должны совпадать и имя канала, и ключ.'))));
+    if (shared.length) cmp.push(callout('ok', T(L(`Shared channels: ${shared.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Messages on them can be read on both nodes.`, `Общие каналы: ${shared.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Сообщения в них читаются на обоих узлах.`, `Спільні канали: ${shared.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Повідомлення в них читаються на обох вузлах.`))));
+    else cmp.push(callout('warn', T(L('<b>No shared channel.</b> The nodes can relay each other’s packets but cannot read each other’s messages: channel name and key must both match.', '<b>Общих каналов нет.</b> Узлы могут ретранслировать пакеты друг друга, но не прочитают сообщения: должны совпадать и имя канала, и ключ.', '<b>Спільних каналів немає.</b> Вузли можуть ретранслювати пакети один одного, але не прочитають повідомлень: мають збігатися і назва каналу, і ключ.'))));
     const sameNameDiffKey = a.chans.filter(x => b.chans.some(y => y.name === x.name && y.key.bytes.join() !== x.key.bytes.join()));
-    if (sameNameDiffKey.length) cmp.push(callout('bad', T(L(`Same name, different key: ${sameNameDiffKey.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Copy the channel from one node to the other instead of retyping it.`, `Одинаковое имя, но разные ключи: ${sameNameDiffKey.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Перенесите канал ссылкой с одного узла на другой, а не набирайте заново.`))));
+    if (sameNameDiffKey.length) cmp.push(callout('bad', T(L(`Same name, different key: ${sameNameDiffKey.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Copy the channel from one node to the other instead of retyping it.`, `Одинаковое имя, но разные ключи: ${sameNameDiffKey.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Перенесите канал ссылкой с одного узла на другой, а не набирайте заново.`, `Однакова назва, але різні ключі: ${sameNameDiffKey.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Перенесіть канал посиланням з одного вузла на інший, а не набирайте заново.`))));
   }
   $('#cmp').innerHTML = cmp.join('');
 }

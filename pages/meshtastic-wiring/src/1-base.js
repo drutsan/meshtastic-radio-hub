@@ -1,4 +1,4 @@
 // ---- language and helpers ----
 const { T, $, $$, esc } = RH;
-const L = (en, ru) => ({ en, ru });
-const units = s => RH.lang === 'ru' ? s.replace(/GHz/g, 'ГГц').replace(/MHz/g, 'МГц').replace(/dBm/g, 'дБм') : s;
+const L = (en, ru, uk) => ({ en, ru, uk });
+const units = s => RH.lang !== 'en' ? s.replace(/GHz/g, 'ГГц').replace(/MHz/g, 'МГц').replace(/dBm/g, 'дБм') : s;

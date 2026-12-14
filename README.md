@@ -1,6 +1,8 @@
 # Meshtastic radio hub
 
-Free, unofficial tools for Meshtastic and LoRa, in English and Russian. Every page is a small static app: inputs, logs and channel links stay in your browser. There is no account, no tracking and no server-side processing.
+Free, unofficial tools for Meshtastic and LoRa, in Ukrainian, English and Russian. Every page is a small static app: inputs, logs and channel links stay in your browser. There is no account, no tracking and no server-side processing.
+
+Pages open in the visitor's browser language (Ukrainian for `uk`, Russian for `ru`, `be` and `kk`, English otherwise) until they pick one with the UA / EN / RU switch. Every tool starts on Ukraine's region, EU_868: firmware 2.8 moved Ukraine's 868 MHz nodes there when it removed UA_868. Every text is written as `L(en, ru, uk)`; `scripts/test_i18n.py` fails if a string anywhere lacks its Ukrainian.
 
 **Live:** https://drutsan.github.io/meshtastic-radio-hub/
 
@@ -49,8 +51,8 @@ sh scripts/test_wiring.sh
 `scripts/test_wiring.sh` runs the page logic under JavaScriptCore (`jsc`, part of macOS). The whole suite:
 
 ```
-sh scripts/test_profile.sh && sh scripts/test_profile_page.sh && sh scripts/test_link.sh && sh scripts/test_wiring.sh && sh scripts/test_defaults.sh
-python3 -m unittest scripts/test_terrain_build.py scripts/test_wiring_extract.py scripts/test_build.py
+sh scripts/test_profile.sh && sh scripts/test_profile_page.sh && sh scripts/test_link.sh && sh scripts/test_wiring.sh && sh scripts/test_defaults.sh && sh scripts/test_hub.sh
+python3 -m unittest scripts/test_terrain_build.py scripts/test_wiring_extract.py scripts/test_build.py scripts/test_i18n.py
 ```
 
 ### Terrain data

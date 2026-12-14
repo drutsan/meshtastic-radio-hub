@@ -43,6 +43,8 @@ p:last-child { margin-bottom: 0; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 a:hover { color: var(--brand); }
 code, kbd { font-family: var(--mono); font-size: .9em; }
+/* Long firmware paths and URLs wrap instead of widening a phone screen. */
+code { overflow-wrap: anywhere; }
 strong, b { font-weight: 650; }
 :focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
 ::selection { background: var(--ink); color: var(--ground); }
