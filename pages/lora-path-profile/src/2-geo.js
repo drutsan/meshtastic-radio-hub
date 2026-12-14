@@ -74,11 +74,17 @@ function parseDms(s) {
   return inRange({ lat: val(la), lon: val(lo) });
 }
 
+// Short map links (Google, Yandex) hide the coordinates behind a redirect this page will not follow.
+const shortMapLink = s => /goo\.gl\/|maps\.app\b|yandex\.[a-z]+\/maps\/-\/|\bya\.cc\//i.test(String(s || ''));
+
 function parseCoord(text) {
   let s = String(text || '').trim();
   if (!s) return null;
   try { s = decodeURIComponent(s); } catch (e) { /* keep as typed */ }
+  s = s.replace(/\u2212/g, '-');
   const num = '(-?\\d+(?:\\.\\d+)?)';
+  const geo = new RegExp('^geo:\\s*' + num + '\\s*,\\s*' + num, 'i').exec(s);
+  if (geo) return inRange({ lat: +geo[1], lon: +geo[2] });
   if (/https?:|maps|yandex|google|goo\.gl/i.test(s)) {
     let m = new RegExp('!3d' + num + '!4d' + num).exec(s);
     if (m) return inRange({ lat: +m[1], lon: +m[2] });
@@ -94,6 +100,8 @@ function parseCoord(text) {
   }
   const loc = fromLocator(s);
   if (loc) return loc;
+  // Labels people paste with the numbers: "Широта: 49.8397, Долгота: 24.0297", "lat 49.8397 lon 24.0297".
+  s = s.replace(/(^|[\s,;])(latitude|longitude|lat|lon|lng|long|широта|долгота|довгота)\.?\s*[:=]?/gi, '$1 ');
   // Hemisphere words in Russian and Ukrainian, and single Cyrillic letters, become N S E W.
   s = s.replace(/пн\.?\s*ш\.?/gi, 'N').replace(/пд\.?\s*ш\.?/gi, 'S').replace(/сх\.?\s*д\.?/gi, 'E').replace(/зх\.?\s*д\.?/gi, 'W')
     .replace(/с\.?\s*ш\.?/gi, 'N').replace(/ю\.?\s*ш\.?/gi, 'S').replace(/в\.?\s*д\.?/gi, 'E').replace(/з\.?\s*д\.?/gi, 'W')

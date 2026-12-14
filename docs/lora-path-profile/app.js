@@ -39,7 +39,7 @@ const PROFILES = {
 // code, enum, start, end, duty %, power dBm, profile, default preset, override slot, wide LoRa, label, flags
 const R = (code, n, a, b, duty, pow, prof, def, slot, label, x = {}) => ({ code, n, a, b, duty, pow, prof, def, slot, label, ...x });
 const REGIONS = [
-  R('EU_868', 3, 869.4, 869.65, 10, 27, 'EU868', 'LONG_FAST', 0, L('EU, UK, Ukraine and most of Europe', 'ЕС, Великобритания, Украина и большая часть Европы')),
+  R('EU_868', 3, 869.4, 869.65, 10, 27, 'EU868', 'LONG_FAST', 0, L('Ukraine, EU, UK and most of Europe', 'Украина, ЕС, Великобритания и большая часть Европы')),
   R('EU_433', 2, 433, 434, 10, 10, 'STD', 'LONG_FAST', 0, L('Europe, 433 MHz meshes', 'Европа, сети на 433 МГц')),
   R('RU', 9, 868.7, 869.2, 100, 20, 'STD', 'LONG_FAST', 0, L('Russia', 'Россия')),
   R('UA_433', 14, 433, 434.7, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine, 433 MHz', 'Украина, 433 МГц')),
@@ -75,6 +75,8 @@ const REGIONS = [
   R('ITU2_70CM', 35, 420, 450, 100, 30, 'HAM100', 'NARROW_SLOW', 137, L('Amateur 70 cm, ITU Region 2', 'Любительский 70 см, Район 2 МСЭ'), { since: '2.8', ham: true }),
   R('ITU3_70CM', 36, 430, 450, 100, 30, 'HAM100', 'NARROW_SLOW', 37, L('Amateur 70 cm, ITU Region 3', 'Любительский 70 см, Район 3 МСЭ'), { since: '2.8', ham: true }),
 ];
+// The hub's default: Ukraine. Firmware 2.8 puts Ukraine's 868 MHz nodes on EU_868 (UA_868 was removed).
+const DEFAULT_REGION = 'EU_868';
 const REGION = Object.fromEntries(REGIONS.map(r => [r.code, r]));
 const REGION_BY_N = Object.fromEntries(REGIONS.map(r => [r.n, r]));
 // Codes a channel link can carry that are not in the table above
@@ -259,6 +261,16 @@ const inflate = (() => {
         for (let k = 0; k < len; k++, op++) out[op] = out[op - dist];
       }
     }
+    // Adler-32 of the output, stored big-endian right after the last block: catches damaged downloads.
+    if (pos + 4 > src.length) fail('checksum missing (the data is cut short)');
+    const want = ((src[pos] << 24) | (src[pos + 1] << 16) | (src[pos + 2] << 8) | src[pos + 3]) >>> 0;
+    let a = 1, b = 0;
+    for (let i = 0; i < op;) {
+      const end = Math.min(op, i + 5552);
+      for (; i < end; i++) { a += out[i]; b += a; }
+      a %= 65521; b %= 65521;
+    }
+    if ((((b << 16) | a) >>> 0) !== want) fail('checksum mismatch (the data is damaged)');
     return out.slice(0, op);
   };
 })();
@@ -339,11 +351,17 @@ function parseDms(s) {
   return inRange({ lat: val(la), lon: val(lo) });
 }
 
+// Short map links (Google, Yandex) hide the coordinates behind a redirect this page will not follow.
+const shortMapLink = s => /goo\.gl\/|maps\.app\b|yandex\.[a-z]+\/maps\/-\/|\bya\.cc\//i.test(String(s || ''));
+
 function parseCoord(text) {
   let s = String(text || '').trim();
   if (!s) return null;
   try { s = decodeURIComponent(s); } catch (e) { /* keep as typed */ }
+  s = s.replace(/\u2212/g, '-');
   const num = '(-?\\d+(?:\\.\\d+)?)';
+  const geo = new RegExp('^geo:\\s*' + num + '\\s*,\\s*' + num, 'i').exec(s);
+  if (geo) return inRange({ lat: +geo[1], lon: +geo[2] });
   if (/https?:|maps|yandex|google|goo\.gl/i.test(s)) {
     let m = new RegExp('!3d' + num + '!4d' + num).exec(s);
     if (m) return inRange({ lat: +m[1], lon: +m[2] });
@@ -359,6 +377,8 @@ function parseCoord(text) {
   }
   const loc = fromLocator(s);
   if (loc) return loc;
+  // Labels people paste with the numbers: "Широта: 49.8397, Долгота: 24.0297", "lat 49.8397 lon 24.0297".
+  s = s.replace(/(^|[\s,;])(latitude|longitude|lat|lon|lng|long|широта|долгота|довгота)\.?\s*[:=]?/gi, '$1 ');
   // Hemisphere words in Russian and Ukrainian, and single Cyrillic letters, become N S E W.
   s = s.replace(/пн\.?\s*ш\.?/gi, 'N').replace(/пд\.?\s*ш\.?/gi, 'S').replace(/сх\.?\s*д\.?/gi, 'E').replace(/зх\.?\s*д\.?/gi, 'W')
     .replace(/с\.?\s*ш\.?/gi, 'N').replace(/ю\.?\s*ш\.?/gi, 'S').replace(/в\.?\s*д\.?/gi, 'E').replace(/з\.?\s*д\.?/gi, 'W')
@@ -410,6 +430,19 @@ function cellName(lat, lon) {
 }
 // A user-facing reading error: message in the current language, text as an EN/RU pair for later language switches.
 const fileError = (en, ru) => Object.assign(new Error(T(L(en, ru))), { text: L(en, ru) });
+
+// The text for any reading error: ours carry an EN/RU pair; anything else (a damaged stream, a browser limit) gets a plain one.
+const fileErrorText = e => e && e.text ? e.text
+  : L('This file could not be read: it may be damaged or cut short. Download it again.', 'Этот файл не удалось прочитать: возможно, он повреждён или обрезан. Скачайте его заново.');
+
+// Heights no terrain on Earth has (below the Dead Sea shore, above Everest) mean a damaged file. Holes (nodata, NaN) pass.
+function checkHeights(h, nodata) {
+  for (let i = 0; i < h.length; i++) {
+    const v = h[i];
+    if (v === nodata || v !== v) continue;
+    if (v < -500 || v > 9000) throw fileError('The file is damaged: some heights are impossible. Download it again.', 'Файл повреждён: часть высот невозможна. Скачайте его заново.');
+  }
+}
 
 // h: Int16Array or Float32Array, row-major from the north; nodata: a value that marks a hole, or null.
 function makeGrid({ north, west, dlat, dlon, cols, rows, h, nodata = null }) {
@@ -515,8 +548,9 @@ function readGeoTiff(bytes) {
       }
     }
   }
-  const nd = tags[42113] ? parseFloat(tags[42113]) : null;
-  return makeGrid({ north, west, dlat, dlon, cols, rows, h, nodata: Number.isFinite(nd) ? (float ? Math.fround(nd) : nd) : null });
+  const nd = tags[42113] ? parseFloat(tags[42113]) : null, nodata = Number.isFinite(nd) ? (float ? Math.fround(nd) : nd) : null;
+  checkHeights(h, nodata);
+  return makeGrid({ north, west, dlat, dlon, cols, rows, h, nodata });
 }
 
 function readHgt(bytes, fileName) {
@@ -527,6 +561,7 @@ function readHgt(bytes, fileName) {
   const south = (m[1].toUpperCase() === 'N' ? 1 : -1) * +m[2], west = (m[3].toUpperCase() === 'E' ? 1 : -1) * +m[4];
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), h = new Int16Array(n * n);
   for (let i = 0; i < n * n; i++) h[i] = dv.getInt16(2 * i, false);
+  checkHeights(h, -32768);
   return makeGrid({ north: south + 1, west, dlat: 1 / (n - 1), dlon: 1 / (n - 1), cols: n, rows: n, h, nodata: -32768 });
 }
 
@@ -539,16 +574,19 @@ function readTerrainFile(fileName, bytes) {
     'Этот файл не подходит. Нужен тайл Copernicus .tif или файл SRTM .hgt.');
 }
 
-// All the cells a profile can read: loaded grids, plus open-sea cells that count as 0 m.
+// All the cells a profile can read: loaded grids, plus open-sea cells that count as 0 m (built-in ones,
+// and cells the user marks as open sea when Copernicus has no tile for them).
 function makeTerrainSet(seaCells) {
-  const grids = new Map();
+  const grids = new Map(), userSea = new Set();
+  const sea = cell => seaCells.has(cell) || userSea.has(cell);
   return {
     add(grid) { grids.set(grid.cell, grid); },
-    has: cell => grids.has(cell) || seaCells.has(cell),
+    addSea(cell) { userSea.add(cell); },
+    has: cell => grids.has(cell) || sea(cell),
     height(lat, lon) {
       const c = cellName(lat, lon), g = grids.get(c);
       if (g) return g.height(lat, lon);
-      return seaCells.has(c) ? 0 : null;
+      return sea(c) ? 0 : null;
     },
   };
 }
@@ -640,12 +678,11 @@ function profile(p, heightAt) {
 
 // Page state and the address hash: the two points as typed, antenna heights, region, frequency and k.
 const REGS = regionsFor('28').filter(r => r.b < 1000);
-const lang0 = (navigator.language || '').toLowerCase();
 const DEFAULTS = {
   a: '48.1600, 24.5003',   // Hoverla summit
   b: '48.9226, 24.7108',   // Ivano-Frankivsk city hall
   ha: 10, hb: 10,
-  r: /^ru\b/.test(lang0) ? 'RU' : /^kk\b/.test(lang0) ? 'KZ_863' : 'EU_868',
+  r: DEFAULT_REGION,
   f: 0,
   k: '4/3',
 };
@@ -698,9 +735,11 @@ const cellsToLoad = cells => ({
   upload: cells.filter(c => !BUILTIN_CELLS.has(c) && !SEA_CELLS.has(c)),
 });
 
+// Decimals for distance tick labels, so a 20 m step does not print 0.0, 0.0, 0.1.
+const tickDecimals = step => step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
+
 // The page: form, terrain loading and upload, verdict, stats and the SVG cut.
 const { $, $$, esc, fmt } = RH;
-const NOTICE = 'produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-90.';
 const LICENCE_URL = 'https://dataspace.copernicus.eu/sites/default/files/media/files/2025-06/copernicus_contributing_mission_data_access_v2_cop_dem_licenses.pdf';
 const DEM_URL = 'https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM';
 const NE_URL = 'https://www.naturalearthdata.com/';
@@ -751,7 +790,7 @@ const cogUrl = cell => {
 function pointNote(text) {
   const p = parseCoord(text);
   if (p) return { p, html: esc(`${fmt(p.lat, 5)}, ${fmt(p.lon, 5)} · ${toLocator(p.lat, p.lon)}`) };
-  if (/goo\.gl|maps\.app/i.test(text)) return { p: null, html: esc(T(L('Short map links cannot be read without asking Google. Open the link and copy the coordinates instead.', 'Короткие ссылки на карту нельзя прочитать без запроса к Google. Откройте ссылку и скопируйте координаты.'))) };
+  if (shortMapLink(text)) return { p: null, html: esc(T(L('Short map links cannot be read without asking the map service. Open the link, then copy the coordinates or the full address from the browser.', 'Короткие ссылки на карту нельзя прочитать без запроса к картографическому сервису. Откройте ссылку и скопируйте координаты или полный адрес из браузера.'))) };
   return { p: null, html: esc(T(L('Not recognised. Try 49.8397, 24.0297, 49°50′23″N 24°01′47″E, a Google or Yandex Maps link, or a locator such as KN29au.', 'Не распознано. Попробуйте 49.8397, 24.0297, 49°50′23″ с.ш. 24°01′47″ в.д., ссылку Google или Яндекс Карт или локатор вроде KN29au.'))) };
 }
 
@@ -772,8 +811,7 @@ function readFiles(list) {
     TS.add(g);
     failed.delete(g.cell);
     return ['ok', L(`${f.name}: cell ${g.cell} loaded.`, `${f.name}: клетка ${g.cell} загружена.`)];
-  }).catch(e => ['bad', e && e.text ? L(`${f.name}: ${e.text.en}`, `${f.name}: ${e.text.ru}`)
-    : L(`${f.name}: could not be read (${e && e.message}).`, `${f.name}: не удалось прочитать (${e && e.message}).`)])))
+  }).catch(e => { const x = fileErrorText(e); return ['bad', L(`${f.name}: ${x.en}`, `${f.name}: ${x.ru}`)]; })))
     .then(msgs => { fileMsgs.splice(0, fileMsgs.length, ...msgs); update(); });
 }
 
@@ -798,8 +836,8 @@ function terrainPanel(upload) {
     const lead = upload.some(c => !failed.has(c))
       ? T(L('The path leaves the built-in area (Ukraine). Download these cells from Copernicus and add them here:', 'Трасса выходит за встроенную область (Украина). Скачайте эти клетки с Copernicus и добавьте их сюда:'))
       : T(L('Add these cells:', 'Добавьте эти клетки:'));
-    $('#cells').innerHTML = `<li class="fine">${esc(lead)}</li>` + upload.map(c => `<li><a href="${cogUrl(c)}" download>${c}</a> <span class="fine">GLO-90 GeoTIFF</span></li>`).join('')
-      + `<li class="fine">${esc(T(L('A link that answers "not found" is open sea or a cell Copernicus has not released; an SRTM .hgt file for the same cell works too.', 'Если ссылка отвечает «не найдено», это открытое море или клетка, которую Copernicus не публикует; подойдёт и файл SRTM .hgt для той же клетки.')))}</li>`;
+    $('#cells').innerHTML = `<li class="fine">${esc(lead)}</li>` + upload.map(c => `<li><a href="${cogUrl(c)}" download>${c}</a> <span class="fine">GLO-90 GeoTIFF</span> <button type="button" class="btn btn-ghost btn-sm" data-sea="${c}">${esc(T(L('Open sea: 0 m', 'Открытое море: 0 м')))}</button></li>`).join('')
+      + `<li class="fine">${esc(T(L('A link that answers "not found" is open sea or a cell Copernicus has not released. For open water press "Open sea" and the cell counts as 0 m; for land, an SRTM .hgt file for the same cell works too.', 'Если ссылка отвечает «не найдено», это открытое море или клетка, которую Copernicus не публиковал. Для открытой воды нажмите «Открытое море», и клетка будет считаться 0 м; для суши подойдёт и файл SRTM .hgt той же клетки.')))}</li>`;
   }
 }
 
@@ -888,7 +926,7 @@ function drawCut(r) {
   const hits = runs.map(run => `<polyline class="hit" points="${run.length > 1 ? run.join(' ') : run[0] + ' ' + run[0]}"/>`).join('');
   const dStep = niceStep(r.D, 6), hStep = niceStep(top - bot, 4);
   let ticks = '';
-  for (let d = 0; d <= r.D + 1e-9; d += dStep) ticks += `<line class="grid" x1="${X(d).toFixed(1)}" y1="${H0}" x2="${X(d).toFixed(1)}" y2="${H1}"/><text class="tick" x="${X(d).toFixed(1)}" y="${H1 + 16}" text-anchor="middle">${esc(fmt(d, dStep < 1 ? 1 : 0))}</text>`;
+  for (let d = 0; d <= r.D + 1e-9; d += dStep) ticks += `<line class="grid" x1="${X(d).toFixed(1)}" y1="${H0}" x2="${X(d).toFixed(1)}" y2="${H1}"/><text class="tick" x="${X(d).toFixed(1)}" y="${H1 + 16}" text-anchor="middle">${esc(fmt(d, tickDecimals(dStep)))}</text>`;
   for (let h = Math.ceil(bot / hStep) * hStep; h <= top; h += hStep) ticks += `<text class="tick" x="${W0 - 6}" y="${(Y(h) + 4).toFixed(1)}" text-anchor="end">${esc(fmt(h, 0))}</text>`;
   const w = s.reduce((a, p) => (p.d === r.worst.d ? p : a), s[1]);
   const hA = r.HA, hB = r.HB;
@@ -916,7 +954,6 @@ function buildForm() {
   $('#ha').value = S.ha; $('#hb').value = S.hb;
   $('#f').value = +freqOf(S).toFixed(3);
   $$('#k input').forEach(i => { i.checked = i.value === S.k; });
-  $('#notice').textContent = NOTICE;
 }
 
 function save() { history.replaceState(null, '', '#' + stateHash(S)); }
@@ -944,7 +981,10 @@ $('#files').addEventListener('change', e => { readFiles(e.target.files); e.targe
 const drop = $('#drop');
 drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
 drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); readFiles(e.dataTransfer.files); });
+drop.addEventListener('drop', () => drop.classList.remove('over'));
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) readFiles(e.dataTransfer.files); });
+$('#cells').addEventListener('click', e => { const c = e.target && e.target.dataset && e.target.dataset.sea; if (c) { TS.addSea(c); update(); } });
 addEventListener('hashchange', () => { S = readState(location.hash); buildForm(); update(); });
 RH.onLang(() => { RH.applyDict(D); buildForm(); update(); });
 

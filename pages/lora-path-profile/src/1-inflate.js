@@ -105,6 +105,16 @@ const inflate = (() => {
         for (let k = 0; k < len; k++, op++) out[op] = out[op - dist];
       }
     }
+    // Adler-32 of the output, stored big-endian right after the last block: catches damaged downloads.
+    if (pos + 4 > src.length) fail('checksum missing (the data is cut short)');
+    const want = ((src[pos] << 24) | (src[pos + 1] << 16) | (src[pos + 2] << 8) | src[pos + 3]) >>> 0;
+    let a = 1, b = 0;
+    for (let i = 0; i < op;) {
+      const end = Math.min(op, i + 5552);
+      for (; i < end; i++) { a += out[i]; b += a; }
+      a %= 65521; b %= 65521;
+    }
+    if ((((b << 16) | a) >>> 0) !== want) fail('checksum mismatch (the data is damaged)');
     return out.slice(0, op);
   };
 })();

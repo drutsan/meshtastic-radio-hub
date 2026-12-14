@@ -10,6 +10,19 @@ function cellName(lat, lon) {
 // A user-facing reading error: message in the current language, text as an EN/RU pair for later language switches.
 const fileError = (en, ru) => Object.assign(new Error(T(L(en, ru))), { text: L(en, ru) });
 
+// The text for any reading error: ours carry an EN/RU pair; anything else (a damaged stream, a browser limit) gets a plain one.
+const fileErrorText = e => e && e.text ? e.text
+  : L('This file could not be read: it may be damaged or cut short. Download it again.', 'Этот файл не удалось прочитать: возможно, он повреждён или обрезан. Скачайте его заново.');
+
+// Heights no terrain on Earth has (below the Dead Sea shore, above Everest) mean a damaged file. Holes (nodata, NaN) pass.
+function checkHeights(h, nodata) {
+  for (let i = 0; i < h.length; i++) {
+    const v = h[i];
+    if (v === nodata || v !== v) continue;
+    if (v < -500 || v > 9000) throw fileError('The file is damaged: some heights are impossible. Download it again.', 'Файл повреждён: часть высот невозможна. Скачайте его заново.');
+  }
+}
+
 // h: Int16Array or Float32Array, row-major from the north; nodata: a value that marks a hole, or null.
 function makeGrid({ north, west, dlat, dlon, cols, rows, h, nodata = null }) {
   const cell = cellName(north - (rows - 1) * dlat + dlat / 2, west + dlon / 2);
@@ -114,8 +127,9 @@ function readGeoTiff(bytes) {
       }
     }
   }
-  const nd = tags[42113] ? parseFloat(tags[42113]) : null;
-  return makeGrid({ north, west, dlat, dlon, cols, rows, h, nodata: Number.isFinite(nd) ? (float ? Math.fround(nd) : nd) : null });
+  const nd = tags[42113] ? parseFloat(tags[42113]) : null, nodata = Number.isFinite(nd) ? (float ? Math.fround(nd) : nd) : null;
+  checkHeights(h, nodata);
+  return makeGrid({ north, west, dlat, dlon, cols, rows, h, nodata });
 }
 
 function readHgt(bytes, fileName) {
@@ -126,6 +140,7 @@ function readHgt(bytes, fileName) {
   const south = (m[1].toUpperCase() === 'N' ? 1 : -1) * +m[2], west = (m[3].toUpperCase() === 'E' ? 1 : -1) * +m[4];
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), h = new Int16Array(n * n);
   for (let i = 0; i < n * n; i++) h[i] = dv.getInt16(2 * i, false);
+  checkHeights(h, -32768);
   return makeGrid({ north: south + 1, west, dlat: 1 / (n - 1), dlon: 1 / (n - 1), cols: n, rows: n, h, nodata: -32768 });
 }
 
@@ -138,16 +153,19 @@ function readTerrainFile(fileName, bytes) {
     'Этот файл не подходит. Нужен тайл Copernicus .tif или файл SRTM .hgt.');
 }
 
-// All the cells a profile can read: loaded grids, plus open-sea cells that count as 0 m.
+// All the cells a profile can read: loaded grids, plus open-sea cells that count as 0 m (built-in ones,
+// and cells the user marks as open sea when Copernicus has no tile for them).
 function makeTerrainSet(seaCells) {
-  const grids = new Map();
+  const grids = new Map(), userSea = new Set();
+  const sea = cell => seaCells.has(cell) || userSea.has(cell);
   return {
     add(grid) { grids.set(grid.cell, grid); },
-    has: cell => grids.has(cell) || seaCells.has(cell),
+    addSea(cell) { userSea.add(cell); },
+    has: cell => grids.has(cell) || sea(cell),
     height(lat, lon) {
       const c = cellName(lat, lon), g = grids.get(c);
       if (g) return g.height(lat, lon);
-      return seaCells.has(c) ? 0 : null;
+      return sea(c) ? 0 : null;
     },
   };
 }

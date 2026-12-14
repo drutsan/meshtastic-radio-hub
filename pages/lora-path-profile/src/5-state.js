@@ -56,3 +56,6 @@ const cellsToLoad = cells => ({
   builtin: cells.filter(c => BUILTIN_CELLS.has(c)),
   upload: cells.filter(c => !BUILTIN_CELLS.has(c) && !SEA_CELLS.has(c)),
 });
+
+// Decimals for distance tick labels, so a 20 m step does not print 0.0, 0.0, 0.1.
+const tickDecimals = step => step >= 1 ? 0 : step >= 0.1 ? 1 : 2;

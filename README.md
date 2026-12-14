@@ -46,7 +46,12 @@ python3 -m unittest scripts/test_wiring_extract.py
 sh scripts/test_wiring.sh
 ```
 
-`scripts/test_wiring.sh` runs the page logic under JavaScriptCore (`jsc`, part of macOS).
+`scripts/test_wiring.sh` runs the page logic under JavaScriptCore (`jsc`, part of macOS). The whole suite:
+
+```
+sh scripts/test_profile.sh && sh scripts/test_profile_page.sh && sh scripts/test_link.sh && sh scripts/test_wiring.sh && sh scripts/test_defaults.sh
+python3 -m unittest scripts/test_terrain_build.py scripts/test_wiring_extract.py scripts/test_build.py
+```
 
 ### Terrain data
 
@@ -60,7 +65,7 @@ sh scripts/test_profile.sh
 sh scripts/test_link.sh
 ```
 
-`SOURCES.txt` names the source tile of every file and `SHA256SUMS` their hashes. **The terrain files are not under the MIT licence**: they are derived from Copernicus WorldDEM-90 data and carry its licence notice, in `DATA-LICENSE` next to them and on the page:
+`SOURCES.txt` names the source tile of every file and `SHA256SUMS` their hashes. **The terrain files are not under the MIT licence**: they are derived from Copernicus WorldDEM-90 data and carry its licence notice, in `DATA-LICENSE` next to them and in the path profile page's footer:
 
 > produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 > The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-90.

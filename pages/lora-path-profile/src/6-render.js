@@ -1,6 +1,5 @@
 // The page: form, terrain loading and upload, verdict, stats and the SVG cut.
 const { $, $$, esc, fmt } = RH;
-const NOTICE = 'produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-90.';
 const LICENCE_URL = 'https://dataspace.copernicus.eu/sites/default/files/media/files/2025-06/copernicus_contributing_mission_data_access_v2_cop_dem_licenses.pdf';
 const DEM_URL = 'https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM';
 const NE_URL = 'https://www.naturalearthdata.com/';
@@ -51,7 +50,7 @@ const cogUrl = cell => {
 function pointNote(text) {
   const p = parseCoord(text);
   if (p) return { p, html: esc(`${fmt(p.lat, 5)}, ${fmt(p.lon, 5)} · ${toLocator(p.lat, p.lon)}`) };
-  if (/goo\.gl|maps\.app/i.test(text)) return { p: null, html: esc(T(L('Short map links cannot be read without asking Google. Open the link and copy the coordinates instead.', 'Короткие ссылки на карту нельзя прочитать без запроса к Google. Откройте ссылку и скопируйте координаты.'))) };
+  if (shortMapLink(text)) return { p: null, html: esc(T(L('Short map links cannot be read without asking the map service. Open the link, then copy the coordinates or the full address from the browser.', 'Короткие ссылки на карту нельзя прочитать без запроса к картографическому сервису. Откройте ссылку и скопируйте координаты или полный адрес из браузера.'))) };
   return { p: null, html: esc(T(L('Not recognised. Try 49.8397, 24.0297, 49°50′23″N 24°01′47″E, a Google or Yandex Maps link, or a locator such as KN29au.', 'Не распознано. Попробуйте 49.8397, 24.0297, 49°50′23″ с.ш. 24°01′47″ в.д., ссылку Google или Яндекс Карт или локатор вроде KN29au.'))) };
 }
 
@@ -72,8 +71,7 @@ function readFiles(list) {
     TS.add(g);
     failed.delete(g.cell);
     return ['ok', L(`${f.name}: cell ${g.cell} loaded.`, `${f.name}: клетка ${g.cell} загружена.`)];
-  }).catch(e => ['bad', e && e.text ? L(`${f.name}: ${e.text.en}`, `${f.name}: ${e.text.ru}`)
-    : L(`${f.name}: could not be read (${e && e.message}).`, `${f.name}: не удалось прочитать (${e && e.message}).`)])))
+  }).catch(e => { const x = fileErrorText(e); return ['bad', L(`${f.name}: ${x.en}`, `${f.name}: ${x.ru}`)]; })))
     .then(msgs => { fileMsgs.splice(0, fileMsgs.length, ...msgs); update(); });
 }
 
@@ -98,8 +96,8 @@ function terrainPanel(upload) {
     const lead = upload.some(c => !failed.has(c))
       ? T(L('The path leaves the built-in area (Ukraine). Download these cells from Copernicus and add them here:', 'Трасса выходит за встроенную область (Украина). Скачайте эти клетки с Copernicus и добавьте их сюда:'))
       : T(L('Add these cells:', 'Добавьте эти клетки:'));
-    $('#cells').innerHTML = `<li class="fine">${esc(lead)}</li>` + upload.map(c => `<li><a href="${cogUrl(c)}" download>${c}</a> <span class="fine">GLO-90 GeoTIFF</span></li>`).join('')
-      + `<li class="fine">${esc(T(L('A link that answers "not found" is open sea or a cell Copernicus has not released; an SRTM .hgt file for the same cell works too.', 'Если ссылка отвечает «не найдено», это открытое море или клетка, которую Copernicus не публикует; подойдёт и файл SRTM .hgt для той же клетки.')))}</li>`;
+    $('#cells').innerHTML = `<li class="fine">${esc(lead)}</li>` + upload.map(c => `<li><a href="${cogUrl(c)}" download>${c}</a> <span class="fine">GLO-90 GeoTIFF</span> <button type="button" class="btn btn-ghost btn-sm" data-sea="${c}">${esc(T(L('Open sea: 0 m', 'Открытое море: 0 м')))}</button></li>`).join('')
+      + `<li class="fine">${esc(T(L('A link that answers "not found" is open sea or a cell Copernicus has not released. For open water press "Open sea" and the cell counts as 0 m; for land, an SRTM .hgt file for the same cell works too.', 'Если ссылка отвечает «не найдено», это открытое море или клетка, которую Copernicus не публиковал. Для открытой воды нажмите «Открытое море», и клетка будет считаться 0 м; для суши подойдёт и файл SRTM .hgt той же клетки.')))}</li>`;
   }
 }
 
@@ -188,7 +186,7 @@ function drawCut(r) {
   const hits = runs.map(run => `<polyline class="hit" points="${run.length > 1 ? run.join(' ') : run[0] + ' ' + run[0]}"/>`).join('');
   const dStep = niceStep(r.D, 6), hStep = niceStep(top - bot, 4);
   let ticks = '';
-  for (let d = 0; d <= r.D + 1e-9; d += dStep) ticks += `<line class="grid" x1="${X(d).toFixed(1)}" y1="${H0}" x2="${X(d).toFixed(1)}" y2="${H1}"/><text class="tick" x="${X(d).toFixed(1)}" y="${H1 + 16}" text-anchor="middle">${esc(fmt(d, dStep < 1 ? 1 : 0))}</text>`;
+  for (let d = 0; d <= r.D + 1e-9; d += dStep) ticks += `<line class="grid" x1="${X(d).toFixed(1)}" y1="${H0}" x2="${X(d).toFixed(1)}" y2="${H1}"/><text class="tick" x="${X(d).toFixed(1)}" y="${H1 + 16}" text-anchor="middle">${esc(fmt(d, tickDecimals(dStep)))}</text>`;
   for (let h = Math.ceil(bot / hStep) * hStep; h <= top; h += hStep) ticks += `<text class="tick" x="${W0 - 6}" y="${(Y(h) + 4).toFixed(1)}" text-anchor="end">${esc(fmt(h, 0))}</text>`;
   const w = s.reduce((a, p) => (p.d === r.worst.d ? p : a), s[1]);
   const hA = r.HA, hB = r.HB;
@@ -216,7 +214,6 @@ function buildForm() {
   $('#ha').value = S.ha; $('#hb').value = S.hb;
   $('#f').value = +freqOf(S).toFixed(3);
   $$('#k input').forEach(i => { i.checked = i.value === S.k; });
-  $('#notice').textContent = NOTICE;
 }
 
 function save() { history.replaceState(null, '', '#' + stateHash(S)); }
@@ -244,7 +241,10 @@ $('#files').addEventListener('change', e => { readFiles(e.target.files); e.targe
 const drop = $('#drop');
 drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
 drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); readFiles(e.dataTransfer.files); });
+drop.addEventListener('drop', () => drop.classList.remove('over'));
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) readFiles(e.dataTransfer.files); });
+$('#cells').addEventListener('click', e => { const c = e.target && e.target.dataset && e.target.dataset.sea; if (c) { TS.addSea(c); update(); } });
 addEventListener('hashchange', () => { S = readState(location.hash); buildForm(); update(); });
 RH.onLang(() => { RH.applyDict(D); buildForm(); update(); });
 

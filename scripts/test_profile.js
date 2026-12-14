@@ -47,13 +47,13 @@ t('GeoTIFF int16 in four tiles', () => {
 });
 t('hgt 3 arc-second, void is null', () => {
   const n = 1201, b = new Uint8Array(n * n * 2);
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { const v = r * 10 + c % 7; b[2 * (r * n + c)] = v >> 8; b[2 * (r * n + c) + 1] = v & 255; }
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { const v = r * 5 + c % 7; b[2 * (r * n + c)] = v >> 8; b[2 * (r * n + c) + 1] = v & 255; }
   b[2] = 0x80; b[3] = 0x00; // (0, 1) = -32768
   const g = readHgt(b, 'N49E024.hgt');
   eq(g.cell, 'N49E024');
   approx(g.height(50, 24), 0);
   eq(g.height(50, 24 + 1 / 1200), null);
-  approx(g.height(49, 25), 12003);
+  approx(g.height(49, 25), 6003);
 });
 t('unsupported file names the problem', () => {
   throwsLike(() => readTerrainFile('photo.tif', Uint8Array.of(0xff, 0xd8, 0xff, 0xe0, 1, 2)), /tif|hgt/i);
@@ -204,6 +204,58 @@ t('full DMS without letters still reads seconds', () => near(parseCoord('49°50\
 t('privacy line says which terrain cells reach the server', () => {
   const line = (read('pages/lora-path-profile/body.html').match(/data-i="privacy">([^<]*)</) || [])[1] || '';
   ok(/terrain/i.test(line) && /cell/i.test(line), line);
+});
+
+// Deferred minors from the final review.
+t('inflate rejects a stream whose checksum does not match', () => {
+  const z = FIX('zlib_l6.z').slice(); z[z.length - 1] ^= 1;
+  throwsLike(() => inflate(z), /inflate.*checksum/);
+});
+t('inflate still reads every good stream', () => { for (const f of ['zlib_l0.z', 'zlib_l1.z', 'zlib_l6.z', 'zlib_l9.z', 'zlib_fixed.z']) ok(inflate(FIX(f)).length === 65536 + 24 * 4000 + 40000, f); });
+t('GeoTIFF int16 with predictor 2 reads the heights', () => {
+  const g = readGeoTiff(FIX('N10E020_int16_p2.tif'));
+  approx(g.height(11, 20), 100); approx(g.height(11 - 5 / 12, 20 + 6 / 12), 500); approx(g.height(11 - 11 / 12, 20 + 11 / 12), 221);
+});
+t('big-endian GeoTIFF reads the heights', () => {
+  const g = readGeoTiff(FIX('N10E020_be_float.tif'));
+  approx(g.height(11, 20), 100.4, 1e-4); approx(g.height(11 - 5 / 12, 20 + 6 / 12), 500.4, 1e-4);
+});
+t('a GeoTIFF with an impossible height is rejected as damaged', () => throwsLike(() => readGeoTiff(FIX('N10E020_spike.tif')), /damaged/));
+t('an .hgt with an impossible height is rejected as damaged', () => {
+  const b = new Uint8Array(1201 * 1201 * 2), dv = new DataView(b.buffer);
+  dv.setInt16(2 * 600, 20000, false);
+  throwsLike(() => readHgt(b, 'N49E024.hgt'), /damaged/);
+  dv.setInt16(2 * 600, -32768, false);
+  ok(readHgt(b, 'N49E024.hgt').cell === 'N49E024', 'void samples are holes, not damage');
+});
+t('a reading error that is not ours still has a Russian text', () => {
+  const x = fileErrorText(new RangeError('Invalid array length'));
+  ok(/[а-я]/i.test(x.ru) && /could not be read/.test(x.en), JSON.stringify(x));
+  eq(fileErrorText(fileError('a', 'б')), { en: 'a', ru: 'б' });
+});
+t('tick labels keep enough decimals for the step', () => { eq([0.02, 0.05, 0.1, 0.5, 1, 2, 50].map(tickDecimals), [2, 2, 1, 1, 0, 0, 0]); });
+t('a cell the user marks as open sea reads 0 m', () => {
+  const ts = makeTerrainSet(new Set());
+  ok(!ts.has('N42E035'));
+  ts.addSea('N42E035');
+  ok(ts.has('N42E035')); eq(ts.height(42.5, 35.5), 0);
+});
+t('short map links are recognised', () => {
+  for (const u of ['https://maps.app.goo.gl/AbC123', 'https://goo.gl/maps/xyz', 'https://yandex.ru/maps/-/CDqvVZ2l', 'https://yandex.ua/maps/-/CDqv', 'https://ya.cc/t/abc']) ok(shortMapLink(u), u);
+  for (const u of ['https://yandex.ru/maps/?pt=24.0297,49.8397', 'https://www.google.com/maps/@49.8,24.0,12z', '49.8397, 24.0297']) ok(!shortMapLink(u), u);
+});
+t('geo: URIs', () => {
+  near(parseCoord('geo:49.8397,24.0297'), 49.8397, 24.0297);
+  near(parseCoord('geo:49.8397,24.0297;u=35'), 49.8397, 24.0297);
+  near(parseCoord('geo:49.8397,24.0297?z=12'), 49.8397, 24.0297);
+});
+t('Unicode minus', () => near(parseCoord('−33.8688, −151.2093'), -33.8688, -151.2093));
+t('labels around the numbers', () => {
+  near(parseCoord('Широта: 49.8397, Долгота: 24.0297'), 49.8397, 24.0297);
+  near(parseCoord('Широта: 49,8397; Довгота: 24,0297'), 49.8397, 24.0297);
+  near(parseCoord('Latitude: 49.8397 Longitude: 24.0297'), 49.8397, 24.0297);
+  near(parseCoord('lat 49.8397, lon 24.0297'), 49.8397, 24.0297);
+  ok(parseCoord('Lviv 49.8397, 24.0297') === null, 'other words are still rejected');
 });
 
 print(fails ? fails + ' failed' : 'all passed');

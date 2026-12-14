@@ -37,8 +37,9 @@ def payload():
     return bytes(out)
 
 
-def tiff(values, *, float32, tile, compression, predictor):
-    """A little-endian tiled GeoTIFF of an N x N grid (values row-major from north)."""
+def tiff(values, *, float32, tile, compression, predictor, big_endian=False):
+    """A tiled GeoTIFF of an N x N grid (values row-major from north), little-endian unless big_endian."""
+    bo = '>' if big_endian else '<'
     across = math.ceil(N / tile)
     tiles = []
     for ty in range(across):
@@ -55,9 +56,11 @@ def tiff(values, *, float32, tile, compression, predictor):
                         planes = b''.join(bytes(raw[4 * i + k] for i in range(tile)) for k in range(4))
                         raw = bytes([planes[0]] + [(planes[j] - planes[j - 1]) & 255 for j in range(1, len(planes))])
                     else:
-                        raw = struct.pack('<%df' % tile, *row)
+                        raw = struct.pack(bo + '%df' % tile, *row)
                 else:
-                    raw = struct.pack('<%dh' % tile, *row)
+                    if predictor == 2:
+                        row = [row[0]] + [((row[i] - row[i - 1] + 32768) & 0xffff) - 32768 for i in range(1, tile)]
+                    raw = struct.pack(bo + '%dh' % tile, *row)
                 rows.append(raw)
             data = b''.join(rows)
             tiles.append(zlib.compress(data, 9) if compression == 8 else data)
@@ -86,17 +89,17 @@ def tiff(values, *, float32, tile, compression, predictor):
     for t in tiles:
         offsets.append(pos)
         pos += len(t)
-    ifd = struct.pack('<H', len(blobs))
+    ifd = struct.pack(bo + 'H', len(blobs))
     for tag, typ, vals, count in blobs:
         vals = offsets if vals is None else vals
-        packed = struct.pack('<%d%s' % (count, fmt[typ]), *vals)
+        packed = struct.pack(bo + '%d%s' % (count, fmt[typ]), *vals)
         if len(packed) <= 4:
-            ifd += struct.pack('<HHI', tag, typ, count) + packed.ljust(4, b'\0')
+            ifd += struct.pack(bo + 'HHI', tag, typ, count) + packed.ljust(4, b'\0')
         else:
-            ifd += struct.pack('<HHII', tag, typ, count, extra_off + len(extra))
+            ifd += struct.pack(bo + 'HHII', tag, typ, count, extra_off + len(extra))
             extra += packed
-    ifd += struct.pack('<I', 0)
-    return b'II' + struct.pack('<HI', 42, ifd_off) + ifd + bytes(extra) + b''.join(tiles)
+    ifd += struct.pack(bo + 'I', 0)
+    return (b'MM' if big_endian else b'II') + struct.pack(bo + 'HI', 42, ifd_off) + ifd + bytes(extra) + b''.join(tiles)
 
 
 def main():
@@ -105,6 +108,11 @@ def main():
     floats = [v + 0.4 for v in ints]
     (OUT / 'N10E020_deflate_p3.tif').write_bytes(tiff(floats, float32=True, tile=16, compression=8, predictor=3))
     (OUT / 'N10E020_int16_tiles.tif').write_bytes(tiff(ints, float32=False, tile=8, compression=1, predictor=1))
+    (OUT / 'N10E020_int16_p2.tif').write_bytes(tiff(ints, float32=False, tile=8, compression=8, predictor=2))
+    (OUT / 'N10E020_be_float.tif').write_bytes(tiff(floats, float32=True, tile=16, compression=8, predictor=1, big_endian=True))
+    spike = list(floats)
+    spike[3 * N + 4] = 2.5e38  # a damaged download: one impossible height
+    (OUT / 'N10E020_spike.tif').write_bytes(tiff(spike, float32=True, tile=16, compression=8, predictor=1))
     (OUT / 'N10E020.bin').write_bytes(terrain_build.encode_bin(10, 20, N, N, ints))
     p = payload()
     for level in (0, 1, 6, 9):

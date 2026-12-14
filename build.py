@@ -165,7 +165,7 @@ def groups_html():
     return '\n'.join(out)
 
 
-def footer(site, rel, target):
+def footer(site, rel, target, slug=None):
     tools = ''.join(f'<li><a href="{rel}{t["slug"]}/" data-s="tools.{t["slug"]}.name">{E(en(t["name"]))}</a></li>' for t in TOOLS)
     info = [('support', f'{site}/support/'), ('privacy', f'{site}/privacy/'), ('license', f'{site}/license/'), ('terms', f'{site}/terms/')]
     info_html = ''.join(f'<li><a href="{h}" data-s="shell.{k}">{E(en(SHELL[k]))}</a></li>' for k, h in info)
@@ -174,6 +174,10 @@ def footer(site, rel, target):
         base = f'<p>{E(PERUNLIGHT["legal"])}</p>'
     else:
         base = f'<p data-s="shell.ghBase">{E(en(SHELL["ghBase"]))}</p>'
+    # A tool whose data licence asks for a notice (the path profile's Copernicus terrain) gets it in its footer, verbatim.
+    notice = next((t.get('notice') for t in TOOLS if t['slug'] == slug), None)
+    if notice:
+        base += f'<p class="fine">{E(notice)}</p>'
     return f'''<footer class="site-foot"><div class="wrap foot-grid"><div class="foot-intro"><a class="mark" href="{site}/">{MARK_SVG}<span>Perunlight</span></a><p data-s="shell.footIntro">{E(en(SHELL['footIntro']))}</p></div>
 <nav class="foot-nav" aria-label="Radio hub"><h2 class="foot-h" data-s="hub.name">{E(en(DATA['hub']['name']))}</h2><ul>{tools}<li><a href="{DATA['repo']}" data-s="shell.source">{E(en(SHELL['source']))}</a></li></ul></nav>
 <nav class="foot-nav" aria-label="Perunlight"><h2 class="foot-h">Perunlight</h2><ul>{info_html}</ul></nav></div>
@@ -227,7 +231,7 @@ def build(target):
             (dest / 'app.js').write_text(js)
             scripts += f'\n<script src="app.js?v={sha(js.encode())}"></script>'
         page = '\n'.join([head(title, desc, canonical, rel, versions, target, slug), header(site, rel, slug),
-                          f'<main id="main">\n{hero(site, slug)}\n{body}\n</main>', footer(site, rel, target), scripts, '</body>\n</html>\n'])
+                          f'<main id="main">\n{hero(site, slug)}\n{body}\n</main>', footer(site, rel, target, slug), scripts, '</body>\n</html>\n'])
         (dest / 'index.html').write_text(page)
         static = ROOT / 'pages' / slug / 'static' if slug else None
         if static and static.is_dir():
