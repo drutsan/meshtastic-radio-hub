@@ -125,7 +125,7 @@ t('a 60 m ridge 14 km from A: not clear, worst point at the ridge', () => {
   ok(Math.abs(r.worst.d - gcDistance(PA, R0)) < 0.3, r.worst.d);
   ok(r.loss > 0);
 });
-t('clear path has no knife-edge loss', () => eq(profile({ a: PA, b: PB, ha: 90, hb: 90, f: 868, k: 4 / 3 }, flat(100)).loss, 0));
+t('clear path has no diffraction loss', () => eq(profile({ a: PA, b: PB, ha: 90, hb: 90, f: 868, k: 4 / 3 }, flat(100)).loss, 0));
 t('raise at A clears 60 % of the zone', () => {
   const p = { a: PA, b: PB, ha: 10, hb: 30, f: 868, k: 4 / 3 };
   const r = profile(p, flat(100));
@@ -191,6 +191,45 @@ t('the antenna\'s own ground right beside it is still left out', () => {
   const a = { lat: 48.5, lon: 30.0 }, b = { lat: 48.5, lon: 30.3 }, D = gcDistance(a, b);
   const h = (lat, lon) => { const d = gcDistance(a, { lat, lon }); return d < 0.02 ? 300 : d < 0.1 ? 330 : 0; };
   eq(profile({ a, b, ha: 10, hb: 10, f: 868, k: 4 / 3 }, h).verdict, 'clear');
+});
+
+// The terrain is a surface model: trees or roofs entered at an end come off the surface before the mast goes on,
+// and the ground beside that antenna is no longer left out of the verdict.
+const GA = { lat: 48.5, lon: 30.0 }, GB = { lat: 48.5, lon: 30.068 };   // ≈ 5 km
+const grove = (lat, lon) => gcDistance(GA, { lat, lon }) < 0.1 ? 120 : 100;   // 20 m trees within 100 m of A
+t('trees or roofs at A are taken off the surface before the antenna height is added', () => {
+  const p = { a: GA, b: GB, ha: 10, hb: 10, f: 868, k: 4 / 3 };
+  const r0 = profile(p, grove), r = profile({ ...p, ca: 20 }, grove);
+  eq([r0.HA, r0.ground[0]], [130, 120]);
+  eq([r.HA, r.ground[0], r.surface[0]], [110, 100, 120]);
+  eq([r.HB, r.ground[1], r.surface[1]], [110, 100, 100]);
+});
+t('an antenna below the treetops is blocked by the trees beside it', () => {
+  const p = { a: GA, b: GB, ha: 10, hb: 10, f: 868, k: 4 / 3 };
+  eq(profile(p, grove).verdict, 'clear');   // without the trees entered the antenna sits on the canopy
+  const r = profile({ ...p, ca: 20 }, grove);
+  eq(r.verdict, 'blocked');
+  ok(r.worst.d < 0.1 && r.loss > 6, JSON.stringify(r.worst) + ' ' + r.loss);
+});
+t('trees at B only change the B end', () => {
+  const p = { a: GB, b: GA, ha: 10, hb: 10, f: 868, k: 4 / 3 };
+  const r = profile({ ...p, cb: 20 }, grove);
+  eq([r.HA, r.HB, r.verdict], [110, 110, 'blocked']);
+  ok(r.worst.d > r.D - 0.1, r.worst.d);
+});
+t('trees or roofs round trip through the hash and fall back to 0', () => {
+  const s = readState('#a=49.83970,24.02970&b=49.55000,25.59000&ca=20&cb=12.5&ha=5');
+  eq([s.ca, s.cb], [20, 12.5]);
+  eq(readState('#' + stateHash(s)), s);
+  eq([DEFAULTS.ca, DEFAULTS.cb], [0, 0]);
+  ok(!/c[ab]=/.test(stateHash(DEFAULTS)), stateHash(DEFAULTS));
+  const bad = readState('#ca=-1&cb=500');
+  eq([bad.ca, bad.cb], [0, 0]);
+});
+t('the form asks for trees or roofs at each end and says the terrain includes them', () => {
+  const body = read('pages/lora-path-profile/body.html');
+  ok(/id="ca"/.test(body) && /id="cb"/.test(body), 'no trees-or-roofs fields');
+  ok(/includes trees and buildings/.test(body), 'the help text does not say the terrain includes trees and buildings');
 });
 
 // Final review #4: degrees and decimal minutes, semicolons with decimal commas, decimal degrees with ° marks.

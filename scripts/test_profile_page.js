@@ -2,6 +2,7 @@
 let fails = 0;
 const t = (name, fn) => { try { fn(); } catch (e) { fails++; print('FAIL ' + name + ': ' + e.message); } };
 const ok = (c, msg) => { if (!c) throw new Error(msg || 'not ok'); };
+const eq2 = (a, b) => ok(JSON.stringify(a) === JSON.stringify(b), JSON.stringify(a) + ' != ' + JSON.stringify(b));
 const settle = () => { for (let i = 0; i < 200; i++) drainMicrotasks(); };
 const html = sel => String(RH.$(sel).innerHTML);
 const go = h => { location.hash = h; fire('hashchange'); settle(); };
@@ -57,6 +58,91 @@ t('distance ticks on a 200 m path are all different', () => {
   go('#a=48.0,24.0&b=48.0,24.0027&ha=10&hb=10');
   const d = [...html('#profile').matchAll(/<text class="tick"[^>]*text-anchor="middle"[^>]*>([^<]*)</g)].map(m => m[1]);
   ok(d.length >= 3 && new Set(d).size === d.length, JSON.stringify(d));
+});
+t('a long lowland path shows the P.526 diffraction loss and hands it to the link budget', () => {
+  go('#a=49.5,34.0&b=49.5,34.83&ha=10&hb=10');
+  const st = html('#stats'), loss = +(/Diffraction loss[^]*?<dd>([\d.]+) dB/.exec(st) || [])[1];
+  ok(loss > 45 && loss < 60, st.slice(0, 400));
+  ok(/diffraction loss/i.test(html('#verdict')) && /P\.526/.test(html('#verdict')), html('#verdict'));
+  ok(new RegExp('tl=' + loss.toFixed(1) + '$').test(RH.$('#lb').href), RH.$('#lb').href);
+  for (const s of ['#verdict', '#stats']) ok(!/knife/i.test(html(s)), s + ': ' + html(s));
+});
+t('the about text describes the general-path method, not a single knife edge', () => {
+  for (const l of ['en', 'ru', 'uk']) ok(/P\.526-16/.test(D.ab1[l]) && /Bullington|Буллинг|Буллінг/.test(D.ab1[l]) && !/single knife-edge|одиночн/.test(D.ab1[l]), l + ': ' + D.ab1[l]);
+  const body = read('pages/lora-path-profile/body.html');
+  ok(/Bullington/.test(body) && !/single knife-edge/.test(body), 'body.html still describes a single knife edge');
+});
+t('trees or roofs typed at A lower the ground there and go into the address', () => {
+  go('#a=49.5,34.0&b=49.5,34.83&ha=10&hb=10');
+  const g0 = +(/Ground at A · at B<\/dt><dd>([\d.]+) m/.exec(html('#stats')) || [])[1];
+  fire('input', '#form', { target: { id: 'ca', value: '20' } });
+  settle();
+  ok(/(^|[#&])ca=20(&|$)/.test(location.hash), location.hash);
+  const st = html('#stats'), m = /Ground at A · at B<\/dt><dd>([\d.]+) m \(surface ([\d.]+) m\)/.exec(st);
+  ok(m && Math.abs(+m[1] - (g0 - 20)) < 0.6 && Math.abs(+m[2] - g0) < 0.6, g0 + ' ' + st.slice(0, 500));
+  fire('input', '#form', { target: { id: 'ca', value: '' } });
+  settle();
+  ok(!/ca=/.test(location.hash), 'an empty field is 0: ' + location.hash);
+});
+t('the trees-or-roofs fields fill from the address and swap with the points', () => {
+  go('#a=49.5,34.0&b=49.5,34.83&ha=10&hb=12&ca=20&cb=5');
+  eq2([RH.$('#ca').value, RH.$('#cb').value], [20, 5]);
+  fire('click', '#swap');
+  settle();
+  eq2([S.ca, S.cb, S.ha, S.hb, RH.$('#ca').value, RH.$('#cb').value], [5, 20, 12, 10, 5, 20]);
+  go('#a=49.5,34.0&b=49.5,34.83&ha=10&hb=10');
+  eq2([RH.$('#ca').value, RH.$('#cb').value], ['', '']);
+});
+t('the result says the terrain includes trees and buildings and points to the field', () => {
+  go('#a=49.5,34.0&b=49.5,34.83&ha=10&hb=10');
+  ok(/trees and buildings/.test(html('#verdict')) && /Trees or roofs here/.test(html('#verdict')), html('#verdict'));
+  for (const l of ['en', 'ru', 'uk']) ok(/Trees or roofs here|Деревья или крыши здесь|Дерева чи дахи тут/.test(D.ab2[l]), l + ': ' + D.ab2[l]);
+});
+// A number outside a field's limits marks the field, says the limits next to it, and the result says it is not for it.
+const typeIn = (id, value) => { RH.$('#' + id).value = value; fire('input', '#form', { target: { id, value } }); settle(); };
+t('an antenna height out of range is flagged, with its limits, and the result says it is still for the old value', () => {
+  go('#a=49.5,34.0&b=49.5,34.83&ha=10&hb=10');
+  typeIn('ha', '600');
+  eq2([S.ha, RH.$('#ha').getAttribute('aria-invalid')], [10, 'true']);
+  ok(RH.$('#haErr').hidden === false && /0\.5–500 m/.test(html('#haErr')), html('#haErr'));
+  ok(/Not recalculated/.test(html('#verdict')) && /Antenna height at A must be 0\.5–500 m; the result is still for 10 m/.test(html('#verdict')), html('#verdict'));
+  ok(RH.$('#lbWrap').hidden === true, 'the link-budget hand-off is still offered for the old value');
+  typeIn('ha', '20');
+  eq2([S.ha, RH.$('#ha').getAttribute('aria-invalid'), RH.$('#haErr').hidden], [20, null, true]);
+  ok(!/Not recalculated/.test(html('#verdict')) && RH.$('#lbWrap').hidden === false, html('#verdict'));
+});
+t('an empty height, a frequency and trees out of range are flagged too', () => {
+  go('#a=49.5,34.0&b=49.5,34.83&ha=10&hb=10');
+  typeIn('hb', '');
+  typeIn('f', '5000');
+  typeIn('cb', '150');
+  eq2(['hb', 'f', 'cb'].map(id => RH.$('#' + id).getAttribute('aria-invalid')), ['true', 'true', 'true']);
+  ok(/137–1000 MHz/.test(html('#fErr')) && /0–100 m/.test(html('#cbErr')) && /0\.5–500 m/.test(html('#hbErr')), html('#fErr') + html('#cbErr'));
+  ok(/Frequency must be 137–1000 MHz; the result is still for 433\.875 MHz/.test(html('#verdict')) && /Trees or roofs at B must be 0–100 m; the result is still for 0 m/.test(html('#verdict')), html('#verdict'));
+  typeIn('ca', '');
+  ok(RH.$('#ca').getAttribute('aria-invalid') === null, 'an empty trees-or-roofs field is 0, not an error');
+});
+t('loading another path clears the flags', () => {
+  typeIn('ha', '-3');
+  go('#a=49.5,34.0&b=49.5,34.83&ha=12&hb=10');
+  eq2(['ha', 'hb', 'f', 'cb'].map(id => RH.$('#' + id).getAttribute('aria-invalid')), [null, null, null, null]);
+  ok(!/Not recalculated/.test(html('#verdict')), html('#verdict'));
+});
+// A built-in cell that fails to load is asked for again on the next calculation, not only after a reload.
+t('a built-in cell that failed to load is tried again on the next calculation', () => {
+  const url = 'terrain/N48E030.bin', asked = () => FETCHES.filter(u => u === url).length;
+  FAIL_FETCH.add(url);
+  go('#a=48.3,30.2&b=48.6,30.6&ha=10&hb=10');
+  ok(/N48E030 could not be loaded/.test(html('#tstatus')) && !/<svg/.test(html('#profile')), html('#tstatus'));
+  eq2(asked(), 1);   // a failure does not set off a loop of requests
+  typeIn('hb', '11');
+  eq2(asked(), 2);
+  ok(/could not be loaded/.test(html('#tstatus')), 'still failing: ' + html('#tstatus'));
+  FAIL_FETCH.delete(url);
+  fire('click', '#tstatus', { target: { dataset: { retry: '' } } });
+  settle();
+  eq2(asked(), 3);
+  ok(/<svg/.test(html('#profile')) && !/could not be loaded/.test(html('#tstatus')), html('#tstatus'));
 });
 t('short Yandex links get the short-link explanation', () => {
   go('#a=' + encodeURIComponent('https://yandex.ru/maps/-/CDqvVZ2l') + '&b=48.9226,24.7108');

@@ -1,8 +1,24 @@
-// Browser pieces the path profile page needs beyond jsc_dom_stub.js: fetch for built-in terrain and a fmt that
-// keeps decimals, so tick labels can be checked.
+// Browser pieces the path profile page needs beyond jsc_dom_stub.js: fetch for built-in terrain (which tests can
+// make fail) and a fmt that keeps decimals, so tick labels can be checked.
+// FAIL_FETCH: urls that fail as if the network were down; FETCHES: every url asked for.
+var FAIL_FETCH = new Set(), FETCHES = [];
 var fetch = url => {
+  FETCHES.push(url);
+  if (FAIL_FETCH.has(url)) return Promise.reject(new TypeError('Failed to fetch'));
   let bytes = null;
   try { bytes = readFile('pages/lora-path-profile/static/' + url, 'binary'); } catch (e) { /* not built in */ }
   return Promise.resolve(bytes ? { ok: true, status: 200, arrayBuffer: () => Promise.resolve(bytes.buffer) } : { ok: false, status: 404 });
 };
 RH.fmt = (n, d = 0) => (typeof n === 'number' && isFinite(n) ? n.toFixed(d) : '—');
+// Attributes the page sets (aria-invalid), kept per element so tests can read them back.
+{
+  const base = RH.$, wrapped = new Map();
+  RH.$ = sel => {
+    if (!wrapped.has(sel)) {
+      const attrs = new Map();
+      const own = { setAttribute: (k, v) => attrs.set(k, String(v)), removeAttribute: k => attrs.delete(k), getAttribute: k => (attrs.has(k) ? attrs.get(k) : null) };
+      wrapped.set(sel, new Proxy(base(sel), { get: (el, k) => (k in own ? own[k] : el[k]), set: (el, k, v) => { el[k] = v; return true; } }));
+    }
+    return wrapped.get(sel);
+  };
+}
