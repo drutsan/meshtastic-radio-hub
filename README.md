@@ -9,6 +9,7 @@ Free, unofficial tools for Meshtastic and LoRa, in English and Russian. Every pa
 | [Node planner](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-node-planner/) | Pick a board for your region, use and build style: band version, parts list, solar sizing, setup checklist. |
 | [Channel calculator](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-channel-calculator/) | The exact frequency slot your channel name picks, time on air, the duty-cycle budget, and a decoder that compares two channel links. |
 | [Link budget](https://drutsan.github.io/meshtastic-radio-hub/lora-link-budget/) | Link margin per preset, free-space range, radio horizon, cable and connector loss, and Fresnel zone clearance. |
+| [Path profile](https://drutsan.github.io/meshtastic-radio-hub/lora-path-profile/) | The real terrain between two points with the Earth bulge and the first Fresnel zone: clear, partly blocked or blocked, the knife-edge loss and the antenna raise that clears it. Terrain for Ukraine is built in; other areas take Copernicus or SRTM tiles you add. The result opens in the link budget. |
 | [Antenna calculator](https://drutsan.github.io/meshtastic-radio-hub/lora-antenna-calculator/) | Cut lengths for a ground plane, dipole, J-pole and coaxial collinear, SWR to mismatch loss, and which band a whip is for. |
 | [DIY wiring](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-wiring/) | Every wire for 19 DIY builds (nRF52840, ESP32, ESP32-S3, RP2040/RP2350, Raspberry Pi) with 16 radio modules: the E22 TXEN–DIO2 link, the power rail, known pitfalls, and the 28 ready Raspberry Pi radios. |
 | [Boot log doctor](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-boot-log-doctor/) | Paste a serial boot log and see why the LoRa radio did or did not start. |
@@ -18,7 +19,8 @@ Free, unofficial tools for Meshtastic and LoRa, in English and Russian. Every pa
 - Regions, presets, frequency slots, time on air and duty-cycle limits follow the Meshtastic firmware source (`src/mesh/RadioInterface.cpp`, `src/mesh/MeshRadio.h`, `src/mesh/Channels.cpp`, `src/mesh/NodeDB.cpp`), 2.8.x with the 2.7.x slot formula as an option.
 - Receiver sensitivity: Semtech SX1261/2, SX1276, LR1110 and LR1121 datasheets.
 - Coax loss: Times Microwave LMR datasheets and Belden RG tables; РК cables use typical reference figures.
-- Radio horizon and Fresnel zone: ITU-R P.526 and P.530.
+- Radio horizon and Fresnel zone: ITU-R P.526 and P.530; knife-edge diffraction loss: ITU-R P.526.
+- Terrain: Copernicus GLO-90 digital surface model (90 m grid), see [Terrain data](#terrain-data).
 - Wiring: pin numbers are read from each build's `variant.h` in the Meshtastic firmware, and Raspberry Pi pins from `bin/config.d/*.yaml`; the commit is recorded in `pages/meshtastic-wiring/src/2-pins.js`.
 
 Each page lists its own sources. Results are starting points: check them against your hardware and your local rules.
@@ -46,8 +48,27 @@ sh scripts/test_wiring.sh
 
 `scripts/test_wiring.sh` runs the page logic under JavaScriptCore (`jsc`, part of macOS).
 
+### Terrain data
+
+The path profile's built-in terrain lives in `pages/lora-path-profile/static/terrain/` (one `<cell>.bin` per 1° cell, about 67 MB in all) and is copied as it is into both builds. It comes from the Copernicus GLO-90 surface model in the public bucket `copernicus-dem-90m.s3.amazonaws.com`; the cells are the ones along the Natural Earth admin-0 outline of Ukraine (Ukrainian point of view, Crimea included) with a 0.1° margin, listed in `scripts/terrain_cells.json`. To rebuild them (standard library only, downloads cached in the git-ignored `terrain-cache/`):
+
+```
+python3 -I scripts/terrain_build.py cells
+python3 -I scripts/terrain_build.py build
+python3 -m unittest scripts/test_terrain_build.py
+sh scripts/test_profile.sh
+sh scripts/test_link.sh
+```
+
+`SOURCES.txt` names the source tile of every file and `SHA256SUMS` their hashes. **The terrain files are not under the MIT licence**: they are derived from Copernicus WorldDEM-90 data and carry its licence notice, in `DATA-LICENSE` next to them and on the page:
+
+> produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+> The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-90.
+
+Anyone passing the files on is bound by the same obligations.
+
 ## Licence
 
-MIT, see `LICENSE`.
+The code is MIT, see `LICENSE`. The terrain files in `pages/lora-path-profile/static/terrain/` (and their copies in `docs/`) are not: see [Terrain data](#terrain-data) and the `DATA-LICENSE` there.
 
 Unofficial community project, not affiliated with or endorsed by Meshtastic LLC. Meshtastic® is a registered trademark of Meshtastic LLC.
