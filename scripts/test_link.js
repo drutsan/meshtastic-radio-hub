@@ -25,5 +25,30 @@ t('editing the transmit power keeps tl', () => { go('#r=UA_433&d=40&tl=7'); cons
 t('the hash keeps tl', () => { go('#r=UA_433&d=40&tl=7'); render(); save(); ok(/tl=7/.test(location.hash)); });
 t('the margin heading says terrain is included', () => { go('#r=UA_433&d=40&tl=7'); ok(/terrain/i.test(String(RH.$('#marginH').textContent))); go('#r=UA_433&d=40'); ok(/free space/i.test(String(RH.$('#marginH').textContent))); });
 
+// Final review #1: after a hand-off the page must not contradict the profile.
+t('with tl the range panel does not claim the flat-ground horizon', () => {
+  go('#r=EU_868&f=869.525&ha=10&hb=10&d=86.20&tl=0.0');
+  ok(!/radio horizon/i.test(String(RH.$('#rangeLbl').textContent)), String(RH.$('#rangeLbl').textContent));
+  ok(!/Earth gets in the way/i.test(html('#rnotes')));
+  go('#r=EU_868&f=869.525&ha=10&hb=10&d=86.20');
+  ok(/radio horizon/i.test(String(RH.$('#rangeLbl').textContent)));
+});
+t('with tl a negative margin does not say "even in free space"', () => {
+  go('#r=UA_433&f=434.375&ha=10&hb=10&d=72.49&tl=30.0');
+  ok(calc().margin < 0);
+  ok(!/free space/i.test(html('#verdict')), html('#verdict'));
+  ok(/terrain/i.test(html('#verdict')));
+});
+t('with tl a good margin does not warn about hills still to come', () => {
+  go('#r=UA_433&ha=10&hb=10&d=40&tl=10');
+  ok(calc().margin >= 10 && calc().margin < 20, String(calc().margin));
+  ok(!/hill|clear line of sight/i.test(html('#verdict')), html('#verdict'));
+});
+t('with tl a thin margin does not promise a perfectly clear path', () => {
+  go('#r=UA_433&ha=10&hb=10&d=40&tl=20');
+  ok(calc().margin >= 0 && calc().margin < 10, String(calc().margin));
+  ok(!/perfectly clear/i.test(html('#verdict')), html('#verdict'));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

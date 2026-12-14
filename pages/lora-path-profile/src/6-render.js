@@ -16,7 +16,7 @@ const D = {
   kH: L('Refraction (k-factor)', 'Рефракция (k-фактор)'),
   k43: L('4/3, normal', '4/3, обычная'), k1: L('1, no bending', '1, без изгиба'), k23: L('2/3, worst case', '2/3, худший случай'),
   reset: L('Reset to the example', 'Вернуть пример'),
-  privacy: L('Coordinates stay in your browser; the part after # is never sent to a server.', 'Координаты остаются в вашем браузере: часть адреса после # никогда не отправляется на сервер.'),
+  privacy: L('Coordinates stay in your browser; the part after # is never sent to a server. Built-in terrain loads from this site one 1° cell at a time, so its server logs can show which cells were opened.', 'Координаты остаются в вашем браузере: часть адреса после # никогда не отправляется на сервер. Встроенный рельеф загружается с этого сайта клетками по 1°, поэтому в журналах сервера видно, какие клетки открывались.'),
   resH: L('Worst Fresnel zone clearance', 'Худший просвет зоны Френеля'),
   toLb: L('Open in the link budget', 'Открыть в калькуляторе радиолинии'),
   terrH: L('Terrain', 'Рельеф'),

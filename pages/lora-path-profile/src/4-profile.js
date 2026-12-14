@@ -4,12 +4,20 @@ const EARTH_M = EARTH_KM * 1000;
 
 const knifeEdge = v => v > -0.78 ? 6.9 + 20 * Math.log10(Math.sqrt((v - 0.1) ** 2 + 1) + v - 0.1) : 0;
 
-// Every cell the path crosses, in path order.
+// Sample count along the profile: one every 45 m, at most 2000 intervals.
+const profileSteps = D => Math.min(2000, Math.max(1, Math.ceil(D / 0.045)));
+
+// Every cell the path crosses, in path order: a sample every 45 m, plus the points profile() samples,
+// which sit further apart on paths over 90 km and can land in a cell corner the 45 m walk steps over.
 function cellsForPath(a, b) {
-  const D = gcDistance(a, b), n = Math.min(20000, Math.max(1, Math.ceil(D / 0.045)));
+  const D = gcDistance(a, b), fine = Math.min(20000, Math.max(1, Math.ceil(D / 0.045))), n = profileSteps(D);
+  const ts = [];
+  for (let i = 0; i <= fine; i++) ts.push(i / fine);
+  for (let i = 0; i <= n; i++) ts.push(i / n);
+  ts.sort((x, y) => x - y);
   const cells = [];
-  for (let i = 0; i <= n; i++) {
-    const p = gcPoint(a, b, i / n), c = cellName(p.lat, p.lon);
+  for (const t of ts) {
+    const p = gcPoint(a, b, t), c = cellName(p.lat, p.lon);
     if (!cells.includes(c)) cells.push(c);
   }
   return cells;
@@ -19,7 +27,7 @@ function cellsForPath(a, b) {
 function profile(p, heightAt) {
   const D = gcDistance(p.a, p.b);
   if (!(D >= 0.1)) return { error: 'close' };
-  const n = Math.min(2000, Math.ceil(D / 0.045)), step = D / n;
+  const n = profileSteps(D), step = D / n;
   const pts = [], missing = [];
   for (let i = 0; i <= n; i++) {
     const pt = gcPoint(p.a, p.b, i / n), g = heightAt(pt.lat, pt.lon);
@@ -38,7 +46,10 @@ function profile(p, heightAt) {
     const r1 = 17.32 * Math.sqrt(d1 * d2 / (fGHz * D));
     return { d, g, bulge, r1 };
   });
-  const inside = s => s.d >= 0.01 * D && s.d <= 0.99 * D;
+  // The verdict leaves out the ground right beside each antenna (its own DEM cell): 1 % of the path,
+  // but never more than 150 m, so a ridge a kilometre or two from a mast on a long path still counts.
+  const edge = Math.min(0.01 * D, 0.15);
+  const inside = s => s.d >= edge && s.d <= D - edge;
   const lineAt = (s, ha, hb) => ha + (hb - ha) * s.d / D;
   const minClr = (ha, hb) => base.reduce((m, s) => inside(s) ? Math.min(m, (lineAt(s, ha, hb) - s.g - s.bulge) / s.r1) : m, Infinity);
   const samples = base.map(s => {

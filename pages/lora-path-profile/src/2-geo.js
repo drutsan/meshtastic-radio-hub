@@ -42,12 +42,22 @@ function parseDms(s) {
       cur.neg = true;
     } else if (/\d/.test(t)) {
       const n = cur.parts.length, lastMark = cur.marks[n - 1];
-      const continues = n === 1 ? lastMark === '°' : n === 2 ? lastMark === "'" || (lastMark === null && cur.marks[0] === '°') : false;
+      // A fraction ends a coordinate: 50.383' are the last minutes, 49.8397° the whole degrees.
+      const continues = n && Number.isInteger(cur.parts[n - 1]) && (n === 1 ? lastMark === '°' : n === 2 ? lastMark === "'" || (lastMark === null && cur.marks[0] === '°') : false);
       if (n && !continues) push();
       cur.parts.push(+t);
       cur.marks.push(null);
     } else if (cur.parts.length) {
-      cur.marks[cur.parts.length - 1] = /[°º]/.test(t) ? '°' : /['′’]/.test(t) ? "'" : '"';
+      const mark = /[°º]/.test(t) ? '°' : /['′’]/.test(t) ? "'" : '"';
+      // A degree mark always opens a coordinate: in 49°50' 24°1' the 24 is not seconds.
+      if (mark === '°' && cur.parts.length > 1) {
+        const last = cur.parts.pop();
+        cur.marks.pop();
+        push();
+        cur.parts.push(last);
+        cur.marks.push(null);
+      }
+      cur.marks[cur.parts.length - 1] = mark;
     }
   }
   push();
@@ -93,7 +103,7 @@ function parseCoord(text) {
   const hasMarks = /[NSEW°º'′’"″”]/.test(up);
   if (hasMarks) return parseDms(up.replace(/(\d),(\d)/g, '$1.$2'));
   let parts;
-  if (s.includes(';')) parts = s.split(';');
+  if (s.includes(';')) parts = s.split(';').map(p => p.trim().replace(/^(-?\d+),(\d+)$/, '$1.$2'));
   else if (!s.includes('.') && (s.match(/,/g) || []).length === 1 && !/\s/.test(s)) parts = s.split(',');
   else parts = (s.includes('.') ? s : s.replace(/(\d),(\d)/g, '$1.$2')).split(/[\s,]+/);
   parts = parts.map(p => p.trim()).filter(Boolean);

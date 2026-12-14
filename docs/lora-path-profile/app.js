@@ -307,12 +307,22 @@ function parseDms(s) {
       cur.neg = true;
     } else if (/\d/.test(t)) {
       const n = cur.parts.length, lastMark = cur.marks[n - 1];
-      const continues = n === 1 ? lastMark === '°' : n === 2 ? lastMark === "'" || (lastMark === null && cur.marks[0] === '°') : false;
+      // A fraction ends a coordinate: 50.383' are the last minutes, 49.8397° the whole degrees.
+      const continues = n && Number.isInteger(cur.parts[n - 1]) && (n === 1 ? lastMark === '°' : n === 2 ? lastMark === "'" || (lastMark === null && cur.marks[0] === '°') : false);
       if (n && !continues) push();
       cur.parts.push(+t);
       cur.marks.push(null);
     } else if (cur.parts.length) {
-      cur.marks[cur.parts.length - 1] = /[°º]/.test(t) ? '°' : /['′’]/.test(t) ? "'" : '"';
+      const mark = /[°º]/.test(t) ? '°' : /['′’]/.test(t) ? "'" : '"';
+      // A degree mark always opens a coordinate: in 49°50' 24°1' the 24 is not seconds.
+      if (mark === '°' && cur.parts.length > 1) {
+        const last = cur.parts.pop();
+        cur.marks.pop();
+        push();
+        cur.parts.push(last);
+        cur.marks.push(null);
+      }
+      cur.marks[cur.parts.length - 1] = mark;
     }
   }
   push();
@@ -358,7 +368,7 @@ function parseCoord(text) {
   const hasMarks = /[NSEW°º'′’"″”]/.test(up);
   if (hasMarks) return parseDms(up.replace(/(\d),(\d)/g, '$1.$2'));
   let parts;
-  if (s.includes(';')) parts = s.split(';');
+  if (s.includes(';')) parts = s.split(';').map(p => p.trim().replace(/^(-?\d+),(\d+)$/, '$1.$2'));
   else if (!s.includes('.') && (s.match(/,/g) || []).length === 1 && !/\s/.test(s)) parts = s.split(',');
   else parts = (s.includes('.') ? s : s.replace(/(\d),(\d)/g, '$1.$2')).split(/[\s,]+/);
   parts = parts.map(p => p.trim()).filter(Boolean);
@@ -549,12 +559,20 @@ const EARTH_M = EARTH_KM * 1000;
 
 const knifeEdge = v => v > -0.78 ? 6.9 + 20 * Math.log10(Math.sqrt((v - 0.1) ** 2 + 1) + v - 0.1) : 0;
 
-// Every cell the path crosses, in path order.
+// Sample count along the profile: one every 45 m, at most 2000 intervals.
+const profileSteps = D => Math.min(2000, Math.max(1, Math.ceil(D / 0.045)));
+
+// Every cell the path crosses, in path order: a sample every 45 m, plus the points profile() samples,
+// which sit further apart on paths over 90 km and can land in a cell corner the 45 m walk steps over.
 function cellsForPath(a, b) {
-  const D = gcDistance(a, b), n = Math.min(20000, Math.max(1, Math.ceil(D / 0.045)));
+  const D = gcDistance(a, b), fine = Math.min(20000, Math.max(1, Math.ceil(D / 0.045))), n = profileSteps(D);
+  const ts = [];
+  for (let i = 0; i <= fine; i++) ts.push(i / fine);
+  for (let i = 0; i <= n; i++) ts.push(i / n);
+  ts.sort((x, y) => x - y);
   const cells = [];
-  for (let i = 0; i <= n; i++) {
-    const p = gcPoint(a, b, i / n), c = cellName(p.lat, p.lon);
+  for (const t of ts) {
+    const p = gcPoint(a, b, t), c = cellName(p.lat, p.lon);
     if (!cells.includes(c)) cells.push(c);
   }
   return cells;
@@ -564,7 +582,7 @@ function cellsForPath(a, b) {
 function profile(p, heightAt) {
   const D = gcDistance(p.a, p.b);
   if (!(D >= 0.1)) return { error: 'close' };
-  const n = Math.min(2000, Math.ceil(D / 0.045)), step = D / n;
+  const n = profileSteps(D), step = D / n;
   const pts = [], missing = [];
   for (let i = 0; i <= n; i++) {
     const pt = gcPoint(p.a, p.b, i / n), g = heightAt(pt.lat, pt.lon);
@@ -583,7 +601,10 @@ function profile(p, heightAt) {
     const r1 = 17.32 * Math.sqrt(d1 * d2 / (fGHz * D));
     return { d, g, bulge, r1 };
   });
-  const inside = s => s.d >= 0.01 * D && s.d <= 0.99 * D;
+  // The verdict leaves out the ground right beside each antenna (its own DEM cell): 1 % of the path,
+  // but never more than 150 m, so a ridge a kilometre or two from a mast on a long path still counts.
+  const edge = Math.min(0.01 * D, 0.15);
+  const inside = s => s.d >= edge && s.d <= D - edge;
   const lineAt = (s, ha, hb) => ha + (hb - ha) * s.d / D;
   const minClr = (ha, hb) => base.reduce((m, s) => inside(s) ? Math.min(m, (lineAt(s, ha, hb) - s.g - s.bulge) / s.r1) : m, Infinity);
   const samples = base.map(s => {
@@ -695,7 +716,7 @@ const D = {
   kH: L('Refraction (k-factor)', 'Рефракция (k-фактор)'),
   k43: L('4/3, normal', '4/3, обычная'), k1: L('1, no bending', '1, без изгиба'), k23: L('2/3, worst case', '2/3, худший случай'),
   reset: L('Reset to the example', 'Вернуть пример'),
-  privacy: L('Coordinates stay in your browser; the part after # is never sent to a server.', 'Координаты остаются в вашем браузере: часть адреса после # никогда не отправляется на сервер.'),
+  privacy: L('Coordinates stay in your browser; the part after # is never sent to a server. Built-in terrain loads from this site one 1° cell at a time, so its server logs can show which cells were opened.', 'Координаты остаются в вашем браузере: часть адреса после # никогда не отправляется на сервер. Встроенный рельеф загружается с этого сайта клетками по 1°, поэтому в журналах сервера видно, какие клетки открывались.'),
   resH: L('Worst Fresnel zone clearance', 'Худший просвет зоны Френеля'),
   toLb: L('Open in the link budget', 'Открыть в калькуляторе радиолинии'),
   terrH: L('Terrain', 'Рельеф'),

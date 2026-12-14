@@ -170,5 +170,41 @@ t('hand-off clamps the loss', () => ok(/tl=60\.0$/.test(linkBudgetHash(readState
 t('cells split between built-in and upload', () => eq(cellsToLoad(['N49E024', 'N52E013']), { builtin: BUILTIN_CELLS.has('N49E024') ? ['N49E024'] : [], upload: BUILTIN_CELLS.has('N49E024') ? ['N52E013'] : ['N49E024', 'N52E013'] }));
 t('sea cells need neither', () => { if (SEA_CELLS.size) { const c = [...SEA_CELLS][0]; eq(cellsToLoad([c]), { builtin: [], upload: [] }); } });
 
+// Final review #2: on long paths every cell the profile samples must be in the list of cells to load.
+t('cells for a long path cover every point the profile samples', () => {
+  const a = parseCoord('51.72913, 32.37223'), b = parseCoord('48.26968, 31.65371'), cells = cellsForPath(a, b);
+  const r = profile({ a, b, ha: 10, hb: 10, f: 868, k: 4 / 3 }, (lat, lon) => cells.includes(cellName(lat, lon)) ? 100 : null);
+  ok(!r.missing, JSON.stringify(r.missing));
+});
+
+// Final review #3: on a long path the ends left out of the verdict must stay short, or a ridge near a mast hides.
+t('a ridge 1.5 km from A on a 199 km path blocks the path', () => {
+  const a = { lat: 48.5, lon: 30.0 }, b = { lat: 48.5, lon: 32.7 }, D = gcDistance(a, b);
+  const h = (lat, lon) => { const d = gcDistance(a, { lat, lon }); return d < 0.05 ? 600 : d > D - 0.05 ? 1500 : d > 1.3 && d < 1.7 ? 650 : 0; };
+  const r = profile({ a, b, ha: 10, hb: 10, f: 868, k: 4 / 3 }, h);
+  eq(r.verdict, 'blocked');
+  ok(r.loss > 0 && Math.abs(r.worst.d - 1.5) < 0.25, JSON.stringify(r.worst));
+});
+t('the antenna\'s own ground right beside it is still left out', () => {
+  const a = { lat: 48.5, lon: 30.0 }, b = { lat: 48.5, lon: 30.3 }, D = gcDistance(a, b);
+  const h = (lat, lon) => { const d = gcDistance(a, { lat, lon }); return d < 0.02 ? 300 : d < 0.1 ? 330 : 0; };
+  eq(profile({ a, b, ha: 10, hb: 10, f: 868, k: 4 / 3 }, h).verdict, 'clear');
+});
+
+// Final review #4: degrees and decimal minutes, semicolons with decimal commas, decimal degrees with ° marks.
+t('degrees and decimal minutes without letters', () => near(parseCoord("49° 50.383', 24° 1.783'"), 49 + 50.383 / 60, 24 + 1.783 / 60));
+t('degrees and whole minutes without letters', () => near(parseCoord("49°50' 24°1'"), 49 + 50 / 60, 24 + 1 / 60));
+t('semicolon with decimal commas and a space', () => near(parseCoord('49,8397; 24,0297'), 49.8397, 24.0297));
+t('semicolon with decimal commas, no space', () => near(parseCoord('49,8397;24,0297'), 49.8397, 24.0297));
+t('semicolon with short decimal commas', () => near(parseCoord('48,16; 24,5003'), 48.16, 24.5003));
+t('decimal degrees with degree marks', () => near(parseCoord('49.8397°, 24.0297°'), 49.8397, 24.0297));
+t('full DMS without letters still reads seconds', () => near(parseCoord('49°50\'23" 24°1\'47"'), 49 + 50 / 60 + 23 / 3600, 24 + 1 / 60 + 47 / 3600));
+
+// Final review: the privacy line must not hide that built-in terrain is fetched from the site, cell by cell.
+t('privacy line says which terrain cells reach the server', () => {
+  const line = (read('pages/lora-path-profile/body.html').match(/data-i="privacy">([^<]*)</) || [])[1] || '';
+  ok(/terrain/i.test(line) && /cell/i.test(line), line);
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
