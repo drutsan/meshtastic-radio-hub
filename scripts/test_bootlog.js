@@ -63,6 +63,66 @@ t('stripping colour codes keeps thread tags such as [mqtt]', () => {
     '[    65][I][esp32-hal-i2c-ng.c:112] i2cInit(): Initializing I2C Master');
 });
 
+// ---- 2. a second boot is not a fault by itself ----
+// ESP32-S3 ROM banners, as in the page's own samples and issue #11513: "rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)",
+// "rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)" (esp_restart), "rst:0xf (BROWN_OUT_RST)", "rst:0x7 (TG0WDT_SYS_RST)".
+// sleep.cpp:149-176 maps TG0WDT_SYS_RESET to "taskWatchdog". src/modules/AdminModule.cpp:1858 (develop, :1358 in v2.7.26)
+// "Reboot in %d seconds"; src/Power.cpp:1046 "Rebooting". ESP-IDF panic handler: "Guru Meditation Error: Core %d panic'ed (%s).",
+// "Backtrace:", "Rebooting...".
+const boot = (rst, why) => [
+  ...(rst ? ['ESP-ROM:esp32s3-20210327', `rst:${rst},boot:0x8 (SPI_FAST_FLASH_BOOT)`] : []),
+  ...(why ? [`INFO  | ??:??:?? 0 Booted, wake cause 0 (boot count 1), reset_reason=${why}`] : []),
+  'INFO  | ??:??:?? 0 S:B:43,2.8.3.65961e2,heltec-v3,meshtastic/firmware',
+  'INFO  | ??:??:?? 0 SX126x init result 0',
+  'INFO  | ??:??:?? 0 SX1262 init success'];
+const SAVE = ['INFO  | ??:??:?? 31 Save /prefs/config.proto', 'INFO  | ??:??:?? 31 Reboot in 5 seconds', 'INFO  | ??:??:?? 36 Rebooting'];
+const PANIC = ["Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.",
+  'Backtrace: 0x42023f1d:0x3fcebd40 0x4201a0c2:0x3fcebd60', 'Rebooting...'];
+const faults = F => F.filter(f => f.sev === 'fault');
+const bootF = F => find(F, /started|twice/);
+
+t('a reboot after saving settings is not a fault', () => {
+  const { F } = D(log(...boot('0x1 (POWERON)', 'reset'), ...SAVE, ...boot('0xc (RTC_SW_CPU_RST)', 'reset')));
+  ok(faults(F).length === 0, list(F));
+  ok(!bootF(F) || bootF(F).sev === 'ok', list(F));
+});
+t('a reset button press or the power-on after flashing is not a fault', () => {
+  const { F } = D(log(...boot('0x1 (POWERON)', 'reset'), ...boot('0x1 (POWERON)', 'reset')));
+  ok(faults(F).length === 0, list(F));
+});
+t('a second boot on nRF52 or RP2040 (S:B: only) is not a fault', () => {
+  const nrf = 'INFO  | ??:??:?? 0 S:B:9,2.7.26.54e0d8d,rak4631,meshtastic/firmware';
+  const { P, F } = D(log(nrf, 'INFO  | ??:??:?? 0 SX126x init result 0', 'INFO  | ??:??:?? 0 SX1262 init success', nrf));
+  eq(P.starts.length, 2);
+  ok(faults(F).length === 0, list(F));
+});
+t('three boots are a fault, on nRF52 and RP2040 too', () => {
+  const pico = 'INFO  | ??:??:?? 0 S:B:47,2.7.26.54e0d8d,pico,meshtastic/firmware';
+  const { F } = D(log(pico, pico, pico));
+  const f = bootF(F); ok(f && f.sev === 'fault' && /3 times/.test(f.title.en), list(F));
+  ok(!/seen: \./.test(f.means.en), f.means.en);
+  ok(bootF(D(log(...boot('0x1 (POWERON)', 'reset'), ...boot('0x1 (POWERON)', 'reset'), ...boot('0x1 (POWERON)', 'reset'))).F).sev === 'fault');
+});
+t('a watchdog reset is a fault', () => {
+  const { F } = D(log(...boot('0x1 (POWERON)', 'reset'), ...boot('0x7 (TG0WDT_SYS_RST)', 'taskWatchdog')));
+  const f = bootF(F); ok(f && f.sev === 'fault', list(F)); ok(/taskWatchdog/.test(f.means.en));
+  ok(bootF(D(log(...boot('0x1 (POWERON)', null), ...boot('0x7 (TG0WDT_SYS_RST)', null))).F).sev === 'fault');
+});
+t('a panic reset is a fault', () => {
+  const { F } = D(log(...boot('0x1 (POWERON)', 'reset'), ...PANIC, ...boot('0xc (RTC_SW_CPU_RST)', 'reset')));
+  ok(find(F, /crashed/), list(F));
+  const f = bootF(F); ok(f && f.sev === 'fault', list(F));
+});
+t('a brownout reset is a fault', () => {
+  const { F } = D(log(...boot('0x1 (POWERON)', 'reset'), ...boot('0xf (BROWN_OUT_RST)', 'brownout')));
+  ok(find(F, /low supply voltage/).sev === 'fault', list(F));
+});
+t('the brownout sample still reports a brownout loop', () => {
+  loadSample('brown');
+  ok(/low supply voltage/.test(String(RH.$('#verdict').textContent)), String(RH.$('#verdict').textContent));
+  ok(/started 3 times/.test(String(RH.$('#findings').innerHTML)));
+});
+
 // ---- 7. serial monitor timestamps ----
 // Arduino IDE "12:00:00.123 -> "; PlatformIO's time filter "%H:%M:%S.%f"[:-3] + " > " (platformio/device/monitor/filters/time.py).
 t('timestamp prefixes do not hide the rst: and Backtrace: lines', () => {

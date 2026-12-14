@@ -186,12 +186,24 @@ const STAMP = /^\s*(?:\[(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d(?:[.,]\d+)?\]|(?:
 
 function parse(text) {
   const lines = text.split(/\r?\n/).map(s => s.replace(COLOUR, '').replace(STAMP, ''));
-  const P = {lines, at: [], crit: [], fx: {}, boots: [], rom: [], unset: [], crash: [], down: [], no24: [], xosc: [], tcxoRetry: []};
-  let tcxoSeen = false, cur = null, m;
+  const P = {lines, at: [], crit: [], fx: {}, boots: [], rom: [], starts: [], reboot: [], unset: [], crash: [], down: [], no24: [], xosc: [], tcxoRetry: []};
+  let tcxoSeen = false, cur = null, start = null, m;
+  const newStart = i => (start = {i, lines: []}, P.starts.push(start), start);
   lines.forEach((s, i) => {
     if ((m = s.match(/S:B:(\d+),([^,\s]+),([^,\s]+)/))) { P.fx.fw = m[2]; P.fx.env = m[3]; P.fx.fwLine = i; }
-    if ((m = s.match(/Booted, wake cause \d+.*reset_reason=(\w+)/))) P.boots.push({i, why: m[1]});
-    if ((m = s.match(/^\s*rst:0x[0-9a-f]+ \(([A-Z0-9_]+)\)/i))) P.rom.push({i, why: m[1]});
+    // One start of the node can show up to three lines, in this order: the ESP32 ROM banner "rst:0x1 (POWERON),boot:…",
+    // "Booted, wake cause %d (boot count %d), reset_reason=%s" (ESP32 only, src/sleep.cpp:176 in develop, :158 in v2.7.26),
+    // and "S:B:%d,%s,%s,%s" (src/main.cpp printInfo(), every platform; "S:B:%d,%s" in 2.5.x).
+    if ((m = s.match(/Booted, wake cause \d+.*reset_reason=(\w+)/))) {
+      P.boots.push({i, why: m[1]});
+      const b = start && !start.why && start.sb == null ? start : newStart(i);
+      b.why = m[1]; b.lines.push(i);
+    }
+    if ((m = s.match(/^\s*rst:0x[0-9a-f]+ \(([A-Z0-9_]+)\)/i))) { P.rom.push({i, why: m[1]}); const b = newStart(i); b.rom = m[1]; b.lines.push(i); }
+    if (/S:B:\d+,/.test(s)) { const b = start && start.sb == null ? start : newStart(i); b.sb = i; b.lines.push(i); }
+    // A reboot the firmware asked for: "Reboot in %d seconds" (src/modules/AdminModule.cpp:1858 in develop, :1358 in v2.7.26),
+    // "Rebooting in %d seconds" in 2.5.x.
+    if (/\bReboot(?:ing)? in \d+ seconds/.test(s)) P.reboot.push(i);
     if ((m = s.match(/Wanted region (\d+), (?:using|regulatory override to) (\S+)/))) { P.fx.region = m[2]; P.fx.regionLine = i; }
     if ((m = s.match(/Set radio: region=([^,]+), name=([^,]+), config=(\d+), ch=(\d+), power=(-?\d+)/))) { P.fx.region = m[1]; P.fx.chan = m[2]; P.fx.preset = PRESETS[+m[3]] || m[3]; P.fx.power = +m[5]; }
     if ((m = s.match(/Radio freq=([\d.]+)/))) P.fx.freq = +m[1];
@@ -324,12 +336,25 @@ function diagnose(P) {
            L('To confirm, lower the Tx power: if the resets stop, it is the supply.', 'Для проверки снизьте мощность передачи: если сбросы прекратятся, дело в питании.', 'Для перевірки знизьте потужність передачі: якщо скидання припиняться, причина в живленні.')],
     ev: brown.map(b => b.i)});
 
-  const nBoots = Math.max(P.boots.length, P.rom.length), whys = [...new Set((P.boots.length ? P.boots : P.rom).map(b => b.why))].join(', ');
-  if (nBoots > 1) F.push({sev: brown.length ? 'check' : 'fault', big: '×' + nBoots,
+  // One extra start is normal: the reset button the page asks for, "Reboot in N seconds" after saving settings, the power-on
+  // after flashing. A brownout, watchdog or panic reset, or three or more starts, is a fault.
+  const st = P.starts, nBoots = st.length, whyOf = b => (b.why !== 'reset' && b.why) || b.rom || b.why || '';
+  const whys = [...new Set(st.map(whyOf).filter(Boolean))].join(', ');
+  const wdt = st.some(b => /watchdog/i.test(b.why || '') || /WDT/.test(b.rom || '') && !/BROWN/i.test(b.rom));
+  const panic = nBoots > 0 && P.crash.some(c => c < st[nBoots - 1].i);
+  const bootEv = [...st.flatMap(b => b.lines), ...P.reboot];
+  const why = whys ? {en: ' Reset reasons seen: ' + whys + '.', ru: ' Причины сброса: ' + whys + '.', uk: ' Причини скидання: ' + whys + '.'} : {en: '', ru: '', uk: ''};
+  if (nBoots > 2 || nBoots === 2 && (brown.length || wdt || panic)) F.push({sev: brown.length ? 'check' : 'fault', big: '×' + nBoots,
     title: L(`The node started ${nBoots} times in this capture`, `В этом логе нода стартовала ${nBoots} ${plural(nBoots, 'раз', 'раза', 'раз')}`, `У цьому журналі вузол запускався ${nBoots} ${plural(nBoots, 'раз', 'рази', 'разів')}`),
-    means: L('It keeps rebooting. Reset reasons seen: ' + whys + '.', 'Нода перезагружается по кругу. Причины сброса: ' + whys + '.', 'Вузол перезавантажується знову й знову. Причини скидання: ' + whys + '.'),
+    means: nBoots > 2
+      ? L('It keeps rebooting.' + why.en, 'Нода перезагружается по кругу.' + why.ru, 'Вузол перезавантажується знову й знову.' + why.uk)
+      : L('It restarted on its own, not from the reset button or a settings change.' + why.en, 'Нода перезапустилась сама, а не от кнопки сброса или смены настроек.' + why.ru, 'Вузол перезапустився сам, а не від кнопки скидання чи зміни налаштувань.' + why.uk),
     todo: [L('brownout points to power; a watchdog reason to a hang, often a radio pin the firmware waits on forever; panic to a crash.', 'brownout указывает на питание; watchdog — на зависание, часто из-за пина радио, которого прошивка ждёт вечно; panic — на падение прошивки.', 'brownout вказує на живлення; watchdog — на зависання, часто через пін радіо, на який прошивка чекає вічно; panic — на збій прошивки.')],
-    ev: [...P.boots, ...P.rom].map(b => b.i).sort((a, b) => a - b)});
+    ev: bootEv});
+  else if (nBoots === 2) F.push({sev: 'ok', big: '×2',
+    title: L('The node started twice in this capture', 'В этом логе нода стартовала дважды', 'У цьому журналі вузол запускався двічі'),
+    means: L('One restart is normal: the reset button, a reboot after saving settings, or the power-on after flashing.' + why.en, 'Один перезапуск — это нормально: кнопка сброса, перезагрузка после сохранения настроек или включение после прошивки.' + why.ru, 'Один перезапуск — це нормально: кнопка скидання, перезавантаження після збереження налаштувань або ввімкнення після прошивання.' + why.uk),
+    ev: bootEv});
 
   if (P.crash.length) F.push({sev: 'fault', big: '!',
     title: L('The firmware crashed', 'Прошивка упала', 'Прошивка впала'),
