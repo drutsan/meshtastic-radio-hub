@@ -307,6 +307,41 @@
    "desc": "Meshtastic DIY wiring: pin-by-pin diagrams for Pro Micro nRF52840, XIAO, ESP32, ESP32-S3, Raspberry Pi Pico and Raspberry Pi meshtasticd builds with Ebyte E22, SX1262, LLCC68, RFM95 and LR1121 modules, taken from the firmware's variant.h files."
   },
   {
+   "slug": "meshtastic-cases",
+   "group": "build",
+   "short": {
+    "en": "Cases",
+    "ru": "Корпуса",
+    "uk": "Корпуси"
+   },
+   "name": {
+    "en": "Printable cases",
+    "ru": "Корпуса для печати",
+    "uk": "Корпуси для друку"
+   },
+   "title": {
+    "en": "Meshtastic 3D-printed cases: models for Heltec, LILYGO, RAK and Seeed boards, and a case generator",
+    "ru": "Корпуса для Meshtastic на 3D-принтере: модели для плат Heltec, LILYGO, RAK и Seeed и генератор корпуса",
+    "uk": "Корпуси для Meshtastic на 3D-принтері: моделі для плат Heltec, LILYGO, RAK і Seeed та генератор корпусу"
+   },
+   "kicker": {
+    "en": "Build · cases",
+    "ru": "Сборка · корпуса",
+    "uk": "Збирання · корпуси"
+   },
+   "lede": {
+    "en": "Pick your board and kit: see the Printables models that fit it, with the battery, GPS and antenna they take, and what each licence lets you do. Or make a plain box with a push-on lid to your own sizes and download it as STL.",
+    "ru": "Выберите плату и комплектацию — и увидите модели с Printables, которые к ней подходят: какой аккумулятор, GPS и антенну они вмещают и что разрешает лицензия каждой. Или сделайте простую коробку с крышкой на трении под свои размеры и скачайте её в STL.",
+    "uk": "Оберіть плату й комплектацію — і побачите моделі з Printables, що до неї пасують: який акумулятор, GPS і антену вони вміщують і що дозволяє ліцензія кожної. Або зробіть просту коробку з кришкою на терті під власні розміри й завантажте її в STL."
+   },
+   "card": {
+    "en": "49 checked models for 11 boards, filtered by battery, GPS, SMA antenna and licence, and a box generator that writes STL files in your browser.",
+    "ru": "49 проверенных моделей для 11 плат с отбором по аккумулятору, GPS, антенне SMA и лицензии, и генератор коробки, который пишет STL прямо в браузере.",
+    "uk": "49 перевірених моделей для 11 плат з добором за акумулятором, GPS, антеною SMA та ліцензією, і генератор коробки, що пише STL просто в браузері."
+   },
+   "desc": "3D-printable cases for Meshtastic boards: Printables models for Heltec V3, V4, T114 and Wireless Tracker, LILYGO T-Beam Supreme and T3-S3, RAK19007, Seeed XIAO and Wio Tracker L1 and the Faketec board, filtered by battery and licence, plus an STL generator for a plain box to your own sizes."
+  },
+  {
    "slug": "meshtastic-boot-log-doctor",
    "group": "fix",
    "short": {

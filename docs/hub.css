@@ -464,6 +464,21 @@ textarea#log.drag { outline: 3px dashed var(--p); outline-offset: -6px; }
 /* Link budget ------------------------------------------------------------- */
 fieldset.side { margin: 0 0 .5rem; padding-top: .75rem; border-top: 1px solid var(--line); }
 fieldset.side legend { color: var(--ink); font-size: .9375rem; }
+.case-fig svg { display: block; width: 100%; max-width: 42rem; height: auto; margin: 1rem 0 .25rem; }
+.case-fig .wall, .case-fig .lid { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1; }
+.case-fig .in { fill: var(--surface); stroke: none; }
+.case-fig .board { fill: var(--p-tint); stroke: var(--p); stroke-width: 1.5; }
+.case-fig .bat { fill: var(--warn-bg); stroke: var(--warn); stroke-width: 1.5; }
+.case-fig .win { fill: none; stroke: var(--p); stroke-width: 2; stroke-dasharray: 6 4; }
+.case-fig .port { fill: var(--ink); }
+.case-fig .hole { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.case-fig .lip { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.case-fig text { font-size: 13px; fill: var(--ink-2); }
+.case-fig text.cap { font-weight: 600; fill: var(--ink); }
+.case-fig text.mid { text-anchor: middle; fill: var(--ink); }
+.case-fig text.end { text-anchor: end; }
+#list .link-card + .link-card { margin-top: 1.25rem; }
+#list .link-card h3 { font-size: 1.125rem; }
 .profile svg { display: block; width: 100%; height: auto; margin: .25rem 0 .5rem; }
 .profile .ground { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1; }
 .profile .zone { fill: var(--p-tint); stroke: var(--p-fill); stroke-width: 1; }
