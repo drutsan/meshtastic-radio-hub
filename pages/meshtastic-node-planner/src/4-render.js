@@ -44,12 +44,18 @@ function steps(b, r) {
     const href = `../meshtastic-wiring/#b=${b.wire}&m=${r[5] === 'lf' ? 'e22_400m30s' : 'e22_900m30s'}`;
     st.push([L('Wire it', 'Распаяйте', 'Розпаяйте'), L(`Every wire, the E22's TXEN–DIO2 link and the right power rail are on the <a href="${href}">wiring page</a>, with each pin taken from the firmware source.`, `Каждый провод, перемычка TXEN–DIO2 у E22 и правильное питание — на <a href="${href}">странице распайки</a>, каждый вывод взят из исходников прошивки.`, `Кожен провід, перемичка TXEN–DIO2 на E22 і правильне живлення — на <a href="${href}">сторінці розпаювання</a>, кожен вивід узято з вихідного коду прошивки.`)]);
   }
-  if (b.pio) st.push([L('Build the firmware', 'Соберите прошивку', 'Зберіть прошивку'), L(`This target is not in the web flasher. Build and upload <code>${esc(b.flash)}</code> with PlatformIO from the firmware repository.`, `Этой цели нет в веб-флешере. Соберите и залейте <code>${esc(b.flash)}</code> через PlatformIO из репозитория прошивки.`, `Цієї цілі немає у веб-флешері. Зберіть і залийте <code>${esc(b.flash)}</code> через PlatformIO з репозиторію прошивки.`)]);
-  else st.push([L('Flash Meshtastic', 'Прошейте Meshtastic', 'Прошийте Meshtastic'), L(`Open flasher.meshtastic.org in Chrome or Edge, connect over USB and pick <code>${esc(b.flash)}</code>.${b.lp ? ' On nRF52840 boards: double-press reset so the board appears as a USB drive, then copy the .uf2 file the flasher gives you onto it.' : ''}${b.kind === 'ready' ? ' Ready devices usually ship with Meshtastic; update it anyway.' : ''}`, `Откройте flasher.meshtastic.org в Chrome или Edge, подключите по USB и выберите <code>${esc(b.flash)}</code>.${b.lp ? ' На платах с nRF52840: дважды нажмите reset, плата появится как USB-диск, скопируйте на неё .uf2-файл из флешера.' : ''}${b.kind === 'ready' ? ' Готовые устройства обычно уже с Meshtastic, но обновите прошивку.' : ''}`, `Відкрийте flasher.meshtastic.org у Chrome або Edge, підключіть через USB і виберіть <code>${esc(b.flash)}</code>.${b.lp ? ' На платах з nRF52840: двічі натисніть reset, плата з’явиться як USB-диск, скопіюйте на неї .uf2-файл із флешера.' : ''}${b.kind === 'ready' ? ' Готові пристрої зазвичай уже з Meshtastic, але оновіть прошивку.' : ''}`)]);
+  if (b.pio) {
+    const [flag, why] = b.flags?.[r[5]] || [], cmd = `${flag ? `PLATFORMIO_BUILD_FLAGS="${esc(flag)}" ` : ''}pio run -e ${esc(b.flash)} -t upload`; // quotes left as they are, for the copied plain text
+    st.push([L('Build the firmware', 'Соберите прошивку', 'Зберіть прошивку'), L(`This target is not in the web flasher. Build and upload it with PlatformIO from the firmware repository: <code>${cmd}</code>.${why ? ` ${esc(why.en)}` : ''}`, `Этой цели нет в веб-флешере. Соберите и залейте её через PlatformIO из репозитория прошивки: <code>${cmd}</code>.${why ? ` ${esc(why.ru)}` : ''}`, `Цієї цілі немає у веб-флешері. Зберіть і залийте її через PlatformIO з репозиторію прошивки: <code>${cmd}</code>.${why ? ` ${esc(why.uk)}` : ''}`)]);
+  } else {
+    const boot = b.lp ? b.boot || L('On nRF52840 boards: double-press reset so the board appears as a USB drive, then copy the .uf2 file the flasher gives you onto it.', 'На платах с nRF52840: дважды нажмите reset, плата появится как USB-диск, скопируйте на неё .uf2-файл из флешера.', 'На платах з nRF52840: двічі натисніть reset, плата з’явиться як USB-диск, скопіюйте на неї .uf2-файл із флешера.') : null;
+    st.push([L('Flash Meshtastic', 'Прошейте Meshtastic', 'Прошийте Meshtastic'), L(`Open flasher.meshtastic.org in Chrome or Edge, connect over USB and pick <code>${esc(b.flash)}</code>.${boot ? ` ${esc(boot.en)}` : ''}${b.kind === 'ready' ? ' Ready devices usually ship with Meshtastic; update it anyway.' : ''}`, `Откройте flasher.meshtastic.org в Chrome или Edge, подключите по USB и выберите <code>${esc(b.flash)}</code>.${boot ? ` ${esc(boot.ru)}` : ''}${b.kind === 'ready' ? ' Готовые устройства обычно уже с Meshtastic, но обновите прошивку.' : ''}`, `Відкрийте flasher.meshtastic.org у Chrome або Edge, підключіть через USB і виберіть <code>${esc(b.flash)}</code>.${boot ? ` ${esc(boot.uk)}` : ''}${b.kind === 'ready' ? ' Готові пристрої зазвичай уже з Meshtastic, але оновіть прошивку.' : ''}`)]);
+  }
   st.push([L('Pair the app', 'Подключите приложение', 'Підключіть застосунок'), L(`Install the Meshtastic app and pair over Bluetooth. ${b.screen === 'no' ? 'This board has no screen, so the PIN is 123456.' : 'The PIN appears on the screen.'}`, `Установите приложение Meshtastic и подключитесь по Bluetooth. ${b.screen === 'no' ? 'Экрана нет, поэтому PIN — 123456.' : 'PIN появится на экране.'}`, `Встановіть застосунок Meshtastic і підключіться через Bluetooth. ${b.screen === 'no' ? 'Екрана немає, тому PIN — 123456.' : 'PIN з’явиться на екрані.'}`)]);
-  st.push([L(`Set the region to ${r[0]}`, `Выставьте регион ${r[0]}`, `Встановіть регіон ${r[0]}`), L('In LoRa settings. Until the region is set the radio does not transmit at all.', 'В настройках LoRa. Пока регион не задан, радио вообще не передаёт.', 'У налаштуваннях LoRa. Доки регіон не задано, радіо взагалі не передає.')]);
+  const since = r[8] ? L(` This region needs firmware ${r[8]} or later.`, ` Этот регион есть в прошивке ${r[8]} и новее.`, ` Цей регіон є в прошивці ${r[8]} і новіших.`) : L('', '', '');
+  st.push([L(`Set the region to ${r[0]}`, `Выставьте регион ${r[0]}`, `Встановіть регіон ${r[0]}`), L(`In LoRa settings.${since.en} Until the region is set the radio does not transmit at all.`, `В настройках LoRa.${since.ru} Пока регион не задан, радио вообще не передаёт.`, `У налаштуваннях LoRa.${since.uk} Доки регіон не задано, радіо взагалі не передає.`)]);
   if (r[0] === 'EU_433' || r[0] === 'UA_433') st.push([L('Join the national network', 'Подключитесь к общей сети', 'Приєднайтеся до загальної мережі'), L('In Ukraine, scan the QR code at meshtastic.kyiv.ua/join, or keep LongFast and set Frequency slot = 1 (433.125 MHz) in LoRa settings. With no slot set, LongFast here sits on 433.875 MHz and does not hear the national network.', 'В Украине отсканируйте QR-код на meshtastic.kyiv.ua/join или оставьте LongFast и укажите в настройках LoRa «Частотный слот» = 1 (433,125 МГц). Без слота LongFast здесь работает на 433,875 МГц и общую сеть не слышит.', 'В Україні відскануйте QR-код на meshtastic.kyiv.ua/join або залиште LongFast і вкажіть у налаштуваннях LoRa «Частотний слот» = 1 (433,125 МГц). Без слота LongFast тут працює на 433,875 МГц і загальної мережі не чує.')]);
-  st.push([L('Keep the preset and channel', 'Оставьте пресет и канал', 'Залиште пресет і канал'), L('LongFast and the default channel, unless your local mesh uses others. Nodes only hear nodes with the same region, preset and channel.', 'LongFast и канал по умолчанию, если местная сеть не использует другие. Узлы слышат только узлы с тем же регионом, пресетом и каналом.', 'LongFast і канал за замовчуванням, якщо місцева мережа не використовує інших. Вузли чують лише вузли з тим самим регіоном, пресетом і каналом.')]);
+  st.push([L('Keep the preset and channel', 'Оставьте пресет и канал', 'Залиште пресет і канал'), L(`${r[7] || 'LongFast'} and the default channel, unless your local mesh uses others. Nodes only hear nodes with the same region, preset and channel.`, `${r[7] || 'LongFast'} и канал по умолчанию, если местная сеть не использует другие. Узлы слышат только узлы с тем же регионом, пресетом и каналом.`, `${r[7] || 'LongFast'} і канал за замовчуванням, якщо місцева мережа не використовує інших. Вузли чують лише вузли з тим самим регіоном, пресетом і каналом.`)]);
   const role = {
     pocket: L('Keep CLIENT. It is the default and right for a node you carry.', 'Оставьте CLIENT. Это значение по умолчанию, и оно правильное для носимого узла.', 'Залиште CLIENT. Це значення за замовчуванням, і воно правильне для носимого вузла.'),
     standalone: L('Keep CLIENT.', 'Оставьте CLIENT.', 'Залиште CLIENT.'),
@@ -65,12 +71,14 @@ function steps(b, r) {
 }
 
 // ---- power ----
+// The panel covers each day's use and refills what the sunless days took within this many days (UI.pow.assume says three).
+const REFILL_DAYS = 3;
 function power(b) {
   const ma = S.ma ?? (b.lp ? 10 : 70), sun = S.sun, days = S.days;
   const day = ma * 24;
   const mah = Math.ceil(day * (days + 1) / 0.8 / 500) * 500;
   const cells = Math.max(1, Math.ceil(mah / 3000));
-  const w = Math.max(1, Math.ceil(day / 1000 * 3.7 / (sun * 0.6) * 2) / 2);
+  const w = Math.max(1, Math.ceil((day + day * days / REFILL_DAYS) / 1000 * 3.7 / (sun * 0.6) * 2) / 2);
   return { ma, day, mah, cells, w, life: 3000 * 0.8 / ma / 24 };
 }
 
@@ -79,25 +87,36 @@ let ranked = [];
 function render() {
   const r = region(), fam = r[5];
   $('#rinfo').innerHTML = UI.regionInfo[lang](r);
-  ranked = BOARDS.map(judge);
+  ranked = BOARDS.map(b => judge(b));
   const fit = ranked.filter(j => !j.out.length).sort((a, b) => b.s - a.s);
   let top = fit[0], picked = false;
   if (S.pick) { const j = fit.find(j => j.b.id === S.pick); if (j) { top = j; picked = j !== fit[0]; } }
-  const alts = fit.filter(j => j !== top && j.s > 0 && j.s >= fit[0].s - 6).slice(0, 3);
+  if (top && !picked && top.s < MIN_FIT) top = null;
+  const alts = fit.filter(j => j !== top && j.s >= MIN_FIT && j.s >= fit[0].s - 6).slice(0, 3);
   const useName = T(USES.find(u => u[0] === S.u)[1]), buildName = T(BUILDS.find(x => x[0] === S.b)[1]);
-  $('#kicker').textContent = `${picked ? T(UI.yourPick) : T(UI.best)} · ${r[0]} · ${useName} · ${buildName}`;
+  $('#kicker').textContent = `${top ? `${picked ? T(UI.yourPick) : T(UI.best)} · ` : ''}${r[0]} · ${useName} · ${buildName}`;
   const show = !!top;
   ['#partsband', '#stepsband', '#powerband'].forEach(s => $(s).hidden = !show);
   if (!show) {
-    $('#verdict').textContent = T(UI.none);
+    const weak = fit.length > 0;
     $('#lede').textContent = '';
     $('#facts').innerHTML = '';
-    const counts = {};
-    ranked.forEach(j => j.out.forEach(o => { const k = o[0]; counts[k] = (counts[k] || 0) + 1; }));
-    $('#why').innerHTML = `<div class="empty"><p>${esc(T(UI.noneWhy))}</p><ul>${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<li>${esc(UI.out[k][lang](fam))}: ${n}</li>`).join('')}</ul><p>${esc(T(UI.relax))}</p></div>`;
+    if (weak) {
+      // Boards fit the choices but only poorly: say so and point to the other build type if it has a real fit.
+      const other = { ready: 'kit', kit: 'diy', diy: 'kit' }[S.b], otherName = T(BUILDS.find(x => x[0] === other)[1]);
+      const better = BOARDS.map(b => judge(b, other)).filter(j => !j.out.length).sort((a, b) => b.s - a.s)[0];
+      $('#verdict').textContent = T(S.b === 'ready' ? UI.weakReady : UI.weak);
+      $('#lede').textContent = T(UI.weakLede)(fit[0].b.name);
+      $('#why').innerHTML = `<div class="empty">${better && better.s >= MIN_FIT ? `<p>${esc(T(UI.weakTry)(otherName, better.b.name))}</p><p><button class="btn" type="button" data-build="${other}">${esc(T(UI.weakShow)(otherName))}</button></p>` : `<p>${esc(T(UI.relax))}</p>`}</div>`;
+    } else {
+      $('#verdict').textContent = T(UI.none);
+      const counts = {};
+      ranked.forEach(j => j.out.forEach(o => { const k = o[0]; counts[k] = (counts[k] || 0) + 1; }));
+      $('#why').innerHTML = `<div class="empty"><p>${esc(T(UI.noneWhy))}</p><ul>${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<li>${esc(UI.out[k][lang](fam))}: ${n}</li>`).join('')}</ul><p>${esc(T(UI.relax))}</p></div>`;
+    }
     $('#alts').innerHTML = '';
     table(null, fit, fam);
-    $('#jumpT').textContent = T(UI.none);
+    $('#jumpT').textContent = T(weak ? (S.b === 'ready' ? UI.weakReady : UI.weak) : UI.none);
     jump();
     save();
     return;
@@ -127,10 +146,12 @@ function render() {
   $('#steps').innerHTML = steps(b, r).map(([t, d]) => `<li><b>${esc(T(t))}</b><span>${T(d)}</span></li>`).join('');
   for (const [id, v] of [['#ma', calc.ma], ['#sun', S.sun], ['#days', S.days]]) if (document.activeElement !== $(id)) $(id).value = v;
   $('#maNote').textContent = S.ma == null ? T(b.lp ? UI.pow.lowNote : UI.pow.hiNote)(calc.ma) : '';
+  $('#sunNote').innerHTML = T(UI.pow.sunSrc);
   const u = { mah: T(L('mAh', 'мА·ч', 'мА·год')), w: T(L('W', 'Вт', 'Вт')) };
   $('#powres').innerHTML = `<div class="row"><span>${esc(T(UI.pow.day))}</span><span class="big">${calc.day.toLocaleString(lang)}<small> ${u.mah}</small></span></div>` +
     `<div class="row"><span>${esc(T(UI.pow.batt))}</span><span class="big">${calc.mah.toLocaleString(lang)}<small> ${u.mah}</small></span></div>` +
     `<div class="row"><span>${esc(T(UI.pow.panel))}</span><span class="big">${String(calc.w).replace('.', lang !== 'en' ? ',' : '.')}<small> ${u.w}</small></span></div>` +
+    (b.batt === 'in' && b.mah < calc.mah ? `<p class="callout warn">${esc(T(UI.pow.small)(b.name, b.mah.toLocaleString(lang), calc.mah.toLocaleString(lang)))}</p>` : '') +
     `<p>${esc(T(UI.pow.cells)(calc.cells))}. ${esc(T(UI.pow.life)(T(UI.pow.days)(calc.life)))}</p><p>${esc(T(UI.pow.assume))}</p>`;
   $('#powerband').hidden = !['solar', 'base', 'home'].includes(S.u) && !S.m.includes('lp') && S.u !== 'tracker';
   window._text = () => [`Meshtastic node plan · ${r[0]} (${r[1]}–${r[2]} MHz) · ${T(USES.find(x => x[0] === S.u)[1])}`, '', `${b.name} — ${T(b.ver?.[fam] ?? FAM[fam])}`, `${T(b.pio ? UI.f_pio : UI.f_flash)}: ${b.flash}`, '', T(UI.partsH) + ':', ...P.map(([t, d], i) => `${i + 1}. ${T(t)} — ${T(d)}`), '', T(UI.stepsH) + ':', ...steps(b, r).map(([t, d], i) => `${i + 1}. ${T(t)}: ${T(d).replace(/<[^>]+>/g, '')}`), '', location.href].join('\n');
@@ -145,7 +166,7 @@ $('#jump').addEventListener('click', e => { e.preventDefault(); $('#out').scroll
 function table(top, fit, fam) {
   const th = T(UI.th), q = ($('#q').value || '').trim().toLowerCase();
   const rows = ranked.filter(j => !q || [j.b.name, j.b.chip, j.b.mcu, j.b.flash, ...j.b.bands.map(famShort), T(UI.kind[j.b.kind])].join(' ').toLowerCase().includes(q));
-  const status = j => j === top ? T(UI.topPick) : j.out.length ? UI.out[j.out[0][0]][lang](fam) : fit.indexOf(j) > 0 && fit.indexOf(j) < 4 ? T(UI.alt) : T(UI.fits);
+  const status = j => j === top ? T(UI.topPick) : j.out.length ? UI.out[j.out[0][0]][lang](fam) : j.s < MIN_FIT ? T(UI.poor) : fit.indexOf(j) > 0 && fit.indexOf(j) < 4 ? T(UI.alt) : T(UI.fits);
   $('#tbl').innerHTML = `<thead><tr>${th.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` + rows.map(j => {
     const b = j.b;
     return `<tr${j === top ? ' class="pick"' : ''}><td>${esc(b.name)}</td><td>${esc(T(UI.kind[b.kind]))}</td><td>${esc(b.chip)} · ${esc(b.mcu)}</td><td>${esc(b.bands.map(famShort).join(', '))}</td><td>${esc(T(UI.gps[b.gps]))}</td><td>${esc(T(UI.screen[b.screen]))}${b.kbd ? ' + ⌨' : ''}</td><td>${esc(T(b.battNote))}</td><td><code>${esc(b.flash)}</code></td><td${j.out.length ? ' class="no"' : ''}>${esc(status(j))}</td></tr>`;
@@ -176,6 +197,12 @@ for (const [el, key] of [['#use', 'u'], ['#build', 'b']]) $(el).addEventListener
   render();
 });
 $('#musts').addEventListener('change', () => { S.m = [...$('#musts').querySelectorAll('input:checked')].map(i => i.value); S.pick = null; render(); });
+$('#why').addEventListener('click', e => {
+  const p = e.target.closest('[data-build]'); if (!p) return;
+  S.b = p.dataset.build; S.pick = null;
+  $('#build').querySelectorAll('.opt').forEach(x => x.setAttribute('aria-checked', String(x.dataset.v === S.b)));
+  render();
+});
 $('#alts').addEventListener('click', e => { const p = e.target.closest('[data-pick]'); if (!p) return; S.pick = p.dataset.pick; render(); $('#out').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
 for (const [id, key] of [['#ma', 'ma'], ['#sun', 'sun'], ['#days', 'days']]) $(id).addEventListener('input', e => {
   const v = parseFloat(e.target.value); if (!(v > 0)) return;

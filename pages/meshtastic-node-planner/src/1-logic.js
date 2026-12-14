@@ -7,10 +7,12 @@ const L = (en, ru, uk) => ({ en, ru, uk });
 const HF = (en, ru, uk) => ({ hf: { en, ru, uk } });
 
 // ---- regions: firmware region table (src/mesh/RadioInterface.cpp, Dec 2026) ----
-// [code, start MHz, end MHz, duty cycle %, max dBm, band family, where]
+// [code, start MHz, end MHz, duty cycle %, max dBm, band family, where, default preset if not LongFast, firmware it needs]
 const REGIONS = [
   ['EU_868', 869.4, 869.65, 10, 27, 'hf', { en: 'EU, UK and most of Europe; Ukraine\'s former UA_868 nodes', ru: 'ЕС, Великобритания и большая часть Европы; бывшие узлы UA_868 в Украине', uk: 'ЄС, Велика Британія та більша частина Європи; колишні вузли UA_868 в Україні' }],
   ['EU_433', 433.0, 434.0, 10, 10, 'lf', { en: 'Ukraine (the national network, 433.125 MHz) and Europe, 433 MHz', ru: 'Украина (общая сеть, 433,125 МГц) и Европа, 433 МГц', uk: 'Україна (загальна мережа, 433,125 МГц) і Європа, 433 МГц' }],
+  ['EU_866', 865.6, 867.6, 2.5, 27, 'hf', { en: 'Europe 866 MHz, four 125 kHz channels (firmware 2.8+)', ru: 'Европа 866 МГц, четыре канала по 125 кГц (прошивка 2.8+)', uk: 'Європа 866 МГц, чотири канали по 125 кГц (прошивка 2.8+)' }, 'LiteFast', '2.8'],
+  ['EU_N_868', 869.4, 869.65, 10, 27, 'hf', { en: 'Europe 868 MHz, narrow 62.5 kHz channels (firmware 2.8+)', ru: 'Европа 868 МГц, узкие каналы 62,5 кГц (прошивка 2.8+)', uk: 'Європа 868 МГц, вузькі канали 62,5 кГц (прошивка 2.8+)' }, 'NarrowSlow', '2.8'],
   ['RU', 868.7, 869.2, 100, 20, 'hf', { en: 'Russia', ru: 'Россия', uk: 'Росія' }],
   ['UA_433', 433.0, 434.7, 10, 10, 'lf', { en: 'Ukraine, 433 MHz band plan (the national network uses EU_433)', ru: 'Украина, частотный план 433 МГц (общая сеть работает на EU_433)', uk: 'Україна, частотний план 433 МГц (загальна мережа працює на EU_433)' }],
   ['KZ_863', 863.0, 868.0, 100, 30, 'hf', { en: 'Kazakhstan, 863 MHz', ru: 'Казахстан, 863 МГц', uk: 'Казахстан, 863 МГц' }],

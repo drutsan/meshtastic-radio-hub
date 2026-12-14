@@ -149,6 +149,15 @@ function wires(buildId, moduleId, extras) {
 // The E22-900M33S needs its chip capped at 8 dBm; builds that do not cap it need this flag.
 const M33S_FLAG = '-D EBYTE_E22_900M33S';
 const needsM33Flag = (buildId, moduleId) => !!MODULES[moduleId].max8 && !BUILDS[buildId].caps8 && !BUILDS[buildId].pi;
+// An SX1268 with a TCXO: without TCXO_OPTIONAL the firmware starts it with no TCXO voltage (meshtastic/firmware#12657).
+// With it, RadioInterface.cpp sends the SX1268 through the branch that sets SX126X_DIO3_TCXO_VOLTAGE, so builds that define that voltage need only this flag.
+const TCXO_FLAG = '-D TCXO_OPTIONAL';
+const needsTcxoFlag = (buildId, moduleId) => {
+  const b = BUILDS[buildId], mod = MODULES[moduleId];
+  if (b.pi || mod.chip !== 'SX1268' || !mod.tcxo) return false;
+  const P = buildPins(b);
+  return !('TCXO_OPTIONAL' in P) && !!P.SX126X_DIO3_TCXO_VOLTAGE;
+};
 const LEVEL_ORDER = { bad: 0, warn: 1, info: 2 };
 function checks(buildId, moduleId, extras = new Set()) {
   const c = ctx(buildId, moduleId), { b, mod, mcu, P } = c, out = [];
@@ -161,10 +170,10 @@ function checks(buildId, moduleId, extras = new Set()) {
   if (mod.fam === 'sx126x') {
     if (mod.tcxo && !P.SX126X_DIO3_TCXO_VOLTAGE) out.push({ level: 'bad', text: L('The module has a TCXO, but this build does not power it from DIO3: the radio will not start.', 'У модуля TCXO, а эта сборка не питает его с DIO3: радио не запустится.', 'Модуль має TCXO, а ця збірка не живить його з DIO3: радіо не запуститься.') });
     if (!mod.tcxo && P.SX126X_DIO3_TCXO_VOLTAGE) out.push({ level: 'info', text: L('This module has a plain crystal. The build tries a TCXO first and then falls back to the crystal, so it works.', 'У этого модуля обычный кварц. Сборка сначала пробует TCXO, потом переходит на кварц, так что всё работает.', 'У цього модуля звичайний кварц. Збірка спочатку пробує TCXO, потім переходить на кварц, тож усе працює.') });
-    if (mod.chip === 'SX1268' && mod.tcxo && !b.pi && !('TCXO_OPTIONAL' in P)) out.push({ level: 'bad', text: L(
-      'Known firmware bug (meshtastic/firmware#12657): on this build the SX1268 starts without its TCXO, so the radio fails with "No SX1268 radio". A fix is proposed in meshtastic/firmware#12658; until it is merged, build the firmware from that pull request.',
-      'Известная ошибка прошивки (meshtastic/firmware#12657): на этой сборке SX1268 запускается без TCXO, и радио не находится («No SX1268 radio»). Исправление предложено в meshtastic/firmware#12658; пока его не приняли, собирайте прошивку из этого pull request.',
-      'Відома помилка прошивки (meshtastic/firmware#12657): на цій збірці SX1268 запускається без TCXO, і радіо не вдається знайти («No SX1268 radio»). Виправлення запропоновано в meshtastic/firmware#12658; поки його не прийняли, збирайте прошивку з цього pull request.') });
+    if (needsTcxoFlag(buildId, moduleId)) out.push({ level: 'bad', text: L(
+      'Known firmware bug (meshtastic/firmware#12657): on this build the SX1268 starts without its TCXO, so the radio fails with "No SX1268 radio". Build the firmware with -D TCXO_OPTIONAL (the command above does it): the SX1268 then starts with its TCXO powered from DIO3.',
+      'Известная ошибка прошивки (meshtastic/firmware#12657): на этой сборке SX1268 запускается без TCXO, и радио не находится («No SX1268 radio»). Соберите прошивку с -D TCXO_OPTIONAL (команда выше это делает): тогда SX1268 запускается с TCXO, питаемым от DIO3.',
+      'Відома помилка прошивки (meshtastic/firmware#12657): на цій збірці SX1268 запускається без TCXO, і радіо не вдається знайти («No SX1268 radio»). Зберіть прошивку з -D TCXO_OPTIONAL (команда вище це робить): тоді SX1268 запускається з TCXO, який живиться від DIO3.') });
   }
   if (b.pi && mod.chip !== 'SX1262' && PICONF[b.pi].lora.Module !== mod.chip.toLowerCase()) out.push({ level: 'warn', text: L(
     `In the config change the module line to Module: ${mod.chip.toLowerCase()}.`, `В конфиге замените строку модуля на Module: ${mod.chip.toLowerCase()}.`, `У конфігу замініть рядок модуля на Module: ${mod.chip.toLowerCase()}.`) });

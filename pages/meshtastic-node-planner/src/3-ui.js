@@ -46,7 +46,7 @@ const UI = {
   src: { en: 'Source code and corrections on GitHub', ru: 'Исходный код и исправления на GitHub', uk: 'Вихідний код і виправлення на GitHub' },
   doc: { en: 'Node will not start? Boot log doctor', ru: 'Узел не запускается? Boot log doctor', uk: 'Вузол не запускається? Boot log doctor' },
   docs: { en: 'Official device list', ru: 'Официальный список устройств', uk: 'Офіційний список пристроїв' },
-  regionInfo: { en: (r) => `<b>${r[1]}–${r[2]} MHz</b> · up to <b>${r[4]} dBm</b>${r[3] < 100 ? ` · transmit at most <b>${r[3]}%</b> of the time` : ''} · buy the <b>${T(FAM[r[5]])}</b> version`, ru: (r) => `<b>${String(r[1]).replace('.', ',')}–${String(r[2]).replace('.', ',')} МГц</b> · до <b>${r[4]} дБм</b>${r[3] < 100 ? ` · передача не больше <b>${r[3]}%</b> времени` : ''} · берите версию <b>${T(FAM[r[5]])}</b>`, uk: (r) => `<b>${String(r[1]).replace('.', ',')}–${String(r[2]).replace('.', ',')} МГц</b> · до <b>${r[4]} дБм</b>${r[3] < 100 ? ` · передача не більше <b>${r[3]}%</b> часу` : ''} · беріть версію <b>${T(FAM[r[5]])}</b>` },
+  regionInfo: { en: (r) => `<b>${r[1]}–${r[2]} MHz</b> · up to <b>${r[4]} dBm</b>${r[3] < 100 ? ` · transmit at most <b>${r[3]}%</b> of the time` : ''} · buy the <b>${T(FAM[r[5]])}</b> version`, ru: (r) => `<b>${String(r[1]).replace('.', ',')}–${String(r[2]).replace('.', ',')} МГц</b> · до <b>${r[4]} дБм</b>${r[3] < 100 ? ` · передача не больше <b>${String(r[3]).replace('.', ',')}%</b> времени` : ''} · берите версию <b>${T(FAM[r[5]])}</b>`, uk: (r) => `<b>${String(r[1]).replace('.', ',')}–${String(r[2]).replace('.', ',')} МГц</b> · до <b>${r[4]} дБм</b>${r[3] < 100 ? ` · передача не більше <b>${String(r[3]).replace('.', ',')}%</b> часу` : ''} · беріть версію <b>${T(FAM[r[5]])}</b>` },
   best: { en: 'Best fit', ru: 'Лучше всего подходит', uk: 'Найкраще підходить' },
   yourPick: { en: 'Your pick', ru: 'Ваш выбор', uk: 'Ваш вибір' },
   f_buy: { en: 'Buy this version', ru: 'Какую версию брать', uk: 'Яку версію брати' },
@@ -62,6 +62,11 @@ const UI = {
   altH: { en: 'Also fits', ru: 'Тоже подойдут', uk: 'Також підійдуть' },
   use: { en: 'Use this', ru: 'Выбрать', uk: 'Вибрати' },
   backTop: { en: 'Back to the best fit', ru: 'Вернуть лучший вариант', uk: 'Повернути найкращий варіант' },
+  weakReady: { en: 'No ready device fits this', ru: 'Готового устройства под это нет', uk: 'Готового пристрою під це немає' },
+  weak: { en: 'No board in the list fits this well', ru: 'Ни одна плата из списка для этого толком не подходит', uk: 'Жодна плата зі списку для цього як слід не підходить' },
+  weakLede: { en: (n) => `The closest one, ${n}, is made for other uses, so it is not suggested here.`, ru: (n) => `Ближайший вариант, ${n}, сделан для другого, и конструктор его не предлагает.`, uk: (n) => `Найближчий варіант, ${n}, зроблено для іншого, і конструктор його не пропонує.` },
+  weakTry: { en: (b, n) => `${b} fits better: the planner suggests ${n}.`, ru: (b, n) => `Лучше подойдёт вариант «${b}»: конструктор предлагает ${n}.`, uk: (b, n) => `Краще підійде варіант «${b}»: конструктор пропонує ${n}.` },
+  weakShow: { en: (b) => `Show ${b}`, ru: (b) => `Показать «${b}»`, uk: (b) => `Показати «${b}»` },
   none: { en: 'Nothing in this list fits all of your choices.', ru: 'Ни одна плата из списка не подходит под все условия.', uk: 'Жодна плата зі списку не відповідає всім умовам.' },
   noneWhy: { en: 'What ruled boards out:', ru: 'Что отсеяло платы:', uk: 'Що відсіяло плати:' },
   th: { en: ['Board', 'Type', 'Radio · CPU', 'Bands', 'GPS', 'Screen', 'Power', 'Flasher name', 'For your choices'], ru: ['Плата', 'Тип', 'Радио · CPU', 'Диапазоны', 'GPS', 'Экран', 'Питание', 'Имя во флешере', 'Под ваш выбор'], uk: ['Плата', 'Тип', 'Радіо · CPU', 'Діапазони', 'GPS', 'Екран', 'Живлення', 'Назва у флешері', 'Під ваш вибір'] },
@@ -71,6 +76,7 @@ const UI = {
   topPick: { en: 'Best fit', ru: 'Лучший вариант', uk: 'Найкращий варіант' },
   alt: { en: 'Also fits', ru: 'Подходит', uk: 'Підходить' },
   fits: { en: 'Fits', ru: 'Подходит', uk: 'Підходить' },
+  poor: { en: 'Poor fit', ru: 'Плохо подходит', uk: 'Погано підходить' },
   out: {
     band: { en: (f) => `No ${T(FAM[f])} version`, ru: (f) => `Нет версии ${T(FAM[f])}`, uk: (f) => `Немає версії ${T(FAM[f])}` },
     build: { en: () => 'Other build type', ru: () => 'Другой способ сборки', uk: () => 'Інший спосіб збирання' },
@@ -88,7 +94,9 @@ const UI = {
     day: { en: 'Used per day', ru: 'Расход в сутки', uk: 'Витрата за добу' },
     life: { en: (d) => `A 3000 mAh battery alone lasts about ${d} at this current.`, ru: (d) => `Одного аккумулятора на 3000 мА·ч хватит примерно на ${d} при таком токе.`, uk: (d) => `Одного акумулятора на 3000 мА·год вистачить приблизно на ${d} за такого струму.` },
     days: { en: (n) => n >= 2 ? `${Math.round(n)} days` : `${Math.round(n * 24)} hours`, ru: (n) => n >= 2 ? `${Math.round(n)} сут.` : `${Math.round(n * 24)} ч`, uk: (n) => n >= 2 ? `${Math.round(n)} доб.` : `${Math.round(n * 24)} год` },
-    assume: { en: 'Assumes a 3.7 V Li-ion battery, 80% of its capacity usable in cold weather, and 60% of the panel\'s rated power reaching the battery. Mount the panel facing the midday sun and steeper in winter.', ru: 'Расчёт для Li-ion 3,7 В, на холоде используется 80% ёмкости, до аккумулятора доходит 60% номинальной мощности панели. Панель ставьте на полуденное солнце, зимой круче.', uk: 'Розрахунок для Li-ion 3,7 В, на холоді використовується 80% ємності, до акумулятора доходить 60% номінальної потужності панелі. Панель ставте на полуденне сонце, узимку крутіше.' },
+    assume: { en: 'Assumes a 3.7 V Li-ion battery, 80% of its capacity usable in cold weather, and 60% of the panel\'s rated power reaching the battery. The panel covers each day\'s use and also refills what the sunless days took within three days. Mount the panel facing the midday sun and steeper in winter.', ru: 'Расчёт для Li-ion 3,7 В, на холоде используется 80% ёмкости, до аккумулятора доходит 60% номинальной мощности панели. Панель покрывает суточный расход и за три дня возвращает то, что ушло за дни без солнца. Панель ставьте на полуденное солнце, зимой круче.', uk: 'Розрахунок для Li-ion 3,7 В, на холоді використовується 80% ємності, до акумулятора доходить 60% номінальної потужності панелі. Панель покриває добову витрату й за три дні повертає те, що пішло за дні без сонця. Панель ставте на полуденне сонце, узимку крутіше.' },
+    sunSrc: { en: 'Sun hours for your site: in <a href="https://re.jrc.ec.europa.eu/pvg_tools/en/">PVGIS</a> open Monthly data and pick the irradiation on a plane at your panel\'s angle, then divide the worst month\'s kWh/m² by its number of days. Near Kyiv in December it comes to about 1 h for a tilted panel.', ru: 'Часы солнца для своего места: в <a href="https://re.jrc.ec.europa.eu/pvg_tools/en/">PVGIS</a> откройте Monthly data, выберите данные для плоскости под углом вашей панели и разделите кВт·ч/м² худшего месяца на число его дней. Под Киевом в декабре выходит около 1 ч для наклонённой панели.', uk: 'Години сонця для свого місця: у <a href="https://re.jrc.ec.europa.eu/pvg_tools/en/">PVGIS</a> відкрийте Monthly data, виберіть дані для площини під кутом вашої панелі й поділіть кВт·год/м² найгіршого місяця на кількість його днів. Під Києвом у грудні виходить близько 1 год для нахиленої панелі.' },
+    small: { en: (n, m, need) => `The ${n}'s built-in battery is ${m} mAh, less than the ${need} mAh above. Cut the current (power saving, screen off), plan for fewer days without sun, or pick a board that takes a bigger battery.`, ru: (n, m, need) => `Встроенный аккумулятор ${n} — ${m} мА·ч, меньше нужных ${need} мА·ч. Снизьте ток (энергосбережение, экран выключен), рассчитывайте на меньше дней без солнца или возьмите плату под аккумулятор побольше.`, uk: (n, m, need) => `Вбудований акумулятор ${n} — ${m} мА·год, менше за потрібні ${need} мА·год. Зменште струм (енергозбереження, екран вимкнено), розраховуйте на менше днів без сонця або візьміть плату під більший акумулятор.` },
     lowNote: { en: (m) => `Starting guess for an nRF52840 board without a screen: ${m} mA. Not a measurement.`, ru: (m) => `Стартовая оценка для платы на nRF52840 без экрана: ${m} мА. Это не замер.`, uk: (m) => `Стартова оцінка для плати на nRF52840 без екрана: ${m} мА. Це не вимірювання.` },
     hiNote: { en: (m) => `Starting guess for an ESP32 board: ${m} mA. ESP32 boards draw several times more than nRF52840 boards. Not a measurement.`, ru: (m) => `Стартовая оценка для платы на ESP32: ${m} мА. Платы на ESP32 потребляют в разы больше, чем на nRF52840. Это не замер.`, uk: (m) => `Стартова оцінка для плати на ESP32: ${m} мА. Плати на ESP32 споживають у рази більше, ніж на nRF52840. Це не вимірювання.` },
   },
@@ -96,7 +104,7 @@ const UI = {
 
 // ---- state ----
 const DEF = { r: 'EU_433', u: 'pocket', b: 'ready', m: [] };
-let S = { ...DEF, pick: null, ma: null, sun: 2, days: 3 };
+let S = { ...DEF, pick: null, ma: null, sun: 1, days: 3 };
 function load() {
   const h = new URLSearchParams(location.hash.slice(1));
   let saved = {};
@@ -112,15 +120,19 @@ function save() {
   try { localStorage.setItem('mnp-state', JSON.stringify(st)); } catch (e) {}
   const h = `r=${S.r}&u=${S.u}&b=${S.b}${S.m.length ? '&m=' + S.m.join(',') : ''}`;
   history.replaceState(null, '', '#' + h);
+  // The jump link scrolls by script; its href carries the settings too, so opening or copying it keeps the plan (#out would drop it).
+  $('#jump').href = '#' + h;
 }
 const region = () => REGIONS.find(r => r[0] === S.r);
 
 // ---- scoring ----
-function judge(b) {
+// Below this score a board is a poor match for the use: the planner says so instead of calling it the best fit.
+const MIN_FIT = 2;
+function judge(b, bt = S.b) {
   const fam = region()[5], why = [], out = [];
   if (!b.bands.includes(fam)) out.push(['band', fam]);
-  if (S.b === 'ready' && b.kind !== 'ready') out.push(['build']);
-  if (S.b === 'kit' && b.kind === 'diy') out.push(['build']);
+  if (bt === 'ready' && b.kind !== 'ready') out.push(['build']);
+  if (bt === 'kit' && b.kind === 'diy') out.push(['build']);
   const m = S.m;
   if ((m.includes('gps') || S.u === 'tracker') && b.gps === 'no') out.push(['gps']);
   if (m.includes('screen') && b.screen === 'no') out.push(['screen']);
@@ -135,13 +147,13 @@ function judge(b) {
     case 'standalone': add(b.kbd ? 5 : 0, b.kbd && 'kbd'); add(battIn ? 2 : 0, battIn && 'battIn'); add(b.gps === 'in' ? 1 : 0, b.gps === 'in' && 'gpsIn'); add(b.lp ? 1 : 0, b.lp && 'lp'); break;
     case 'tracker': add(b.gps === 'in' ? 4 : 1, b.gps === 'in' && 'gpsIn'); add(b.lp ? 3 : 0, b.lp && 'lp'); add(battIn ? 2 : 0, battIn && 'battIn'); add(b.small ? 2 : 0, b.small && 'small'); if (b.fixed) s -= 6; if (b.kbd) s -= 2; break;
     case 'home': add(b.wifi ? 3 : 0, b.wifi && 'wifi'); add(b.screen !== 'no' ? 1 : 0, b.screen !== 'no' && 'screen'); add(b.ant === 'sma' ? 2 : b.ant !== 'int' ? 1 : 0, b.ant !== 'int' && 'ext'); if (b.fixed) s -= 2; if (b.kbd) s -= 3; break;
-    case 'solar': add(b.lp ? 5 : -3, b.lp && 'lpSolar'); add(b.solar ? 3 : 0, b.solar && 'solar'); add(b.rugged ? 3 : 0, b.rugged && 'rugged'); add(b.ant !== 'int' ? 1 : 0, b.ant !== 'int' && 'ext'); if (b.kbd) s -= 3; if (!b.solar) s -= b.kind === 'diy' ? 1 : b.fixed ? 2 : 6; break;
+    case 'solar': add(b.lp ? 5 : -3, b.lp && 'lpSolar'); add(b.solar ? 3 : 0, b.solar && 'solar'); add(b.rugged ? 3 : 0, b.rugged && 'rugged'); add(b.ant !== 'int' ? 1 : 0, b.ant !== 'int' && 'ext'); if (b.kbd) s -= 3; if (!b.solar) s -= b.kind === 'diy' ? 1 : b.fixed ? 2 : b.kind === 'ready' ? 9 : 6; break; // a sealed handheld cannot take a panel
     case 'base': add(b.tx >= 27 ? 3 : 0, b.tx >= 27 && 'tx'); add(b.ant === 'sma' || b.ant === 'n' ? 2 : 0, (b.ant === 'sma' || b.ant === 'n') && 'sma'); add(b.wifi ? 2 : 0, b.wifi && 'wifi'); add(b.baseSt ? 3 : 0); if (b.kbd) s -= 2; if (!b.fixed && b.batt === 'in') s -= 2; break;
   }
-  if (S.b === 'kit') s += b.kind === 'dev' ? 4 : 0;
-  if (S.b === 'diy') { if (b.kind === 'diy') add(6, 'diy'); else if (b.kind === 'ready') s -= 3; }
+  if (bt === 'kit') s += b.kind === 'dev' ? 4 : 0;
+  if (bt === 'diy') { if (b.kind === 'diy') add(6, 'diy'); else if (b.kind === 'ready') s -= 3; }
   if (b.badFam?.[fam]) s -= 5;
-  if (b.kind === 'ready' && S.b === 'ready') why.push('ready');
+  if (b.kind === 'ready' && bt === 'ready') why.push('ready');
   if (b.gone) s -= 4;
   return { b, s, why, out };
 }
