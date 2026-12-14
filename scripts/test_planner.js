@@ -158,5 +158,12 @@ t('the region line writes 2.5% as 2,5% in Russian and Ukrainian', () => {
 });
 t('a link to EU_866 opens on EU_866', () => { location.hash = '#r=EU_866&u=home&b=kit'; load(); eq(S.r, 'EU_866'); location.hash = ''; });
 
+// ---- 7: the jump link keeps the settings ----
+t('the "jump to the result" link carries the settings, not #out', () => {
+  plan('UA_433', 'solar', 'kit', ['gps']); save();
+  eq(RH.$('#jump').href, location.hash);
+  ok(/^#r=UA_433&u=solar&b=kit&m=gps$/.test(location.hash), location.hash);
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

@@ -120,6 +120,8 @@ function save() {
   try { localStorage.setItem('mnp-state', JSON.stringify(st)); } catch (e) {}
   const h = `r=${S.r}&u=${S.u}&b=${S.b}${S.m.length ? '&m=' + S.m.join(',') : ''}`;
   history.replaceState(null, '', '#' + h);
+  // The jump link scrolls by script; its href carries the settings too, so opening or copying it keeps the plan (#out would drop it).
+  $('#jump').href = '#' + h;
 }
 const region = () => REGIONS.find(r => r[0] === S.r);
 
