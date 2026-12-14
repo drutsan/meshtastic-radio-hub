@@ -165,5 +165,13 @@ t('the "jump to the result" link carries the settings, not #out', () => {
   ok(/^#r=UA_433&u=solar&b=kit&m=gps$/.test(location.hash), location.hash);
 });
 
+t('pairing: a board with an optional screen gives both PIN cases', () => {
+  const b = BOARDS.find(b => b.screen === 'opt'); ok(b, 'no board with an optional screen');
+  const r = REGIONS.find(r => r[0] === 'EU_433');
+  const pair = steps(b, r).find(([h]) => h.en === 'Pair the app');
+  ok(/123456/.test(pair[1].en) && /screen/.test(pair[1].en), pair[1].en);
+  for (const l of ['ru', 'uk']) ok(/123456/.test(pair[1][l]), pair[1][l]);
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

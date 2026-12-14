@@ -132,6 +132,13 @@ class Print(unittest.TestCase):
                     self.assertTrue(part.strip().startswith('[data-page="meshtastic-wiring"]'), part.strip())
 
 
+class Fields(unittest.TestCase):
+    def test_a_field_marked_invalid_gets_a_red_border(self):
+        # The tools mark an out-of-range number with aria-invalid="true"; the shell draws it in the error colour.
+        rules = [decl for sel, decl in re.findall(r'([^{}]+)\{([^{}]*)\}', CSS) if '[aria-invalid="true"]' in sel]
+        self.assertTrue(any('var(--brand)' in d or 'var(--bad)' in d for d in rules), rules)
+
+
 class HubBar(unittest.TestCase):
     def test_tool_list_wraps_instead_of_hiding_tools(self):
         # On a 375 px phone a scrolling row with a hidden scrollbar showed 2 of 7 tools.

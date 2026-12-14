@@ -25,6 +25,7 @@ const UI = {
   copyFail: {en: 'Copying was blocked: select the text below and copy it.', ru: 'Браузер не дал скопировать: выделите текст ниже и скопируйте вручную.', uk: 'Браузер не дав скопіювати: виділіть текст нижче й скопіюйте вручну.'},
   refH: {en: 'Error code reference', ru: 'Справочник кодов', uk: 'Довідник кодів'},
   q: {en: 'Search a code or a word, e.g. -707 or TCXO', ru: 'Поиск по коду или слову, например -707 или TCXO', uk: 'Пошук за кодом або словом, наприклад -707 чи TCXO'},
+  fbL: {en: 'Report', ru: 'Отчёт', uk: 'Звіт'},
   qL: {en: 'Search codes', ru: 'Поиск по кодам', uk: 'Пошук за кодами'},
   rlH: {en: 'RadioLib result codes', ru: 'Коды результата RadioLib', uk: 'Коди результату RadioLib'},
   ceH: {en: 'Meshtastic critical errors', ru: 'Критические ошибки Meshtastic', uk: 'Критичні помилки Meshtastic'},
@@ -291,11 +292,13 @@ function diagnose(P) {
         means: L('Your chip identifies itself as SX1268, so the SX1262 probe returns −2 and the firmware falls back to its SX1268 path. Since firmware 2.5.21 that path does not apply the DIO3 TCXO voltage. The chip then waits for a crystal it does not have and returns −707. EBYTE E22-400M30S modules are known to hit this; chips that still identify as SX1261 hide it.' + n.en,
                  'Чип называет себя SX1268, поэтому проба SX1262 даёт −2, и прошивка переходит к ветке SX1268. Начиная с версии 2.5.21 эта ветка не подаёт напряжение TCXO через DIO3. Чип ждёт кварц, которого на модуле нет, и возвращает −707. Так точно ломаются модули EBYTE E22-400M30S; чипы, которые представляются как SX1261, проблему скрывают.' + n.ru,
                  'Чип називає себе SX1268, тому спроба SX1262 дає −2, і прошивка переходить до гілки SX1268. Починаючи з версії 2.5.21 ця гілка не подає напругу TCXO через DIO3. Чип чекає на кварц, якого на модулі немає, і повертає −707. Відомо, що так ламаються модулі EBYTE E22-400M30S; чипи, які представляються як SX1261, проблему приховують.' + n.uk),
-        todo: [L('Use a build that includes the fix proposed in meshtastic/firmware PR #12658, or apply its change (a few lines in src/mesh/RadioInterface.cpp) and build yourself.', 'Используйте сборку с исправлением из PR #12658 в meshtastic/firmware или внесите его изменение (несколько строк в src/mesh/RadioInterface.cpp) и соберите сами.', 'Використайте збірку з виправленням із PR #12658 у meshtastic/firmware або внесіть його зміну (кілька рядків у src/mesh/RadioInterface.cpp) і зберіть самі.'),
-               L('If you build yourself, adding -D TCXO_OPTIONAL to build_flags also works: the firmware then tries the SX1268 with the TCXO first.', 'Если собираете сами, поможет и флаг -D TCXO_OPTIONAL в build_flags: тогда прошивка сначала пробует SX1268 с TCXO.', 'Якщо збираєте самі, допоможе й прапорець -D TCXO_OPTIONAL у build_flags: тоді прошивка спершу пробує SX1268 із TCXO.'),
+        todo: [L('Build the firmware yourself with the TCXO_OPTIONAL flag: PLATFORMIO_BUILD_FLAGS="-D TCXO_OPTIONAL" pio run -e <your env> -t upload. The firmware then starts the SX1268 with its TCXO (src/mesh/RadioInterface.cpp). The wiring page gives the full command for each build.',
+                 'Соберите прошивку сами с флагом TCXO_OPTIONAL: PLATFORMIO_BUILD_FLAGS="-D TCXO_OPTIONAL" pio run -e <ваша сборка> -t upload. Тогда прошивка запускает SX1268 с его TCXO (src/mesh/RadioInterface.cpp). Полная команда для каждой сборки есть на странице распайки.',
+                 'Зберіть прошивку самі з прапорцем TCXO_OPTIONAL: PLATFORMIO_BUILD_FLAGS="-D TCXO_OPTIONAL" pio run -e <ваша збірка> -t upload. Тоді прошивка запускає SX1268 з його TCXO (src/mesh/RadioInterface.cpp). Повна команда для кожної збірки є на сторінці розпаювання.'),
+               L('A fix in the firmware itself is proposed in PR #12658 but not merged yet; until it is, web-flasher builds keep this bug.', 'Исправление в самой прошивке предложено в PR #12658, но ещё не принято; пока его нет, сборки из веб-флешера сохраняют эту ошибку.', 'Виправлення в самій прошивці запропоновано в PR #12658, але ще не прийнято; доки його немає, збірки з веб-флешера мають цю помилку.'),
                L('Nothing in the app changes this: the TCXO voltage is set at build time.', 'Из приложения это не исправить: напряжение TCXO задаётся при сборке.', 'У застосунку цього не виправити: напруга TCXO задається під час збирання.')],
         ev: at.slice(0, idx + 1).flatMap(x => x.lines),
-        links: [[ISSUE, L('Issue #12657', 'Issue #12657', 'Issue #12657')], [PR, L('Fix: PR #12658', 'Исправление: PR #12658', 'Виправлення: PR #12658')]]});
+        links: [[ISSUE, L('Issue #12657', 'Issue #12657', 'Issue #12657')], [PR, L('Proposed fix: PR #12658 (draft)', 'Предложенное исправление: PR #12658 (черновик)', 'Запропоноване виправлення: PR #12658 (чернетка)')]]});
     } else if (a.name === 'LLCC68' && a.osc !== 'TCXO' && !a.old && hadNF(idx)) {
       covered.add(-707); covered.add(-2);
       const n = tcxoNote(a, idx);

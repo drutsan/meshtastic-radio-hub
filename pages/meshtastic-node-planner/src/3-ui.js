@@ -30,6 +30,8 @@ const UI = {
   q4: { en: 'Must have', ru: 'Обязательно', uk: 'Обов’язково' },
   partsH: { en: 'Parts list', ru: 'Список деталей', uk: 'Список деталей' },
   copy: { en: 'Copy list', ru: 'Скопировать список', uk: 'Скопіювати список' },
+  qL: { en: 'Search boards', ru: 'Поиск по платам', uk: 'Пошук за платами' },
+  fbL: { en: 'Parts list', ru: 'Список деталей', uk: 'Список деталей' },
   copied: { en: 'Copied', ru: 'Скопировано', uk: 'Скопійовано' },
   copyFail: { en: 'Select the text below and copy it', ru: 'Выделите текст ниже и скопируйте', uk: 'Виділіть текст нижче й скопіюйте' },
   powH: { en: 'Solar and battery', ru: 'Солнце и аккумулятор', uk: 'Сонце й акумулятор' },

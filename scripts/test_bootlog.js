@@ -293,5 +293,13 @@ t('the code search field has a name in Ukrainian and Russian', () => {
   ok(/[а-яіїєґ]/i.test(uk) && /[а-я]/i.test(ru), [ru, uk].join(' / '));
 });
 
+t('the SX1268 TCXO fix is the TCXO_OPTIONAL build flag, not the draft PR', () => {
+  const f = find(D(SX1268_28).F, /SX1268 was started without its TCXO/);
+  ok(f, 'finding');
+  ok(/PLATFORMIO_BUILD_FLAGS="-D TCXO_OPTIONAL"/.test(f.todo[0].en), f.todo[0].en);
+  for (const l of ['en', 'ru', 'uk']) ok(!/Use a build that includes|Используйте сборку с исправлением|Використайте збірку з виправленням/.test(f.todo.map(x => x[l]).join(' ')), l);
+  ok(!f.links.some(([url, label]) => /Fix: PR/.test(label.en)), 'no link calls the draft PR the fix');
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

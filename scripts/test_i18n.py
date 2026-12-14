@@ -371,6 +371,30 @@ class Ukrainian(unittest.TestCase):
     def test_shell_landmark_and_field_names_follow_the_language(self):
         self.assertEqual(check_shell_labels(), [])
 
+    def test_page_field_names_follow_the_language(self):
+        self.assertEqual(check_page_labels(), [])
+
+
+def check_page_labels():
+    """Every aria-label a tool's body.html writes has data-il naming a string of that page's script, with uk and ru,
+    whose English is the label itself, so the name follows the language switch."""
+    problems = []
+    for body in sorted(ROOT.glob('pages/*/body.html')):
+        page = body.parent
+        src = '\n'.join(f.read_text() for f in sorted([*page.glob('src/*.js'), *page.glob('app.js')]))
+        for tag in re.findall(r'<[a-z][^>]*\baria-label="[^"]*"[^>]*>', body.read_text()):
+            label = re.search(r'\baria-label="([^"]*)"', tag).group(1)
+            key = re.search(r'\bdata-il="([^"]*)"', tag)
+            if not key:
+                problems.append(f'{page.name}: aria-label="{label}" stays English: give it data-il and a page string')
+                continue
+            entry = re.search(r'\b' + re.escape(key.group(1)) + r'\s*:\s*(L\(\s*([\'"])(.*?)\2|\{\s*en:\s*([\'"])(.*?)\4)', src)
+            if not entry:
+                problems.append(f'{page.name}: data-il="{key.group(1)}" has no string in the page script')
+            elif (entry.group(3) or entry.group(5)) != label:
+                problems.append(f'{page.name}: aria-label="{label}" differs from the English of {key.group(1)}')
+    return problems
+
 
 if __name__ == '__main__':
     if len(sys.argv) > 1:

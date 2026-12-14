@@ -32,7 +32,7 @@
   <section class="panel dark" id="partsband">
     <div class="bar"><h2 class="panel-h" data-i="partsH">Parts list</h2><span class="sp"></span><button id="copy" class="btn btn-light" type="button" data-i="copy">Copy list</button><span id="copied" class="fine" role="status"></span></div>
     <ol id="parts"></ol>
-    <textarea id="fallback" readonly hidden aria-label="Parts list"></textarea>
+    <textarea id="fallback" readonly hidden data-il="fbL" aria-label="Parts list"></textarea>
   </section>
   <section class="panel power" id="powerband">
     <div>
@@ -55,7 +55,7 @@
   <section class="panel" id="all">
     <h2 class="panel-h" data-i="refH">All boards in the planner</h2>
     <p class="hint" data-i="refSub">Radio chips and firmware target names come from the Meshtastic firmware source. Band versions come from the makers' pages: check the exact version on the shop page before you buy.</p>
-    <input id="q" type="search" class="search" data-ip="q" placeholder="Search a board, chip or band, e.g. 433 or nRF52" aria-label="Search boards">
+    <input id="q" type="search" class="search" data-ip="q" placeholder="Search a board, chip or band, e.g. 433 or nRF52" data-il="qL" aria-label="Search boards">
     <div class="scroll"><table class="data stack" id="tbl"></table></div>
   </section>
 </div>
