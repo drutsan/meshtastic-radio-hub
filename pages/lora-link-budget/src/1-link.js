@@ -51,8 +51,7 @@ const fresnel = (d1, d2, f) => 17.32 * Math.sqrt(d1 * d2 / ((f / 1000) * (d1 + d
 
 const REGS = regionsFor('28').filter(r => r.b < 1000);
 const regDefault = code => radioPlan({ fw: '28', region: code, usePreset: true, preset: REGION[code].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' });
-const lang0 = (navigator.language || '').toLowerCase();
-const defRegion = /^ru\b/.test(lang0) ? 'RU' : /^kk\b/.test(lang0) ? 'KZ_863' : 'EU_868';
+const defRegion = DEFAULT_REGION;
 const DEFAULTS = { r: defRegion, p: '', f: 0, chip: 'sx126x', sens: -130, tx: 22, ga: 2, gb: 2, ha: 2, hb: 10, ca: '', cb: '', la: 0, lb: 0, na: 0, nb: 0, d: 5, tl: null };
 const S = { ...DEFAULTS };
 function fixDefaults() {

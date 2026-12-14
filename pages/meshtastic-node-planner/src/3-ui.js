@@ -103,7 +103,6 @@ function load() {
   try { saved = JSON.parse(localStorage.getItem('mnp-state') || '{}'); } catch (e) {}
   const src = h.has('r') ? { r: h.get('r'), u: h.get('u'), b: h.get('b'), m: (h.get('m') || '').split(',').filter(Boolean) } : saved;
   if (REGIONS.some(r => r[0] === src.r)) S.r = src.r;
-  else if (!src.r && /^ru/i.test(navigator.language || '')) S.r = 'RU';
   if (USES.some(u => u[0] === src.u)) S.u = src.u;
   if (BUILDS.some(b => b[0] === src.b)) S.b = src.b;
   if (Array.isArray(src.m)) S.m = src.m.filter(m => MUSTS.some(x => x[0] === m));

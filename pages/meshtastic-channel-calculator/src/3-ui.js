@@ -31,7 +31,7 @@ const D = {
 };
 const MSG_DEFAULT = L('On my way, about 20 minutes', 'Выезжаю, буду минут через 20');
 
-const defRegion = /^ru\b/i.test(navigator.language || '') ? 'RU' : /^kk\b/i.test(navigator.language || '') ? 'KZ_863' : 'EU_868';
+const defRegion = DEFAULT_REGION;
 const DEFAULTS = { fw: '28', r: defRegion, p: '', n: '', bw: 250, sf: 11, cr: 5, s: 0, o: 0, f: 0, pki: false, sig: false };
 const S = { ...DEFAULTS };
 function readHash() {

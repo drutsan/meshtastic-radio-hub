@@ -1,11 +1,10 @@
 // Page state and the address hash: the two points as typed, antenna heights, region, frequency and k.
 const REGS = regionsFor('28').filter(r => r.b < 1000);
-const lang0 = (navigator.language || '').toLowerCase();
 const DEFAULTS = {
   a: '48.1600, 24.5003',   // Hoverla summit
   b: '48.9226, 24.7108',   // Ivano-Frankivsk city hall
   ha: 10, hb: 10,
-  r: /^ru\b/.test(lang0) ? 'RU' : /^kk\b/.test(lang0) ? 'KZ_863' : 'EU_868',
+  r: DEFAULT_REGION,
   f: 0,
   k: '4/3',
 };

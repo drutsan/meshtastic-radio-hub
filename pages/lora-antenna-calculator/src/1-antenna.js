@@ -38,8 +38,7 @@ const BANDS = [[144, 148, L('2 m', '2 м')], [220, 225, L('1.25 m', '1,25 м')],
 const WAVE_REGIONS = ['EU_433', 'UA_433', 'EU_866', 'EU_868', 'RU', 'KZ_863', 'IN', 'US', 'ANZ', 'JP', 'KR', 'CN', 'LORA_24', 'ITU1_2M', 'ITU1_70CM'];
 
 const defaultFreq = code => radioPlan({ fw: '28', region: code, usePreset: true, preset: REGION[code].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' }).freq;
-const lang0 = (navigator.language || '').toLowerCase();
-const defRegion = /^ru\b/.test(lang0) ? 'RU' : /^kk\b/.test(lang0) ? 'KZ_863' : 'EU_868';
+const defRegion = DEFAULT_REGION;
 const DEFAULTS = { f: +defaultFreq(defRegion).toFixed(3), reg: defRegion, t: 'gp', k: 0.95, cab: 'RG-58', vf: 0.66, seg: 4 };
 const S = { ...DEFAULTS };
 function readHash() {

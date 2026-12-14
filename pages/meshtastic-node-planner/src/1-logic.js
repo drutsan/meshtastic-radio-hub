@@ -9,7 +9,7 @@ const HF = (en, ru) => ({ hf: { en, ru } });
 // ---- regions: firmware region table (src/mesh/RadioInterface.cpp, Dec 2026) ----
 // [code, start MHz, end MHz, duty cycle %, max dBm, band family, where]
 const REGIONS = [
-  ['EU_868', 869.4, 869.65, 10, 27, 'hf', { en: 'EU, UK, Ukraine and most of Europe', ru: 'ЕС, Великобритания, Украина и большая часть Европы' }],
+  ['EU_868', 869.4, 869.65, 10, 27, 'hf', { en: 'Ukraine, EU, UK and most of Europe', ru: 'Украина, ЕС, Великобритания и большая часть Европы' }],
   ['EU_433', 433.0, 434.0, 10, 10, 'lf', { en: 'Europe, 433 MHz meshes', ru: 'Европа, сети на 433 МГц' }],
   ['RU', 868.7, 869.2, 100, 20, 'hf', { en: 'Russia', ru: 'Россия' }],
   ['UA_433', 433.0, 434.7, 10, 10, 'lf', { en: 'Ukraine, 433 MHz', ru: 'Украина, 433 МГц' }],
