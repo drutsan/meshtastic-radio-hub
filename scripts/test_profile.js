@@ -72,5 +72,34 @@ t('terrain set: sea cells are 0 m, unknown cells null', () => {
   approx(s.height(10.5, 20.5), 166);  // inside the cell; lat 11.0 exactly belongs to N11E020 by floor
 });
 
+// ---- Task 3: coordinates and geodesy ----
+const near = (p, lat, lon, e = 1e-4) => ok(p && Math.abs(p.lat - lat) < e && Math.abs(p.lon - lon) < e, JSON.stringify(p));
+t('decimal with dot', () => near(parseCoord('49.8397, 24.0297'), 49.8397, 24.0297));
+t('decimal commas, space between', () => near(parseCoord('49,8397 24,0297'), 49.8397, 24.0297));
+t('decimal commas, comma and space between', () => near(parseCoord('49,8397, 24,0297'), 49.8397, 24.0297));
+t('single comma is the separator', () => near(parseCoord('49,24'), 49, 24));
+t('semicolon', () => near(parseCoord('49.8397;24.0297'), 49.8397, 24.0297));
+t('negative decimals', () => near(parseCoord('-33.8688, -70.6693'), -33.8688, -70.6693));
+t('DMS with N/E', () => near(parseCoord(`49°50'23"N 24°01'47"E`), 49.83972, 24.02972));
+t('DMS Russian', () => near(parseCoord('49°50′23″ с.ш. 24°01′47″ в.д.'), 49.83972, 24.02972));
+t('degrees and decimal minutes', () => near(parseCoord('N 49° 50.383 E 24° 1.783'), 49.83972, 24.02972));
+t('south and west letters', () => near(parseCoord('33.8688 S 151.2093 E'), -33.8688, 151.2093));
+t('Google @ link', () => near(parseCoord('https://www.google.com/maps/@49.8397,24.0297,15z'), 49.8397, 24.0297));
+t('Google place link prefers !3d!4d', () => near(parseCoord('https://www.google.com/maps/place/X/@49.80,24.00,12z/data=!3d49.8397!4d24.0297'), 49.8397, 24.0297));
+t('Google q= link', () => near(parseCoord('https://maps.google.com/?q=49.8397,24.0297'), 49.8397, 24.0297));
+t('Yandex ll is lon,lat', () => near(parseCoord('https://yandex.ru/maps/?ll=24.0297%2C49.8397&z=12'), 49.8397, 24.0297));
+t('Yandex pt is lon,lat', () => near(parseCoord('https://yandex.ua/maps/?pt=24.0297,49.8397&z=14'), 49.8397, 24.0297));
+t('Yandex whatshere point', () => near(parseCoord('https://yandex.ru/maps/?whatshere%5Bpoint%5D=24.0297%2C49.8397&whatshere%5Bzoom%5D=16'), 49.8397, 24.0297));
+t('locator KN29 centre', () => near(parseCoord('KN29'), 49.5, 25.0));
+t('locator 6 and 8 characters', () => { near(parseCoord('kn29au'), fromLocator('KN29AU').lat, fromLocator('KN29AU').lon); ok(Math.abs(fromLocator('KN29au31').lat - 49.8397) < 0.01); ok(Math.abs(fromLocator('KN29au31').lon - 24.0297) < 0.01); });
+t('locator round trip', () => eq(toLocator(49.8397, 24.0297), 'KN29au'));
+t('locator of the south-west corner', () => eq(toLocator(-90, -180), 'AA00aa'));
+t('rejects nonsense and out of range', () => eq([parseCoord('hello'), parseCoord('95, 10'), parseCoord('10, 190'), parseCoord(''), parseCoord('49.8')], [null, null, null, null, null]));
+t('distance Kyiv–Lviv ≈ 468 km', () => ok(Math.abs(gcDistance({ lat: 50.4501, lon: 30.5234 }, { lat: 49.8397, lon: 24.0297 }) - 468) < 3));
+t('bearing due east on the equator', () => ok(Math.abs(bearing({ lat: 0, lon: 0 }, { lat: 0, lon: 1 }) - 90) < 1e-6));
+t('bearing due north and back', () => { ok(Math.abs(bearing({ lat: 49, lon: 24 }, { lat: 50, lon: 24 })) < 1e-6); ok(Math.abs(bearing({ lat: 50, lon: 24 }, { lat: 49, lon: 24 }) - 180) < 1e-6); });
+t('midpoint', () => near(gcPoint({ lat: 0, lon: 0 }, { lat: 0, lon: 2 }, 0.5), 0, 1));
+t('path ends', () => { const a = { lat: 49, lon: 24 }, b = { lat: 50.2, lon: 25.1 }; near(gcPoint(a, b, 0), 49, 24); near(gcPoint(a, b, 1), 50.2, 25.1); });
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
