@@ -3,10 +3,13 @@
 (() => {
   const HUB = /*HUB_DATA*/null;
   const KEY = 'rh-lang';
-  const guess = /^(ru|uk|be|kk)\b/i.test(navigator.language || '') ? 'ru' : 'en';
+  const LANGS = ['en', 'uk', 'ru'];
+  const LOCALE = { en: 'en-US', uk: 'uk-UA', ru: 'ru-RU' };
+  const nav = navigator.language || '';
+  const guess = /^uk\b/i.test(nav) ? 'uk' : /^(ru|be|kk)\b/i.test(nav) ? 'ru' : 'en';
   let lang;
-  try { lang = localStorage.getItem(KEY) || guess; } catch (e) { lang = guess; }
-  if (lang !== 'en' && lang !== 'ru') lang = 'en';
+  try { lang = localStorage.getItem(KEY); } catch (e) { lang = null; }
+  if (!LANGS.includes(lang)) lang = guess;
   const subs = [];
   const T = x => x == null ? '' : typeof x === 'string' ? x : (x[lang] ?? x.en ?? '');
   const $ = (s, el = document) => el.querySelector(s);
@@ -14,7 +17,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const lookup = key => key.split('.').reduce((v, k) => (v == null ? v : v[k]), HUB);
   const fmt = (n, d = 0) => (typeof n === 'number' && isFinite(n))
-    ? n.toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', { minimumFractionDigits: d, maximumFractionDigits: d })
+    ? n.toLocaleString(LOCALE[lang], { minimumFractionDigits: d, maximumFractionDigits: d })
     : '—';
 
   function applyShell() {
@@ -31,7 +34,7 @@
     $$('[data-il]').forEach(e => { const v = dict[e.dataset.il]; if (v) e.setAttribute('aria-label', T(v)); });
   }
   function setLang(l) {
-    if (l !== 'en' && l !== 'ru') return;
+    if (!LANGS.includes(l)) return;
     lang = l;
     try { localStorage.setItem(KEY, l); } catch (e) { /* private mode */ }
     applyShell();

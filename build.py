@@ -5,7 +5,7 @@ dist/perunlight/  served at https://perunlight.com/tools/ (site-relative links, 
 docs/             served from GitHub Pages (absolute links back to perunlight.com, no personal details)
 
 Each tool lives in pages/<slug>/: body.html (everything under the hero) and either app.js or src/*.js
-(joined in name order into one strict-mode block). The shell (header, hub bar, hero, footer) and the
+(joined in name order into one strict-mode block). Anything in pages/<slug>/static/ is copied as it is. The shell (header, hub bar, hero, footer) and the
 shared strings come from tools.json and shell/.
 """
 import hashlib
@@ -21,22 +21,22 @@ BY_SLUG = {t['slug']: t for t in TOOLS}
 SITE = 'https://perunlight.com'
 
 SHELL = {
-    'skip': {'en': 'Skip to content', 'ru': 'Перейти к содержимому'},
-    'top1': {'en': 'Radio hub.', 'ru': 'Радиохаб.'},
-    'top2': {'en': 'Free tools for Meshtastic and LoRa. Everything runs in your browser.', 'ru': 'Бесплатные инструменты для Meshtastic и LoRa. Всё работает в браузере.'},
-    'store': {'en': 'Find a tool', 'ru': 'Найти программу'},
-    'guides': {'en': 'Guides', 'ru': 'Руководства'},
-    'recover': {'en': 'Recover download', 'ru': 'Восстановить загрузку'},
-    'support': {'en': 'Support', 'ru': 'Поддержка'},
-    'menu': {'en': 'Menu', 'ru': 'Меню'},
-    'footIntro': {'en': 'Free browser tools for Meshtastic and LoRa radio. Calculations run on your device; nothing is sent anywhere.', 'ru': 'Бесплатные браузерные инструменты для Meshtastic и LoRa. Всё считается на вашем устройстве, ничего никуда не отправляется.'},
-    'source': {'en': 'Source code (MIT)', 'ru': 'Исходный код (MIT)'},
-    'privacy': {'en': 'Privacy', 'ru': 'Конфиденциальность'},
-    'license': {'en': 'Licenses', 'ru': 'Лицензии'},
-    'terms': {'en': 'Terms', 'ru': 'Условия'},
-    'tm': {'en': 'Unofficial community tools, not affiliated with or endorsed by Meshtastic LLC. Meshtastic® is a registered trademark of Meshtastic LLC.', 'ru': 'Неофициальные инструменты сообщества, не связаны с Meshtastic LLC и не одобрены ею. Meshtastic® — зарегистрированная торговая марка Meshtastic LLC.'},
-    'open': {'en': 'Open', 'ru': 'Открыть'},
-    'ghBase': {'en': '© 2026 Perunlight. Source code under the MIT license.', 'ru': '© 2026 Perunlight. Исходный код под лицензией MIT.'},
+    'skip': {'en': 'Skip to content', 'ru': 'Перейти к содержимому', 'uk': 'Перейти до вмісту'},
+    'top1': {'en': 'Radio hub.', 'ru': 'Радиохаб.', 'uk': 'Радіохаб.'},
+    'top2': {'en': 'Free tools for Meshtastic and LoRa. Everything runs in your browser.', 'ru': 'Бесплатные инструменты для Meshtastic и LoRa. Всё работает в браузере.', 'uk': 'Безкоштовні інструменти для Meshtastic і LoRa. Усе працює в браузері.'},
+    'store': {'en': 'Find a tool', 'ru': 'Найти программу', 'uk': 'Знайти програму'},
+    'guides': {'en': 'Guides', 'ru': 'Руководства', 'uk': 'Посібники'},
+    'recover': {'en': 'Recover download', 'ru': 'Восстановить загрузку', 'uk': 'Відновити завантаження'},
+    'support': {'en': 'Support', 'ru': 'Поддержка', 'uk': 'Підтримка'},
+    'menu': {'en': 'Menu', 'ru': 'Меню', 'uk': 'Меню'},
+    'footIntro': {'en': 'Free browser tools for Meshtastic and LoRa radio. Calculations run on your device; nothing is sent anywhere.', 'ru': 'Бесплатные браузерные инструменты для Meshtastic и LoRa. Всё считается на вашем устройстве, ничего никуда не отправляется.', 'uk': 'Безкоштовні браузерні інструменти для Meshtastic і LoRa. Усе рахується на вашому пристрої, нічого нікуди не надсилається.'},
+    'source': {'en': 'Source code (MIT)', 'ru': 'Исходный код (MIT)', 'uk': 'Вихідний код (MIT)'},
+    'privacy': {'en': 'Privacy', 'ru': 'Конфиденциальность', 'uk': 'Конфіденційність'},
+    'license': {'en': 'Licenses', 'ru': 'Лицензии', 'uk': 'Ліцензії'},
+    'terms': {'en': 'Terms', 'ru': 'Условия', 'uk': 'Умови'},
+    'tm': {'en': 'Unofficial community tools, not affiliated with or endorsed by Meshtastic LLC. Meshtastic® is a registered trademark of Meshtastic LLC.', 'ru': 'Неофициальные инструменты сообщества, не связаны с Meshtastic LLC и не одобрены ею. Meshtastic® — зарегистрированная торговая марка Meshtastic LLC.', 'uk': 'Неофіційні інструменти спільноти, не пов’язані з Meshtastic LLC і не схвалені нею. Meshtastic® — зареєстрована торговельна марка Meshtastic LLC.'},
+    'open': {'en': 'Open', 'ru': 'Открыть', 'uk': 'Відкрити'},
+    'ghBase': {'en': '© 2026 Perunlight. Source code under the MIT license.', 'ru': '© 2026 Perunlight. Исходный код под лицензией MIT.', 'uk': '© 2026 Perunlight. Вихідний код за ліцензією MIT.'},
 }
 # The perunlight.com footer names the site operator. Those details live in an untracked file
 # (perunlight.local.json: {"legal": ..., "mail": ...}); without it only the GitHub Pages target is built.
@@ -82,7 +82,7 @@ def ld_json(slug, title, desc, canonical):
         crumbs.append({'@type': 'ListItem', 'position': 3, 'name': en(t['name']), 'item': canonical})
         graph.append({'@type': 'WebApplication', 'name': en(t['name']), 'url': canonical, 'description': desc,
                       'applicationCategory': 'UtilitiesApplication', 'operatingSystem': 'Any (runs in a web browser)',
-                      'isAccessibleForFree': True, 'inLanguage': ['en', 'ru'], 'license': 'https://opensource.org/licenses/MIT',
+                      'isAccessibleForFree': True, 'inLanguage': ['en', 'uk', 'ru'], 'license': 'https://opensource.org/licenses/MIT',
                       'codeRepository': DATA['repo']})
     graph.append({'@type': 'BreadcrumbList', 'itemListElement': crumbs})
     data = json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False, separators=(',', ':'))
@@ -129,7 +129,7 @@ def header(site, rel, current):
 <a class="skip" href="#main" data-s="shell.skip">Skip to content</a>
 <div class="topbar"><div class="wrap"><p><strong data-s="shell.top1">{E(en(SHELL['top1']))}</strong> <span data-s="shell.top2">{E(en(SHELL['top2']))}</span></p></div></div>
 <header class="site-head"><div class="wrap head-row"><a class="mark" href="{site}/" aria-label="Perunlight: home">{MARK_SVG}<span>Perunlight</span></a><nav class="nav" aria-label="Primary"><ul>{items}</ul></nav><details class="menu"><summary><svg viewBox="0 0 20 20" aria-hidden="true"><path class="menu-open" d="M3 6h14M3 10h14M3 14h14"/><path class="menu-close" d="m5 5 10 10M15 5 5 15"/></svg><span data-s="shell.menu">Menu</span></summary><nav class="menu-panel" aria-label="Primary"><ul>{items}</ul></nav></details></div></header>
-<nav class="hub-bar" aria-label="Radio hub"><div class="wrap hub-row"><ul>{''.join(hub_items)}</ul><div class="lang" role="group" aria-label="Language / Язык"><button id="l-en" type="button" data-lang="en" aria-pressed="true">EN</button><button id="l-ru" type="button" data-lang="ru" aria-pressed="false">RU</button></div></div></nav>'''
+<nav class="hub-bar" aria-label="Radio hub"><div class="wrap hub-row"><ul>{''.join(hub_items)}</ul><div class="lang" role="group" aria-label="Language / Мова / Язык"><button id="l-en" type="button" data-lang="en" aria-pressed="true">EN</button><button id="l-uk" type="button" data-lang="uk" lang="uk" aria-label="Українська" aria-pressed="false">UA</button><button id="l-ru" type="button" data-lang="ru" lang="ru" aria-label="Русский" aria-pressed="false">RU</button></div></div></nav>'''
 
 
 def hero(site, slug):
@@ -165,7 +165,7 @@ def groups_html():
     return '\n'.join(out)
 
 
-def footer(site, rel, target):
+def footer(site, rel, target, slug=None):
     tools = ''.join(f'<li><a href="{rel}{t["slug"]}/" data-s="tools.{t["slug"]}.name">{E(en(t["name"]))}</a></li>' for t in TOOLS)
     info = [('support', f'{site}/support/'), ('privacy', f'{site}/privacy/'), ('license', f'{site}/license/'), ('terms', f'{site}/terms/')]
     info_html = ''.join(f'<li><a href="{h}" data-s="shell.{k}">{E(en(SHELL[k]))}</a></li>' for k, h in info)
@@ -174,6 +174,10 @@ def footer(site, rel, target):
         base = f'<p>{E(PERUNLIGHT["legal"])}</p>'
     else:
         base = f'<p data-s="shell.ghBase">{E(en(SHELL["ghBase"]))}</p>'
+    # A tool whose data licence asks for a notice (the path profile's Copernicus terrain) gets it in its footer, verbatim.
+    notice = next((t.get('notice') for t in TOOLS if t['slug'] == slug), None)
+    if notice:
+        base += f'<p class="fine">{E(notice)}</p>'
     return f'''<footer class="site-foot"><div class="wrap foot-grid"><div class="foot-intro"><a class="mark" href="{site}/">{MARK_SVG}<span>Perunlight</span></a><p data-s="shell.footIntro">{E(en(SHELL['footIntro']))}</p></div>
 <nav class="foot-nav" aria-label="Radio hub"><h2 class="foot-h" data-s="hub.name">{E(en(DATA['hub']['name']))}</h2><ul>{tools}<li><a href="{DATA['repo']}" data-s="shell.source">{E(en(SHELL['source']))}</a></li></ul></nav>
 <nav class="foot-nav" aria-label="Perunlight"><h2 class="foot-h">Perunlight</h2><ul>{info_html}</ul></nav></div>
@@ -227,10 +231,17 @@ def build(target):
             (dest / 'app.js').write_text(js)
             scripts += f'\n<script src="app.js?v={sha(js.encode())}"></script>'
         page = '\n'.join([head(title, desc, canonical, rel, versions, target, slug), header(site, rel, slug),
-                          f'<main id="main">\n{hero(site, slug)}\n{body}\n</main>', footer(site, rel, target), scripts, '</body>\n</html>\n'])
+                          f'<main id="main">\n{hero(site, slug)}\n{body}\n</main>', footer(site, rel, target, slug), scripts, '</body>\n</html>\n'])
         (dest / 'index.html').write_text(page)
+        static = ROOT / 'pages' / slug / 'static' if slug else None
+        if static and static.is_dir():
+            shutil.copytree(static, dest, dirs_exist_ok=True)
+            copied = sum(1 for p in static.rglob('*') if p.is_file())
+            print(f'{target}: {slug}/static: {copied} files copied')
     files = sorted(p.relative_to(out).as_posix() for p in out.rglob('*') if p.is_file())
-    print(target, len(files), 'files:', ', '.join(files))
+    shown = [f for f in files if '/terrain/' not in f]
+    terrain = len(files) - len(shown)
+    print(target, len(files), 'files:', ', '.join(shown) + (f' (+{terrain} terrain files)' if terrain else ''))
 
 
 if __name__ == '__main__':

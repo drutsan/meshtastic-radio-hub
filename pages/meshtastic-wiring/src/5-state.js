@@ -22,10 +22,10 @@ const toHash = s => `#b=${s.b}&m=${s.m}${s.x.size ? '&x=' + [...s.x].join(',') :
 const pioCommand = (buildId, moduleId) => `${moduleId && needsM33Flag(buildId, moduleId) ? `PLATFORMIO_BUILD_FLAGS="${M33S_FLAG}" ` : ''}pio run -e ${BUILDS[buildId].env} -t upload`;
 function firmwareLine(buildId, moduleId) {
   const b = BUILDS[buildId];
-  if (b.pi) return L(`meshtasticd config: ${b.pi}`, `Конфиг meshtasticd: ${b.pi}`);
+  if (b.pi) return L(`meshtasticd config: ${b.pi}`, `Конфиг meshtasticd: ${b.pi}`, `Конфіг meshtasticd: ${b.pi}`);
   const e = ENVS[b.env];
-  if (e.flasher && !(moduleId && needsM33Flag(buildId, moduleId))) return L(`Web flasher: ${e.display || b.env}`, `Веб-флешер: ${e.display || b.env}`);
-  return L(`Build with PlatformIO: ${pioCommand(buildId, moduleId)}`, `Сборка в PlatformIO: ${pioCommand(buildId, moduleId)}`);
+  if (e.flasher && !(moduleId && needsM33Flag(buildId, moduleId))) return L(`Web flasher: ${e.display || b.env}`, `Веб-флешер: ${e.display || b.env}`, `Вебфлешер: ${e.display || b.env}`);
+  return L(`Build with PlatformIO: ${pioCommand(buildId, moduleId)}`, `Сборка в PlatformIO: ${pioCommand(buildId, moduleId)}`, `Збірка в PlatformIO: ${pioCommand(buildId, moduleId)}`);
 }
 
 function piConfigText(b, mod) {
@@ -48,8 +48,8 @@ function piSteps(buildId, moduleId) {
 }
 
 const wireLine = w => w.kind === 'jumper'
-  ? `${T(L('On the module', 'На модуле'))}: ${w.from} ↔ ${w.to}`
-  : `${w.sig}: ${T(w.from)} → ${w.to}${w.pad ? ` (${T(L('pad', 'вывод'))} ${w.pad})` : ''}${w.optional ? ` — ${T(L('optional', 'не обязательно'))}` : ''}`;
+  ? `${T(L('On the module', 'На модуле', 'На модулі'))}: ${w.from} ↔ ${w.to}`
+  : `${w.sig}: ${T(w.from)} → ${w.to}${w.pad ? ` (${T(L('pad', 'вывод', 'вивід'))} ${w.pad})` : ''}${w.optional ? ` — ${T(L('optional', 'не обязательно', 'не обов’язково'))}` : ''}`;
 
 function wireText(buildId, moduleId, extras) {
   const b = BUILDS[buildId], mod = MODULES[moduleId];

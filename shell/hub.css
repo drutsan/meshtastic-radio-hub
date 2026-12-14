@@ -43,6 +43,8 @@ p:last-child { margin-bottom: 0; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 a:hover { color: var(--brand); }
 code, kbd { font-family: var(--mono); font-size: .9em; }
+/* Long firmware paths and URLs wrap instead of widening a phone screen. */
+code { overflow-wrap: anywhere; }
 strong, b { font-weight: 650; }
 :focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
 ::selection { background: var(--ink); color: var(--ground); }
@@ -453,6 +455,17 @@ fieldset.side legend { color: var(--ink); font-size: .9375rem; }
 .profile .mast { stroke: var(--ink); stroke-width: 3; }
 .profile .node { fill: var(--brand); }
 .profile text { fill: var(--ink); font: 600 15px var(--sans); }
+.profile .hit { fill: none; stroke: var(--brand); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.profile .worst { fill: var(--surface); stroke: var(--brand); stroke-width: 2.5; }
+.profile .grid { stroke: var(--line); stroke-width: 1; }
+.profile .tick { fill: var(--ink-2); font: 500 13px var(--sans); }
+.cells { margin: 0 0 .75rem; padding: 0; list-style: none; display: grid; gap: .35rem; }
+.cells a { font-family: var(--mono); font-weight: 650; }
+.drop { display: grid; gap: .6rem; padding: 1rem; border: 2px dashed var(--line-strong); border-radius: var(--r-card); background: var(--surface); cursor: pointer; font-weight: 600; }
+.drop.over { border-color: var(--p); background: var(--p-tint); }
+.drop input { font: inherit; font-weight: 400; max-width: 100%; }
+#tstatus .callout, .cells li { overflow-wrap: anywhere; }
+.profile.cut svg { min-width: 36rem; }
 td .neg { color: var(--bad); font-weight: 650; }
 td .thin { color: var(--warn); font-weight: 650; }
 
