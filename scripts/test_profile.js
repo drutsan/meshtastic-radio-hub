@@ -101,5 +101,50 @@ t('bearing due north and back', () => { ok(Math.abs(bearing({ lat: 49, lon: 24 }
 t('midpoint', () => near(gcPoint({ lat: 0, lon: 0 }, { lat: 0, lon: 2 }, 0.5), 0, 1));
 t('path ends', () => { const a = { lat: 49, lon: 24 }, b = { lat: 50.2, lon: 25.1 }; near(gcPoint(a, b, 0), 49, 24); near(gcPoint(a, b, 1), 50.2, 25.1); });
 
+// ---- Task 4: profile maths ----
+const PA = { lat: 50, lon: 30 }, PB = { lat: 50, lon: 30.7 };   // ≈ 50 km
+const flat = h => () => h;
+// 50 km at k = 4/3: bulge at the middle ≈ 36.8 m, r1 at 868 MHz ≈ 65.7 m, so 90 m masts clear 60 % and 30 m masts do not see each other.
+t('knife edge J(0) = 6.0 dB', () => ok(Math.abs(knifeEdge(0) - 6.03) < 0.05));
+t('knife edge below -0.78 is 0', () => eq(knifeEdge(-1), 0));
+t('knife edge grows with v', () => ok(knifeEdge(2) > knifeEdge(1) && knifeEdge(1) > knifeEdge(0)));
+t('flat ground, 90 m masts at 868 MHz: clear', () => eq(profile({ a: PA, b: PB, ha: 90, hb: 90, f: 868, k: 4 / 3 }, flat(100)).verdict, 'clear'));
+t('flat ground, 60 m masts: partial', () => eq(profile({ a: PA, b: PB, ha: 60, hb: 60, f: 868, k: 4 / 3 }, flat(100)).verdict, 'partial'));
+t('flat ground, 2 m masts over 50 km: blocked by the bulge', () => eq(profile({ a: PA, b: PB, ha: 2, hb: 2, f: 868, k: 4 / 3 }, flat(100)).verdict, 'blocked'));
+t('a 60 m ridge 14 km from A: not clear, worst point at the ridge', () => {
+  const R0 = { lat: 50, lon: 30.2 };
+  const r = profile({ a: PA, b: PB, ha: 90, hb: 90, f: 868, k: 4 / 3 }, (lat, lon) => Math.abs(lon - 30.2) < 0.002 ? 160 : 100);
+  ok(r.verdict !== 'clear', r.verdict);
+  ok(Math.abs(r.worst.d - gcDistance(PA, R0)) < 0.3, r.worst.d);
+  ok(r.loss > 0);
+});
+t('clear path has no knife-edge loss', () => eq(profile({ a: PA, b: PB, ha: 90, hb: 90, f: 868, k: 4 / 3 }, flat(100)).loss, 0));
+t('raise at A clears 60 % of the zone', () => {
+  const p = { a: PA, b: PB, ha: 10, hb: 30, f: 868, k: 4 / 3 };
+  const r = profile(p, flat(100));
+  ok(r.raiseA > 0, r.raiseA);
+  eq(profile({ ...p, ha: p.ha + r.raiseA + 0.2 }, flat(100)).verdict, 'clear');
+  ok(profile({ ...p, ha: p.ha + r.raiseA - 1 }, flat(100)).verdict !== 'clear');
+});
+t('raise is 0 when already clear', () => { const r = profile({ a: PA, b: PB, ha: 90, hb: 90, f: 868, k: 4 / 3 }, flat(100)); eq([r.raiseA, r.raiseB], [0, 0]); });
+t('raise over 200 m is null', () => eq(profile({ a: PA, b: { lat: 50, lon: 33 }, ha: 2, hb: 2, f: 433, k: 2 / 3 }, flat(0)).raiseA, null));
+t('smaller k makes it worse', () => ok(profile({ a: PA, b: PB, ha: 20, hb: 20, f: 433, k: 2 / 3 }, flat(0)).worst.clr < profile({ a: PA, b: PB, ha: 20, hb: 20, f: 433, k: 4 / 3 }, flat(0)).worst.clr));
+t('points closer than 100 m', () => eq(profile({ a: PA, b: { lat: 50.0005, lon: 30 }, ha: 2, hb: 2, f: 868, k: 4 / 3 }, flat(0)), { error: 'close' }));
+t('same point twice', () => eq(profile({ a: PA, b: PA, ha: 2, hb: 2, f: 868, k: 4 / 3 }, flat(0)), { error: 'close' }));
+t('missing terrain names the cells', () => eq(profile({ a: PA, b: { lat: 50, lon: 31.5 }, ha: 2, hb: 2, f: 868, k: 4 / 3 }, (lat, lon) => lon < 31 ? 100 : null).missing, ['N50E031']));
+t('cells along a diagonal path (the great circle bends north of the corner)', () => eq(cellsForPath({ lat: 49.5, lon: 23.5 }, { lat: 50.5, lon: 24.5 }), ['N49E023', 'N50E023', 'N50E024']));
+t('below-sea-level ground does not break anything', () => ok(isFinite(profile({ a: PA, b: PB, ha: 5, hb: 5, f: 433, k: 4 / 3 }, flat(-369)).worst.clr)));
+t('no NaN anywhere', () => { const r = profile({ a: PA, b: PB, ha: 0.5, hb: 500, f: 433, k: 1 }, flat(0)); ok(r.samples.every(s => Object.values(s).every(isFinite))); });
+t('distance, azimuths, locators and ground heights', () => {
+  const r = profile({ a: PA, b: PB, ha: 10, hb: 10, f: 868, k: 4 / 3 }, flat(123));
+  ok(Math.abs(r.D - gcDistance(PA, PB)) < 1e-9);
+  ok(Math.abs(r.az[0] - bearing(PA, PB)) < 1e-9 && Math.abs(r.az[1] - bearing(PB, PA)) < 1e-9);
+  eq(r.loc, [toLocator(50, 30), toLocator(50, 30.7)]);
+  eq(r.ground, [123, 123]);
+});
+t('elevation angles: equal masts look slightly down at both ends', () => { const r = profile({ a: PA, b: PB, ha: 10, hb: 10, f: 868, k: 4 / 3 }, flat(0)); ok(r.elev[0] < 0 && r.elev[1] < 0 && Math.abs(r.elev[0] - r.elev[1]) < 1e-9); });
+t('elevation angle up to a hill top', () => { const r = profile({ a: PA, b: PB, ha: 10, hb: 10, f: 868, k: 4 / 3 }, (lat, lon) => lon > 30.69 ? 600 : 100); ok(r.elev[0] > 0.3 && r.elev[0] < 0.5 && r.elev[1] < -0.6 && r.elev[1] > -0.9, r.elev); });  // hand calculation: +0.40° and −0.74°
+t('samples stay within 2001 and start at A', () => { const r = profile({ a: PA, b: { lat: 50, lon: 33 }, ha: 10, hb: 10, f: 868, k: 4 / 3 }, flat(0)); ok(r.samples.length <= 2001); eq(r.samples[0].d, 0); ok(Math.abs(r.samples[r.samples.length - 1].d - r.D) < 1e-9); });
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

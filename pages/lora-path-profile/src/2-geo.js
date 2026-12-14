@@ -114,6 +114,8 @@ function bearing(a, b) {
 
 // The point a fraction f of the way along the great circle from a to b.
 function gcPoint(a, b, f) {
+  if (f <= 0) return { lat: a.lat, lon: a.lon };
+  if (f >= 1) return { lat: b.lat, lon: b.lon };  // exact ends: rounding must not move a point across a cell edge
   const w = gcDistance(a, b) / EARTH_KM;
   if (w < 1e-12) return { lat: a.lat, lon: a.lon };
   const v = p => [Math.cos(rad(p.lat)) * Math.cos(rad(p.lon)), Math.cos(rad(p.lat)) * Math.sin(rad(p.lon)), Math.sin(rad(p.lat))];
