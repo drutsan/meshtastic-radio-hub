@@ -187,8 +187,8 @@ const STAMP = /^\s*(?:\[(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d(?:[.,]\d+)?\]|(?:
 function parse(text) {
   const lines = text.split(/\r?\n/).map(s => s.replace(COLOUR, '').replace(STAMP, ''));
   const P = {lines, at: [], crit: [], fx: {}, boots: [], rom: [], starts: [], reboot: [], unset: [], crash: [], down: [], no24: [], xosc: [], tcxoRetry: []};
-  let tcxoSeen = false, cur = null, start = null, m;
-  const newStart = i => (start = {i, lines: []}, P.starts.push(start), start);
+  let tcxoSeen = false, cur = null, start = null, rec = null, m;
+  const newStart = i => (rec = null, start = {i, lines: []}, P.starts.push(start), start);
   lines.forEach((s, i) => {
     if ((m = s.match(/S:B:(\d+),([^,\s]+),([^,\s]+)/))) { P.fx.fw = m[2]; P.fx.env = m[3]; P.fx.fwLine = i; }
     // One start of the node can show up to three lines, in this order: the ESP32 ROM banner "rst:0x1 (POWERON),boot:…",
@@ -210,11 +210,25 @@ function parse(text) {
     if ((m = s.match(/Final Tx power: (-?\d+) dBm/))) P.fx.power = +m[1];
     if ((m = s.match(/SPI\.begin\(([^)]*)\)/))) { P.fx.spi = m[1]; P.fx.spiLine = i; }
     if (/TCXO start-up delay|Keep TCXO on in standby/.test(s)) tcxoSeen = true;
-    if ((m = s.match(/\b(SX126x|SX128x|RF95|LR11x0|LR20x0|LR2021) init result (-?\d+)/))) {
+    // A chip that rejects its settings after start-up is re-initialised in place: "%s rejected modem params, chip state lost?
+    // Full re-init", then "%s recovered after re-init" or "%s unrecoverable %s%d, radio down until reboot" (develop
+    // src/mesh/SX126xInterface.cpp:361-366; RF95Interface.cpp:313-318, LR11x0Interface.cpp:500-505, SX128xInterface.cpp:216-221).
+    // The re-init logs "init result" again: that is part of the recovery, not a new probe.
+    if (/rejected modem params, chip state lost\? Full re-init/.test(s)) rec = [i];
+    if (/recovered after re-init/.test(s)) rec = null;
+    if ((m = s.match(/\b(SX126x|SX128x|RF95|LR11x0|LR20x0|LR2021) init result (-?\d+)/)) && rec) rec.push(i);
+    else if (m) {
       if (cur && cur.done == null && cur.code === 0) cur.osc = cur.osc || (tcxoSeen ? 'TCXO' : '');
       cur = {fam: m[1], code: +m[2], lines: [i], tcxo: tcxoSeen};
       P.at.push(cur);
       tcxoSeen = false;
+    }
+    // At start-up the same reinitChip() logs "%s re-init failed %s%d" (radioLibErr = "RadioLib err=") when a setting after begin()
+    // fails, before "No … radio" (develop src/mesh/SX126xInterface.cpp:263, RF95Interface.cpp:221, SX128xInterface.cpp:144):
+    // that error is the probe's result.
+    if ((m = s.match(/\b(SX126x|SX128x|RF95|LR11x0) re-init failed RadioLib err=(-?\d+)/))) {
+      if (rec) rec.push(i);
+      else if (cur && cur.done == null) { if (!cur.code) cur.code = +m[2]; cur.lines.push(i); }
     }
     if ((m = s.match(/Frequency set to ([\d.]+)/)) && cur) cur.freq = +m[1];
     if ((m = s.match(/Bandwidth set to ([\d.]+)/)) && cur) cur.bw = +m[1];
@@ -232,7 +246,7 @@ function parse(text) {
     if (/Region unset/.test(s)) P.unset.push(i);
     if (/does not support 2\.4GHz/.test(s)) P.no24.push(i);
     if (/Guru Meditation|^Backtrace:|abort\(\) was called|panic'ed/.test(s)) P.crash.push(i);
-    if (/SX126x unrecoverable|re-init failed|radio down until reboot/.test(s)) P.down.push(i);
+    if (/\b(?:SX126x|SX128x|RF95|LR11x0) unrecoverable\b|radio down until reboot/.test(s)) { P.down.push(...(rec || []), i); rec = null; }
     if (/XOSC_START_ERR/.test(s)) P.xosc.push(i);
     if (/retrying without TCXO/.test(s)) P.tcxoRetry.push(i);
   });
@@ -324,7 +338,7 @@ function diagnose(P) {
 
   if (P.down.length) F.push({sev: 'fault', big: '↓',
     title: L('The radio went down after start-up', 'Радио отказало после запуска', 'Радіо відмовило після запуску'),
-    means: L('The SX126x stopped accepting settings and a re-initialisation failed. It stays down until reboot.', 'SX126x перестал принимать настройки, и повторная инициализация не удалась. Радио не работает до перезагрузки.', 'SX126x перестав приймати налаштування, і повторна ініціалізація не вдалася. Радіо не працюватиме до перезавантаження.'),
+    means: L('The radio stopped accepting settings and a re-initialisation failed. It stays down until reboot.', 'Радио перестало принимать настройки, а повторная инициализация не удалась. До перезагрузки оно не работает.', 'Радіо перестало приймати налаштування, а повторна ініціалізація не вдалася. До перезавантаження воно не працюватиме.'),
     todo: [L('Check the radio supply under transmit load and the wiring.', 'Проверьте питание радио под нагрузкой передачи и проводку.', 'Перевірте живлення радіо під навантаженням передачі та підключення.'), L('If it repeats, report it with this log.', 'Если повторяется, сообщите об этом с логом.', 'Якщо повторюється, повідомте про це й додайте журнал.')], ev: P.down});
 
   const brown = [...P.boots.filter(b => /brownout/i.test(b.why)), ...P.rom.filter(r => /BROWN_?OUT/i.test(r.why))];

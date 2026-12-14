@@ -123,6 +123,54 @@ t('the brownout sample still reports a brownout loop', () => {
   ok(/started 3 times/.test(String(RH.$('#findings').innerHTML)));
 });
 
+// ---- 3. "re-init failed" at boot belongs to the probe ----
+t('re-init failed after init result 0 is the probe result, not a radio that went down', () => {
+  const { P, F } = D(log(
+    'INFO  | ??:??:?? 0 Start meshradio init',
+    'INFO  | ??:??:?? 0 SX126x init result 0',
+    'INFO  | ??:??:?? 0 Frequency set to 869.525000',
+    'INFO  | ??:??:?? 0 Bandwidth set to 250.000000',
+    'INFO  | ??:??:?? 0 Power output set to 22',
+    'ERROR | ??:??:?? 0 SX126x re-init failed RadioLib err=-706',
+    'WARN  | ??:??:?? 0 No SX1262 radio',
+    'INFO  | ??:??:?? 0 SX126x init result -2',
+    'WARN  | ??:??:?? 0 No SX1268 radio',
+    'ERROR | ??:??:?? 0 NOTE! Record critical error 3 at src/main.cpp:1246'));
+  eq(probes(P), ['SX1262 -706', 'SX1268 -2']);
+  ok(!find(F, /went down/), list(F));
+  const f = find(F, /did not understand the SPI commands/); ok(f && f.sev === 'fault', list(F));
+  ok(f.ev.includes(5), JSON.stringify(f.ev));
+});
+t('re-init failed after a failed begin keeps the begin code', () => {
+  // develop src/mesh/RF95Interface.cpp:209 "RF95 init result %d", :221 "RF95 re-init failed %s%d", RadioInterface.cpp "No RF95 radio"
+  const { P, F } = D(log(
+    'INFO  | ??:??:?? 0 RF95 init result -13',
+    'INFO  | ??:??:?? 0 Frequency set to 869.525000',
+    'ERROR | ??:??:?? 0 RF95 re-init failed RadioLib err=-13',
+    'WARN  | ??:??:?? 0 No RF95 radio'));
+  eq(probes(P), ['RF95 -13']);
+  ok(!find(F, /went down/), list(F));
+});
+t('a failed recovery after start-up is "went down", not another probe', () => {
+  const { P, F } = D(log(...boot(null, 'reset'),
+    'ERROR | 12:00:00 100 NOTE! Record critical error 7 at src/mesh/SX126xInterface.cpp:360',
+    'ERROR | 12:00:00 100 SX126x rejected modem params, chip state lost? Full re-init',
+    'INFO  | 12:00:00 100 SX126x init result 0',
+    'ERROR | 12:00:00 100 SX126x re-init failed RadioLib err=-706',
+    'ERROR | 12:00:00 100 SX126x unrecoverable RadioLib err=-707, radio down until reboot'));
+  eq(probes(P), ['SX1262 0']); ok(P.at[0].done, 'the start-up probe stays a success');
+  const f = find(F, /went down/); ok(f && f.sev === 'fault', list(F));
+  ok(!find(F, /SPI commands|returned/), list(F));
+});
+t('a recovery that works adds no probe and no fault', () => {
+  const { P, F } = D(log(...boot(null, 'reset'),
+    'ERROR | 12:00:00 100 SX126x rejected modem params, chip state lost? Full re-init',
+    'INFO  | 12:00:00 100 SX126x init result 0',
+    'INFO  | 12:00:00 100 SX126x recovered after re-init'));
+  eq(probes(P), ['SX1262 0']); ok(P.at[0].done, 'the start-up probe stays a success');
+  ok(!find(F, /went down/), list(F));
+});
+
 // ---- 7. serial monitor timestamps ----
 // Arduino IDE "12:00:00.123 -> "; PlatformIO's time filter "%H:%M:%S.%f"[:-3] + " > " (platformio/device/monitor/filters/time.py).
 t('timestamp prefixes do not hide the rst: and Backtrace: lines', () => {
