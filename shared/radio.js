@@ -103,6 +103,22 @@ function djb2(str) {
   return h;
 }
 
+// A node keeps 11 bytes of a channel name (channel.pb.h: char name[12]); Cyrillic letters take 2 bytes each.
+// The longest run of whole characters that fits, and the original length in bytes.
+const NAME_BYTES = 11;
+function fitName(str) {
+  const enc = new TextEncoder();
+  const bytes = enc.encode(str).length;
+  if (bytes <= NAME_BYTES) return { name: str, bytes, cut: false };
+  let name = '', n = 0;
+  for (const ch of str) {
+    const k = enc.encode(ch).length;
+    if (n + k > NAME_BYTES) break;
+    name += ch; n += k;
+  }
+  return { name, bytes, cut: true };
+}
+
 // Frequency slots, same arithmetic as the firmware, in 32-bit floats like the C code.
 // 2.8+: RadioInterface::frequencySlotCount / resolveFrequencySlot / applyModemConfig.
 // 2.7:  numChannels = floor(span / bw), slot = (channel_num ? channel_num - 1 : hash) % numChannels.
@@ -130,16 +146,17 @@ function radioPlan(cfg) {
   const width = f32(edges + f32(params.bw / 1000));
   const count = v27 ? Math.floor(f32(span / width)) : Math.round(f32(f32(span + spacing) / width));
   const presetName = cfg.usePreset ? PRESETS[cfg.preset].name : 'Custom';
-  const name = cfg.name || presetName;
+  const typed = fitName(cfg.name || '').name;
+  const name = typed || presetName;
   let slot, how;
   const pinnedBad = !v27 && cfg.channelNum > count;
   if (!count) { slot = 1; how = 'none'; }
   else if (v27) {
     slot = ((cfg.channelNum ? cfg.channelNum - 1 : djb2(name)) % count) + 1;
-    how = cfg.channelNum ? 'pinned' : cfg.name ? 'name' : 'preset';
+    how = cfg.channelNum ? 'pinned' : typed ? 'name' : 'preset';
   } else if (cfg.channelNum > 0 && cfg.channelNum <= count) { slot = cfg.channelNum; how = 'pinned'; }
   else if (r.slot > 0 && r.slot <= count) { slot = r.slot; how = 'region'; }
-  else { slot = (djb2(name) % count) + 1; how = cfg.name ? 'name' : 'preset'; }
+  else { slot = (djb2(name) % count) + 1; how = typed ? 'name' : 'preset'; }
   const centre = r.a + params.bw / 2000 + padding + (slot - 1) * width;
   const freq = (cfg.overrideFreq > 0 ? cfg.overrideFreq : centre) + (cfg.offset || 0);
   // Upper edge of the top slot's occupied bandwidth past the band end, in MHz (round() can add a slot that sticks out)

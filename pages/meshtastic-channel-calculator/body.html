@@ -10,7 +10,7 @@
       <label class="field"><span data-i="sf">Spreading factor</span><input id="sf" type="number" min="5" max="12" step="1" inputmode="numeric"></label>
       <label class="field"><span data-i="cr">Coding rate 4/x</span><input id="cr" type="number" min="5" max="8" step="1" inputmode="numeric"></label>
     </div>
-    <label class="field"><span data-i="name">Primary channel name</span><input id="name" type="text" maxlength="11" spellcheck="false"><small data-i="nameHint">Leave empty for the default channel. Only the primary channel's name can move the frequency.</small></label>
+    <label class="field"><span data-i="name">Primary channel name</span><input id="name" type="text" maxlength="11" spellcheck="false"><small data-i="nameHint">Leave empty for the default channel. Only the primary channel's name can move the frequency.</small><small id="nameInfo"></small></label>
     <label class="field"><span data-i="msg">Message to time</span><textarea id="msg" rows="3" maxlength="600"></textarea><small id="msgInfo"></small></label>
     <label class="check"><input type="checkbox" id="pki"><span data-i="pki">Direct message with public-key encryption (+12 bytes)</span></label>
     <label class="check"><input type="checkbox" id="sig"><span data-i="sig">Signed broadcast: firmware 2.8+, signature policy Balanced or Strict (+66 bytes)</span></label>

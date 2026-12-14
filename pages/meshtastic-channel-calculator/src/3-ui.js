@@ -35,16 +35,24 @@ const MSG_DEFAULT = L('On my way, about 20 minutes', 'Выезжаю, буду �
 const defRegion = DEFAULT_REGION;
 const DEFAULTS = { fw: '28', r: defRegion, p: '', n: '', bw: 250, sf: 11, cr: 5, pcr: 0, s: 0, o: 0, f: 0, pki: false, sig: false };
 const S = { ...DEFAULTS };
+let nameCut = null; // { from, bytes } when a name over 11 bytes was cut to fit
 function readHash() {
   const qs = new URLSearchParams(location.hash.slice(1));
   Object.assign(S, DEFAULTS);
+  nameCut = null;
   if (qs.get('fw') === '27') S.fw = '27';
   if (REGION[qs.get('r')]) S.r = qs.get('r');
   if (PRESETS[qs.get('p')] || qs.get('p') === 'CUSTOM') S.p = qs.get('p');
-  if (qs.has('n')) S.n = qs.get('n').slice(0, 11);
+  if (qs.has('n')) setName(qs.get('n'));
   for (const k of ['bw', 'sf', 'cr', 's', 'o', 'f']) if (qs.has(k) && qs.get(k) !== '' && isFinite(+qs.get(k))) S[k] = +qs.get(k);
   if (['5', '6', '7', '8'].includes(qs.get('pcr'))) S.pcr = +qs.get('pcr');
   S.pki = qs.get('pki') === '1'; S.sig = qs.get('sig') === '1';
+}
+function setName(v) {
+  const f = fitName(v);
+  S.n = f.name;
+  nameCut = f.cut ? { from: v, bytes: f.bytes } : null;
+  return f;
 }
 readHash();
 let msgEdited = false;
@@ -120,6 +128,9 @@ function render() {
   if (reg.since) rnote += ' · ' + T(L('firmware 2.8 or later', 'прошивка 2.8 и новее', 'прошивка 2.8 і новіша'));
   if (reg.ham) rnote += ' · ' + T(L('licensed operators only', 'только для лицензированных операторов', 'лише для ліцензованих операторів'));
   $('#rnote').textContent = rnote;
+  const nb = new TextEncoder().encode(S.n).length;
+  $('#nameInfo').textContent = nameCut ? T(L(`“${nameCut.from}” is ${nameCut.bytes} bytes, but a node keeps only ${NAME_BYTES}, so it stops at “${S.n}”. Cyrillic letters take 2 bytes each.`, `«${nameCut.from}» занимает ${nameCut.bytes} байт, а узел хранит только ${NAME_BYTES}, поэтому имя обрезано до «${S.n}». Буквы кириллицы занимают по 2 байта.`, `«${nameCut.from}» займає ${nameCut.bytes} байтів, а вузол зберігає лише ${NAME_BYTES}, тому назву обрізано до «${S.n}». Літери кирилиці займають по 2 байти.`))
+    : S.n ? T(L(`${nb} of ${NAME_BYTES} bytes`, `${nb} из ${NAME_BYTES} байт`, `${nb} з ${NAME_BYTES} байтів`)) + (/[^\x00-\x7f]/.test(S.n) ? T(L(': Cyrillic letters take 2 bytes each', ': буквы кириллицы занимают по 2 байта', ': літери кирилиці займають по 2 байти')) : '') : '';
   // Coding rate on top of a preset
   if (S.p !== 'CUSTOM') {
     const own = presetParams(S.p, reg).cr, name = PRESETS[S.p].name, set = S.pcr;
@@ -308,12 +319,13 @@ function describeLink(set, label) {
   const heads = [L('Channel', 'Канал', 'Канал'), L('Name', 'Имя', 'Назва'), L('Key', 'Ключ', 'Ключ'), L('Hash', 'Хэш', 'Хеш'), L('MQTT', 'MQTT', 'MQTT'), L('Position', 'Координаты', 'Координати')];
   const chans = set.channels.map((c, i) => {
     const key = keyInfo(c.psk);
-    const name = c.name || presetName;
+    const fit = fitName(c.name);
+    const name = fit.name || presetName;
     const h = channelHash(name, key, c.aead);
     const keyLabel = key.kind === 'simple' ? KEY_TEXT.simple(key.idx) : KEY_TEXT[key.kind];
     const cells = [
       i === 0 ? T(L('primary', 'основной', 'основний')) : T(L(`secondary ${i}`, `доп. ${i}`, `дод. ${i}`)),
-      c.name ? `<b>${esc(c.name)}</b>` : `<b>${esc(presetName)}</b> <span class="fine">${esc(T(L('(default name)', '(имя по умолчанию)', '(назва за замовчуванням)')))}</span>`,
+      c.name ? `<b>${esc(fit.name)}</b>${fit.cut ? ` <span class="badge bad">${esc(T(L(`${fit.bytes} bytes`, `${fit.bytes} байт`, `${fit.bytes} байтів`)))}</span>` : ''}` : `<b>${esc(presetName)}</b> <span class="fine">${esc(T(L('(default name)', '(имя по умолчанию)', '(назва за замовчуванням)')))}</span>`,
       `${esc(T(keyLabel))}${key.padded ? ' · ' + esc(T(L('short key, padded with zeros', 'короткий ключ, дополнен нулями', 'короткий ключ, доповнений нулями'))) : ''}${c.aead ? ' · AEAD' : ''}`,
       `<span class="mono">0x${h.toString(16).padStart(2, '0')}</span>`,
       [c.uplink && T(L('up', 'вверх', 'вгору')), c.downlink && T(L('down', 'вниз', 'вниз'))].filter(Boolean).join(', ') || '—',
@@ -321,6 +333,10 @@ function describeLink(set, label) {
     ];
     return { html: `<tr>${cells.map((x, j) => `<td data-label="${esc(T(heads[j]))}">${x}</td>`).join('')}</tr>`, name, key, h };
   });
+  for (const c of set.channels) {
+    const fit = fitName(c.name);
+    if (fit.cut) parts.push(callout('bad', T(L(`<b>“${esc(c.name)}” is ${fit.bytes} bytes.</b> A node keeps at most ${NAME_BYTES} bytes of a channel name (Cyrillic letters take 2 each), so it cannot store this one as it is. The hash and frequency here are for the part that fits, “${esc(fit.name)}”.`, `<b>«${esc(c.name)}» занимает ${fit.bytes} байт.</b> Узел хранит не больше ${NAME_BYTES} байт имени канала (буква кириллицы — 2 байта), так что это имя целиком не сохранит. Хэш и частота здесь — для части, которая помещается: «${esc(fit.name)}».`, `<b>«${esc(c.name)}» займає ${fit.bytes} байтів.</b> Вузол зберігає не більше ${NAME_BYTES} байтів назви каналу (літера кирилиці — 2 байти), тож цю назву повністю не збереже. Хеш і частота тут — для частини, що вміщається: «${esc(fit.name)}».`))));
+  }
   if (chans.length) parts.push(`<div class="scroll"><table class="data stack"><thead><tr>${heads.map(x => `<th>${esc(T(x))}</th>`).join('')}</tr></thead><tbody>${chans.map(c => c.html).join('')}</tbody></table></div>`);
   if (set.channels.some(c => keyInfo(c.psk).kind !== 'aes128' && keyInfo(c.psk).kind !== 'aes256'))
     parts.push(`<p class="hint">${esc(T(L('Channels with a public or no key can be read by anyone with the same channel name and preset.', 'Каналы с общим ключом или без ключа может читать любой, у кого то же имя канала и пресет.', 'Канали зі спільним ключем або без ключа може читати будь-хто, у кого та сама назва каналу й пресет.')))}</p>`);
@@ -374,7 +390,7 @@ const num = (v, d = 0) => (v === '' || !isFinite(+v)) ? d : +v;
 $('#form').addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'msg') { msgEdited = true; render(); return; }
-  if (t.id === 'name') S.n = t.value.slice(0, 11);
+  if (t.id === 'name' && setName(t.value).cut) t.value = S.n;
   if (t.id === 'sf') S.sf = Math.min(12, Math.max(5, num(t.value, 11)));
   if (t.id === 'cr') S.cr = Math.min(8, Math.max(5, num(t.value, 5)));
   if (t.id === 'slot') S.s = Math.max(0, Math.floor(num(t.value)));

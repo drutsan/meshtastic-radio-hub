@@ -119,5 +119,41 @@ t('2.4 GHz below SF11 and sub-GHz are unchanged', () => {
   near(airtime(50, { bw: 125, sf: 12, cr: 8 }).ms, 3547.1, 0.1);
 });
 
+// 2. Channel names are 11 bytes (channel.pb.h: char name[12]), not 11 characters
+t('fitName keeps whole characters within 11 bytes', () => {
+  eq(fitName('Україна'), { name: 'Украї', bytes: 14, cut: true });
+  eq(fitName('LongFastXYZ'), { name: 'LongFastXYZ', bytes: 11, cut: false });
+  eq(fitName('ab😀😀😀'), { name: 'ab😀😀', bytes: 14, cut: true });
+});
+t('the frequency is hashed from what a node can store', () => {
+  const a = radioPlan({ fw: '28', region: 'US', usePreset: true, preset: 'LONG_FAST', channelNum: 0, name: 'Україна' });
+  const b = radioPlan({ fw: '28', region: 'US', usePreset: true, preset: 'LONG_FAST', channelNum: 0, name: 'Украї' });
+  eq(a.name, 'Украї'); eq(a.slot, b.slot);
+});
+t('typing a name longer than 11 bytes stops at 11 and says why', () => {
+  go('#r=US');
+  const el = input('name', 'Україна');
+  eq(S.n, 'Украї'); eq(el.value, 'Украї');
+  ok(/14 bytes/.test(text('#nameInfo')) && /11/.test(text('#nameInfo')), text('#nameInfo'));
+  input('name', 'Kyiv');
+  ok(!/14 bytes/.test(text('#nameInfo')), text('#nameInfo'));
+  ok(/4 of 11 bytes/.test(text('#nameInfo')), text('#nameInfo'));
+});
+t('a long name in the URL is cut the same way', () => {
+  go('#r=US&n=' + encodeURIComponent('Україна'));
+  eq(S.n, 'Украї');
+  ok(/14 bytes/.test(text('#nameInfo')), text('#nameInfo'));
+  ok(/Украї/.test(html('#fstats')), html('#fstats'));
+});
+t('decoder: a name over 11 bytes is flagged and hashed as a node would store it', () => {
+  go('#r=EU_433');
+  decode(linkOf({ channels: [{ psk: [1], name: 'Україна' }], lora: { preset: 0, region: 2 } }));
+  ok(/14 bytes/.test(html('#lout')), html('#lout'));
+  const h = channelHash('Украї', keyInfo(Uint8Array.from([1])), false);
+  ok(html('#lout').includes('0x' + h.toString(16).padStart(2, '0')), html('#lout'));
+  const want = radioPlan({ fw: '28', region: 'EU_433', usePreset: true, preset: 'LONG_FAST', channelNum: 0, name: 'Украї' });
+  ok(html('#lout').includes(String(want.freq)), html('#lout'));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
