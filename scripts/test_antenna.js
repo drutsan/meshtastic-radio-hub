@@ -98,5 +98,51 @@ t('every antenna type renders without NaN', () => {
   }
 });
 
+// SWR read through a cable: the reflection passes the cable twice, so the return loss at the antenna is the
+// measured one less twice the cable loss.
+const cable = (name, m) => { const c = el('swc'); c.value = name; fire('change', '#swc', { target: c }); typeOwn('swl', m); };
+const atAntenna = (sw, name, m) => {
+  const A = coaxLoss(COAX.find(x => x.name === name), S.f) * m / 100;
+  const g = (sw - 1) / (sw + 1) * 10 ** (A / 10);
+  return { A, g, s: (1 + g) / (1 - g) };
+};
+t('the SWR panel lists the cables from shared/cables.js', () => {
+  go(''); for (const c of COAX) ok(html('#swc').includes(c.name), c.name);
+});
+t('without a cable the SWR panel reads as before', () => {
+  go(''); cable('', 5); typeOwn('sw', 1.5);
+  ok(!/at the antenna/i.test(html('#swrOut')), html('#swrOut'));
+  ok(/Good match/.test(html('#swrNote')) && /Power reaching the antenna/.test(html('#swrOut')));
+});
+t('through 5 m of RG-58 the SWR at the antenna is worse than the meter shows', () => {
+  go(''); cable('RG-58', 5); typeOwn('sw', 1.5);
+  const a = atAntenna(1.5, 'RG-58', 5);
+  ok(a.s > 1.7 && a.s < 1.85, String(a.s));
+  ok(/SWR at the antenna/.test(html('#swrOut')) && html('#swrOut').includes(a.s.toFixed(2)), html('#swrOut'));
+  ok(html('#swrOut').includes('1.50'), 'the measured SWR is shown next to it');
+  ok(html('#swrOut').includes(a.A.toFixed(2)), 'cable loss');
+  ok(/flatters/i.test(html('#swrNote')), html('#swrNote'));
+});
+t('power reaching the antenna counts the cable loss', () => {
+  go(''); cable('RG-58', 5); typeOwn('sw', 1.5); const a = atAntenna(1.5, 'RG-58', 5);
+  ok(html('#swrOut').includes((100 * (1 - a.g ** 2) * 10 ** (-a.A / 10)).toFixed(1) + '%'), html('#swrOut'));
+});
+t('the verdict is for the antenna, not for the meter', () => {
+  go(''); cable('', 5); typeOwn('sw', 1.9); ok(/Fine for LoRa/.test(html('#swrNote')), html('#swrNote'));
+  cable('RG-58', 5); ok(/Worth fixing/.test(html('#swrNote')), html('#swrNote'));
+});
+t('the cable loss follows the frequency above', () => {
+  go('#f=868'); cable('RG-58', 5); typeOwn('sw', 1.5);
+  ok(html('#swrOut').includes(atAntenna(1.5, 'RG-58', 5).s.toFixed(2)), html('#swrOut'));
+});
+t('a reading worse than an open antenna through this cable says the fault is nearer the meter', () => {
+  go(''); cable('RG-174', 30); typeOwn('sw', 1.5);
+  ok(/connector|adapter/i.test(html('#swrNote')), html('#swrNote'));
+  ok(!/NaN|Infinity|undefined/.test(html('#swrOut') + html('#swrNote')), html('#swrOut'));
+});
+t('the help text says the cable loss counts twice', () => {
+  for (const l of ['en', 'ru', 'uk']) ok(/twice|дважды|двічі/.test(D.ab1[l]), l);
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

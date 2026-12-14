@@ -26,11 +26,15 @@
 <div class="wrap tool-more">
   <section class="panel" id="swr">
     <h2 class="panel-h" data-i="swrH">SWR in plain numbers</h2>
-    <p class="hint" data-i="swrHint">Type any one of the three readings; the others follow. A NanoVNA shows SWR and return loss directly.</p>
+    <p class="hint" data-i="swrHint">Type any one of the three readings; the others follow. A NanoVNA shows SWR and return loss directly. If the meter is at the radio end of a cable, pick the cable and its length: the cable's loss makes the SWR look better than it is at the antenna. The loss is taken at the frequency set above.</p>
     <div class="row">
       <label class="field"><span data-i="swrIn">SWR</span><input id="sw" type="number" min="1" step="0.01" inputmode="decimal"></label>
       <label class="field"><span data-i="rlIn">Return loss, dB</span><input id="rl" type="number" min="0" step="0.1" inputmode="decimal"></label>
       <label class="field"><span data-i="reflIn">Reflected power, %</span><input id="rp" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label>
+    </div>
+    <div class="row">
+      <label class="field"><span data-i="swcIn">Cable between the meter and the antenna</span><select id="swc"></select></label>
+      <label class="field"><span data-i="swlIn">Cable length, m</span><input id="swl" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label>
     </div>
     <dl class="stats" id="swrOut"></dl>
     <div id="swrNote"></div>
