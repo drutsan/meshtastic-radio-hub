@@ -27,9 +27,9 @@ function pick(f) {
 // The licence in plain words, one short sentence for each thing a person may want to do.
 function licWords(m) {
   const l = LICENSES[m.lic], out = [L('You may print it for yourself.', 'Печатать для себя можно.', 'Друкувати для себе можна.')];
-  if (m.terms === 'ask' && l.sell) out.push(L('You may sell prints only after you contact the author: the author’s text asks for it.', 'Продавать отпечатки можно, только сначала связавшись с автором: так сказано в тексте автора.', 'Продавати відбитки можна, лише спершу зв’язавшись з автором: так сказано в тексті автора.'));
-  else if (l.sell) out.push(L('You may sell prints.', 'Продавать отпечатки можно.', 'Продавати відбитки можна.'));
-  else out.push(L('You may not sell prints.', 'Продавать отпечатки нельзя.', 'Продавати відбитки не можна.'));
+  if (m.terms === 'ask' && l.sell) out.push(L('You may sell prints only after you contact the author: the author’s text asks for it.', 'Продавать отпечатки можно, только сначала связавшись с автором: так сказано в тексте автора.', 'Продавати надруковані копії можна, лише спершу зв’язавшись з автором: так сказано в тексті автора.'));
+  else if (l.sell) out.push(L('You may sell prints.', 'Продавать отпечатки можно.', 'Продавати надруковані копії можна.'));
+  else out.push(L('You may not sell prints.', 'Продавать отпечатки нельзя.', 'Продавати надруковані копії не можна.'));
   if (m.lic === 'SDFL') out.push(L('You may not pass the files on.', 'Передавать файлы другим нельзя.', 'Передавати файли іншим не можна.'));
   out.push({
     yes: L('You may share a changed version.', 'Изменённую версию можно выкладывать.', 'Змінену версію можна викладати.'),
@@ -47,15 +47,15 @@ function modelCard(m, board) {
   if (m.gps && !board.gps) tags.push(['', L('room for GPS', 'место под GPS', 'місце під GPS')]);
   if (m.sma) tags.push(['', L('SMA antenna', 'антенна SMA', 'антена SMA')]);
   if (m.out) tags.push(['', L('outdoor', 'для улицы', 'для вулиці')]);
-  if (LICENSES[m.lic].sell && !m.terms) tags.push(['ok', L('prints may be sold', 'отпечатки можно продавать', 'відбитки можна продавати')]);
+  if (LICENSES[m.lic].sell && !m.terms) tags.push(['ok', L('prints may be sold', 'отпечатки можно продавать', 'надруковані копії можна продавати')]);
   const others = m.fits.filter(b => b !== board.id).map(b => BOARDS.find(x => x.id === b).name);
   const licName = l.url ? `<a href="${l.url}" rel="license noopener" target="_blank">${esc(l.name)}</a>` : esc(l.name);
   return `<article class="link-card">
 <h3><a href="https://www.printables.com/model/${m.id}" rel="noopener" target="_blank">${esc(m.name)}</a></h3>
-<p class="fine">${esc(T(L(`by ${m.by}`, `автор: ${m.by}`, `автор: ${m.by}`)))} · ${esc(T(L(`Posted prints: ${m.makes}`, `Выложенных отпечатков: ${m.makes}`, `Викладених відбитків: ${m.makes}`)))} · ${esc(T(L(`updated ${m.upd}`, `обновлено ${m.upd}`, `оновлено ${m.upd}`)))}</p>
+<p class="fine">${esc(T(L(`by ${m.by}`, `автор: ${m.by}`, `автор: ${m.by}`)))} · ${esc(T(L(`Posted prints: ${m.makes}`, `Выложенных отпечатков: ${m.makes}`, `Фото надрукованих копій: ${m.makes}`)))} · ${esc(T(L(`updated ${m.upd}`, `обновлено ${m.upd}`, `оновлено ${m.upd}`)))}</p>
 ${tags.length ? `<p>${tags.map(([c, t]) => `<span class="badge${c ? ' ' + c : ''}">${esc(T(t))}</span>`).join(' ')}</p>` : ''}
 ${others.length ? `<p class="fine">${esc(T(L('Also fits: ', 'Подходит и для: ', 'Пасує й для: ')))}${esc(others.join(', '))}</p>` : ''}
-<p>${esc(T(L('Needs: ', 'Нужно: ', 'Потрібно: ')))}${esc(T(m.hw))}.${m.note ? ' ' + esc(T(m.note)) : ''}${m.step ? ' ' + esc(T(N.step)) : ''}</p>
+<p>${esc(T(L('Notes: ', 'Особенности: ', 'Особливості: ')))}${esc(T(m.hw))}.${m.note ? ' ' + esc(T(m.note)) : ''}${m.step ? ' ' + esc(T(N.step)) : ''}</p>
 <p class="fine">${licName}: ${esc(licWords(m))}</p>
 ${m.terms === 'personal' ? `<p class="callout warn">${esc(T(N.tonyg))}</p>` : ''}
 </article>`;
@@ -80,7 +80,7 @@ function renderList() {
     if (S.bat && pick({ ...f, bat: '' }).length) drop.push(L('the battery type', 'тип аккумулятора', 'тип акумулятора'));
     if (f.gps && pick({ ...f, gps: false }).length) drop.push(L('room for GPS', 'место под GPS', 'місце під GPS'));
     if (S.sma && pick({ ...f, sma: false }).length) drop.push(L('the SMA antenna', 'антенна SMA', 'антена SMA'));
-    if (S.sell && pick({ ...f, sell: false }).length) drop.push(L('selling prints', 'продажа отпечатков', 'продаж відбитків'));
+    if (S.sell && pick({ ...f, sell: false }).length) drop.push(L('selling prints', 'продажа отпечатков', 'продаж надрукованих копій'));
     if (pick({ ...f, out: !f.out }).length) drop.push(L('where it will live', 'где будет стоять', 'де стоятиме'));
     const dl = drop.map(x => T(x)).join(', ');
     h += `<p class="callout warn">${esc(T(dl

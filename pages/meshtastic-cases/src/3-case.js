@@ -5,7 +5,8 @@ const SMA = { r: 3.25, z: 6.5, room: 12, nut: 8 / Math.sqrt(3) }; // Ø6.5 mm fo
 const DIV = 1.6;                       // the wall between board and battery
 const LIP = { t: 1.6, h: 3 };          // the lid's lip: wall thickness and height
 
-// p: l, w, h (board), bat (null or l, w, h), cl (play around parts), wall, floor, top (room above parts),
+// p: l, w, h (board), bat (null or l, w, h), cl (play around parts), wall, floor, tape (foam tape under the
+// parts), top (room above parts),
 // usb { on, off (across, from the board's middle), z (centre above the floor) }, sma, win (null or x, y, w, h
 // from the board's USB end and lower edge), fit (play per side between lip and walls).
 function caseModel(p) {
@@ -15,7 +16,7 @@ function caseModel(p) {
   const inner = {
     l: Math.max(p.l, bat ? bat.l : 0) + 2 * p.cl + (p.sma ? SMA.room : 0),
     w: boardW + (bat ? DIV + bat.w + 2 * p.cl : 0),
-    h: Math.max(p.h, bat ? bat.h : 0) + p.top,
+    h: (p.tape || 0) + Math.max(p.h, bat ? bat.h : 0) + p.top,
   };
   // An SMA jack's nut sits against the far wall, under the lip: grow a low box until it fits.
   if (p.sma) inner.h = Math.max(inner.h, Math.ceil((SMA.z + SMA.nut + 0.5) * 10) / 10);
@@ -54,6 +55,8 @@ function caseModel(p) {
       errors.push(L(`The window reaches under the lid’s lip, which runs ${fmt(lo, 1)} mm in from the edge: make it smaller.`, `Окно заходит под ободок крышки, а он идёт в ${fmt(lo, 1)} мм от края: уменьшите окно.`, `Вікно заходить під обідок кришки, а він іде за ${fmt(lo, 1)} мм від краю: зменшіть вікно.`));
     else winHoles = [holeRound(x, at.win.y, p.win.w / 2, p.win.h / 2, 1, m)];
   }
+  const divH = Math.min(6, inner.h - 2);
+  if (bat && divH < 1) errors.push(L('There is too little room inside for the divider between the board and the battery: add room above the parts.', 'Внутри слишком мало места для перегородки между платой и аккумулятором: добавьте место над деталями.', 'Усередині замало місця для перегородки між платою й акумулятором: додайте місце над деталями.'));
   if (errors.length) return { errors, inner, outer, at, base: [], lid: [] };
 
   const base = [
@@ -64,7 +67,7 @@ function caseModel(p) {
     slab(inner.w, H - F, W, smaHoles, (u, v, w) => [outer.l - W + w, W + u, F + v]),
   ];
   if (bat) {
-    const y0 = W + boardW, divH = Math.min(6, inner.h - 2);
+    const y0 = W + boardW;
     at.divider = { y0, y1: y0 + DIV, h: divH };
     base.push(box(W, y0, F, outer.l - W, y0 + DIV, F + divH));
   }

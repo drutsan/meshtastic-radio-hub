@@ -16,7 +16,7 @@ const LICENSES = {
   'CC-BY-NC-SA': { name: 'CC BY-NC-SA 4.0', url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/', sell: false, remix: 'same', credit: true },
   'CC-BY-NC-ND': { name: 'CC BY-NC-ND 4.0', url: 'https://creativecommons.org/licenses/by-nc-nd/4.0/', sell: false, remix: 'no', credit: true },
   // Printables' own licence: printing for yourself only, no sharing the files, no selling prints.
-  'SDFL': { name: 'Printables Standard Digital File License', url: 'https://www.printables.com/model', sell: false, remix: 'no', credit: true },
+  'SDFL': { name: 'Printables Standard Digital File License', url: null, sell: false, remix: 'no', credit: false },
 };
 
 // Boards from the node planner that need a case. gps: the board has GPS on it, so "room for a GPS module" does not apply.
@@ -44,9 +44,8 @@ const READY = {
 // Notes shared by several models.
 const N = {
   tonyg: L('The author\u2019s text says the models are for personal use only.', 'В тексте автора сказано: модели только для личного использования.', 'У тексті автора сказано: моделі лише для особистого використання.'),
-  alley: L('The author\u2019s text allows selling prints only after you contact the author.', 'В тексте автора: продавать отпечатки можно, только связавшись сначала с автором.', 'У тексті автора: продавати відбитки можна, лише спершу зв\u2019язавшись з автором.'),
   step: L('Files are STEP only: open them in PrusaSlicer or Bambu Studio, or export STL from a CAD program.', 'Файлы только в STEP: откройте их в PrusaSlicer или Bambu Studio либо выгрузите STL из CAD-программы.', 'Файли лише у STEP: відкрийте їх у PrusaSlicer чи Bambu Studio або вивантажте STL із CAD-програми.'),
-  faketec: L('For the Faketec carrier board, which takes the small E22-xxxM22S module, not the 1 W E22-400M30S.', 'Для платы-носителя Faketec: она под маленький модуль E22-xxxM22S, а не под ваттный E22-400M30S.', 'Для плати-носія Faketec: вона під маленький модуль E22-xxxM22S, а не під ватний E22-400M30S.'),
+  faketec: L('For the Faketec carrier board, which takes the small E22-xxxM22S module, not the 1 W E22-400M30S.', 'Для платы-носителя Faketec: она под маленький модуль E22-xxxM22S, а не под модуль на 1 Вт E22-400M30S.', 'Для плати-носія Faketec: вона під маленький модуль E22-xxxM22S, а не під модуль на 1 Вт E22-400M30S.'),
 };
 
 // The catalog. id: the Printables model number. fits: board ids. bat: batteries it has room for
@@ -144,13 +143,13 @@ const MODELS = [
     hw: L('2 mm and 2.5 mm heat-set inserts', 'вплавляемые вставки 2 и 2,5 мм', 'вплавні вставки 2 і 2,5 мм'), note: L('Like the stock case, longer, with room for 3000 mAh; prints without supports.', 'Как штатный корпус, только длиннее, с местом под 3000 мА·ч; печатается без поддержек.', 'Як штатний корпус, тільки довший, з місцем під 3000 мА·год; друкується без підтримок.') },
   { id: '1439970', name: 'MeshPack Pro Wio Tracker L1', by: 'Alley Cat', lic: 'CC-BY-SA', makes: 6, upd: '2025-11-05', fits: ['wiol1'], bat: ['lipo'], terms: 'ask',
     hw: L('M2 screws', 'винты M2', 'гвинти M2'), note: L('Rugged, OLED and E-ink versions, battery up to 4000 mAh.', 'Прочный, версии для OLED и E-ink, аккумулятор до 4000 мА·ч.', 'Міцний, версії для OLED і E-ink, акумулятор до 4000 мА·год.') },
-  { id: '1411955', name: 'Faketec V4 Case', by: 'al31c0', lic: 'CC-BY-NC', makes: 6, upd: '2025-09-15', fits: ['promicro'], bat: ['18650'], gps: true, sma: true, faketec: true,
+  { id: '1411955', name: 'Faketec V4 Case', by: 'al31c0', lic: 'CC-BY-NC', makes: 6, upd: '2025-09-15', fits: ['promicro'], bat: ['18650'], gps: true, sma: true, 
     hw: L('snaps together', 'защёлкивается', 'защіпається'), note: L('Room for an ATGM336H GPS module.', 'Есть место под GPS-модуль ATGM336H.', 'Є місце під GPS-модуль ATGM336H.') },
-  { id: '1442889', name: 'Faketec V4 case Meshtastic MeshPhone with GPS and Oled', by: 'PunsiPuny', lic: 'CC-BY', makes: 4, upd: '2026-02-10', fits: ['promicro'], bat: ['lipo', '18650'], gps: true, faketec: true,
+  { id: '1442889', name: 'Faketec V4 case Meshtastic MeshPhone with GPS and Oled', by: 'PunsiPuny', lic: 'CC-BY', makes: 4, upd: '2026-02-10', fits: ['promicro'], bat: ['lipo', '18650'], gps: true, 
     hw: L('M2 or M3 screws, a 0.96-inch OLED', 'винты M2 или M3, экран OLED 0,96 дюйма', 'гвинти M2 або M3, екран OLED 0,96 дюйма') },
-  { id: '1615506', name: 'fakeTec Case', by: 'walldodge', lic: 'CC-BY', makes: 3, upd: '2026-08-15', fits: ['promicro'], bat: ['lipo'], sma: true, faketec: true,
+  { id: '1615506', name: 'fakeTec Case', by: 'walldodge', lic: 'CC-BY', makes: 3, upd: '2026-08-15', fits: ['promicro'], bat: ['lipo'], sma: true, 
     hw: L('snap-in back, two 1.7×6 self-tapping screws, an IPEX to SMA pigtail', 'задняя крышка на защёлках, два самореза 1,7×6, пигтейл IPEX–SMA', 'задня кришка на защіпках, два саморізи 1,7×6, пігтейл IPEX–SMA'), note: L('For a 103450 battery.', 'Под аккумулятор 103450.', 'Під акумулятор 103450.') },
-  { id: '1493862', name: 'Meshtastic FakeTec OLED case', by: 'unhild', lic: 'CC-BY-SA', makes: 2, upd: '2026-06-24', fits: ['promicro'], bat: ['lipo'], faketec: true,
+  { id: '1493862', name: 'Meshtastic FakeTec OLED case', by: 'unhild', lic: 'CC-BY-SA', makes: 2, upd: '2026-06-24', fits: ['promicro'], bat: ['lipo'], 
     hw: L('M2 inserts, an OLED, a buzzer and a vibration motor', 'вставки M2, экран OLED, пищалка и вибромотор', 'вставки M2, екран OLED, пищалка і вібромотор'), note: L('Made for the Faketec V5 board and a 103450 battery.', 'Сделан под плату Faketec V5 и аккумулятор 103450.', 'Зроблений під плату Faketec V5 і акумулятор 103450.') },
 ];
 
@@ -164,7 +163,7 @@ const PRESETS = {
   t3s3: { name: 'LILYGO T3-S3', l: 66, w: 36, h: 14, src: 'wiki.lilygo.cc', url: 'https://wiki.lilygo.cc/products/t3-series/t3-s3/' },
   tbeams: { name: 'LILYGO T-Beam Supreme', l: 114, w: 33, h: 28, src: 'wiki.lilygo.cc', url: 'https://wiki.lilygo.cc/products/t-beam-series/t-beam-supreme/', batInside: true },
   rak4631: { name: 'RAK19007 + RAK4631', l: 60, w: 30, h: 12, src: L('RAK datasheet for 60 × 30 mm; the height is a guess', 'даташит RAK для 60 × 30 мм, высота примерная', 'даташит RAK для 60 × 30 мм, висота приблизна'), url: 'https://docs.rakwireless.com/product-categories/wisblock/rak19007/datasheet/', guess: true },
-  xiao: { name: 'XIAO nRF52840 + Wio-SX1262 kit', l: 23, w: 22, h: 8, src: L('Seeed wiki', 'вики Seeed', 'вікі Seeed') },
+  xiao: { name: 'XIAO nRF52840 + Wio-SX1262 kit', l: 21, w: 17.8, h: 22, src: L('Seeed wiki, the kit put together', 'вики Seeed, набор в сборе', 'вікі Seeed, набір у зборі'), url: 'https://wiki.seeedstudio.com/xiao_nrf52840&_wio_SX1262_kit_for_meshtastic/', warn: L('Seeed’s datasheet gives other sizes for the same kit: measure yours.', 'В даташите Seeed для того же набора другие размеры: измерьте свой.', 'У даташиті Seeed для того самого набору інші розміри: виміряйте свій.') },
   perf: { name: L('Perfboard 70 × 50 mm (DIY builds)', 'Макетная плата 70 × 50 мм (самоделки)', 'Макетна плата 70 × 50 мм (саморобки)'), l: 70, w: 50, h: 15, guess: true },
   own: { name: L('My own sizes', 'Свои размеры', 'Власні розміри'), l: 50, w: 30, h: 12, guess: true },
 };

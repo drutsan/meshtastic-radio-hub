@@ -243,5 +243,85 @@ t('a size out of range is marked', () => {
   ok(el('gl').getAttribute('aria-invalid') === 'true', 'aria-invalid');
 });
 
+// Review of the cases branch.
+t('a field that follows another value shows what the model uses once that value changes', () => {
+  go('#b=heltecv3'); typeIn('genForm', 'gh', 20);
+  ok(el('guz').value === String(genVals().guz), el('guz').value + ' vs ' + genVals().guz);
+  typeIn('genForm', 'gl', 30);
+  ok(el('gwx').value === String(genVals().gwx) && el('gww').value === String(genVals().gww), el('gwx').value + ' ' + el('gww').value);
+});
+t('the field being typed in keeps what was typed', () => {
+  go('#b=heltecv3'); typeIn('genForm', 'gh', '2.');
+  ok(el('gh').value === '2.', el('gh').value);
+});
+t('parts on foam tape stay under the lid’s lip', () => {
+  const m = caseModel(P({ tape: 1 }));
+  ok(Math.abs(m.inner.h - (10.2 + 1 + 1)) < 1e-9, m.inner.h);
+  ok(m.at.lip.z0 - 2 >= 10.2 + 1 + 1 - 1e-9, m.at.lip.z0);
+  go('#b=heltecv3');
+  ok(genVals().gtape === 1, genVals().gtape);
+  ok(/× 12[.,]2 mm/.test(html("#genOut")), html("#genOut"));
+});
+t('the default USB slot height counts the foam tape', () => {
+  go('#b=heltecv3');
+  ok(genVals().guz === 1 + 10.2 / 2, genVals().guz);
+});
+t('too little room for the divider is an error, not a broken file', () => {
+  go('#b=heltecv3&gh=2&gb=own&gbh=2&gtop=0&gtape=0&gu=0');
+  ok(/divider/.test(html('#genErr')), html('#genErr'));
+  ok(el('dlBase').disabled === true, 'download disabled');
+});
+t('a link with built-in object names falls back to the defaults', () => {
+  go('#b=heltecv3&bat=toString'); ok(S.bat === '', S.bat);
+  go('#b=constructor'); ok(S.b === 'heltecv3', S.b);
+  go('#b=heltecv3&gp=constructor&gb=toString'); const v = genVals();
+  ok(v.gp === 'heltecv3' && v.gb === 'none', v.gp + ' ' + v.gb);
+  ok(!/NaN|—/.test(html('#genOut')), html('#genOut'));
+});
+const svgBox = () => { const h = html('#genFig'), m = h.match(/viewBox="0 0 (\d+) (\d+)"/); return { w: +m[1], h: +m[2], svg: h }; };
+t('the drawing holds the end view when the box is wider than long', () => {
+  go('#b=heltecv3&gb=own&gbl=50&gbw=50');
+  const b = svgBox();
+  for (const r of b.svg.matchAll(/<rect class="[^"]*" x="([-\d.]+)" y="[-\d.]+" width="([\d.]+)"/g)) ok(+r[1] + +r[2] <= b.w + 0.5, `rect to ${+r[1] + +r[2]} past ${b.w}`);
+});
+t('the end view of a tall narrow box stays a sane height', () => {
+  go('#b=heltecv3&gl=10&gw=10&gh=60&gtop=20&gu=0');
+  ok(svgBox().h <= 700, svgBox().h);
+});
+t('the Printables licence names no link and makes no claim it does not make', () => {
+  go('#b=heltecv3');
+  const card = modelCard(MODELS.find(m => m.lic === 'SDFL'), BOARDS[0]);
+  ok(!/printables\.com\/model"/.test(card), 'no link to the browse page');
+  ok(!/Name the author/.test(card), 'no credit claim');
+});
+t('an invalid field points to the error that explains it', () => {
+  go('#b=heltecv3&gl=5');
+  ok(el('gl').getAttribute('aria-describedby') === 'genErr', el('gl').getAttribute('aria-describedby'));
+  go('#b=heltecv3');
+  ok(el('gl').getAttribute('aria-describedby') === null, 'cleared');
+});
+t('a range in an error uses a real minus', () => {
+  go('#b=heltecv3&gux=99');
+  ok(/−50/.test(html('#genErr')), html('#genErr'));
+});
+t('a box that is only too wide is not called too long', () => {
+  go('#b=heltecv3&gb=own&gbw=200');
+  ok(/long or wide/.test(html('#genNotes')), html('#genNotes'));
+});
+t('the model card says notes, not needs', () => {
+  go('#b=heltecv3');
+  ok(!/Needs: /.test(html('#list')), 'no Needs:');
+});
+t('no watt word that reads as a slur', () => {
+  ok(!/ватн/i.test(JSON.stringify([N, MODELS, D])), 'ватн');
+});
+t('every preset that names a source links it', () => {
+  const bad = Object.entries(PRESETS).filter(([, p]) => p.src && !p.url).map(([k]) => k);
+  ok(!bad.length, bad.join());
+});
+t('the Ukrainian page calls prints something people say', () => {
+  ok(!/відбит/.test(JSON.stringify([LICENSES, D, BAT_FILTER])) && !/відбит/.test(licWords(MODELS[0]) + modelCard(MODELS[0], BOARDS[0])), 'відбитки');
+});
+
 print(fails ? `${fails} failed` : 'all passed');
 if (fails) throw new Error(`${fails} failed`);

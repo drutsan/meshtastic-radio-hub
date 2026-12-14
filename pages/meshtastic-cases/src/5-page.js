@@ -6,7 +6,7 @@ const D = {
   batL: L('Battery', 'Аккумулятор', 'Акумулятор'),
   gpsL: L('Room for a GPS module', 'Место под GPS-модуль', 'Місце під GPS-модуль'),
   smaL: L('SMA antenna through the case', 'Антенна SMA через корпус', 'Антена SMA крізь корпус'),
-  sellL: L('Only models whose prints I may sell', 'Только модели, отпечатки которых можно продавать', 'Лише моделі, відбитки яких можна продавати'),
+  sellL: L('Only models whose prints I may sell', 'Только модели, отпечатки которых можно продавать', 'Лише моделі, надруковані копії яких можна продавати'),
   resH: L('Cases to print', 'Корпуса для печати', 'Корпуси для друку'),
   genH: L('Make a simple case to your own sizes', 'Простой корпус под свои размеры', 'Простий корпус під власні розміри'),
   genHint: L('A plain box with a push-on lid, built here in your browser as two STL files for a slicer. Nothing is sent anywhere. Measure your board with calipers: the sizes in the list are the maker’s and are only a start.', 'Простая коробка с крышкой на трении. Страница строит её прямо в браузере, двумя STL-файлами для слайсера, и никуда их не отправляет. Измерьте плату штангенциркулем: размеры из списка взяты у производителя и годятся только для начала.', 'Проста коробка з кришкою на терті. Сторінка будує її просто в браузері, двома STL-файлами для слайсера, і нікуди їх не надсилає. Виміряйте плату штангенциркулем: розміри зі списку взято у виробника, і вони годяться лише для початку.'),
@@ -33,6 +33,7 @@ const D = {
   gwallL: L('Wall, mm', 'Стенка, мм', 'Стінка, мм'),
   gflL: L('Floor and lid, mm', 'Дно и крышка, мм', 'Дно й кришка, мм'),
   gclL: L('Play around parts, mm', 'Зазор вокруг деталей, мм', 'Зазор навколо деталей, мм'),
+  gtapeL: L('Foam tape under the parts, mm', 'Вспененный скотч под деталями, мм', 'Спінений скотч під деталями, мм'),
   gtopL: L('Room above the parts, mm', 'Место над деталями, мм', 'Місце над деталями, мм'),
   gfitL: L('Lid play per side, mm', 'Зазор крышки на сторону, мм', 'Зазор кришки на бік, мм'),
   dlBase: L('Download the box (STL)', 'Скачать коробку (STL)', 'Завантажити коробку (STL)'),
@@ -45,9 +46,9 @@ const D = {
   out4: L('Mount the box with its openings facing down, and drill a 2 mm hole at the lowest point so condensation can drain.', 'Ставьте коробку отверстиями вниз и просверлите в самой нижней точке отверстие 2 мм, чтобы стекал конденсат.', 'Ставте коробку отворами донизу й просвердліть у найнижчій точці отвір 2 мм, щоб стікав конденсат.'),
   out5: L('A lithium cell in a closed box in the sun gets far hotter than the air. Shade it, and check the charging temperature limits of the cell and the charger.', 'Литиевый элемент в закрытой коробке на солнце нагревается намного сильнее воздуха. Притените его и проверьте, при какой температуре элемент и зарядное устройство разрешают зарядку.', 'Літієвий елемент у закритій коробці на сонці нагрівається значно сильніше за повітря. Затініть його й перевірте, за якої температури елемент і зарядний пристрій дозволяють заряджання.'),
   ab1h: L('Where the models come from', 'Откуда модели', 'Звідки моделі'),
-  ab1: L('The list holds models from Printables made for the boards in the node planner, read on the date shown under the list. Each one links to its page, where the files, print settings and the author’s notes are. “Posted prints” counts people who uploaded a photo of their own print: a rough sign that a model works. Nothing here is a copy of anyone’s files.', 'В списке модели с Printables для плат из планировщика узла, данные на дату под списком. Каждая ссылка ведёт на страницу модели: там файлы, настройки печати и заметки автора. «Выложенных отпечатков» — сколько людей загрузили фото своего отпечатка: грубый признак того, что модель удачная. Чужих файлов здесь нет, только ссылки.', 'У списку моделі з Printables для плат із планувальника вузла, дані на дату під списком. Кожне посилання веде на сторінку моделі: там файли, налаштування друку й нотатки автора. «Викладених відбитків» — скільки людей завантажили фото свого відбитка: груба ознака того, що модель вдала. Чужих файлів тут немає, лише посилання.'),
+  ab1: L(`The list holds models from Printables made for the boards in the node planner, as they stood on ${CHECKED}. Each one links to its page, where the files, print settings and the author’s notes are. “Posted prints” counts people who uploaded a photo of their own print: a rough sign that a model works. Nothing here is a copy of anyone’s files.`, `В списке модели с Printables для плат из планировщика узла, данные на ${CHECKED}. Каждая ссылка ведёт на страницу модели: там файлы, настройки печати и заметки автора. «Выложенных отпечатков» — сколько людей загрузили фото своего отпечатка: грубый признак того, что модель удачная. Чужих файлов здесь нет, только ссылки.`, `У списку моделі з Printables для плат із планувальника вузла, дані на ${CHECKED}. Кожне посилання веде на сторінку моделі: там файли, налаштування друку й нотатки автора. «Фото надрукованих копій» — скільки людей завантажили фото своєї надрукованої копії: груба ознака того, що модель вдала. Чужих файлів тут немає, лише посилання.`),
   ab2h: L('Licences in plain words', 'Лицензии простыми словами', 'Ліцензії простими словами'),
-  ab2: L('Every model can be printed for yourself. Creative Commons licences with NC forbid selling prints, ND forbids sharing changed versions, SA asks that changed versions keep the same licence, and BY asks you to name the author. The Printables Standard Digital File License allows personal use only. Some authors add their own terms in the description, and the list flags those. The model’s own page decides: read it before you sell anything.', 'Любую модель можно напечатать для себя. Лицензии Creative Commons с NC запрещают продавать отпечатки, ND запрещает выкладывать изменённые версии, SA требует выкладывать их под той же лицензией, BY требует указывать автора. Стандартная лицензия Printables (Standard Digital File License) разрешает только личное использование. Некоторые авторы добавляют в описание свои условия, список их отмечает. Решает страница самой модели: прочтите её, прежде чем что-то продавать.', 'Будь-яку модель можна надрукувати для себе. Ліцензії Creative Commons з NC забороняють продавати відбитки, ND забороняє викладати змінені версії, SA вимагає викладати їх під тією самою ліцензією, BY вимагає вказувати автора. Стандартна ліцензія Printables (Standard Digital File License) дозволяє лише особисте використання. Деякі автори додають в опис власні умови, список їх позначає. Вирішує сторінка самої моделі: прочитайте її, перш ніж щось продавати.'),
+  ab2: L('Every model can be printed for yourself. Creative Commons licences with NC forbid selling prints, ND forbids sharing changed versions, SA asks that changed versions keep the same licence, and BY asks you to name the author. The Printables Standard Digital File License allows personal use only. Some authors add their own terms in the description, and the list flags those. The model’s own page decides: read it before you sell anything.', 'Любую модель можно напечатать для себя. Лицензии Creative Commons с NC запрещают продавать отпечатки, ND запрещает выкладывать изменённые версии, SA требует выкладывать их под той же лицензией, BY требует указывать автора. Стандартная лицензия Printables (Standard Digital File License) разрешает только личное использование. Некоторые авторы добавляют в описание свои условия, список их отмечает. Решает страница самой модели: прочтите её, прежде чем что-то продавать.', 'Будь-яку модель можна надрукувати для себе. Ліцензії Creative Commons з NC забороняють продавати надруковані копії, ND забороняє викладати змінені версії, SA вимагає викладати їх під тією самою ліцензією, BY вимагає вказувати автора. Стандартна ліцензія Printables (Standard Digital File License) дозволяє лише особисте використання. Деякі автори додають в опис власні умови, список їх позначає. Вирішує сторінка самої моделі: прочитайте її, перш ніж щось продавати.'),
   ab3h: L('How the generated case is built', 'Как устроен корпус из генератора', 'Як влаштовано корпус із генератора'),
   ab3: L('The box is a floor, four walls and, with a battery, a low divider between the battery and the board, so wires can pass over it. Inside it is the board plus the play on each side; the lid’s lip goes in above the parts. The USB-C slot is 13 × 7 mm, for the moulding of a cable’s plug, and the SMA hole is 6.5 mm across, for a jack with an 8 mm nut. Each STL file holds a few closed solids that touch; slicers join them.', 'Коробка — это дно, четыре стенки и, если есть аккумулятор, низкая перегородка между ним и платой: провода проходят над ней. Внутри — плата плюс зазор с каждой стороны; ободок крышки входит выше деталей. Прорезь USB-C 13 × 7 мм — под пластиковый корпус штекера кабеля, отверстие SMA 6,5 мм — под разъём с гайкой 8 мм. Каждый STL-файл — несколько замкнутых тел, которые касаются друг друга; слайсер их объединяет.', 'Коробка — це дно, чотири стінки й, якщо є акумулятор, низька перегородка між ним і платою: дроти проходять над нею. Усередині — плата плюс зазор з кожного боку; обідок кришки заходить вище за деталі. Проріз USB-C 13 × 7 мм — під пластиковий корпус штекера кабелю, отвір SMA 6,5 мм — під роз’єм із гайкою 8 мм. Кожен STL-файл — кілька замкнених тіл, що торкаються одне одного; слайсер їх об’єднує.'),
   ab4h: L('Before you print', 'Перед печатью', 'Перед друком'),
@@ -55,7 +56,7 @@ const D = {
 };
 
 // Generator fields: allowed range of each number, and the yes/no ones.
-const GNUM = { gl: [10, 200], gw: [10, 200], gh: [2, 60], gbl: [10, 200], gbw: [5, 200], gbh: [2, 60], guz: [0, 60], gux: [-50, 50], gwx: [0, 200], gwy: [0, 200], gww: [5, 200], gwh: [5, 200], gwall: [1.2, 5], gfl: [1.2, 5], gcl: [0, 3], gtop: [0, 20], gfit: [0, 1] };
+const GNUM = { gl: [10, 200], gw: [10, 200], gh: [2, 60], gbl: [10, 200], gbw: [5, 200], gbh: [2, 60], guz: [0, 60], gux: [-50, 50], gwx: [0, 200], gwy: [0, 200], gww: [5, 200], gwh: [5, 200], gwall: [1.2, 5], gfl: [1.2, 5], gcl: [0, 3], gtape: [0, 5], gtop: [0, 20], gfit: [0, 1] };
 const GBOOL = ['gu', 'gs', 'gwn'];
 const GNAME = {
   gl: L('Board length', 'Длина платы', 'Довжина плати'), gw: L('Board width', 'Ширина платы', 'Ширина плати'), gh: L('Board height', 'Высота платы', 'Висота плати'),
@@ -63,21 +64,22 @@ const GNAME = {
   guz: L('USB slot height', 'Высота прорези USB', 'Висота прорізу USB'), gux: L('USB slot offset', 'Смещение прорези USB', 'Зсув прорізу USB'),
   gwx: L('Window position along', 'Положение окна вдоль', 'Положення вікна вздовж'), gwy: L('Window position across', 'Положение окна поперёк', 'Положення вікна впоперек'),
   gww: L('Window length', 'Длина окна', 'Довжина вікна'), gwh: L('Window width', 'Ширина окна', 'Ширина вікна'),
-  gwall: L('Wall', 'Стенка', 'Стінка'), gfl: L('Floor and lid', 'Дно и крышка', 'Дно й кришка'), gcl: L('Play around parts', 'Зазор вокруг деталей', 'Зазор навколо деталей'),
+  gwall: L('Wall', 'Стенка', 'Стінка'), gfl: L('Floor and lid', 'Дно и крышка', 'Дно й кришка'), gcl: L('Play around parts', 'Зазор вокруг деталей', 'Зазор навколо деталей'), gtape: L('Foam tape under the parts', 'Вспененный скотч под деталями', 'Спінений скотч під деталями'),
   gtop: L('Room above the parts', 'Место над деталями', 'Місце над деталями'), gfit: L('Lid play', 'Зазор крышки', 'Зазор кришки'),
 };
 const DIMS = ['gp', 'gl', 'gw', 'gh', 'guz', 'gux', 'gwx', 'gwy', 'gww', 'gwh'];
 const GKEYS = ['gp', 'gb', ...Object.keys(GNUM), ...GBOOL];
 
 const S = { b: 'heltecv3', out: false, bat: '', gps: false, sma: false, sell: false, g: {} };
-const presetFor = b => (PRESETS[b] ? b : b === 'promicro' || b === 'ebytes3' ? 'perf' : 'own');
+const own = (o, k) => k != null && Object.prototype.hasOwnProperty.call(o, k);
+const presetFor = b => (own(PRESETS, b) ? b : b === 'promicro' || b === 'ebytes3' ? 'perf' : 'own');
 const r2 = n => Math.round(n * 100) / 100;
 
 function readHash() {
   const q = new URLSearchParams(location.hash.slice(1)), b = q.get('b');
-  S.b = BOARDS.some(x => x.id === b) || READY[b] ? b : 'heltecv3';
+  S.b = BOARDS.some(x => x.id === b) || own(READY, b) ? b : 'heltecv3';
   S.out = q.get('use') === 'out';
-  S.bat = q.get('bat') in BAT_FILTER ? q.get('bat') : '';
+  S.bat = own(BAT_FILTER, q.get('bat')) ? q.get('bat') : '';
   for (const k of ['gps', 'sma', 'sell']) S[k] = q.get(k) === '1';
   S.g = {};
   for (const k of GKEYS) if (q.has(k)) S.g[k] = q.get(k);
@@ -94,8 +96,8 @@ function save() {
 
 // The generator's values: what the link sets, else the board's sizes and plain defaults.
 function genVals() {
-  const g = S.g, gp = PRESETS[g.gp] ? g.gp : presetFor(S.b), pr = PRESETS[gp];
-  const gb = BATTERIES[g.gb] ? g.gb : pr.batInside ? 'none' : ({ lipo: 'b103450', 18650: 'h18650', '2x18650': 'h2x18650' }[S.bat] || 'none');
+  const g = S.g, gp = own(PRESETS, g.gp) ? g.gp : presetFor(S.b), pr = PRESETS[gp];
+  const gb = own(BATTERIES, g.gb) ? g.gb : pr.batInside ? 'none' : ({ lipo: 'b103450', 18650: 'h18650', '2x18650': 'h2x18650' }[S.bat] || 'none');
   const bt = BATTERIES[gb], v = { gp, gb, bad: [] };
   const num = (k, def) => {
     const raw = g[k];
@@ -106,16 +108,17 @@ function genVals() {
   };
   num('gl', pr.l); num('gw', pr.w); num('gh', pr.h);
   num('gbl', bt.l || 50); num('gbw', bt.w || 34); num('gbh', bt.h || 10);
-  num('guz', r2(v.gh / 2)); num('gux', 0);
+  num('gtape', 1);
+  num('guz', r2(v.gtape + v.gh / 2)); num('gux', 0);
   num('gww', r2(Math.max(5, Math.min(26, v.gl - 4)))); num('gwh', r2(Math.max(5, Math.min(14, v.gw - 4))));
   num('gwx', r2(Math.max(0, (v.gl - v.gww) / 2))); num('gwy', r2(Math.max(0, (v.gw - v.gwh) / 2)));
   num('gwall', 2); num('gfl', 2); num('gcl', 0.5); num('gtop', 1); num('gfit', 0.2);
   const dflt = { gu: true, gs: S.sma, gwn: false };
-  for (const k of GBOOL) v[k] = k in g ? g[k] === '1' : dflt[k];
+  for (const k of GBOOL) v[k] = own(g, k) ? g[k] === '1' : dflt[k];
   return v;
 }
 const params = v => ({
-  l: v.gl, w: v.gw, h: v.gh, bat: v.gb === 'none' ? null : { l: v.gbl, w: v.gbw, h: v.gbh }, cl: v.gcl, wall: v.gwall, floor: v.gfl, top: v.gtop,
+  l: v.gl, w: v.gw, h: v.gh, bat: v.gb === 'none' ? null : { l: v.gbl, w: v.gbw, h: v.gbh }, cl: v.gcl, wall: v.gwall, floor: v.gfl, tape: v.gtape, top: v.gtop,
   usb: { on: v.gu, off: v.gux, z: v.guz }, sma: v.gs, win: v.gwn ? { x: v.gwx, y: v.gwy, w: v.gww, h: v.gwh } : null, fit: v.gfit,
 });
 
@@ -134,6 +137,11 @@ function buildForm() {
   fillGen();
 }
 // Put the generator's values in its fields; a field being typed in is left alone by the input handler.
+// Fields still at their defaults follow the values they come from (the slot height follows the board's).
+function followGen(typing) {
+  const v = genVals();
+  for (const k of Object.keys(GNUM)) if (k !== typing && S.g[k] == null) $('#' + k).value = String(v[k]);
+}
 function fillGen() {
   const v = genVals();
   $('#gp').value = v.gp; $('#gb').value = v.gb;
@@ -146,13 +154,18 @@ function render() { renderList(); renderGen(); }
 function renderGen() {
   const v = genVals(), pr = PRESETS[v.gp];
   $('#gpSrc').innerHTML = pr.batInside ? `${esc(T(L('Sizes from ', 'Размеры: ', 'Розміри: ')))}<a href="${pr.url}" rel="noopener" target="_blank">${esc(T(pr.src))}</a>. ${esc(T(L('They include its 18650 holder, so no battery goes beside it.', 'В них входит держатель 18650, поэтому аккумулятор рядом не нужен.', 'У них входить тримач 18650, тому акумулятор поруч не потрібен.')))}`
-    : pr.src ? `${esc(T(L('Sizes from ', 'Размеры: ', 'Розміри: ')))}${pr.url ? `<a href="${pr.url}" rel="noopener" target="_blank">${esc(T(pr.src))}</a>` : esc(T(pr.src))}.${pr.guess ? ' ' + esc(T(L('Measure the height yourself.', 'Высоту измерьте сами.', 'Висоту виміряйте самі.'))) : ''}`
+    : pr.src ? `${esc(T(L('Sizes from ', 'Размеры: ', 'Розміри: ')))}${pr.url ? `<a href="${pr.url}" rel="noopener" target="_blank">${esc(T(pr.src))}</a>` : esc(T(pr.src))}.${pr.guess ? ' ' + esc(T(L('Measure the height yourself.', 'Высоту измерьте сами.', 'Висоту виміряйте самі.'))) : ''}${pr.warn ? ' ' + esc(T(pr.warn)) : ''}`
     : esc(T(L('Type your board’s sizes, measured with calipers.', 'Впишите размеры своей платы, измеренные штангенциркулем.', 'Впишіть розміри своєї плати, виміряні штангенциркулем.')));
   $('#gbDims').hidden = v.gb === 'none';
   $('#guDims').hidden = !v.gu;
   $('#gwDims').hidden = !v.gwn;
-  for (const k of Object.keys(GNUM)) { const e = $('#' + k); if (v.bad.includes(k)) e.setAttribute('aria-invalid', 'true'); else e.removeAttribute('aria-invalid'); }
-  let errs = v.bad.map(k => L(`${GNAME[k].en}: ${GNUM[k][0]}–${GNUM[k][1]} mm.`, `${GNAME[k].ru}: ${GNUM[k][0]}–${GNUM[k][1]} мм.`, `${GNAME[k].uk}: ${GNUM[k][0]}–${GNUM[k][1]} мм.`));
+  for (const k of Object.keys(GNUM)) {
+    const e = $('#' + k);
+    if (v.bad.includes(k)) { e.setAttribute('aria-invalid', 'true'); e.setAttribute('aria-describedby', 'genErr'); }
+    else { e.removeAttribute('aria-invalid'); e.removeAttribute('aria-describedby'); }
+  }
+  const n = x => fmt(x, Number.isInteger(x) ? 0 : 1).replace(/^-/, '\u2212'), range = k => `${n(GNUM[k][0])}\u2013${n(GNUM[k][1])}`;
+  let errs = v.bad.map(k => L(`${GNAME[k].en}: ${range(k)} mm.`, `${GNAME[k].ru}: ${range(k)} мм.`, `${GNAME[k].uk}: ${range(k)} мм.`));
   const m = errs.length ? null : caseModel(params(v));
   if (m) errs = m.errors;
   const err = $('#genErr');
@@ -170,7 +183,7 @@ function renderGen() {
   ];
   $('#genOut').innerHTML = st.map(([k, x]) => `<div><dt>${esc(T(k))}</dt><dd>${esc(x)}</dd></div>`).join('');
   const notes = [];
-  if (o.l > 200 || o.w > 200) notes.push(L('It is longer than 200 mm: check that it fits your printer’s bed.', 'Длина больше 200 мм: проверьте, поместится ли на стол принтера.', 'Довжина понад 200 мм: перевірте, чи поміститься на стіл принтера.'));
+  if (o.l > 200 || o.w > 200) notes.push(L('It is more than 200 mm long or wide: check that it fits your printer’s bed.', 'Длина или ширина больше 200 мм: проверьте, поместится ли на стол принтера.', 'Довжина чи ширина понад 200 мм: перевірте, чи поміститься на стіл принтера.'));
   notes.push(L('Untested until you print it: print the box first and try the board, the battery and the USB plug in it before you print the lid.', 'Не проверено, пока не напечатаете: сначала напечатайте коробку и примерьте в ней плату, аккумулятор и штекер USB, потом печатайте крышку.', 'Не перевірено, доки не надрукуєте: спершу надрукуйте коробку й приміряйте в ній плату, акумулятор і штекер USB, потім друкуйте кришку.'));
   notes.push(L('Print the box floor down and the lid plate down. Neither needs supports.', 'Коробку печатайте дном вниз, крышку — плоской стороной вниз. Поддержки не нужны.', 'Коробку друкуйте дном донизу, кришку — пласким боком донизу. Підтримки не потрібні.'));
   notes.push(L('Hold the board and the battery with double-sided foam tape. The lid holds by friction: if it is loose, print it again with less play; if tight, with more.', 'Плату и аккумулятор держите на двустороннем вспененном скотче. Крышка держится на трении: если болтается, перепечатайте её с меньшим зазором, если туго — с большим.', 'Плату й акумулятор тримайте на двобічному спіненому скотчі. Кришка тримається на терті: якщо теліпається, передрукуйте її з меншим зазором, якщо туго — з більшим.'));
@@ -201,19 +214,19 @@ function drawCase(m, v) {
   if (m.at.usb) { g.push(rect(-0.6, m.at.usb.y - SLOT.hw, W + 0.6, m.at.usb.y + SLOT.hw, 'port')); g.push(text(px - 6, Y(m.at.usb.y) + 5, 'USB', 'end')); }
   if (m.at.sma) { g.push(rect(o.l - W - 0.6, m.at.sma.y - SMA.r, o.l + 0.6, m.at.sma.y + SMA.r, 'port')); g.push(text(X(o.l) + 6, Y(m.at.sma.y) + 5, 'SMA')); }
   // The USB end from outside: the viewer's right is the box's lower edge.
-  const top = py + o.w * k + 58, lid = v.gfl, H = o.h + lid;
-  const EX = y => px + (o.w - y) * k, EZ = z => top + (H - z) * k;
-  const erect = (y0, z0, y1, z1, c) => `<rect class="${c}" x="${EX(y1).toFixed(1)}" y="${EZ(z1).toFixed(1)}" width="${((y1 - y0) * k).toFixed(1)}" height="${((z1 - z0) * k).toFixed(1)}"/>`;
+  const top = py + o.w * k + 58, lid = v.gfl, H = o.h + lid, ke = Math.min(k, 240 / H, 540 / o.w);
+  const EX = y => px + (o.w - y) * ke, EZ = z => top + (H - z) * ke;
+  const erect = (y0, z0, y1, z1, c) => `<rect class="${c}" x="${EX(y1).toFixed(1)}" y="${EZ(z1).toFixed(1)}" width="${((y1 - y0) * ke).toFixed(1)}" height="${((z1 - z0) * ke).toFixed(1)}"/>`;
   g.push(text(px, top - 14, T(L('USB end, seen from outside, lid on', 'Торец с USB снаружи, крышка надета', 'Торець з USB ззовні, кришку надіто')), 'cap'));
   g.push(erect(0, 0, o.w, o.h, 'wall'), erect(0, o.h, o.w, H, 'lid'));
   g.push(`<line class="lip" x1="${EX(o.w - W).toFixed(1)}" x2="${EX(W).toFixed(1)}" y1="${EZ(m.at.lip.z0).toFixed(1)}" y2="${EZ(m.at.lip.z0).toFixed(1)}"/>`);
   if (m.at.usb) {
     const u = m.at.usb;
-    g.push(`<rect class="hole" x="${EX(u.y + SLOT.hw).toFixed(1)}" y="${EZ(u.z + SLOT.hh).toFixed(1)}" width="${(2 * SLOT.hw * k).toFixed(1)}" height="${(2 * SLOT.hh * k).toFixed(1)}" rx="${(SLOT.hh * k).toFixed(1)}"/>`);
+    g.push(`<rect class="hole" x="${EX(u.y + SLOT.hw).toFixed(1)}" y="${EZ(u.z + SLOT.hh).toFixed(1)}" width="${(2 * SLOT.hw * ke).toFixed(1)}" height="${(2 * SLOT.hh * ke).toFixed(1)}" rx="${(SLOT.hh * ke).toFixed(1)}"/>`);
   }
-  const hgt = top + H * k + 16;
+  const hgt = top + H * ke + 16;
   const label = T(L(`Case drawing: ${fmt(o.l, 1)} by ${fmt(o.w, 1)} mm, ${fmt(H, 1)} mm tall with the lid`, `Чертёж корпуса: ${fmt(o.l, 1)} на ${fmt(o.w, 1)} мм, высота с крышкой ${fmt(H, 1)} мм`, `Креслення корпусу: ${fmt(o.l, 1)} на ${fmt(o.w, 1)} мм, висота з кришкою ${fmt(H, 1)} мм`));
-  const vw = (px * 2 + o.l * k).toFixed(0), vh = hgt.toFixed(0);
+  const vw = (px * 2 + Math.max(o.l * k, o.w * ke, 300)).toFixed(0), vh = hgt.toFixed(0);
   return `<svg viewBox="0 0 ${vw} ${vh}" width="${vw}" height="${vh}" role="img" aria-label="${esc(label)}">${g.join('')}</svg>`;
 }
 
@@ -261,7 +274,7 @@ const onGen = e => {
   if (id === 'gp') { if (t.value === S.g.gp) return; for (const k of DIMS) delete S.g[k]; S.g.gp = t.value; fillGen(); }
   else if (id === 'gb') { if (t.value === S.g.gb) return; for (const k of ['gbl', 'gbw', 'gbh']) delete S.g[k]; S.g.gb = t.value; fillGen(); }
   else if (GBOOL.includes(id)) S.g[id] = t.checked ? '1' : '0';
-  else if (id in GNUM) S.g[id] = t.value;
+  else if (own(GNUM, id)) { S.g[id] = t.value; followGen(id); }
   else return;
   save(); renderGen();
 };

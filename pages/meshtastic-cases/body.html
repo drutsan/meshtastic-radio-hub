@@ -52,12 +52,13 @@
           <label class="field"><span data-i="gwallL">Wall, mm</span><input id="gwall" type="number" min="1.2" max="5" step="0.1" inputmode="decimal"></label>
           <label class="field"><span data-i="gflL">Floor and lid, mm</span><input id="gfl" type="number" min="1.2" max="5" step="0.1" inputmode="decimal"></label>
           <label class="field"><span data-i="gclL">Play around parts, mm</span><input id="gcl" type="number" min="0" max="3" step="0.1" inputmode="decimal"></label>
+          <label class="field"><span data-i="gtapeL">Foam tape under the parts, mm</span><input id="gtape" type="number" min="0" max="5" step="0.1" inputmode="decimal"></label>
           <label class="field"><span data-i="gtopL">Room above the parts, mm</span><input id="gtop" type="number" min="0" max="20" step="0.1" inputmode="decimal"></label>
           <label class="field"><span data-i="gfitL">Lid play per side, mm</span><input id="gfit" type="number" min="0" max="1" step="0.05" inputmode="decimal"></label>
         </div>
       </details>
     </form>
-    <small class="callout bad" id="genErr" hidden></small>
+    <small class="callout bad" id="genErr" aria-live="polite" hidden></small>
     <div class="case-fig" id="genFig"></div>
     <dl class="stats" id="genOut"></dl>
     <div class="actions">
@@ -80,7 +81,7 @@
 </div>
 <div class="wrap">
   <div class="about">
-    <section><h2 data-i="ab1h">Where the models come from</h2><p data-i="ab1">The list holds models from Printables made for the boards in the node planner, read on the date shown under the list. Each one links to its page, where the files, print settings and the author&rsquo;s notes are. &ldquo;Posted prints&rdquo; counts people who uploaded a photo of their own print: a rough sign that a model works. Nothing here is a copy of anyone&rsquo;s files.</p></section>
+    <section><h2 data-i="ab1h">Where the models come from</h2><p data-i="ab1">The list holds models from Printables made for the boards in the node planner, as they stood on the date they were checked. Each one links to its page, where the files, print settings and the author&rsquo;s notes are. &ldquo;Posted prints&rdquo; counts people who uploaded a photo of their own print: a rough sign that a model works. Nothing here is a copy of anyone&rsquo;s files.</p></section>
     <section><h2 data-i="ab2h">Licences in plain words</h2><p data-i="ab2">Every model can be printed for yourself. Creative Commons licences with NC forbid selling prints, ND forbids sharing changed versions, SA asks that changed versions keep the same licence, and BY asks you to name the author. The Printables Standard Digital File License allows personal use only. Some authors add their own terms in the description, and the list flags those. The model&rsquo;s own page decides: read it before you sell anything.</p></section>
     <section><h2 data-i="ab3h">How the generated case is built</h2><p data-i="ab3">The box is a floor, four walls and, with a battery, a low divider between the battery and the board, so wires can pass over it. Inside it is the board plus the play on each side; the lid&rsquo;s lip goes in above the parts. The USB-C slot is 13 &times; 7 mm, for the moulding of a cable&rsquo;s plug, and the SMA hole is 6.5 mm across, for a jack with an 8 mm nut. Each STL file holds a few closed solids that touch; slicers join them.</p></section>
     <section><h2 data-i="ab4h">Before you print</h2><p data-i="ab4">The generated case has not been printed by us for your board: print the box first and check the board, the battery and the USB plug before you print the lid. Printers differ, so if the lid is loose or tight, change its play and print the lid again. Hold the board and battery with double-sided foam tape, and never let a lithium cell rest against hot parts or sharp pins.</p></section>
