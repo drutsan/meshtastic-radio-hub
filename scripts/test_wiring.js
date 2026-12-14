@@ -19,6 +19,10 @@ t('XIAO RP2350 label of GPIO 5 is D3', () => eq(MCUS.xiao_rp2350.label(5), 'D3')
 t('Pico label of GP3 names physical pin 5', () => eq(MCUS.pico.label(3), 'GP3 · pin 5'));
 t('Raspberry Pi BCM 21 is header pin 40', () => eq(PI_HEADER[21], 40));
 t('Raspberry Pi label of BCM 8', () => eq(MCUS.rpi.label(8), 'GPIO 8 · pin 24'));
+t('every build firmware enables each listed module chip', () => {
+  const flag = { SX1262: 'USE_SX1262', SX1268: 'USE_SX1268', LLCC68: 'USE_LLCC68', SX1276: 'USE_RF95', SX1278: 'USE_RF95', LR1121: 'USE_LR1121' };
+  for (const [id, b] of Object.entries(BUILDS)) if (!b.pi) for (const m of b.modules) ok(PINS[b.env][flag[MODULES[m].chip]], id + ' ' + m);
+});
 t('E22-900M30S pad numbers', () => eq([MODULES.e22_900m30s.pads.NSS, MODULES.e22_900m30s.pads.RXEN], [19, 6]));
 
 if (typeof wires === 'function') {
@@ -55,6 +59,30 @@ if (typeof wires === 'function') {
     const ws = wires('promicro', 'e22_900m30s', new Set(['gps']));
     ok(ws.some(w => w.kind === 'bus' && w.from === 'P0.22'));
   });
+  t('every build and module pair wires every required radio signal', () => {
+    for (const [id, b] of Object.entries(BUILDS)) for (const m of b.modules) {
+      const ws = wires(id, m, new Set(availableExtras(id)));
+      for (const w of ws) if (!w.optional && w.kind !== 'jumper') ok(w.from, id + ' ' + m + ' ' + w.sig);
+    }
+  });
+  t('WIZnet build wires E22P RFEN to GP3 and bridges DIO2', () => {
+    const ws = wires('w5500_pico2', 'e22p_868m30s', new Set());
+    eq(find(ws, 'RFEN').from, 'GP3 · pin 5');
+    eq(ws.filter(w => w.kind === 'jumper').map(w => [w.from, w.to]), [['TXEN', 'DIO2']]);
+  });
+  t('XIAO M33S build already caps the chip power', () => {
+    const cs = checks('xiao_e22_33s', 'e22_900m33s').filter(c => /8 dBm/.test(c.text.en));
+    eq(cs.map(c => c.level), ['info']);
+  });
+  t('SX1268 on a build without TCXO_OPTIONAL is flagged bad', () => {
+    ok(checks('tenergy', 'e22_400m30s').some(c => c.level === 'bad' && /12658/.test(c.text.en)));
+  });
+  t('ESP32-S3 GPIO 48 warning shows for the T-Energy build', () => ok(checks('tenergy', 'e22_900m30s').some(c => /GPIO 48/.test(c.text.en))));
+  t('DIY V1 + E22 warns about RXEN and points to V1.1', () => ok(checks('diy_v1', 'e22_900m30s').some(c => c.level !== 'info' && /V1\.1/.test(c.text.en))));
+  t('Raspberry Pi + E22-400 says to set Module: sx1268', () => ok(checks('pi_meshadv', 'e22_400m30s').some(c => /Module: sx1268/.test(c.text.en))));
+  t('hi-power module on ESP32 takes 5 V', () => eq(find(wires('diy_v1_1', 'e22_900m30s', new Set()), 'VCC').src, 'v5'));
+  t('22 dBm module takes 3.3 V', () => eq(find(wires('promicro', 'ra01sh', new Set()), 'VCC').src, 'v3'));
+  t('RFM95 on the Pro Micro uses DIO0 on P0.29', () => eq(find(wires('promicro', 'rfm95', new Set()), 'DIO0').from, 'P0.29'));
   t('Raspberry Pi + MeshAdv wiring', () => {
     const ws = wires('pi_meshadv', 'e22_900m30s', new Set());
     eq(['NSS', 'DIO1', 'BUSY', 'NRST', 'TXEN', 'RXEN', 'SCK'].map(s => find(ws, s).from),

@@ -1,0 +1,189 @@
+// ---- wires and checks ----
+// wires(buildId, moduleId, extras) -> [{sig, from, to, pin, pad, kind, optional, why, src, extra}]
+//   kind: power | gnd | spi | ctl | bus | jumper. from is the board pin label (string or L()); to is the module pin.
+// checks(buildId, moduleId, extras?) -> [{level: 'bad' | 'warn' | 'info', text: L()}], worst first.
+
+const SIG_WHY = {
+  NSS: L('SPI chip select', 'Выбор микросхемы SPI'),
+  SCK: L('SPI clock', 'Тактовый сигнал SPI'),
+  MOSI: L('SPI data to the module', 'Данные SPI в модуль'),
+  MISO: L('SPI data from the module', 'Данные SPI из модуля'),
+  NRST: L('Reset', 'Сброс'), RESET: L('Reset', 'Сброс'), NRESET: L('Reset', 'Сброс'),
+  BUSY: L('Module busy', 'Модуль занят'),
+  DIO1: L('Interrupt: packet sent or received', 'Прерывание: пакет отправлен или принят'),
+  DIO0: L('Interrupt: packet sent or received', 'Прерывание: пакет отправлен или принят'),
+  DIO9: L('Interrupt: packet sent or received', 'Прерывание: пакет отправлен или принят'),
+};
+const SPI_SIGS = new Set(['NSS', 'SCK', 'MOSI', 'MISO']);
+const OPTIONAL_SIGS = { sx127x: new Set(['DIO1']) };
+const EXTRA_TAG = { oled: 'OLED', gps: 'GPS', button: 'BTN', buzzer: 'BUZ', eth: 'ETH' };
+
+const isPin = v => typeof v === 'number' && v >= 0;
+
+// Pin values for a build: macro -> value (number, null for "not connected", true for a flag).
+function buildPins(b) {
+  if (!b.pi) {
+    const out = {};
+    for (const [k, v] of Object.entries(PINS[b.env])) out[k] = v[0];
+    return out;
+  }
+  const l = PICONF[b.pi].lora;
+  const out = { SX126X_CS: l.CS, SX126X_DIO1: l.IRQ, SX126X_BUSY: l.Busy, SX126X_RESET: l.Reset, SX126X_TXEN: l.TXen ?? null, SX126X_RXEN: l.RXen ?? null };
+  for (const [sig, n] of PI_SPI0) out['LORA_' + sig] = n;
+  if (l.DIO2_AS_RF_SWITCH === true) out.SX126X_DIO2_AS_RF_SWITCH = true;
+  if (l.DIO3_TCXO_VOLTAGE) out.SX126X_DIO3_TCXO_VOLTAGE = l.DIO3_TCXO_VOLTAGE;
+  if (isPin(l.SX126X_ANT_SW)) out.SX126X_ANT_SW = l.SX126X_ANT_SW;
+  return out;
+}
+const pick = (P, macros) => { for (const m of macros) if (m in P) return P[m]; return undefined; };
+
+function ctx(buildId, moduleId) {
+  const b = BUILDS[buildId], mod = MODULES[moduleId], mcu = MCUS[b.mcu], P = buildPins(b);
+  const lab = n => mcu.label(n) ?? `GPIO ${n}`;
+  return { b, mod, mcu, P, lab, id: buildId, mid: moduleId };
+}
+
+function powerWires(c) {
+  const { mod, mcu } = c;
+  let src = mod.pwr || (mod.hi ? (mcu.pwr.batt ? 'batt' : 'v5') : 'v3');
+  if (!mcu.pwr[src]) src = 'v3';
+  const why = src === 'v3' ? L('3.3 V supply', 'Питание 3,3 В')
+    : src === 'batt' ? L('straight from the battery: the amplifier draws more than a 3.3 V regulator gives', 'прямо от аккумулятора: усилителю нужно больше тока, чем даёт стабилизатор 3,3 В')
+    : L('5 V supply for the amplifier; the signal pins stay at 3.3 V logic', '5 В для усилителя; сигнальные выводы остаются на логике 3,3 В');
+  return [
+    { sig: 'VCC', from: mcu.pwr[src], to: 'VCC', kind: 'power', src, why },
+    { sig: 'GND', from: mcu.pwr.gnd, to: 'GND', kind: 'gnd', why: L('Common ground', 'Общая земля') },
+  ];
+}
+
+function radioWires(c) {
+  const { mod, P, lab } = c, out = [];
+  for (const [sig, macros] of SIGNALS[mod.fam]) {
+    if (sig === 'TXEN' || sig === 'RXEN') continue;
+    const v = pick(P, macros);
+    const optional = !!(OPTIONAL_SIGS[mod.fam] && OPTIONAL_SIGS[mod.fam].has(sig));
+    if (!isPin(v) && optional) continue;
+    out.push({ sig, from: isPin(v) ? lab(v) : null, pin: v, to: sig, pad: mod.pads && mod.pads[sig], kind: SPI_SIGS.has(sig) ? 'spi' : 'ctl', optional, why: SIG_WHY[sig] });
+  }
+  return out;
+}
+
+// TX/RX switching for SX126x modules. Returns {wires, issues}.
+function switchPlan(c) {
+  const { mod, P, lab } = c, ws = [], issues = [];
+  if (mod.fam !== 'sx126x' || mod.sw === 'hat') return { wires: ws, issues };
+  const tx = P.SX126X_TXEN, rx = P.SX126X_RXEN, ant = P.SX126X_ANT_SW, dio2 = P.SX126X_DIO2_AS_RF_SWITCH === true;
+  const pad = s => mod.pads && mod.pads[s];
+  const jumper = () => ws.push({ sig: 'TXEN', from: 'TXEN', to: 'DIO2', kind: 'jumper',
+    why: L('Link TXEN to DIO2 on the module itself: the radio chip raises DIO2 while it transmits.', 'Соедините TXEN с DIO2 прямо на модуле: радиочип поднимает DIO2 на время передачи.') });
+
+  if (mod.sw === 'int') {
+    for (const [sig, v] of [['TXEN', tx], ['RXEN', rx]]) if (isPin(v))
+      ws.push({ sig, from: lab(v), pin: v, to: '—', kind: 'ctl', optional: true,
+        why: L('Not needed: this module switches between receive and transmit inside. Leave this pin free.', 'Не нужен: модуль сам переключает приём и передачу. Оставьте этот вывод свободным.') });
+    if (!dio2) issues.push({ level: 'warn', text: L('This build does not let DIO2 drive the RF switch. Most modules with an internal switch rely on DIO2; check the module\'s datasheet before you build.', 'Эта сборка не отдаёт DIO2 управление ВЧ-ключом. Большинство модулей со встроенным ключом рассчитывают на DIO2; проверьте даташит модуля.') });
+    return { wires: ws, issues };
+  }
+
+  // Transmit side: an MCU pin, or the DIO2 link (on the module for E22/E22P, inside the Wio).
+  if (mod.sw === 'wio') {
+    if (!dio2) issues.push({ level: 'bad', text: L('The Wio-SX1262 transmits only when DIO2 drives its TXEN, and this build does not use DIO2 as the RF switch.', 'Wio-SX1262 передаёт, только когда DIO2 управляет его TXEN, а эта сборка не использует DIO2 как ВЧ-ключ.') });
+  } else if (isPin(tx)) {
+    ws.push({ sig: 'TXEN', from: lab(tx), pin: tx, to: 'TXEN', pad: pad('TXEN'), kind: 'ctl',
+      why: L('High while transmitting. Do not also link TXEN to DIO2.', 'Высокий уровень на время передачи. Не соединяйте при этом TXEN с DIO2.') });
+  } else if (dio2) {
+    jumper();
+  } else {
+    issues.push({ level: 'bad', text: L('This build drives neither TXEN nor DIO2, so the module\'s transmit amplifier never turns on: it will not transmit.', 'Эта сборка не управляет ни TXEN, ни DIO2, поэтому передающий усилитель модуля не включится: передачи не будет.') });
+  }
+
+  // Receive side.
+  if (mod.sw === 'rfen') {
+    if (isPin(ant)) ws.push({ sig: 'RFEN', from: lab(ant), pin: ant, to: 'RFEN', pad: pad('RXEN'), kind: 'ctl',
+      why: L('Held high all the time: RFEN must stay on in both receive and transmit.', 'Всё время в высоком уровне: RFEN должен быть включён и на приём, и на передачу.') });
+    else issues.push({ level: 'bad', text: L('The E22P needs RFEN held high all the time; this build switches RXEN off during transmit, so the module will not transmit.', 'E22P нужен RFEN, постоянно поднятый в высокий уровень; эта сборка выключает RXEN на время передачи, и модуль не будет передавать.') });
+  } else if (isPin(rx)) {
+    ws.push({ sig: 'RXEN', from: lab(rx), pin: rx, to: mod.sw === 'wio' ? 'RF_SW' : 'RXEN', pad: pad('RXEN'), kind: 'ctl',
+      why: L('High while receiving: turns on the receive amplifier.', 'Высокий уровень на время приёма: включает приёмный усилитель.') });
+  } else if (isPin(ant)) {
+    ws.push({ sig: 'RXEN', from: lab(ant), pin: ant, to: mod.sw === 'wio' ? 'RF_SW' : 'RXEN', pad: pad('RXEN'), kind: 'ctl',
+      why: L('This build holds it high all the time, so the receive amplifier stays on.', 'Эта сборка держит его в высоком уровне всё время, приёмный усилитель всегда включён.') });
+  } else {
+    issues.push({ level: 'bad', text: L('This build drives no RXEN pin. The module receives well only with RXEN high, so range will be very short. Choose a module with an internal switch or a build that drives RXEN.', 'Эта сборка не управляет RXEN. Модуль нормально принимает только при высоком RXEN, так что дальность будет очень маленькой. Выберите модуль со встроенным ключом или сборку, которая управляет RXEN.') });
+  }
+  if (isPin(tx) && dio2 && mod.sw !== 'wio') issues.push({ level: 'warn', text: L('This build drives TXEN from a pin and also uses DIO2 as the RF switch. Wire TXEN to the pin only; a DIO2 link as well would put two outputs on one line.', 'Эта сборка управляет TXEN с вывода и одновременно использует DIO2 как ВЧ-ключ. Подключите TXEN только к выводу: перемычка с DIO2 соединила бы два выхода на одной линии.') });
+  return { wires: ws, issues };
+}
+
+function availableExtras(buildId) {
+  const b = BUILDS[buildId];
+  if (b.pi) return [];
+  const P = buildPins(b), mcu = MCUS[b.mcu];
+  return Object.keys(EXTRAS).filter(id => {
+    if (id === 'eth' && !(b.always || []).includes('eth')) return false;
+    return EXTRAS[id].sigs.every(([, macros, , opt]) => { const v = pick(P, macros); return opt || (isPin(v) && mcu.label(v)); });
+  });
+}
+
+function extraWires(c, id) {
+  const ex = EXTRAS[id], tag = EXTRA_TAG[id], out = [];
+  for (const [name, macros, why, opt] of ex.sigs) {
+    const v = pick(c.P, macros);
+    if (!isPin(v)) continue;
+    out.push({ sig: name === tag ? tag : `${tag} ${name}`, from: c.lab(v), pin: v, to: name, kind: 'bus', optional: !!opt, why, extra: id });
+  }
+  if (ex.v) out.push({ sig: `${tag} VCC`, from: c.mcu.pwr[ex.v], to: 'VCC', kind: 'power', src: ex.v, extra: id });
+  out.push({ sig: `${tag} GND`, from: c.mcu.pwr.gnd, to: 'GND', kind: 'gnd', extra: id });
+  return out;
+}
+
+function wires(buildId, moduleId, extras) {
+  const c = ctx(buildId, moduleId);
+  const on = new Set([...(c.b.always || []), ...extras]);
+  const avail = new Set(availableExtras(buildId));
+  const ex = [...on].filter(id => avail.has(id)).flatMap(id => extraWires(c, id));
+  return [...powerWires(c), ...radioWires(c), ...switchPlan(c).wires, ...ex];
+}
+
+const LEVEL_ORDER = { bad: 0, warn: 1, info: 2 };
+function checks(buildId, moduleId, extras = new Set()) {
+  const c = ctx(buildId, moduleId), { b, mod, mcu, P } = c, out = [];
+  const ws = wires(buildId, moduleId, extras);
+  out.push(...switchPlan(c).issues);
+  if (mod.sw === 'hat') out.push({ level: 'info', text: L('The HAT plugs straight onto the Pico: nothing to wire. The list shows which Pico pins it takes.', 'HAT надевается прямо на Pico: паять ничего не нужно. В списке видно, какие выводы Pico он занимает.') });
+  if (mod.sw === 'ext' && b.extNote) out.push({ level: 'warn', text: b.extNote });
+
+  // Oscillator.
+  if (mod.fam === 'sx126x') {
+    if (mod.tcxo && !P.SX126X_DIO3_TCXO_VOLTAGE) out.push({ level: 'bad', text: L('The module has a TCXO, but this build does not power it from DIO3: the radio will not start.', 'У модуля TCXO, а эта сборка не питает его с DIO3: радио не запустится.') });
+    if (!mod.tcxo && P.SX126X_DIO3_TCXO_VOLTAGE) out.push({ level: 'info', text: L('This module has a plain crystal. The build tries a TCXO first and then falls back to the crystal, so it works.', 'У этого модуля обычный кварц. Сборка сначала пробует TCXO, потом переходит на кварц, так что всё работает.') });
+    if (mod.chip === 'SX1268' && mod.tcxo && !b.pi && !('TCXO_OPTIONAL' in P)) out.push({ level: 'bad', text: L(
+      'Known firmware bug (meshtastic/firmware#12657): on this build the SX1268 starts without its TCXO, so the radio fails with "No SX1268 radio". A fix is proposed in meshtastic/firmware#12658; until it is merged, build the firmware from that pull request.',
+      'Известная ошибка прошивки (meshtastic/firmware#12657): на этой сборке SX1268 запускается без TCXO, и радио не находится («No SX1268 radio»). Исправление предложено в meshtastic/firmware#12658; пока его не приняли, собирайте прошивку из этого pull request.') });
+  }
+  if (b.pi && mod.chip !== 'SX1262' && PICONF[b.pi].lora.Module !== mod.chip.toLowerCase()) out.push({ level: 'warn', text: L(
+    `In the config change the module line to Module: ${mod.chip.toLowerCase()}.`, `В конфиге замените строку модуля на Module: ${mod.chip.toLowerCase()}.`) });
+
+  // Power.
+  if (mod.max8) {
+    if (b.caps8) out.push({ level: 'info', text: L('This build already limits the chip to 8 dBm, so the module puts out its rated 33 dBm.', 'Эта сборка уже ограничивает чип 8 dBm, и модуль выдаёт свои 33 dBm.') });
+    else if (b.pi) out.push({ level: 'warn', text: L('Add SX126X_MAX_POWER: 8 under Lora: in the config. The module adds about 25 dB, so 8 dBm from the chip gives its rated 33 dBm.', 'Добавьте SX126X_MAX_POWER: 8 в раздел Lora: конфига. Модуль добавляет около 25 дБ, так что 8 dBm с чипа дают его 33 dBm.') });
+    else out.push({ level: 'warn', text: L('In the app set LoRa → TX power to 8 dBm. The module adds about 25 dB, so 8 dBm from the chip gives its rated 33 dBm; higher settings overdrive the amplifier.', 'В приложении установите LoRa → мощность передачи 8 dBm. Модуль добавляет около 25 дБ, так что 8 dBm с чипа дают его 33 dBm; больше — перегрузка усилителя.') });
+  }
+  if (mod.hi) {
+    out.push({ level: 'info', text: L('Put a 100 µF capacitor across VCC and GND right at the module: transmit draws large current pulses.', 'Поставьте конденсатор 100 мкФ между VCC и GND прямо у модуля: при передаче идут большие броски тока.') });
+    const src = ws.find(w => w.sig === 'VCC').src;
+    if (src === 'batt') out.push({ level: 'info', text: L('From a 4.2 V Li-ion cell the module tops out around 26–27 dBm; full power needs 5–5.5 V.', 'От Li-ion 4,2 В модуль выдаёт около 26–27 dBm; полная мощность — при 5–5,5 В.') });
+    if (src === 'v3' && mod.pwr === 'v3') out.push({ level: 'info', text: L('The build\'s README powers this module from 3.3 V.', 'В README сборки этот модуль питается от 3,3 В.') });
+  }
+  if (/^410/.test(mod.band)) out.push({ level: 'info', text: L('433 MHz module: pick a 433 MHz region in the app, for example EU_433 or UA_433.', 'Модуль на 433 МГц: выберите в приложении регион 433 МГц, например EU_433 или UA_433.') });
+
+  // Board pins with a catch, and pins used twice.
+  const used = new Map();
+  for (const w of ws) if (isPin(w.pin) && !(w.optional && w.to === '—')) used.set(w.pin, [...(used.get(w.pin) || []), w.sig]);
+  for (const wn of mcu.warn || []) if (wn.pins.some(p => used.has(p))) out.push({ level: 'warn', text: wn.text });
+  for (const [pin, sigs] of used) if (sigs.length > 1) out.push({ level: 'warn', text: L(`${sigs.join(' and ')} share ${c.lab(pin)}.`, `${sigs.join(' и ')} на одном выводе ${c.lab(pin)}.`) });
+
+  for (const n of [...(mod.notes || []), ...(b.notes || [])]) out.push({ level: 'info', text: n });
+  return out.sort((a, z) => LEVEL_ORDER[a.level] - LEVEL_ORDER[z.level]);
+}
