@@ -1,5 +1,5 @@
 // ---- wires and checks ----
-// wires(buildId, moduleId, extras) -> [{sig, from, to, pin, pad, kind, optional, why, src, extra}]
+// wires(buildId, moduleId, extras) -> [{sig, mac, from, to, pin, pad, kind, optional, why, src, extra}]
 //   kind: power | gnd | spi | ctl | bus | jumper. from is the board pin label (string or L()); to is the module pin.
 // checks(buildId, moduleId, extras?) -> [{level: 'bad' | 'warn' | 'info', text: L()}], worst first.
 
@@ -60,10 +60,10 @@ function radioWires(c) {
   const { mod, P, lab } = c, out = [];
   for (const [sig, macros] of SIGNALS[mod.fam]) {
     if (sig === 'TXEN' || sig === 'RXEN') continue;
-    const v = pick(P, macros);
+    const v = pick(P, macros), mac = macros.find(m => m in P);
     const optional = !!(OPTIONAL_SIGS[mod.fam] && OPTIONAL_SIGS[mod.fam].has(sig));
     if (!isPin(v) && optional) continue;
-    out.push({ sig, from: isPin(v) ? lab(v) : null, pin: v, to: sig, pad: mod.pads && mod.pads[sig], kind: SPI_SIGS.has(sig) ? 'spi' : 'ctl', optional, why: SIG_WHY[sig] });
+    out.push({ sig, mac, from: isPin(v) ? lab(v) : null, pin: v, to: sig, pad: mod.pads && mod.pads[sig], kind: SPI_SIGS.has(sig) ? 'spi' : 'ctl', optional, why: SIG_WHY[sig] });
   }
   return out;
 }
@@ -74,12 +74,12 @@ function switchPlan(c) {
   if (mod.fam !== 'sx126x' || mod.sw === 'hat') return { wires: ws, issues };
   const tx = P.SX126X_TXEN, rx = P.SX126X_RXEN, ant = P.SX126X_ANT_SW, dio2 = P.SX126X_DIO2_AS_RF_SWITCH === true;
   const pad = s => mod.pads && mod.pads[s];
-  const jumper = () => ws.push({ sig: 'TXEN', from: 'TXEN', to: 'DIO2', kind: 'jumper',
+  const jumper = () => ws.push({ sig: 'TXEN', mac: 'SX126X_DIO2_AS_RF_SWITCH', from: 'TXEN', to: 'DIO2', kind: 'jumper',
     why: L('Link TXEN to DIO2 on the module itself: the radio chip raises DIO2 while it transmits.', 'Соедините TXEN с DIO2 прямо на модуле: радиочип поднимает DIO2 на время передачи.') });
 
   if (mod.sw === 'int') {
     for (const [sig, v] of [['TXEN', tx], ['RXEN', rx]]) if (isPin(v))
-      ws.push({ sig, from: lab(v), pin: v, to: '—', kind: 'ctl', optional: true,
+      ws.push({ sig, mac: 'SX126X_' + sig, from: lab(v), pin: v, to: '—', kind: 'ctl', optional: true,
         why: L('Not needed: this module switches between receive and transmit inside. Leave this pin free.', 'Не нужен: модуль сам переключает приём и передачу. Оставьте этот вывод свободным.') });
     if (!dio2) issues.push({ level: 'warn', text: L('This build does not let DIO2 drive the RF switch. Most modules with an internal switch rely on DIO2; check the module\'s datasheet before you build.', 'Эта сборка не отдаёт DIO2 управление ВЧ-ключом. Большинство модулей со встроенным ключом рассчитывают на DIO2; проверьте даташит модуля.') });
     return { wires: ws, issues };
@@ -89,7 +89,7 @@ function switchPlan(c) {
   if (mod.sw === 'wio') {
     if (!dio2) issues.push({ level: 'bad', text: L('The Wio-SX1262 transmits only when DIO2 drives its TXEN, and this build does not use DIO2 as the RF switch.', 'Wio-SX1262 передаёт, только когда DIO2 управляет его TXEN, а эта сборка не использует DIO2 как ВЧ-ключ.') });
   } else if (isPin(tx)) {
-    ws.push({ sig: 'TXEN', from: lab(tx), pin: tx, to: 'TXEN', pad: pad('TXEN'), kind: 'ctl',
+    ws.push({ sig: 'TXEN', mac: 'SX126X_TXEN', from: lab(tx), pin: tx, to: 'TXEN', pad: pad('TXEN'), kind: 'ctl',
       why: L('High while transmitting. Do not also link TXEN to DIO2.', 'Высокий уровень на время передачи. Не соединяйте при этом TXEN с DIO2.') });
   } else if (dio2) {
     jumper();
@@ -99,14 +99,14 @@ function switchPlan(c) {
 
   // Receive side.
   if (mod.sw === 'rfen') {
-    if (isPin(ant)) ws.push({ sig: 'RFEN', from: lab(ant), pin: ant, to: 'RFEN', pad: pad('RXEN'), kind: 'ctl',
+    if (isPin(ant)) ws.push({ sig: 'RFEN', mac: 'SX126X_ANT_SW', from: lab(ant), pin: ant, to: 'RFEN', pad: pad('RXEN'), kind: 'ctl',
       why: L('Held high all the time: RFEN must stay on in both receive and transmit.', 'Всё время в высоком уровне: RFEN должен быть включён и на приём, и на передачу.') });
     else issues.push({ level: 'bad', text: L('The E22P needs RFEN held high all the time; this build switches RXEN off during transmit, so the module will not transmit.', 'E22P нужен RFEN, постоянно поднятый в высокий уровень; эта сборка выключает RXEN на время передачи, и модуль не будет передавать.') });
   } else if (isPin(rx)) {
-    ws.push({ sig: 'RXEN', from: lab(rx), pin: rx, to: mod.sw === 'wio' ? 'RF_SW' : 'RXEN', pad: pad('RXEN'), kind: 'ctl',
+    ws.push({ sig: 'RXEN', mac: 'SX126X_RXEN', from: lab(rx), pin: rx, to: mod.sw === 'wio' ? 'RF_SW' : 'RXEN', pad: pad('RXEN'), kind: 'ctl',
       why: L('High while receiving: turns on the receive amplifier.', 'Высокий уровень на время приёма: включает приёмный усилитель.') });
   } else if (isPin(ant)) {
-    ws.push({ sig: 'RXEN', from: lab(ant), pin: ant, to: mod.sw === 'wio' ? 'RF_SW' : 'RXEN', pad: pad('RXEN'), kind: 'ctl',
+    ws.push({ sig: 'RXEN', mac: 'SX126X_ANT_SW', from: lab(ant), pin: ant, to: mod.sw === 'wio' ? 'RF_SW' : 'RXEN', pad: pad('RXEN'), kind: 'ctl',
       why: L('This build holds it high all the time, so the receive amplifier stays on.', 'Эта сборка держит его в высоком уровне всё время, приёмный усилитель всегда включён.') });
   } else {
     issues.push({ level: 'bad', text: L('This build drives no RXEN pin. The module receives well only with RXEN high, so range will be very short. Choose a module with an internal switch or a build that drives RXEN.', 'Эта сборка не управляет RXEN. Модуль нормально принимает только при высоком RXEN, так что дальность будет очень маленькой. Выберите модуль со встроенным ключом или сборку, которая управляет RXEN.') });
@@ -128,9 +128,9 @@ function availableExtras(buildId) {
 function extraWires(c, id) {
   const ex = EXTRAS[id], tag = EXTRA_TAG[id], out = [];
   for (const [name, macros, why, opt] of ex.sigs) {
-    const v = pick(c.P, macros);
+    const v = pick(c.P, macros), mac = macros.find(m => m in c.P);
     if (!isPin(v)) continue;
-    out.push({ sig: name === tag ? tag : `${tag} ${name}`, from: c.lab(v), pin: v, to: name, kind: 'bus', optional: !!opt, why, extra: id });
+    out.push({ sig: name === tag ? tag : `${tag} ${name}`, mac, from: c.lab(v), pin: v, to: name, kind: 'bus', optional: !!opt, why, extra: id });
   }
   if (ex.v) out.push({ sig: `${tag} VCC`, from: c.mcu.pwr[ex.v], to: 'VCC', kind: 'power', src: ex.v, extra: id });
   out.push({ sig: `${tag} GND`, from: c.mcu.pwr.gnd, to: 'GND', kind: 'gnd', extra: id });
@@ -166,15 +166,14 @@ function checks(buildId, moduleId, extras = new Set()) {
 
   // Power.
   if (mod.max8) {
-    if (b.caps8) out.push({ level: 'info', text: L('This build already limits the chip to 8 dBm, so the module puts out its rated 33 dBm.', 'Эта сборка уже ограничивает чип 8 dBm, и модуль выдаёт свои 33 dBm.') });
-    else if (b.pi) out.push({ level: 'warn', text: L('Add SX126X_MAX_POWER: 8 under Lora: in the config. The module adds about 25 dB, so 8 dBm from the chip gives its rated 33 dBm.', 'Добавьте SX126X_MAX_POWER: 8 в раздел Lora: конфига. Модуль добавляет около 25 дБ, так что 8 dBm с чипа дают его 33 dBm.') });
-    else out.push({ level: 'warn', text: L('In the app set LoRa → TX power to 8 dBm. The module adds about 25 dB, so 8 dBm from the chip gives its rated 33 dBm; higher settings overdrive the amplifier.', 'В приложении установите LoRa → мощность передачи 8 dBm. Модуль добавляет около 25 дБ, так что 8 dBm с чипа дают его 33 dBm; больше — перегрузка усилителя.') });
+    if (b.caps8) out.push({ level: 'info', text: L('This build already limits the chip to 8 dBm, so the module puts out its rated 33 dBm.', 'Эта сборка уже ограничивает чип 8 дБм, и модуль выдаёт свои 33 дБм.') });
+    else if (b.pi) out.push({ level: 'warn', text: L('Set SX126X_MAX_POWER: 8 under Lora: in the config (uncomment it if the line is there). The module adds about 25 dB, so 8 dBm from the chip gives its rated 33 dBm.', 'Задайте SX126X_MAX_POWER: 8 в разделе Lora: конфига (раскомментируйте строку, если она есть). Модуль добавляет около 25 дБ, так что 8 дБм с чипа дают его 33 дБм.') });
+    else out.push({ level: 'warn', text: L('In the app set LoRa → TX power to 8 dBm. The module adds about 25 dB, so 8 dBm from the chip gives its rated 33 dBm; higher settings overdrive the amplifier.', 'В приложении установите LoRa → мощность передачи 8 дБм. Модуль добавляет около 25 дБ, так что 8 дБм с чипа дают его 33 дБм; больше — перегрузка усилителя.') });
   }
   if (mod.hi) {
     out.push({ level: 'info', text: L('Put a 100 µF capacitor across VCC and GND right at the module: transmit draws large current pulses.', 'Поставьте конденсатор 100 мкФ между VCC и GND прямо у модуля: при передаче идут большие броски тока.') });
     const src = ws.find(w => w.sig === 'VCC').src;
-    if (src === 'batt') out.push({ level: 'info', text: L('From a 4.2 V Li-ion cell the module tops out around 26–27 dBm; full power needs 5–5.5 V.', 'От Li-ion 4,2 В модуль выдаёт около 26–27 dBm; полная мощность — при 5–5,5 В.') });
-    if (src === 'v3' && mod.pwr === 'v3') out.push({ level: 'info', text: L('The build\'s README powers this module from 3.3 V.', 'В README сборки этот модуль питается от 3,3 В.') });
+    if (src === 'batt') out.push({ level: 'info', text: L('From a 4.2 V Li-ion cell the module tops out around 26–27 dBm; full power needs 5–5.5 V.', 'От Li-ion 4,2 В модуль выдаёт около 26–27 дБм; полная мощность — при 5–5,5 В.') });
   }
   if (/^410/.test(mod.band)) out.push({ level: 'info', text: L('433 MHz module: pick a 433 MHz region in the app, for example EU_433 or UA_433.', 'Модуль на 433 МГц: выберите в приложении регион 433 МГц, например EU_433 или UA_433.') });
 

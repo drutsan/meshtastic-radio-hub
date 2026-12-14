@@ -95,6 +95,23 @@ if (typeof parseHash === 'function') {
     const s = parseHash('#b=nope&m=nope&x=gps,zzz');
     eq([s.b, s.m, [...s.x]], [DEFAULT_BUILD, BUILDS[DEFAULT_BUILD].modules[0], ['gps']]);
   });
+  t('a module the build does not list falls back to its first module', () => {
+    const s = parseHash('#b=pico&m=rfm95');
+    eq([s.b, s.m], ['pico', 'ws_pico_hat']);
+  });
+  t('an empty or garbled hash gives the default build', () => {
+    eq(parseHash('').b, DEFAULT_BUILD);
+    eq(parseHash('#%E0%A4%A').b, DEFAULT_BUILD);
+  });
+  t('a valid hash round-trips', () => {
+    const h = toHash({ b: 'tenergy', m: 'e22_400m30s', x: new Set(['gps']) });
+    const s = parseHash(h);
+    eq([s.b, s.m, [...s.x]], ['tenergy', 'e22_400m30s', ['gps']]);
+  });
+  t('plain-text wire list names every wire', () => {
+    const txt = wireText('promicro', 'e22_900m30s', new Set());
+    ok(/P1\.13/.test(txt) && /TXEN/.test(txt) && /DIO2/.test(txt), txt);
+  });
 }
 
 print(fails ? fails + ' failed' : 'all passed');

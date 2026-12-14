@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meshtastic DIY wiring: E22, SX1262 and Raspberry Pi pinouts | Perunlight</title>
+<meta name="description" content="Meshtastic DIY wiring: pin-by-pin diagrams for Pro Micro nRF52840, XIAO, ESP32, ESP32-S3, Raspberry Pi Pico and Raspberry Pi meshtasticd builds with Ebyte E22, SX1262, LLCC68, RFM95 and LR1121 modules, taken from the firmware&#x27;s variant.h files.">
+<link rel="canonical" href="https://perunlight.com/tools/meshtastic-wiring/">
+<meta property="og:site_name" content="Perunlight">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Meshtastic DIY wiring: E22, SX1262 and Raspberry Pi pinouts | Perunlight">
+<meta property="og:description" content="Meshtastic DIY wiring: pin-by-pin diagrams for Pro Micro nRF52840, XIAO, ESP32, ESP32-S3, Raspberry Pi Pico and Raspberry Pi meshtasticd builds with Ebyte E22, SX1262, LLCC68, RFM95 and LR1121 modules, taken from the firmware&#x27;s variant.h files.">
+<meta property="og:url" content="https://perunlight.com/tools/meshtastic-wiring/">
+<meta name="theme-color" content="#f6f6f3">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../hub.css?v=4751a5e39050">
+</head>
+<body data-title="tools.meshtastic-wiring.title">
+<a class="skip" href="#main" data-s="shell.skip">Skip to content</a>
+<div class="topbar"><div class="wrap"><p><strong data-s="shell.top1">Radio hub.</strong> <span data-s="shell.top2">Free tools for Meshtastic and LoRa. Everything runs in your browser.</span></p></div></div>
+<header class="site-head"><div class="wrap head-row"><a class="mark" href="https://perunlight.com/" aria-label="Perunlight: home"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><nav class="nav" aria-label="Primary"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Find a tool</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Guides</a></li><li><a href="../" data-s="hub.name">Radio hub</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Recover download</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Support</a></li></ul></nav><details class="menu"><summary><svg viewBox="0 0 20 20" aria-hidden="true"><path class="menu-open" d="M3 6h14M3 10h14M3 14h14"/><path class="menu-close" d="m5 5 10 10M15 5 5 15"/></svg><span data-s="shell.menu">Menu</span></summary><nav class="menu-panel" aria-label="Primary"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Find a tool</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Guides</a></li><li><a href="../" data-s="hub.name">Radio hub</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Recover download</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Support</a></li></ul></nav></details></div></header>
+<nav class="hub-bar" aria-label="Radio hub"><div class="wrap hub-row"><ul><li><a class="hub-home" href="../" data-s="hub.name">Radio hub</a></li><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.short">Planner</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.short">Channel</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.short">Link</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.short">Antenna</a></li><li><a href="../meshtastic-wiring/" aria-current="page" data-s="tools.meshtastic-wiring.short">Wiring</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.short">Boot log</a></li></ul><div class="lang" role="group" aria-label="Language / Язык"><button id="l-en" type="button" data-lang="en" aria-pressed="true">EN</button><button id="l-ru" type="button" data-lang="ru" aria-pressed="false">RU</button></div></div></nav>
+<main id="main">
+<section class="doc-hero"><div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="https://perunlight.com/">Perunlight</a></li><li><a href="../" data-s="hub.name">Radio hub</a></li><li aria-current="page" data-s="tools.meshtastic-wiring.name">DIY wiring</li></ol></nav>
+<p class="eyebrow" data-s="tools.meshtastic-wiring.kicker">Build · wiring</p>
+<h1 data-s="tools.meshtastic-wiring.name">DIY wiring</h1>
+<p class="lede" data-s="tools.meshtastic-wiring.lede">Pick a board, a firmware build and a radio module: get every wire, the E22&#x27;s TXEN–DIO2 link, the right power rail and the known pitfalls. Every pin is read from the firmware source. Raspberry Pi radios too.</p>
+</div></section>
+<div class="wrap tool even">
+  <form id="form" class="panel" autocomplete="off">
+    <fieldset>
+      <legend><span class="n">1</span><span data-i="q1">Board and firmware build</span></legend>
+      <div class="opts three" id="fam"></div>
+      <label for="build" class="hint" data-i="q1h">Each build is a firmware target with fixed pins. Pick the one that matches your board.</label>
+      <select id="build"></select>
+    </fieldset>
+    <fieldset>
+      <legend><span class="n">2</span><span data-i="q2">Radio module</span></legend>
+      <label for="module" class="hint" data-i="q2h">Only modules this build can drive are listed.</label>
+      <select id="module"></select>
+    </fieldset>
+    <fieldset id="xfs">
+      <legend><span class="n">3</span><span data-i="q3">Also connect</span></legend>
+      <div class="checks" id="extras"></div>
+    </fieldset>
+  </form>
+  <section class="panel" aria-live="polite" id="out">
+    <p class="eyebrow" id="kicker"></p>
+    <h2 id="title"></h2>
+    <p class="out-lede" id="lede"></p>
+    <dl id="facts" class="stats"></dl>
+    <div id="checks"></div>
+  </section>
+</div>
+<div class="wrap tool-more">
+  <section class="panel" id="diagband">
+    <div class="bar"><h2 class="panel-h" data-i="diagH">Diagram</h2><span class="sp"></span><button id="print" class="btn btn-ghost btn-sm no-print" type="button" data-i="print">Print</button></div>
+    <p class="key" id="key"></p>
+    <div class="scroll wd" id="diag"></div>
+  </section>
+  <section class="panel" id="hdrband" hidden>
+    <h2 class="panel-h" id="hdrH"></h2>
+    <p class="hint" data-i="hdrSub">Seen from above, with the board's USB or SD card end at the top. Coloured pins are the ones you use.</p>
+    <div class="hdr" id="hdr"></div>
+  </section>
+  <section class="panel" id="tblband">
+    <div class="bar"><h2 class="panel-h" data-i="tblH">Wire by wire</h2><span class="sp"></span><button id="copy" class="btn btn-sm no-print" type="button" data-i="copy">Copy list</button><span id="copied" class="fine" role="status"></span></div>
+    <p class="hint" data-i="tblSub">Tick each wire as you solder it. Board pin on the left, module pin on the right.</p>
+    <div class="scroll"><table class="data stack" id="tbl"></table></div>
+    <textarea id="fallback" readonly hidden aria-label="Wire list"></textarea>
+  </section>
+  <section class="panel" id="fwband">
+    <h2 class="panel-h" data-i="fwH">Firmware</h2>
+    <div id="fw"></div>
+  </section>
+  <section class="panel" id="hatsband" hidden>
+    <h2 class="panel-h" data-i="hatsH">Ready radios for Raspberry Pi</h2>
+    <p class="hint" data-i="hatsSub">HATs and USB radios that meshtasticd already has a config for: plug in, copy the file, restart. No soldering.</p>
+    <div class="scroll"><table class="data stack" id="hats"></table></div>
+  </section>
+  <section class="panel" id="srcband">
+    <h2 class="panel-h" data-i="srcH">Where each pin comes from</h2>
+    <p class="hint" id="srcSub"></p>
+    <ul class="list" id="srcs"></ul>
+  </section>
+</div>
+<div class="wrap">
+  <div class="about">
+    <section><h2 data-i="safeH">Before you power it up</h2><ul><li data-i="safe1">Fit the antenna before the first power-up: transmitting without one can kill the module's amplifier.</li><li data-i="safe2">Check every wire against the table with a multimeter. One swapped SPI line is enough for "No radio".</li><li data-i="safe3">All signal pins are 3.3 V logic: never connect them to 5 V. Only a 1 W module's VCC takes the battery or 5 V.</li></ul></section>
+    <section><h2 data-s="hub.linksH">Links</h2><ul><li><a href="../meshtastic-node-planner/" data-i="lPlan">Pick the parts: node planner</a></li><li><a href="../lora-antenna-calculator/" data-i="lAnt">Make an antenna: antenna calculator</a></li><li><a href="../meshtastic-boot-log-doctor/" data-i="lDoc">Radio not found? Boot log doctor</a></li><li><a href="https://meshtastic.org/docs/software/linux/installation/" data-i="lPi">meshtasticd on Linux (official docs)</a></li></ul></section>
+  </div>
+</div>
+
+</main>
+<footer class="site-foot"><div class="wrap foot-grid"><div class="foot-intro"><a class="mark" href="https://perunlight.com/"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><p data-s="shell.footIntro">Free browser tools for Meshtastic and LoRa radio. Calculations run on your device; nothing is sent anywhere.</p></div>
+<nav class="foot-nav" aria-label="Radio hub"><h2 class="foot-h" data-s="hub.name">Radio hub</h2><ul><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.name">Node planner</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.name">Channel calculator</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.name">Link budget</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.name">Antenna calculator</a></li><li><a href="../meshtastic-wiring/" data-s="tools.meshtastic-wiring.name">DIY wiring</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.name">Boot log doctor</a></li><li><a href="https://github.com/drutsan/meshtastic-radio-hub" data-s="shell.source">Source code (MIT)</a></li></ul></nav>
+<nav class="foot-nav" aria-label="Perunlight"><h2 class="foot-h">Perunlight</h2><ul><li><a href="https://perunlight.com/support/" data-s="shell.support">Support</a></li><li><a href="https://perunlight.com/privacy/" data-s="shell.privacy">Privacy</a></li><li><a href="https://perunlight.com/license/" data-s="shell.license">Licenses</a></li><li><a href="https://perunlight.com/terms/" data-s="shell.terms">Terms</a></li></ul></nav></div>
+<div class="wrap foot-base"><p data-s="shell.tm">Unofficial community tools, not affiliated with or endorsed by Meshtastic LLC. Meshtastic® is a registered trademark of Meshtastic LLC.</p><p data-s="shell.ghBase">© 2026 Perunlight. Source code under the MIT license.</p></div></footer>
+<script src="../hub.js?v=64c7bf74c2d1"></script>
+<script src="app.js?v=0e60d4127b23"></script>
+</body>
+</html>

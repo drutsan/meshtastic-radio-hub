@@ -9,14 +9,14 @@
    "en": "Radio hub: free Meshtastic and LoRa tools",
    "ru": "Радиохаб: бесплатные инструменты для Meshtastic и LoRa"
   },
-  "desc": "Free browser tools for Meshtastic and LoRa radio: pick a board, find your channel frequency and airtime, work out a link budget and antenna lengths, and read a boot log. Nothing is uploaded.",
+  "desc": "Free browser tools for Meshtastic and LoRa radio: pick a board and wire it, find your channel frequency and airtime, work out a link budget and antenna lengths, and read a boot log. Nothing is uploaded.",
   "kicker": {
    "en": "Free tools · Meshtastic and LoRa",
    "ru": "Бесплатные инструменты · Meshtastic и LoRa"
   },
   "lede": {
-   "en": "Pick the hardware, work out the channel, the link and the antenna, and read the boot log when a node will not start. Every calculation runs in your browser; nothing is uploaded.",
-   "ru": "Подберите железо, рассчитайте канал, радиолинию и антенну, а если узел не запускается, разберите его лог загрузки. Всё считается в браузере, ничего никуда не отправляется."
+   "en": "Pick the hardware and wire it up, work out the channel, the link and the antenna, and read the boot log when a node will not start. Every calculation runs in your browser; nothing is uploaded.",
+   "ru": "Подберите железо и распаяйте его, рассчитайте канал, радиолинию и антенну, а если узел не запускается, разберите его лог загрузки. Всё считается в браузере, ничего никуда не отправляется."
   },
   "a1h": {
    "en": "How these tools work",
@@ -194,6 +194,35 @@
     "ru": "Длины элементов и противовесов для популярных самодельных антенн на вашу частоту, с учётом коэффициента укорочения кабеля и того, во что обходится КСВ."
    },
    "desc": "Antenna calculator for LoRa and Meshtastic: ground plane, dipole, J-pole and coaxial collinear lengths at your frequency, velocity factor, and SWR to mismatch loss."
+  },
+  {
+   "slug": "meshtastic-wiring",
+   "group": "build",
+   "short": {
+    "en": "Wiring",
+    "ru": "Распайка"
+   },
+   "name": {
+    "en": "DIY wiring",
+    "ru": "Распайка DIY"
+   },
+   "title": {
+    "en": "Meshtastic DIY wiring: E22, SX1262 and Raspberry Pi pinouts",
+    "ru": "Распайка Meshtastic: E22, SX1262 и Raspberry Pi"
+   },
+   "kicker": {
+    "en": "Build · wiring",
+    "ru": "Сборка · распайка"
+   },
+   "lede": {
+    "en": "Pick a board, a firmware build and a radio module: get every wire, the E22's TXEN–DIO2 link, the right power rail and the known pitfalls. Every pin is read from the firmware source. Raspberry Pi radios too.",
+    "ru": "Выберите плату, сборку прошивки и радиомодуль — и получите каждый провод, перемычку TXEN–DIO2 у E22, правильное питание и известные подводные камни. Каждый вывод взят из исходников прошивки. Есть и Raspberry Pi."
+   },
+   "card": {
+    "en": "Wire-by-wire diagrams for 19 DIY builds on nRF52840, ESP32, ESP32-S3, RP2040/RP2350 and Raspberry Pi with 16 radio modules, plus 28 ready Raspberry Pi radios.",
+    "ru": "Схемы провод за проводом для 19 самодельных сборок на nRF52840, ESP32, ESP32-S3, RP2040/RP2350 и Raspberry Pi с 16 радиомодулями, плюс 28 готовых радио для Raspberry Pi."
+   },
+   "desc": "Meshtastic DIY wiring: pin-by-pin diagrams for Pro Micro nRF52840, XIAO, ESP32, ESP32-S3, Raspberry Pi Pico and Raspberry Pi meshtasticd builds with Ebyte E22, SX1262, LLCC68, RFM95 and LR1121 modules, taken from the firmware's variant.h files."
   },
   {
    "slug": "meshtastic-boot-log-doctor",

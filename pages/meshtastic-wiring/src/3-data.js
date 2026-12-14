@@ -103,7 +103,7 @@ const MODULES = {
     notes: [L('SX1276: older chip; the firmware\'s module table lists it as untested on this build.', 'SX1276: старый чип; в таблице модулей прошивки он отмечен как непроверенный на этой сборке.')] },
   e80: { name: 'Ebyte E80-900M2213S', chip: 'LR1121', fam: 'lr11x0', band: 'sub-GHz + 2.4 GHz', dbm: 22, tcxo: true, sw: 'int', hi: false,
     notes: [L('LR1121: the default LR1121 module of this build. Another LR1121 module needs its own build flag (see the variant\'s readme).', 'LR1121: модуль LR1121 по умолчанию для этой сборки. Другому модулю LR1121 нужен свой флаг сборки (см. readme варианта).')] },
-  e22p_868m30s: { name: 'Ebyte E22P-868M30S', chip: 'SX1262', fam: 'sx126x', band: '868 MHz', dbm: 30, tcxo: true, sw: 'rfen', hi: true, pads: M30S_PADS, pwr: 'v3',
+  e22p_868m30s: { name: 'Ebyte E22P-868M30S', chip: 'SX1262', fam: 'sx126x', band: '868 MHz', dbm: 30, tcxo: true, sw: 'rfen', hi: true, pads: M30S_PADS,
     notes: [L('E22P: the newer E22. Its RXEN pad became RFEN, which must stay high in both receive and transmit, and DIO2 is not linked to TXEN inside.', 'E22P — новая версия E22. Площадка RXEN стала RFEN, и она должна быть в высоком уровне и на приём, и на передачу; DIO2 с TXEN внутри не соединён.')] },
   ws_pico_hat: { name: 'Waveshare Pico-LoRa-SX1262 (HAT)', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: true, sw: 'hat', hi: false },
 };

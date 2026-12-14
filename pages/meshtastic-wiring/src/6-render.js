@@ -1,0 +1,235 @@
+// ---- page ----
+const UI = {
+  q1: L('Board and firmware build', 'Плата и сборка прошивки'),
+  q1h: L('Each build is a firmware target with fixed pins. Pick the one that matches your board.', 'Каждая сборка — это цель прошивки с заданными выводами. Выберите ту, что подходит к вашей плате.'),
+  q2: L('Radio module', 'Радиомодуль'),
+  q2h: L('Only modules this build can drive are listed.', 'В списке только модули, с которыми эта сборка работает.'),
+  q3: L('Also connect', 'Что ещё подключить'),
+  diagH: L('Diagram', 'Схема'),
+  print: L('Print', 'Распечатать'),
+  hdrSub: L('Seen from above, with the board\'s USB or SD card end at the top. Coloured pins are the ones you use.', 'Вид сверху, торец платы с USB или SD-картой вверху. Цветом отмечены выводы, которые вы используете.'),
+  tblH: L('Wire by wire', 'Провод за проводом'),
+  tblSub: L('Tick each wire as you solder it. Board pin on the left, module pin on the right.', 'Отмечайте каждый провод, когда припаяете его. Слева вывод платы, справа вывод модуля.'),
+  copy: L('Copy list', 'Скопировать список'),
+  copied: L('Copied', 'Скопировано'),
+  copyFail: L('Select the text below and copy it', 'Выделите текст ниже и скопируйте'),
+  fwH: L('Firmware', 'Прошивка'),
+  hatsH: L('Ready radios for Raspberry Pi', 'Готовые радиомодули для Raspberry Pi'),
+  hatsSub: L('HATs and USB radios that meshtasticd already has a config for: plug in, copy the file, restart. No soldering.', 'HAT-платы и USB-радио, для которых в meshtasticd уже есть конфиг: подключить, скопировать файл, перезапустить. Без пайки.'),
+  srcH: L('Where each pin comes from', 'Откуда каждый вывод'),
+  safeH: L('Before you power it up', 'Перед первым включением'),
+  safe1: L('Fit the antenna before the first power-up: transmitting without one can kill the module\'s amplifier.', 'Подключите антенну до первого включения: передача без антенны может убить усилитель модуля.'),
+  safe2: L('Check every wire against the table with a multimeter. One swapped SPI line is enough for "No radio".', 'Прозвоните каждый провод по таблице. Одной перепутанной линии SPI хватит для «No radio».'),
+  safe3: L('All signal pins are 3.3 V logic: never connect them to 5 V. Only a 1 W module\'s VCC takes the battery or 5 V.', 'Все сигнальные выводы — логика 3,3 В: никогда не подключайте их к 5 В. Только VCC модуля на 1 Вт берёт питание от аккумулятора или 5 В.'),
+  lPlan: L('Pick the parts: node planner', 'Подобрать детали: конструктор узла'),
+  lAnt: L('Make an antenna: antenna calculator', 'Сделать антенну: калькулятор антенн'),
+  lDoc: L('Radio not found? Boot log doctor', 'Радио не находится? Boot log doctor'),
+  lPi: L('meshtasticd on Linux (official docs)', 'meshtasticd на Linux (официальная документация)'),
+  kind: { power: L('Power', 'Питание'), gnd: L('Ground', 'Земля'), spi: L('SPI', 'SPI'), ctl: L('Control', 'Управление'), bus: L('Extras', 'Доп. модули'), jumper: L('Link on the module', 'Перемычка на модуле'), opt: L('Optional', 'Не обязательно') },
+  lead: { bad: L('Will not work as is', 'Так работать не будет'), warn: L('Watch out', 'Внимание'), info: L('Good to know', 'Полезно знать') },
+  th: L(['Done', 'Signal', 'Board pin', 'Module pin', 'Why'], ['Готово', 'Сигнал', 'Вывод платы', 'Вывод модуля', 'Зачем']),
+  hatTh: L(['Radio', 'Connects', 'Chip', 'Pins (BCM)', 'Turn it on'], ['Радио', 'Подключение', 'Чип', 'Выводы (BCM)', 'Как включить']),
+  onMod: L('on the module', 'на модуле'),
+  pad: L('pad', 'вывод'),
+  f_fw: L('Firmware', 'Прошивка'),
+  f_radio: L('Radio', 'Радио'),
+  f_board: L('Board', 'Плата'),
+  f_wires: L('To solder', 'Паять'),
+  wiresN: L((n, j) => `${n} wires${j ? ' + a link on the module' : ''}`, (n, j) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'провод' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'провода' : 'проводов'}${j ? ' + перемычка на модуле' : ''}`),
+  nBuilds: L(n => `${n} build${n > 1 ? 's' : ''}`, n => `сборок: ${n}`),
+  hatNone: L('Plugs on, no wires', 'Надевается, без проводов'),
+  lede: L((m, ok) => ok ? `How to wire the ${m} to this board. Every pin below is read from the firmware source.` : `The ${m} on this board needs attention: read the warnings below before you solder.`,
+    (m, ok) => ok ? `Как подключить ${m} к этой плате. Каждый вывод ниже взят из исходников прошивки.` : `${m} на этой плате требует внимания: прочитайте предупреждения ниже до пайки.`),
+  srcSub: L(c => `Pin numbers are read from meshtastic/firmware at commit ${c} by running each build's variant.h through the C preprocessor. Each line opens the define it came from.`,
+    c => `Номера выводов взяты из meshtastic/firmware на коммите ${c}: variant.h каждой сборки прогнан через препроцессор C. Каждая строка открывает define, откуда взят вывод.`),
+  piSrc: L('The radio pins come from this meshtasticd config; SCK, MOSI and MISO are the Pi\'s SPI0 pins (GPIO 11, 10, 9).', 'Выводы радио взяты из этого конфига meshtasticd; SCK, MOSI и MISO — выводы SPI0 у Raspberry Pi (GPIO 11, 10, 9).'),
+  hdrPi: L('Raspberry Pi 40-pin header', 'Разъём Raspberry Pi на 40 выводов'),
+  hdrPico: L('Pico pins', 'Выводы Pico'),
+  fw: {
+    flash: L(n => `Open <a href="https://flasher.meshtastic.org/">flasher.meshtastic.org</a>, pick <b>${n}</b> and flash it. Then set the region in the app.`, n => `Откройте <a href="https://flasher.meshtastic.org/">flasher.meshtastic.org</a>, выберите <b>${n}</b> и прошейте. Затем выставьте регион в приложении.`),
+    pio: L('This build is not in the web flasher. Build and upload it with PlatformIO from the firmware source:', 'Этой сборки нет в веб-флешере. Соберите и залейте её через PlatformIO из исходников прошивки:'),
+    variant: L('Pin map of this build', 'Карта выводов этой сборки'),
+    pi1: L('Install meshtasticd (see the official docs), then turn on SPI and the radio config:', 'Установите meshtasticd (по официальной документации), затем включите SPI и конфиг радио:'),
+    piEdit: L('Then edit the copied file so its Lora section reads:', 'Затем поправьте скопированный файл, чтобы раздел Lora был таким:'),
+    piFile: L('The config file as shipped:', 'Файл конфига в поставке:'),
+  },
+};
+
+const units = s => RH.lang === 'ru' ? s.replace(/GHz/g, 'ГГц').replace(/MHz/g, 'МГц').replace(/dBm/g, 'дБм') : s;
+const S = parseHash(location.hash);
+const groupOf = id => BUILDS[id].group;
+let fam = groupOf(S.b);
+
+function opts() {
+  $('#fam').innerHTML = GROUPS.map(([g, name]) => `<button type="button" class="opt" role="radio" data-v="${g}" aria-checked="${g === fam}"><b>${esc(T(name))}</b><small>${esc(T(UI.nBuilds)(Object.values(BUILDS).filter(b => b.group === g).length))}</small></button>`).join('');
+  $('#fam').setAttribute('role', 'radiogroup');
+  $('#build').innerHTML = Object.entries(BUILDS).filter(([, b]) => b.group === fam).map(([id, b]) => `<option value="${id}"${id === S.b ? ' selected' : ''}>${esc(T(b.name))}</option>`).join('');
+  $('#module').innerHTML = BUILDS[S.b].modules.map(id => { const m = MODULES[id]; return `<option value="${id}"${id === S.m ? ' selected' : ''}>${esc(m.name)} — ${esc(units(`${m.chip}, ${m.band}, ${m.dbm} dBm`))}</option>`; }).join('');
+  const av = availableExtras(S.b);
+  $('#xfs').hidden = !av.length;
+  $('#extras').innerHTML = av.map(id => `<label for="x-${id}"><input type="checkbox" id="x-${id}" value="${id}"${S.x.has(id) || (BUILDS[S.b].always || []).includes(id) ? ' checked' : ''}${(BUILDS[S.b].always || []).includes(id) ? ' disabled' : ''}>${esc(T(EXTRAS[id].name))}</label>`).join('');
+}
+
+// ---- diagram ----
+const svgEsc = s => esc(T(s));
+function diagram(ws) {
+  const b = BUILDS[S.b], mod = MODULES[S.m], mcu = MCUS[b.mcu];
+  const short = n => n.replace(/ \(.*\)$/, '').replace(/ \/ .*$/, '');
+  const parts = [{ name: short(mod.name), rows: ws.filter(w => !w.extra) }];
+  for (const id of new Set(ws.filter(w => w.extra).map(w => w.extra))) parts.push({ name: short(T(EXTRAS[id].name)), rows: ws.filter(w => w.extra === id) });
+  const W = 680, BX = 8, BW = 228, MX = 444, MW = 228, ROW = 26, HEAD = 30, GAP = 16;
+  let y = 12, body = '';
+  const top = y;
+  for (const p of parts) {
+    const py = y;
+    body += `<text class="h" x="${MX + 12}" y="${py + 20}">${svgEsc(p.name)}</text>`;
+    y += HEAD;
+    for (const w of p.rows) {
+      const cy = y + ROW / 2, k = `k-${w.kind}`, o = w.optional ? ' opt' : '';
+      if (w.kind === 'jumper') {
+        body += `<path class="w ${k}" d="M${MX + 10} ${cy - 7} c -14 0 -14 14 0 14"/><circle class="dot ${k}" cx="${MX + 10}" cy="${cy - 7}" r="3"/><circle class="dot ${k}" cx="${MX + 10}" cy="${cy + 7}" r="3"/>`;
+        body += `<text x="${MX + 20}" y="${cy + 4}">${esc(w.from)} ↔ ${esc(w.to)} <tspan class="sig">${svgEsc(UI.onMod)}</tspan></text>`;
+      } else {
+        body += `<line class="w ${k}${o}" x1="${BX + BW}" y1="${cy}" x2="${MX}" y2="${cy}"/><circle class="dot ${k}" cx="${BX + BW}" cy="${cy}" r="3.5"/><circle class="dot ${k}" cx="${MX}" cy="${cy}" r="3.5"/>`;
+        body += `<text class="mono" x="${BX + BW - 10}" y="${cy + 4}" text-anchor="end">${svgEsc(w.from)}</text>`;
+        body += `<text class="sig" x="${(BX + BW + MX) / 2}" y="${cy - 5}" text-anchor="middle">${esc(w.sig)}${w.optional ? ' ?' : ''}</text>`;
+        body += `<text class="mono" x="${MX + 12}" y="${cy + 4}">${esc(w.to)}${w.pad ? ` · ${w.pad}` : ''}</text>`;
+      }
+      y += ROW;
+    }
+    body = `<rect class="box" x="${MX}" y="${py}" width="${MW}" height="${y - py + 6}" rx="8"/>` + body;
+    y += 6 + GAP;
+  }
+  const H = y - GAP + 6;
+  const board = `<rect class="box mcu" x="${BX}" y="${top}" width="${BW}" height="${H - top - 6}" rx="8"/><text class="h" x="${BX + 12}" y="${top + 20}">${esc(short(mcu.name))}</text>`;
+  $('#diag').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T(b.name))} + ${esc(mod.name)}">${board}${body}</svg>`;
+  const kinds = [...new Set(ws.map(w => w.kind))];
+  $('#key').innerHTML = kinds.map(k => `<span><i class="k-${k}"></i>${esc(T(UI.kind[k]))}</span>`).join('') + (ws.some(w => w.optional) ? `<span><i class="k-opt"></i>${esc(T(UI.kind.opt))}</span>` : '');
+}
+
+// ---- 2x20 header: Raspberry Pi (odd pins left) or Pico (1-20 down the left, 21-40 up the right) ----
+const PICO_FIXED = { 3: 'GND', 8: 'GND', 13: 'GND', 18: 'GND', 23: 'GND', 28: 'GND', 33: 'GND', 38: 'GND', 30: 'RUN', 35: 'ADC_VREF', 36: '3V3(OUT)', 37: '3V3_EN', 39: 'VSYS', 40: 'VBUS' };
+function header(ws, kind) {
+  const used = new Map();
+  for (const w of ws) { const m = /pin (\d+)$/.exec(T(w.from) || ''); if (m && w.kind !== 'jumper') used.set(+m[1], [...(used.get(+m[1]) || []), w]); }
+  const name = p => {
+    if (kind === 'rpi') { if (PI_POWER[p]) return PI_POWER[p]; const g = Object.keys(PI_HEADER).find(k => PI_HEADER[k] === p); return `GPIO ${g}`; }
+    if (PICO_FIXED[p]) return PICO_FIXED[p]; const g = Object.keys(PICO_PHYS).find(k => PICO_PHYS[k] === p); return `GP${g}`;
+  };
+  const pin = (r, c) => kind === 'rpi' ? r * 2 + c + 1 : c === 0 ? r + 1 : 40 - r;
+  const W = 420, R = 21, X0 = 180, X1 = 240;
+  let s = '';
+  for (let r = 0; r < 20; r++) for (let c = 0; c < 2; c++) {
+    const p = pin(r, c), all = used.get(p) || [], w = all[0], n = name(p), cy = 16 + r * R, cx = c ? X1 : X0;
+    const cls = w ? `k-${w.kind}` : /GND/.test(n) ? 'p-gnd' : /3V3|5V|VSYS|VBUS/.test(n) ? 'p-pwr' : 'p-io';
+    s += `<circle class="pin ${cls}" cx="${cx}" cy="${cy}" r="8.5"/><text class="pn${w ? ' on' : ''}" x="${cx}" y="${cy + 3.5}" text-anchor="middle">${p}</text>`;
+    const label = w && all.length === 1 && w.sig !== n ? `${w.sig} · ${n}` : n;
+    s += `<text class="${w ? 'lab on' : 'lab'}" x="${c ? X1 + 16 : X0 - 16}" y="${cy + 4}" text-anchor="${c ? 'start' : 'end'}">${esc(label)}</text>`;
+  }
+  $('#hdr').innerHTML = `<svg viewBox="0 0 ${W} ${16 + 20 * R}" role="img" aria-label="${esc(T(kind === 'rpi' ? UI.hdrPi : UI.hdrPico))}">${s}</svg>`;
+  $('#hdrH').textContent = T(kind === 'rpi' ? UI.hdrPi : UI.hdrPico);
+}
+
+// ---- firmware and sources ----
+function piConfigText(b, mod) {
+  let txt = PICONF[b.pi].text;
+  const edits = [];
+  if (mod.chip !== 'SX1262') { txt = txt.replace(/Module:\s*sx1262/, `Module: ${mod.chip.toLowerCase()}`); edits.push('module'); }
+  if (mod.max8 && !/^\s*SX126X_MAX_POWER:/m.test(txt)) {
+    txt = /#\s*SX126X_MAX_POWER:\s*8/.test(txt) ? txt.replace(/#\s*(SX126X_MAX_POWER:\s*8)/, '$1') : txt.replace(/(\n(\s+)Module:[^\n]*)/, `$1\n$2SX126X_MAX_POWER: 8`);
+    edits.push('power');
+  }
+  return { txt, edited: edits.length > 0 };
+}
+function firmware() {
+  const b = BUILDS[S.b], mod = MODULES[S.m];
+  if (b.pi) {
+    const { txt, edited } = piConfigText(b, mod);
+    const lora = txt.slice(txt.search(/(^|\n)Lora:/)).trim();
+    $('#fw').innerHTML = `<p>${esc(T(UI.fw.pi1))}</p><pre>sudo raspi-config nonint do_spi 0\nsudo cp /etc/meshtasticd/available.d/${esc(b.pi)} /etc/meshtasticd/config.d/\nsudo systemctl restart meshtasticd</pre>`
+      + (edited ? `<p>${esc(T(UI.fw.piEdit))}</p><pre>${esc(lora)}</pre>` : `<p>${esc(T(UI.fw.piFile))}</p><pre>${esc(txt.trim())}</pre>`);
+    return;
+  }
+  const e = ENVS[b.env], url = `${FW_REPO}/blob/${FW.commit}/${e.variant}`;
+  const how = e.flasher ? `<p>${T(UI.fw.flash)(esc(e.display || b.env))}</p>`
+    : `<p>${esc(T(UI.fw.pio))}</p><pre>git clone --recursive https://github.com/meshtastic/firmware.git\ncd firmware\npio run -e ${esc(b.env)} -t upload</pre>`;
+  $('#fw').innerHTML = how + `<p class="note">${esc(T(UI.fw.variant))}: <a href="${esc(url)}"><code>${esc(e.variant)}</code></a> · <code>${esc(b.env)}</code></p>`;
+}
+function sources(ws) {
+  const b = BUILDS[S.b];
+  $('#srcSub').textContent = T(UI.srcSub)(FW.commit.slice(0, 10));
+  if (b.pi) {
+    const url = `${FW_REPO}/blob/${FW.commit}/bin/config.d/${b.pi}`;
+    $('#srcs').innerHTML = `<li><a href="${esc(url)}"><code>bin/config.d/${esc(b.pi)}</code></a> — ${esc(T(UI.piSrc))}</li>`;
+    return;
+  }
+  const P = PINS[b.env], seen = new Set();
+  $('#srcs').innerHTML = ws.filter(w => w.mac && P[w.mac] && !seen.has(w.mac) && seen.add(w.mac)).map(w => {
+    const [v, line, file] = P[w.mac], f = file || ENVS[b.env].variant;
+    const val = v === null ? 'RADIOLIB_NC' : v === true ? 'defined' : String(v);
+    return `<li><b>${esc(w.sig)}</b> ← <a href="${esc(`${FW_REPO}/blob/${FW.commit}/${f}#L${line}`)}"><code>${esc(w.mac)} = ${esc(val)}</code></a> <span class="fine">${esc(f.split('/').slice(-2).join('/'))}:${line}</span></li>`;
+  }).join('');
+}
+
+function hats() {
+  const rows = Object.entries(PICONF).sort((a, z) => a[1].name.localeCompare(z[1].name));
+  const th = T(UI.hatTh);
+  $('#hats').innerHTML = `<thead><tr>${th.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` + rows.map(([file, c]) => {
+    const l = c.lora || {}, usb = (c.compatible || []).includes('usb') && !(c.compatible || []).includes('raspberry-pi');
+    const pins = usb ? 'USB' : ['CS', 'IRQ', 'Busy', 'Reset'].filter(k => k in l).map(k => `${k} ${l[k]}`).join(' · ');
+    return `<tr><td>${esc(c.name)}${c.support ? ` <span class="badge dev">${esc(c.support)}</span>` : ''}</td><td>${esc((c.compatible || []).join(', '))}</td><td>${esc(l.Module || '—')}</td><td class="mono">${esc(pins)}</td><td class="mono">sudo cp /etc/meshtasticd/available.d/${esc(file)} /etc/meshtasticd/config.d/</td></tr>`;
+  }).join('') + '</tbody>';
+}
+
+function render() {
+  const b = BUILDS[S.b], mod = MODULES[S.m], mcu = MCUS[b.mcu];
+  const ws = wires(S.b, S.m, S.x), cs = checks(S.b, S.m, S.x);
+  const solder = ws.filter(w => w.kind !== 'jumper' && !(w.optional && w.to === '—'));
+  const jumper = ws.some(w => w.kind === 'jumper');
+  $('#kicker').textContent = `${T(GROUPS.find(g => g[0] === b.group)[1])} · ${b.env || b.pi}`;
+  $('#title').textContent = `${T(b.name).split(' + ')[0]} + ${mod.name}`;
+  $('#lede').textContent = T(UI.lede)(mod.name, !cs.some(c => c.level === 'bad'));
+  const facts = [[UI.f_fw, T(firmwareLine(S.b))], [UI.f_radio, units(`${mod.chip} · ${mod.band} · ${mod.dbm} dBm`)], [UI.f_board, mcu.name],
+    [UI.f_wires, mod.sw === 'hat' ? T(UI.hatNone) : T(UI.wiresN)(solder.length, jumper)]];
+  $('#facts').innerHTML = facts.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${esc(v)}</dd></div>`).join('');
+  $('#checks').innerHTML = [...cs, ...(mcu.notes || []).map(n => ({ level: 'info', text: n }))].map(c =>
+    `<div class="callout${c.level === 'info' ? '' : ' ' + c.level}"><b class="lead">${esc(T(UI.lead[c.level]))}</b>${esc(T(c.text))}</div>`).join('');
+  diagram(ws);
+  const hk = b.mcu === 'rpi' ? 'rpi' : b.mcu === 'pico' ? 'pico' : null;
+  $('#hdrband').hidden = !hk;
+  if (hk) header(ws, hk);
+  const th = T(UI.th);
+  $('#tbl').innerHTML = `<thead><tr>${th.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` + ws.map((w, i) => {
+    const to = w.kind === 'jumper' ? `${w.from} ↔ ${w.to} (${T(UI.onMod)})` : `${w.to}${w.pad ? ` · ${T(UI.pad)} ${w.pad}` : ''}`;
+    return `<tr class="${w.optional ? 'opt' : ''}"><td><input type="checkbox" id="w${i}" aria-label="${esc(w.sig)}"></td><td><i class="sw k-${w.kind}"></i><b>${esc(w.sig)}</b></td><td class="mono">${w.kind === 'jumper' ? '—' : esc(T(w.from))}</td><td class="mono">${esc(to)}</td><td>${esc(T(w.why))}</td></tr>`;
+  }).join('') + '</tbody>';
+  firmware();
+  $('#hatsband').hidden = b.group !== 'rpi';
+  if (b.group === 'rpi') hats();
+  sources(ws);
+  window._text = () => wireText(S.b, S.m, S.x) + '\n\n' + location.href;
+  history.replaceState(null, '', toHash(S));
+}
+
+function applyLang() { RH.applyDict(UI); opts(); render(); }
+
+$('#fam').addEventListener('click', e => {
+  const o = e.target.closest('.opt'); if (!o || o.dataset.v === fam) return;
+  fam = o.dataset.v;
+  S.b = Object.keys(BUILDS).find(id => BUILDS[id].group === fam);
+  S.m = BUILDS[S.b].modules[0]; S.x = new Set();
+  opts(); render();
+});
+$('#build').addEventListener('change', e => {
+  S.b = e.target.value;
+  if (!BUILDS[S.b].modules.includes(S.m)) S.m = BUILDS[S.b].modules[0];
+  const av = availableExtras(S.b); S.x = new Set([...S.x].filter(x => av.includes(x)));
+  opts(); render();
+});
+$('#module').addEventListener('change', e => { S.m = e.target.value; render(); });
+$('#extras').addEventListener('change', () => { S.x = new Set($$('#extras input:checked:not(:disabled)').map(i => i.value)); render(); });
+$('#print').addEventListener('click', () => print());
+$('#copy').addEventListener('click', () => RH.copyText(window._text(), $('#copied'), $('#fallback'), T(UI.copied), T(UI.copyFail)));
+addEventListener('hashchange', () => { const n = parseHash(location.hash); Object.assign(S, n); fam = groupOf(S.b); opts(); render(); });
+RH.onLang(applyLang);
+applyLang();

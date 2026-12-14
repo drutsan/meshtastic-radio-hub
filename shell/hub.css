@@ -455,3 +455,51 @@ fieldset.side legend { color: var(--ink); font-size: .9375rem; }
 .profile text { fill: var(--ink); font: 600 15px var(--sans); }
 td .neg { color: var(--bad); font-weight: 650; }
 td .thin { color: var(--warn); font-weight: 650; }
+
+/* Wiring ------------------------------------------------------------------ */
+.wd { margin-top: .5rem; }
+.wd svg { display: block; width: 100%; min-width: 34rem; height: auto; }
+.wd .box { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.25; }
+.wd .box.mcu { fill: var(--surface-2); }
+.wd text, .hdr text { fill: var(--ink); font: 13px var(--sans); }
+.wd text.h { font-weight: 700; font-size: 14px; }
+.wd text.mono { font-family: var(--mono); font-size: 12.5px; }
+.wd text.sig, .wd tspan.sig { fill: var(--ink-2); font-size: 11px; font-weight: 600; }
+.wd .w { fill: none; stroke-width: 2.5; }
+.wd .w.opt { stroke-dasharray: 5 4; opacity: .55; }
+.wd .w.k-power, .hdr .pin.k-power { stroke: #c62828; } .wd .dot.k-power, .key i.k-power, .sw.k-power, .hdr .pin.k-power { fill: #c62828; background: #c62828; }
+.wd .w.k-gnd, .hdr .pin.k-gnd { stroke: #18191b; } .wd .dot.k-gnd, .key i.k-gnd, .sw.k-gnd, .hdr .pin.k-gnd { fill: #18191b; background: #18191b; }
+.wd .w.k-spi, .hdr .pin.k-spi { stroke: #56438f; } .wd .dot.k-spi, .key i.k-spi, .sw.k-spi, .hdr .pin.k-spi { fill: #56438f; background: #56438f; }
+.wd .w.k-ctl, .hdr .pin.k-ctl { stroke: #1565c0; } .wd .dot.k-ctl, .key i.k-ctl, .sw.k-ctl, .hdr .pin.k-ctl { fill: #1565c0; background: #1565c0; }
+.wd .w.k-bus, .hdr .pin.k-bus { stroke: #2e7d4f; } .wd .dot.k-bus, .key i.k-bus, .sw.k-bus, .hdr .pin.k-bus { fill: #2e7d4f; background: #2e7d4f; }
+.wd .w.k-jumper { stroke: #e07b00; } .wd .dot.k-jumper, .key i.k-jumper, .sw.k-jumper { fill: #e07b00; background: #e07b00; }
+.key { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin: .5rem 0 0; color: var(--ink-2); font-size: .8125rem; }
+.key span { display: inline-flex; align-items: center; gap: .4rem; }
+.key i, .sw { display: inline-block; width: 1.1rem; height: .3rem; border-radius: 2px; }
+.key i.k-opt { background: repeating-linear-gradient(90deg, var(--ink-2) 0 5px, transparent 5px 9px); opacity: .6; }
+.sw { width: .6rem; height: .6rem; margin-right: .45rem; border-radius: 50%; vertical-align: .05em; }
+.hdr svg { display: block; width: 100%; max-width: 27rem; height: auto; margin: .5rem auto 0; }
+.hdr .pin { stroke-width: 1.25; }
+.hdr .pin.p-io { fill: var(--surface); stroke: var(--line-strong); }
+.hdr .pin.p-gnd { fill: #d9d9d3; stroke: #8d9096; }
+.hdr .pin.p-pwr { fill: #f3d6d0; stroke: #c62828; }
+.hdr text.pn { font-size: 9.5px; font-weight: 700; fill: var(--ink-2); }
+.hdr text.pn.on { fill: #fff; }
+.hdr text.lab { font-size: 11.5px; fill: var(--ink-2); }
+.hdr text.lab.on { fill: var(--ink); font-weight: 700; }
+#tbl td:first-child { width: 3rem; }
+#tbl input { width: 1.15rem; height: 1.15rem; accent-color: var(--p); }
+#tbl tr.opt td { color: var(--ink-2); }
+#tbl tr:has(input:checked) td { background: var(--ok-bg); }
+#fw pre { margin: .5rem 0 .75rem; padding: .6rem .75rem; overflow-x: auto; background: var(--ground); border-left: 3px solid var(--line-strong); border-radius: 0 var(--r-btn) var(--r-btn) 0; font: .8125rem/1.55 var(--mono); white-space: pre; }
+#fw p { margin: .5rem 0 0; }
+#hats td.mono { white-space: normal; font-size: .75rem; }
+#srcs code { font-size: .8125rem; }
+#checks .callout { margin-top: .75rem; }
+@media print {
+  #form, #copy, #fallback, #hatsband { display: none !important; }
+  .tool.even { display: block; }
+  .wd svg { min-width: 0; }
+  #tbl tr:has(input:checked) td { background: none; }
+}
+#tbl td:nth-child(2) { white-space: nowrap; }
