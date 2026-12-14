@@ -242,6 +242,15 @@ t('a meter reading near 1 through a long cable says it cannot tell the match, no
   go(''); cable('RG-58', 100); typeOwn('sw', 1);
   ok(!/Good match/.test(html('#swrNote')) && /cannot tell/i.test(html('#swrNote')), html('#swrNote'));
 });
+t('a reading whose range runs to an open or a short gets no verdict', () => {
+  go('#f=868'); cable('RG-58', 30); typeOwn('sw', 1.1);
+  ok(atAntenna(1.15, 'RG-58', 30).g >= 1, 'precondition: 1.15 could be an open or a short');
+  ok(!/Poor match|Good match|Fine for LoRa|Worth fixing/.test(html('#swrNote')) && /cannot tell/i.test(html('#swrNote')), html('#swrNote'));
+  ok(html('#swrNote').includes(atAntenna(1.05, 'RG-58', 30).s.toFixed(2)), html('#swrNote'));
+});
+t('the old-k note gives the diameter as the field has it', () => {
+  go('#f=868&t=dipole&k=0.95'); ok(knote().includes(S.d + ' mm'), S.d + ': ' + knote());
+});
 t('a short cable gives no range', () => {
   go(''); cable('RG-58', 5); typeOwn('sw', 1.5); ok(!/±0\.05/.test(html('#swrNote')), html('#swrNote'));
 });

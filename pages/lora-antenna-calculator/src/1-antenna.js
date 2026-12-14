@@ -168,7 +168,7 @@ function regionsAt(f) { return regionsFor('28').filter(r => f >= r.a && f <= r.b
 // What became of an old link's k: the diameter that gives it, or the nearest one the field takes
 function oldKNote(l) {
   if (oldK == null) return '';
-  const ko = fmt(oldK, 3), dm = mmT(S.d);
+  const ko = fmt(oldK, 3), dm = `${fmt(S.d, Math.round(S.d * 100) % 10 ? 2 : 1)} ${T(L('mm', 'мм', 'мм'))}`;
   if (Math.abs(kFor(l, S.d) - oldK) < 0.0005) return ' · ' + T(L(`the link's k = ${ko} is now a ${dm} conductor`, `k = ${ko} из ссылки теперь задан проводником ${dm}`, `k = ${ko} з посилання тепер задано провідником ${dm}`));
   return ' · ' + T(S.d <= 0.2
     ? L(`the link's k = ${ko} needs a conductor thinner than ${dm}, the thinnest this takes`, `для k = ${ko} из ссылки нужен проводник тоньше ${dm}, а тоньше здесь нельзя`, `для k = ${ko} з посилання потрібен провідник тонший за ${dm}, а тонший тут не можна`)
@@ -263,6 +263,12 @@ function renderSwr(src) {
     $('#swrNote').innerHTML = callout('warn', T(L(`<b>The meter cannot tell the antenna's match through this cable.</b> ${len} of ${swc} hides ${A2} of the reflection at ${fm} MHz: a perfect antenna and ${one} both read about ${sm}. Measure at the antenna end.`,
       `<b>Через этот кабель прибор не видит согласования антенны.</b> ${len} кабеля ${swc} прячут ${A2} отражения на ${fm} МГц: идеальная антенна и ${one} покажут на приборе около ${sm}. Меряйте у антенны.`,
       `<b>Крізь цей кабель прилад не бачить узгодження антени.</b> ${len} кабелю ${swc} ховають ${A2} відбиття на ${fm} МГц: ідеальна антена і ${one} покажуть на приладі близько ${sm}. Міряйте біля антени.`)));
+    return;
+  }
+  if (blind && !isFinite(hi)) {
+    $('#swrNote').innerHTML = callout('warn', T(L(`<b>The meter cannot tell the antenna's match through this cable.</b> ${len} of ${swc} hides ${A2} of the reflection at ${fm} MHz, so a reading of ${sm} that is off by ${pm} means anything from SWR ${lo} to an open or a short at the antenna. Measure at the antenna end.`,
+      `<b>Через этот кабель прибор не видит согласования антенны.</b> ${len} кабеля ${swc} прячут ${A2} отражения на ${fm} МГц, поэтому показание ${sm} с ошибкой ${pm} означает у антенны что угодно от КСВ ${lo} до обрыва или замыкания. Меряйте у антенны.`,
+      `<b>Крізь цей кабель прилад не бачить узгодження антени.</b> ${len} кабелю ${swc} ховають ${A2} відбиття на ${fm} МГц, тому показання ${sm} з похибкою ${pm} означає біля антени будь-що від КСХ ${lo} до обриву чи замикання. Міряйте біля антени.`)));
     return;
   }
   const range = T(isFinite(hi) ? L(`SWR ${lo} to ${fmt(hi, 2)}`, `КСВ от ${lo} до ${fmt(hi, 2)}`, `КСХ від ${lo} до ${fmt(hi, 2)}`) : L(`anything from SWR ${lo} to an open or a short`, `что угодно от КСВ ${lo} до обрыва или замыкания`, `будь-що від КСХ ${lo} до обриву чи замикання`));
