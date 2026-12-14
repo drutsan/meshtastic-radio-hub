@@ -9,9 +9,10 @@ const terrain = (a, b) => {
 };
 function dump(name, kind, p, heightAt) {
   const r = profile({ f: F, k: 4 / 3, ...p }, heightAt);
-  const s = r.samples, n = s.length - 1, edge = Math.min(0.01 * r.D, 0.15);
-  const used = s.filter((x, i) => i === 0 || i === n || (x.d >= edge && x.d <= r.D - edge));
-  print(JSON.stringify({ name, kind, d: used.map(x => x.d), h: used.map(x => x.g), ha: p.ha, hb: p.hb, f: p.f || F, k: p.k || 4 / 3, loss: r.loss }));
+  // Next to an end with trees or roofs entered nothing is left out.
+  const s = r.samples, n = s.length - 1, edge = Math.min(0.01 * r.D, 0.15), ea = p.ca > 0 ? 0 : edge, eb = p.cb > 0 ? 0 : edge;
+  const used = s.filter((x, i) => i === 0 || i === n || (x.d >= ea && x.d <= r.D - eb));
+  print(JSON.stringify({ name, kind, d: used.map(x => x.d), h: used.map(x => x.g), ha: p.ha, hb: p.hb, ca: p.ca || 0, cb: p.cb || 0, f: p.f || F, k: p.k || 4 / 3, loss: r.loss }));
 }
 const LA = { lat: 49.5, lon: 34.0 }, LB = { lat: 49.5, lon: 34.83 };   // 60 km of lowland east of Poltava
 const PA = { lat: 50, lon: 30 }, PB = { lat: 50, lon: 30.7 };          // 50 km
@@ -33,3 +34,5 @@ dump('lowland at k = 2/3', 'terrain', { a: LA, b: LB, ha: 10, hb: 10, k: 2 / 3 }
 const HA = parseCoord(DEFAULTS.a), HB = parseCoord(DEFAULTS.b);
 dump('the example path from Hoverla (built-in terrain)', 'terrain', { a: HA, b: HB, ha: 10, hb: 10 }, terrain(HA, HB));
 dump('the example path with 2 m masts', 'terrain', { a: HA, b: HB, ha: 2, hb: 2 }, terrain(HA, HB));
+dump('lowland in a forest: 20 m trees at A, 10 m mast', 'clutter', { a: LA, b: LB, ha: 10, hb: 10, ca: 20 }, terrain(LA, LB));
+dump('forest everywhere, 20 m trees at both ends', 'clutter', { a: PA, b: PB, ha: 10, hb: 10, ca: 20, cb: 20 }, () => 120);

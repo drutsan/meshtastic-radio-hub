@@ -2,6 +2,7 @@
 let fails = 0;
 const t = (name, fn) => { try { fn(); } catch (e) { fails++; print('FAIL ' + name + ': ' + e.message); } };
 const ok = (c, msg) => { if (!c) throw new Error(msg || 'not ok'); };
+const eq2 = (a, b) => ok(JSON.stringify(a) === JSON.stringify(b), JSON.stringify(a) + ' != ' + JSON.stringify(b));
 const settle = () => { for (let i = 0; i < 200; i++) drainMicrotasks(); };
 const html = sel => String(RH.$(sel).innerHTML);
 const go = h => { location.hash = h; fire('hashchange'); settle(); };
@@ -70,6 +71,32 @@ t('the about text describes the general-path method, not a single knife edge', (
   for (const l of ['en', 'ru', 'uk']) ok(/P\.526-16/.test(D.ab1[l]) && /Bullington|Буллинг|Буллінг/.test(D.ab1[l]) && !/single knife-edge|одиночн/.test(D.ab1[l]), l + ': ' + D.ab1[l]);
   const body = read('pages/lora-path-profile/body.html');
   ok(/Bullington/.test(body) && !/single knife-edge/.test(body), 'body.html still describes a single knife edge');
+});
+t('trees or roofs typed at A lower the ground there and go into the address', () => {
+  go('#a=49.5,34.0&b=49.5,34.83&ha=10&hb=10');
+  const g0 = +(/Ground at A · at B<\/dt><dd>([\d.]+) m/.exec(html('#stats')) || [])[1];
+  fire('input', '#form', { target: { id: 'ca', value: '20' } });
+  settle();
+  ok(/(^|[#&])ca=20(&|$)/.test(location.hash), location.hash);
+  const st = html('#stats'), m = /Ground at A · at B<\/dt><dd>([\d.]+) m \(surface ([\d.]+) m\)/.exec(st);
+  ok(m && Math.abs(+m[1] - (g0 - 20)) < 0.6 && Math.abs(+m[2] - g0) < 0.6, g0 + ' ' + st.slice(0, 500));
+  fire('input', '#form', { target: { id: 'ca', value: '' } });
+  settle();
+  ok(!/ca=/.test(location.hash), 'an empty field is 0: ' + location.hash);
+});
+t('the trees-or-roofs fields fill from the address and swap with the points', () => {
+  go('#a=49.5,34.0&b=49.5,34.83&ha=10&hb=12&ca=20&cb=5');
+  eq2([RH.$('#ca').value, RH.$('#cb').value], [20, 5]);
+  fire('click', '#swap');
+  settle();
+  eq2([S.ca, S.cb, S.ha, S.hb, RH.$('#ca').value, RH.$('#cb').value], [5, 20, 12, 10, 5, 20]);
+  go('#a=49.5,34.0&b=49.5,34.83&ha=10&hb=10');
+  eq2([RH.$('#ca').value, RH.$('#cb').value], ['', '']);
+});
+t('the result says the terrain includes trees and buildings and points to the field', () => {
+  go('#a=49.5,34.0&b=49.5,34.83&ha=10&hb=10');
+  ok(/trees and buildings/.test(html('#verdict')) && /Trees or roofs here/.test(html('#verdict')), html('#verdict'));
+  for (const l of ['en', 'ru', 'uk']) ok(/Trees or roofs here|Деревья или крыши здесь|Дерева чи дахи тут/.test(D.ab2[l]), l + ': ' + D.ab2[l]);
 });
 t('short Yandex links get the short-link explanation', () => {
   go('#a=' + encodeURIComponent('https://yandex.ru/maps/-/CDqvVZ2l') + '&b=48.9226,24.7108');

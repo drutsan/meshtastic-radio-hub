@@ -1,9 +1,11 @@
-// Page state and the address hash: the two points as typed, antenna heights, region, frequency and k.
+// Page state and the address hash: the two points as typed, antenna heights, trees or roofs at each end, region,
+// frequency and k.
 const REGS = regionsFor('28').filter(r => r.b < 1000);
 const DEFAULTS = {
   a: '48.1600, 24.5003',   // Hoverla summit
   b: '48.9226, 24.7108',   // Ivano-Frankivsk city hall
   ha: 10, hb: 10,
+  ca: 0, cb: 0,   // trees or roofs at each end, m: the surface model is that much above the ground there
   r: DEFAULT_REGION,
   f: 0,
   k: '4/3',
@@ -17,6 +19,7 @@ function readState(hash) {
   const S = { ...DEFAULTS };
   for (const k of ['a', 'b']) if (q.get(k)) S[k] = q.get(k).slice(0, 200);
   for (const k of ['ha', 'hb']) if (inLim(q.get(k), 0.5, 500)) S[k] = +q.get(k);
+  for (const k of ['ca', 'cb']) if (inLim(q.get(k), 0, 100)) S[k] = +q.get(k);
   if (REGS.some(r => r.code === q.get('r'))) S.r = q.get('r');
   if (inLim(q.get('f'), 137, 1000)) S.f = +q.get('f');
   if (K_VALUES[q.get('k')]) S.k = q.get('k');
@@ -31,6 +34,7 @@ function stateHash(S) {
   }
   p.set('ha', S.ha);
   p.set('hb', S.hb);
+  for (const k of ['ca', 'cb']) if (S[k]) p.set(k, S[k]);
   p.set('r', S.r);
   if (S.f) p.set('f', S.f);
   if (S.k !== '4/3') p.set('k', S.k);

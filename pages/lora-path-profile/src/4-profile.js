@@ -90,7 +90,8 @@ function cellsForPath(a, b) {
   return cells;
 }
 
-// p: { a, b, ha, hb (m above ground), f (MHz), k }; heightAt(lat, lon) -> metres or null.
+// p: { a, b, ha, hb (m above ground), ca, cb (trees or roofs at each end, m; optional), f (MHz), k };
+// heightAt(lat, lon) -> metres of the surface model or null.
 function profile(p, heightAt) {
   const D = gcDistance(p.a, p.b);
   if (!(D >= 0.1)) return { error: 'close' };
@@ -105,6 +106,9 @@ function profile(p, heightAt) {
     pts.push(g);
   }
   if (missing.length) return { missing };
+  // The terrain is a surface model: at an end among trees or roofs the ground is their height below it.
+  const ca = p.ca || 0, cb = p.cb || 0, surface = [pts[0], pts[n]];
+  pts[0] -= ca; pts[n] -= cb;
   const Dm = D * 1000, fGHz = p.f / 1000;
   const HA = pts[0] + p.ha, HB = pts[n] + p.hb;
   const base = pts.map((g, i) => {
@@ -115,23 +119,24 @@ function profile(p, heightAt) {
   });
   // The verdict leaves out the ground right beside each antenna (its own DEM cell): 1 % of the path,
   // but never more than 150 m, so a ridge a kilometre or two from a mast on a long path still counts.
-  const edge = Math.min(0.01 * D, 0.15);
-  const inside = s => s.d >= edge && s.d <= D - edge;
+  // At an end with trees or roofs entered nothing is left out: the antenna stands below them, and they block it.
+  const edge = Math.min(0.01 * D, 0.15), edgeA = ca > 0 ? 0 : edge, edgeB = cb > 0 ? 0 : edge;
+  const inside = (s, i) => i > 0 && i < n && s.d >= edgeA && s.d <= D - edgeB;
   const lineAt = (s, ha, hb) => ha + (hb - ha) * s.d / D;
-  const minClr = (ha, hb) => base.reduce((m, s) => inside(s) ? Math.min(m, (lineAt(s, ha, hb) - s.g - s.bulge) / s.r1) : m, Infinity);
+  const minClr = (ha, hb) => base.reduce((m, s, i) => inside(s, i) ? Math.min(m, (lineAt(s, ha, hb) - s.g - s.bulge) / s.r1) : m, Infinity);
   const samples = base.map(s => {
     const line = lineAt(s, HA, HB);
     return { ...s, line, clr: (line - s.g - s.bulge) / Math.max(s.r1, 0.01) };
   });
   let worst = null, blocked = false;
-  for (const s of samples) {
-    if (!inside(s)) continue;
+  for (const [i, s] of samples.entries()) {
+    if (!inside(s, i)) continue;
     if (s.line - s.g - s.bulge < 0) blocked = true;
     if (!worst || s.clr < worst.clr) worst = { d: s.d, clr: s.clr, over: s.g + s.bulge - s.line };
   }
   const verdict = blocked ? 'blocked' : worst.clr < 0.6 ? 'partial' : 'clear';
   // The diffraction loss is taken over the same ground as the verdict: the two ends and the samples inside.
-  const used = samples.filter((s, i) => i === 0 || i === n || inside(s));
+  const used = samples.filter((s, i) => i === 0 || i === n || inside(s, i));
   const loss = diffractionLoss(used.map(s => s.d), used.map(s => s.g), HA, HB, p.f, p.k * EARTH_KM);
   const raise = side => {
     const clr = h => side === 'a' ? minClr(HA + h, HB) : minClr(HA, HB + h);
@@ -148,7 +153,7 @@ function profile(p, heightAt) {
     D, step, samples, verdict, loss, raiseA: raise('a'), raiseB: raise('b'), elev, HA, HB,
     worst: { d: worst.d, clr: worst.clr, over: worst.over },
     az: [bearing(p.a, p.b), bearing(p.b, p.a)],
-    ground: [pts[0], pts[n]],
+    ground: [pts[0], pts[n]], surface,
     loc: [toLocator(p.a.lat, p.a.lon), toLocator(p.b.lat, p.b.lon)],
   };
 }

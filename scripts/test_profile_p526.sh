@@ -166,7 +166,7 @@ def check(name, cond, detail=''):
 
 
 cases = [json.loads(line) for line in open(sys.argv[1])]
-check('the page printed the cases', len(cases) >= 10, str(len(cases)))
+check('the page printed the cases', len(cases) >= 13, str(len(cases)))
 for c in cases:
     d, h, f, re = c['d'], c['h'], c['f'], 6371 * c['k']
     hts, hrs = h[0] + c['ha'], h[-1] + c['hb']
@@ -186,6 +186,10 @@ for c in cases:
         lb, luc, db = bullington(d, h, hts, hrs, C / f, re)
         check(c['name'] + ': one sample high', sum(1 for x in h if x > 0) == 1)
         check(c['name'] + ': Bullington knife edge = P.526 § 4.1 knife edge on the ridge', abs(luc - J(nu)) < 1e-9 and (db is None or abs(db - d[top]) < 1e-9), 'Luc %.6f, J(v) %.6f, db %s' % (luc, J(nu), db))
+    if c['kind'] == 'clutter':
+        check(c['name'] + ': the samples beside the antenna are used', d[1] < 0.05, str(d[1]))
+        if c['cb']:
+            check(c['name'] + ': the ground under the antennas is the surface minus the trees', h[0] == h[1] - c['ca'] and h[-1] == h[-2] - c['cb'], '%s %s %s %s' % (h[0], h[1], h[-2], h[-1]))
     if c['kind'] == 'clear':
         check(c['name'] + ': reference is 0 dB', want == 0, str(want))
     if c['kind'] == 'lowland':
