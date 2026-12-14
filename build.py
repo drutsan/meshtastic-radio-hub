@@ -38,8 +38,10 @@ SHELL = {
     'open': {'en': 'Open', 'ru': 'Открыть'},
     'ghBase': {'en': '© 2026 Perunlight. Source code under the MIT license.', 'ru': '© 2026 Perunlight. Исходный код под лицензией MIT.'},
 }
-PERUNLIGHT_LEGAL = 'Operator details removed from the public history.'
-PERUNLIGHT_MAIL = 'support@perunlight.invalid'
+# The perunlight.com footer names the site operator. Those details live in an untracked file
+# (perunlight.local.json: {"legal": ..., "mail": ...}); without it only the GitHub Pages target is built.
+LOCAL = Path(__file__).resolve().parent / 'perunlight.local.json'
+PERUNLIGHT = json.loads(LOCAL.read_text()) if LOCAL.exists() else None
 
 MARK_SVG = ('<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/>'
             '<path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg>')
@@ -168,8 +170,8 @@ def footer(site, rel, target):
     info = [('support', f'{site}/support/'), ('privacy', f'{site}/privacy/'), ('license', f'{site}/license/'), ('terms', f'{site}/terms/')]
     info_html = ''.join(f'<li><a href="{h}" data-s="shell.{k}">{E(en(SHELL[k]))}</a></li>' for k, h in info)
     if target == 'perunlight':
-        info_html += f'<li><a href="mailto:{PERUNLIGHT_MAIL}">{PERUNLIGHT_MAIL}</a></li>'
-        base = f'<p>{E(PERUNLIGHT_LEGAL)}</p>'
+        info_html += f'<li><a href="mailto:{E(PERUNLIGHT["mail"])}">{E(PERUNLIGHT["mail"])}</a></li>'
+        base = f'<p>{E(PERUNLIGHT["legal"])}</p>'
     else:
         base = f'<p data-s="shell.ghBase">{E(en(SHELL["ghBase"]))}</p>'
     return f'''<footer class="site-foot"><div class="wrap foot-grid"><div class="foot-intro"><a class="mark" href="{site}/">{MARK_SVG}<span>Perunlight</span></a><p data-s="shell.footIntro">{E(en(SHELL['footIntro']))}</p></div>
@@ -233,4 +235,7 @@ def build(target):
 
 if __name__ == '__main__':
     for t in ('perunlight', 'github'):
+        if t == 'perunlight' and PERUNLIGHT is None:
+            print('perunlight skipped: perunlight.local.json not found (only needed for the perunlight.com copy)')
+            continue
         build(t)
