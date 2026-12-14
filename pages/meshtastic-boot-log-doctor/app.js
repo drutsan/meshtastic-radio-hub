@@ -218,7 +218,8 @@ function parse(text) {
     // The re-init logs "init result" again: that is part of the recovery, not a new probe.
     if (/rejected modem params, chip state lost\? Full re-init/.test(s)) rec = [i];
     if (/recovered after re-init/.test(s)) rec = null;
-    if ((m = s.match(/\b(SX126x|SX128x|RF95|LR11x0|LR20x0|LR2021) init result (-?\d+)/)) && rec) rec.push(i);
+    // "STM32WLx init result %d": src/mesh/STM32WLE5JCInterface.cpp (v2.7.26 and develop), the RAK3172 and Wio-E5.
+    if ((m = s.match(/\b(SX126x|SX128x|RF95|LR11x0|LR20x0|LR2021|STM32WLx) init result (-?\d+)/)) && rec) rec.push(i);
     else if (m) {
       if (cur && cur.done == null && cur.code === 0) cur.osc = cur.osc || (tcxoSeen ? 'TCXO' : '');
       cur = {fam: m[1], code: +m[2], lines: [i], tcxo: tcxoSeen};
@@ -395,7 +396,8 @@ function diagnose(P) {
     const e = CE[c.code];
     F.push({sev: c.code === 3 && F.some(f => f.sev === 'fault') ? 'check' : 'fault', big: String(c.code),
       title: L(`Critical error ${c.code}: ${e ? e[0] : 'unknown'}`, `Критическая ошибка ${c.code}: ${e ? e[0] : 'неизвестная'}`, `Критична помилка ${c.code}: ${e ? e[0] : 'невідома'}`),
-      means: e ? e[1] : L('This code is not in the list below.', 'Этого кода нет в списке ниже.', 'Цього коду немає в списку нижче.'),
+      means: c.code === 3 && !at.length ? L('No LoRa radio could be found, and this log has no radio start-up lines that would say why.', 'LoRa-радио не найдено, а строк запуска радио, которые объяснили бы причину, в логе нет.', 'LoRa-радіо не знайдено, а рядків запуску радіо, які пояснили б причину, у журналі немає.')
+        : e ? e[1] : L('This code is not in the list below.', 'Этого кода нет в списке ниже.', 'Цього коду немає в списку нижче.'),
       ev: P.crit.filter(x => x.code === c.code).map(x => x.i)});
   });
 
@@ -406,7 +408,7 @@ function diagnose(P) {
              [ok.osc && ('генератор: ' + ok.osc), ok.freq && (ok.freq + ' МГц'), ok.bw && ('смуга ' + ok.bw + ' кГц'), ok.pwr != null && (ok.pwr + ' дБм')].filter(Boolean).join(' · ') || 'Ініціалізація пройшла успішно.'),
     ev: ok.lines});
 
-  if (!at.length && !F.length) F.push({sev: 'check', big: '?',
+  if (!at.length) F.push({sev: 'check', big: '?',
     title: L('No radio start-up lines in this log', 'В логе нет строк запуска радио', 'У журналі немає рядків запуску радіо'),
     means: L('There is no “init result” or “init success” line, so the capture probably started too late.', 'Нет строк «init result» или «init success» — скорее всего, запись начата слишком поздно.', 'Немає рядків «init result» чи «init success» — найімовірніше, запис почато надто пізно.'),
     todo: [L('Open a serial monitor at 115200 baud first, then press the board’s reset button, and copy everything from the first line.', 'Сначала откройте монитор порта на 115200 бод, затем нажмите кнопку сброса на плате и скопируйте всё с первой строки.', 'Спершу відкрийте монітор порту на 115200 бод, потім натисніть кнопку скидання на платі й скопіюйте все з першого рядка.'),

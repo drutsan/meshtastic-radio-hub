@@ -182,6 +182,29 @@ t('-707 puts the TCXO module without voltage first, and says why', () => {
   ok(/RadioLib 7\.5/.test(String(RH.$('#rl').innerHTML)), 'reference table');
 });
 
+// ---- 5. STM32WL, and no probe lines at all ----
+t('STM32WLx init result is a probe (RAK3172, issue #8569)', () => {
+  // v2.7.26 and develop src/mesh/STM32WLE5JCInterface.cpp: "STM32WLx init result %d"; RadioInterface.cpp "No STM32WL radio"
+  const { P, F } = D(log(
+    'INFO  | ??:??:?? 0 STM32WLx init result -707',
+    'INFO  | ??:??:?? 0 Frequency set to 869.525000',
+    'INFO  | ??:??:?? 0 Bandwidth set to 250.000000',
+    'INFO  | ??:??:?? 0 Power output set to 22',
+    'WARN  | ??:??:?? 0 No STM32WL radio',
+    'ERROR | ??:??:?? 0 NOTE! Record critical error 3 at src/main.cpp:1036'));
+  eq(probes(P), ['STM32WL -707']);
+  const f = find(F, /oscillator/); ok(f && f.sev === 'fault', list(F));
+});
+t('critical error 3 without probe lines says the capture started too late', () => {
+  const { F } = D(log('ERROR | ??:??:?? 0 NOTE! Record critical error 3 at src/main.cpp:1246'));
+  ok(find(F, /No radio start-up lines/), list(F));
+  ok(!/findings above/.test(find(F, /Critical error 3/).means.en), find(F, /Critical error 3/).means.en);
+});
+t('other findings do not hide the missing probe lines', () => {
+  const { F } = D(log('rst:0xf (BROWN_OUT_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)'));
+  ok(find(F, /low supply voltage/) && find(F, /No radio start-up lines/), list(F));
+});
+
 // ---- 7. serial monitor timestamps ----
 // Arduino IDE "12:00:00.123 -> "; PlatformIO's time filter "%H:%M:%S.%f"[:-3] + " > " (platformio/device/monitor/filters/time.py).
 t('timestamp prefixes do not hide the rst: and Backtrace: lines', () => {
