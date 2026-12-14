@@ -1,4 +1,4 @@
-// shell/hub.js: which language a visitor gets, the switch, T() and fmt(), and the skip link.
+// shell/hub.js: which language a visitor gets, the switch, T() and fmt(), the skip link and printing.
 // Run: sh scripts/test_hub.sh (passes the shell strings from build.py as the first argument).
 var window = globalThis;
 var store = {};
@@ -8,6 +8,7 @@ var navigator;
 var location = { hash: '' };
 var WIN = {};
 function addEventListener(type, fn) { (WIN[type] ||= []).push(fn); }
+const fireWindow = type => (WIN[type] || []).forEach(fn => fn({ type }));
 const HUB = JSON.parse(read(arguments[0]));
 const SRC = read('shell/hub.js').replace('/*HUB_DATA*/null', () => JSON.stringify(HUB));
 
@@ -98,6 +99,15 @@ t('the skip link moves focus to the main region and keeps the hash', () => {
   eq(location.hash, '#d=12&tx=20');
   ok(doc.activeElement === main, 'focus is on ' + doc.activeElement.tagName);
   ok(main.scrolled, 'the main region is not scrolled into view');
+});
+
+// Printing: settings folded away in a form are printed with the rest, then folded again.
+t('printing unfolds the folded parts of a form and folds them back after', () => {
+  const shut = new El('details'), open = new El('details'), other = new El('details');
+  shut.open = false; open.open = true; other.open = false;
+  page(new El('form', { id: 'form' }, [shut, open]), other); boot('en-US');
+  fireWindow('beforeprint'); eq([shut.open, open.open, other.open], [true, true, false]);
+  fireWindow('afterprint'); eq([shut.open, open.open, other.open], [false, true, false]);
 });
 
 print(fails ? fails + ' failed' : 'all passed');

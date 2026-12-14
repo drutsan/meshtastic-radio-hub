@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run shell/hub.js (language choice, switch, text and number helpers, skip link)
+# Run shell/hub.js (language choice, switch, text and number helpers, skip link, printing)
 # under JavaScriptCore with a fake browser and the shell strings build.py puts into it.
 set -e
 cd "$(dirname "$0")/.."

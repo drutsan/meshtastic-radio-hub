@@ -277,11 +277,17 @@ table.data td.mono { white-space: nowrap; }
   .opt[aria-checked="true"], .lang button[aria-pressed="true"] { outline: 2px solid Highlight; }
 }
 @media print {
-  .topbar, .skip, .nav, .menu, .hub-bar, .actions, .no-print { display: none !important; }
+  .topbar, .skip, .nav, .menu, .hub-bar, .actions, .no-print, #jump { display: none !important; }
   body { background: #fff; }
   .panel { border-color: #999; break-inside: avoid; }
   .dark { background: #fff; color: #000; }
   .site-foot { background: none; color: #000; }
+  /* The settings print beside the result they give, as on a wide screen (.tool.even pages print them above it).
+     Both may run on to the next page (a whole panel would not fit under the page heading), but no figure or
+     note is cut in two. */
+  .tool { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .tool .panel { break-inside: auto; }
+  .stats > div, .callout { break-inside: avoid; }
 }
 
 /* Channel calculator ------------------------------------------------------ */
@@ -538,7 +544,8 @@ td .thin { color: var(--warn); font-weight: 650; }
 #srcs code { font-size: .8125rem; }
 #checks .callout { margin-top: .75rem; }
 @media print {
-  #form, #copy, #fallback, #hatsband { display: none !important; }
+  /* The wiring result names the build, board and module and lists every wire, so only this page leaves its form off the paper. */
+  [data-page="meshtastic-wiring"] #form, #copy, #fallback, #hatsband { display: none !important; }
   .pic svg { min-width: 0; }
   .tool.even { display: block; }
   .wd svg { min-width: 0; }

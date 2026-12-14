@@ -1,4 +1,5 @@
 """Checks on the page shell build.py writes (run: python3 -m unittest scripts/test_build.py)."""
+import re
 import shutil
 import sys
 import tempfile
@@ -11,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build  # noqa: E402
 from terrain_build import NOTICE  # noqa: E402
 
+CSS = re.sub(r'/\*.*?\*/', '', (build.ROOT / 'shell' / 'hub.css').read_text(), flags=re.S)
 VOID = {'meta', 'link', 'input', 'br', 'img', 'hr', 'source', 'path', 'rect'}
 
 
@@ -35,6 +37,20 @@ class Tags(HTMLParser):
     def handle_data(self, data):
         for t in self.open:
             t['text'] += data
+
+
+def css_blocks(media):
+    """(selector, declarations) of every rule inside @media blocks whose condition contains `media`."""
+    out = []
+    for m in re.finditer(r'@media([^{]*)\{', CSS):
+        if media not in m.group(1):
+            continue
+        depth, i = 1, m.end()
+        while depth:
+            depth += {'{': 1, '}': -1}.get(CSS[i], 0)
+            i += 1
+        out += re.findall(r'([^{}]+)\{([^{}]*)\}', CSS[m.end():i - 1])
+    return [(sel.strip(), decl) for sel, decl in out]
 
 
 class Footer(unittest.TestCase):
@@ -74,6 +90,23 @@ class Pages(unittest.TestCase):
             self.assertEqual(len(main), 1, slug)
             self.assertEqual(main[0]['attrs'].get('id'), 'main', slug)
             self.assertEqual(main[0]['attrs'].get('tabindex'), '-1', slug)
+
+    def test_every_page_names_itself(self):
+        # Page-specific CSS (such as the wiring page's print rules) hooks on body[data-page].
+        for slug, page in self.pages.items():
+            body = next(t for t in Tags(page).tags if t['tag'] == 'body')
+            self.assertEqual(body['attrs'].get('data-page'), slug or 'index')
+
+
+class Print(unittest.TestCase):
+    def test_only_the_wiring_page_leaves_its_form_out_of_print(self):
+        # Every tool's form is #form; a printed result needs the settings it came from.
+        hidden = [sel for sel, decl in css_blocks('print') if 'display: none' in decl and '#form' in sel]
+        self.assertTrue(hidden, 'the wiring page prints its form again')
+        for sel in hidden:
+            for part in sel.split(','):
+                if '#form' in part:
+                    self.assertTrue(part.strip().startswith('[data-page="meshtastic-wiring"]'), part.strip())
 
 
 if __name__ == '__main__':

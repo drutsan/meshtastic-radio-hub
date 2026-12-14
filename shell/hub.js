@@ -47,6 +47,11 @@
   const skip = $('a.skip'), main = $('#main');
   if (skip && main) skip.addEventListener('click', e => { e.preventDefault(); main.focus({ preventScroll: true }); main.scrollIntoView(); });
 
+  // Printing: unfold the folded parts of a form, so the printout shows every setting, and fold them back after.
+  let unfolded = [];
+  addEventListener('beforeprint', () => { unfolded = $$('form details').filter(d => !d.open); unfolded.forEach(d => { d.open = true; }); });
+  addEventListener('afterprint', () => { unfolded.forEach(d => { d.open = false; }); unfolded = []; });
+
   async function copyText(text, okEl, fallbackEl, okMsg, failMsg) {
     try {
       await navigator.clipboard.writeText(text);

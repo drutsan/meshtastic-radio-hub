@@ -125,7 +125,7 @@ def header(site, rel, current):
     for t in TOOLS:
         cur = ' aria-current="page"' if current == t['slug'] else ''
         hub_items.append(f'<li><a href="{rel}{t["slug"]}/"{cur} data-s="tools.{t["slug"]}.short">{E(en(t["short"]))}</a></li>')
-    return f'''<body data-title="{'hub.title' if current == '' else 'tools.' + current + '.title'}">
+    return f'''<body data-title="{'hub.title' if current == '' else 'tools.' + current + '.title'}" data-page="{current or 'index'}">
 <a class="skip" href="#main" data-s="shell.skip">Skip to content</a>
 <div class="topbar"><div class="wrap"><p><strong data-s="shell.top1">{E(en(SHELL['top1']))}</strong> <span data-s="shell.top2">{E(en(SHELL['top2']))}</span></p></div></div>
 <header class="site-head"><div class="wrap head-row"><a class="mark" href="{site}/" aria-label="Perunlight: home">{MARK_SVG}<span>Perunlight</span></a><nav class="nav" aria-label="Primary"><ul>{items}</ul></nav><details class="menu"><summary><svg viewBox="0 0 20 20" aria-hidden="true"><path class="menu-open" d="M3 6h14M3 10h14M3 14h14"/><path class="menu-close" d="m5 5 10 10M15 5 5 15"/></svg><span data-s="shell.menu">Menu</span></summary><nav class="menu-panel" aria-label="Primary"><ul>{items}</ul></nav></details></div></header>
