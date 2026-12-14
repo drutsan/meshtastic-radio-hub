@@ -144,7 +144,7 @@ function render(r) {
     ? callout('ok', T(L('<b>Clear line of sight.</b> At least 60% of the first Fresnel zone stays above the terrain along the whole path.', '<b>Прямая видимость, трасса свободна.</b> На всём пути над рельефом остаётся не меньше 60% первой зоны Френеля.')))
     : r.verdict === 'partial'
       ? callout('warn', T(L(`<b>Line of sight, but the Fresnel zone is cut.</b> At ${at} from A only ${fmt(pct, 0)}% of the zone is clear.`, `<b>Прямая видимость есть, но зона Френеля перекрыта.</b> В ${at} от A свободно только ${fmt(pct, 0)}% зоны.`)) + loss + ' ' + raiseText(r))
-      : callout('bad', T(L(`<b>The terrain blocks the line of sight.</b> At ${at} from A the ground rises ${m(r.worst.over)} above the straight line.`, `<b>Рельеф закрывает прямую видимость.</b> В ${at} от A земля поднимается на ${m(r.worst.over)} выше прямой.`)) + loss + ' ' + raiseText(r));
+      : callout('bad', T(L(`<b>The terrain blocks the line of sight.</b> At ${at} from A the ground, with the curve of the Earth, rises ${m(r.worst.over)} above the straight line.`, `<b>Рельеф закрывает прямую видимость.</b> В ${at} от A земля вместе с кривизной Земли поднимается на ${m(r.worst.over)} выше прямой.`)) + loss + ' ' + raiseText(r));
   const caveat = callout('', T(L('From a 90 m surface model: forest canopy and large buildings are roughly in it; small buildings, masts and the exact spot of your antenna are not.', 'По модели поверхности с шагом 90 м: лес и крупные здания в ней примерно учтены, а небольшие дома, мачты и точное место вашей антенны — нет.')));
   $('#verdict').innerHTML = v + caveat;
   $('#stats').innerHTML = stats([

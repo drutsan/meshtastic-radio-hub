@@ -15,13 +15,39 @@ pages/lora-path-profile/static/terrain/<cell>.bin:
 
 Sample (r, c) sits at lat = south + 1 - r/rows, lon = west + c/cols (PixelIsPoint, as in the
 Copernicus tiles). Standard library only, so the build needs no GDAL.
+
+    python3 -I scripts/terrain_build.py cells   # outline + tile list -> scripts/terrain_cells.json
+    python3 -I scripts/terrain_build.py build   # tiles -> static/terrain/*.bin, sums, sources, licence, src/0-cells.js
+
+Downloads go to terrain-cache/ (git-ignored) and are fetched once.
 """
+import hashlib
+import json
 import math
 import struct
+import sys
+import urllib.request
 import zlib
+from pathlib import Path
 
 BUCKET = 'https://copernicus-dem-90m.s3.amazonaws.com'
 MAGIC = b'RHT1'
+OUTLINE_VERSION = 'v5.1.2'
+OUTLINE_URL = f'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/{OUTLINE_VERSION}/geojson/ne_10m_admin_0_countries_ukr.geojson'
+TILE_LIST_URL = f'{BUCKET}/tileList.txt'
+BUFFER = 0.1
+LIMIT_BYTES = 120 * 1000 * 1000
+NOTICE = (
+    'produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 '
+    'provided under COPERNICUS by the European Union and ESA; all rights reserved',
+    'The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability '
+    'for any use of the Copernicus WorldDEM-90',
+)
+ROOT = Path(__file__).resolve().parents[1]
+CACHE = ROOT / 'terrain-cache'
+CELLS_JSON = ROOT / 'scripts' / 'terrain_cells.json'
+PAGE = ROOT / 'pages' / 'lora-path-profile'
+OUT = PAGE / 'static' / 'terrain'
 
 
 # ---- GeoTIFF reading -------------------------------------------------------------------------
@@ -246,3 +272,130 @@ def filter_existing(cells, tile_list_text):
     have = {line.strip() for line in tile_list_text.splitlines() if line.strip()}
     existing = [c for c in cells if cog_tile(c) in have]
     return existing, [c for c in cells if cog_tile(c) not in have]
+
+
+# ---- Outputs ---------------------------------------------------------------------------------
+
+def _rings(geometry):
+    polys = geometry['coordinates'] if geometry['type'] == 'MultiPolygon' else [geometry['coordinates']]
+    return [[(float(x), float(y)) for x, y, *_ in ring] for poly in polys for ring in poly]
+
+
+def cells_json(outline, tile_list_text, buffer=BUFFER):
+    """The built-in cell list: cells along the Ukraine outline (buffered) that have a tile, and the
+    open-sea cells (no tile) inside the outline's whole-degree bounding box."""
+    feats = [f for f in outline['features'] if f['properties'].get('ADM0_A3') == 'UKR']
+    if len(feats) != 1:
+        raise ValueError(f'expected one UKR feature, found {len(feats)}')
+    rings = _rings(feats[0]['geometry'])
+    cells, _ = filter_existing(cells_for_outline(rings, buffer), tile_list_text)
+    xs = [x for r in rings for x, _ in r]
+    ys = [y for r in rings for _, y in r]
+    box = [cell_name(la + 0.5, lo + 0.5) for la in range(math.floor(min(ys)), math.floor(max(ys)) + 1)
+           for lo in range(math.floor(min(xs)), math.floor(max(xs)) + 1)]
+    _, sea = filter_existing(box, tile_list_text)
+    return {'outline_url': OUTLINE_URL, 'outline_version': OUTLINE_VERSION, 'tile_list_url': TILE_LIST_URL,
+            'buffer': buffer, 'cells': cells, 'sea': sorted(sea)}
+
+
+def cells_js(cells, sea):
+    q = lambda xs: json.dumps(sorted(xs), separators=(',', ':'))  # noqa: E731
+    return ('// Built-in terrain cells and open-sea cells (0 m). Written by scripts/terrain_build.py; do not edit.\n'
+            f'const BUILTIN_CELLS = new Set({q(cells)});\n'
+            f'const SEA_CELLS = new Set({q(sea)});\n')
+
+
+def license_text():
+    return f"""Terrain data in this folder
+
+The *.bin files are derived from the Copernicus GLO-90 digital surface model (Copernicus WorldDEM-90,
+3 arc-second grid): each 1 x 1 degree tile was read from the public bucket {BUCKET},
+rounded to whole metres and stored as int16 row differences in a zlib stream (format described in
+scripts/terrain_build.py). SOURCES.txt lists the source tile of every file, SHA256SUMS their hashes.
+
+Notice required by the Copernicus WorldDEM-90 licence:
+
+  {NOTICE[0]}.
+
+  {NOTICE[1]}.
+
+The data is used under that licence, not under the MIT licence of the code in this repository; the MIT
+licence does not cover these files. Anyone who passes these files on is bound by the same obligations,
+including keeping this notice. Their use here does not mean that Copernicus, ESA, the European Union,
+DLR or Airbus endorse this project.
+
+The licence: https://dataspace.copernicus.eu/sites/default/files/media/files/2025-06/copernicus_contributing_mission_data_access_v2_cop_dem_licenses.pdf
+"""
+
+
+# ---- CLI -------------------------------------------------------------------------------------
+
+def _fetch(url, dest):
+    """Download url to dest once (via a .part file)."""
+    if dest.exists():
+        return dest.read_bytes()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    req = urllib.request.Request(url, headers={'User-Agent': 'radio-hub-terrain-build'})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        data = r.read()
+    part = dest.with_suffix(dest.suffix + '.part')
+    part.write_bytes(data)
+    part.replace(dest)
+    return data
+
+
+def cmd_cells():
+    outline = json.loads(_fetch(OUTLINE_URL, CACHE / f'ne_10m_admin_0_countries_ukr-{OUTLINE_VERSION}.geojson'))
+    tiles = _fetch(TILE_LIST_URL, CACHE / 'tileList.txt').decode()
+    j = cells_json(outline, tiles)
+    CELLS_JSON.write_text(json.dumps(j, indent=1) + '\n')
+    print(f"{len(j['cells'])} cells with tiles, {len(j['sea'])} open-sea cells -> {CELLS_JSON.relative_to(ROOT)}")
+    return 0
+
+
+def _grid(tile, cell):
+    ns, la, ew, lo = _cell_parts(cell)
+    south, west = la if ns == 'N' else -la, lo if ew == 'E' else -lo
+    ok = (tile['point'] and abs(tile['north'] - (south + 1)) < 1e-9 and abs(tile['west'] - west) < 1e-9
+          and abs(tile['dlat'] * tile['rows'] - 1) < 1e-9 and abs(tile['dlon'] * tile['cols'] - 1) < 1e-9)
+    if not ok:
+        raise ValueError(f'{cell}: unexpected grid {tile["cols"]}x{tile["rows"]} at {tile["west"]}, {tile["north"]}')
+    return south, west
+
+
+def cmd_build():
+    j = json.loads(CELLS_JSON.read_text())
+    cells, out, total = j['cells'], {}, 0
+    for i, cell in enumerate(cells, 1):
+        tile = read_cog(_fetch(cog_url(cell), CACHE / (cog_tile(cell) + '.tif')))
+        south, west = _grid(tile, cell)
+        out[cell] = encode_bin(south, west, tile['cols'], tile['rows'], tile['heights'])
+        total += len(out[cell])
+        print(f'{i}/{len(cells)} {cell} {len(out[cell])} bytes', flush=True)
+        if i == 10 and total / i * len(cells) > LIMIT_BYTES:
+            print(f'stop: projected total {total / i * len(cells) / 1e6:.0f} MB is over {LIMIT_BYTES / 1e6:.0f} MB; nothing written')
+            return 2
+    if total > LIMIT_BYTES:
+        print(f'stop: total {total / 1e6:.1f} MB is over {LIMIT_BYTES / 1e6:.0f} MB; nothing written')
+        return 2
+    OUT.mkdir(parents=True, exist_ok=True)
+    for old in OUT.glob('*.bin'):
+        if old.stem not in out:
+            old.unlink()
+    for cell, data in out.items():
+        (OUT / f'{cell}.bin').write_bytes(data)
+    (OUT / 'SHA256SUMS').write_text(''.join(f'{hashlib.sha256(d).hexdigest()}  {c}.bin\n' for c, d in sorted(out.items())))
+    (OUT / 'SOURCES.txt').write_text(f'# cell  source tile (Copernicus GLO-90 DSM); cells from {j["outline_url"]} buffered {j["buffer"]} degrees\n'
+                                     + ''.join(f'{c}  {cog_url(c)}\n' for c in sorted(out)))
+    (OUT / 'DATA-LICENSE').write_text(license_text())
+    (PAGE / 'src' / '0-cells.js').write_text(cells_js(cells, j['sea']))
+    print(f'{len(out)} cells, {total} bytes ({total / 1e6:.1f} MB) -> {OUT.relative_to(ROOT)}')
+    return 0
+
+
+if __name__ == '__main__':
+    cmds = {'cells': cmd_cells, 'build': cmd_build}
+    if len(sys.argv) != 2 or sys.argv[1] not in cmds:
+        print(__doc__)
+        sys.exit(1)
+    sys.exit(cmds[sys.argv[1]]())
