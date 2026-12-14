@@ -43,7 +43,7 @@
   </section>
   <section class="panel" id="whip">
     <h2 class="panel-h" data-i="whipH">Which band is this whip for?</h2>
-    <p class="hint" data-i="whipHint">Measure the straight radiating part, from the connector or feed point to the tip. Whips with a coil or a spring inside are electrically longer than they look, so this only works for straight wire and rod.</p>
+    <p class="hint" data-i="whipHint">Measure the straight radiating part, from the connector or feed point to the tip. Whips with a coil or a spring inside are electrically longer than they look, so this only works for straight wire and rod. It takes the wire or tube diameter set above.</p>
     <label class="field narrow"><span data-i="whipIn">Length, mm</span><input id="wl" type="number" min="10" max="3000" step="1" inputmode="numeric"><small class="callout bad" id="wlErr" hidden></small></label>
     <div id="whipStale"></div>
     <div class="scroll"><table class="data stack" id="whipOut"></table></div>
@@ -56,7 +56,7 @@
 </div>
 <div class="wrap">
   <div class="about">
-    <section><h2 data-i="ab1h">How it is calculated</h2><p data-i="ab1">Wavelength is the speed of light divided by the frequency: λ = 299.792458 / f(MHz) metres. Elements made of wire or tube are the ideal fraction of λ times the shortening factor. Coax segments are electrical half-waves, so their length is λ/2 times the cable's velocity factor. SWR, return loss and mismatch loss follow from the reflection coefficient Γ = (SWR − 1) / (SWR + 1).</p></section>
+    <section><h2 data-i="ab1h">How it is calculated</h2><p data-i="ab1">Wavelength is the speed of light divided by the frequency: λ = 299.792458 / f(MHz) metres. Elements made of wire or tube are the ideal fraction of λ times the shortening factor k, which depends on the conductor diameter d: k = 1 − 0.2251 / (ln(λ/2d) − 0.4295), the formula in the ARRL Antenna Book (24th edition). It gives about 0.98 for very thin wire and 0.94 for a conductor λ/125 thick, and is not meant for anything thicker than λ/20. The J-pole's matching section is a quarter-wave of air-spaced line, not a radiator, so k does not apply to it: it is λ/4 × 0.96, the velocity factor of the matching section in L. B. Cebik's model of the classic J-pole. Coax segments are electrical half-waves inside the cable, so their length is λ/2 times the cable's velocity factor. SWR, return loss and mismatch loss follow from the reflection coefficient Γ = (SWR − 1) / (SWR + 1). A reflection read through a cable has passed the cable twice, so the SWR at the antenna comes from the measured return loss less twice the cable loss.</p></section>
     <section><h2 data-i="ab2h">Before you cut</h2><p data-i="ab2">Every result here is a starting length. Nearby metal, the mast, the enclosure and the cable all detune an antenna. Build it a few percent long, put it where it will live and trim it with an SWR meter or NanoVNA. Never transmit without an antenna attached: it can damage the radio's output stage.</p></section>
   </div>
 </div>
