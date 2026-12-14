@@ -6,3 +6,15 @@ var fetch = url => {
   return Promise.resolve(bytes ? { ok: true, status: 200, arrayBuffer: () => Promise.resolve(bytes.buffer) } : { ok: false, status: 404 });
 };
 RH.fmt = (n, d = 0) => (typeof n === 'number' && isFinite(n) ? n.toFixed(d) : '—');
+// Attributes the page sets (aria-invalid), kept per element so tests can read them back.
+{
+  const base = RH.$, wrapped = new Map();
+  RH.$ = sel => {
+    if (!wrapped.has(sel)) {
+      const attrs = new Map();
+      const own = { setAttribute: (k, v) => attrs.set(k, String(v)), removeAttribute: k => attrs.delete(k), getAttribute: k => (attrs.has(k) ? attrs.get(k) : null) };
+      wrapped.set(sel, new Proxy(base(sel), { get: (el, k) => (k in own ? own[k] : el[k]), set: (el, k, v) => { el[k] = v; return true; } }));
+    }
+    return wrapped.get(sel);
+  };
+}

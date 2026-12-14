@@ -98,6 +98,36 @@ t('the result says the terrain includes trees and buildings and points to the fi
   ok(/trees and buildings/.test(html('#verdict')) && /Trees or roofs here/.test(html('#verdict')), html('#verdict'));
   for (const l of ['en', 'ru', 'uk']) ok(/Trees or roofs here|Деревья или крыши здесь|Дерева чи дахи тут/.test(D.ab2[l]), l + ': ' + D.ab2[l]);
 });
+// A number outside a field's limits marks the field, says the limits next to it, and the result says it is not for it.
+const typeIn = (id, value) => { RH.$('#' + id).value = value; fire('input', '#form', { target: { id, value } }); settle(); };
+t('an antenna height out of range is flagged, with its limits, and the result says it is still for the old value', () => {
+  go('#a=49.5,34.0&b=49.5,34.83&ha=10&hb=10');
+  typeIn('ha', '600');
+  eq2([S.ha, RH.$('#ha').getAttribute('aria-invalid')], [10, 'true']);
+  ok(RH.$('#haErr').hidden === false && /0\.5–500 m/.test(html('#haErr')), html('#haErr'));
+  ok(/Not recalculated/.test(html('#verdict')) && /Antenna height at A must be 0\.5–500 m; the result is still for 10 m/.test(html('#verdict')), html('#verdict'));
+  ok(RH.$('#lbWrap').hidden === true, 'the link-budget hand-off is still offered for the old value');
+  typeIn('ha', '20');
+  eq2([S.ha, RH.$('#ha').getAttribute('aria-invalid'), RH.$('#haErr').hidden], [20, null, true]);
+  ok(!/Not recalculated/.test(html('#verdict')) && RH.$('#lbWrap').hidden === false, html('#verdict'));
+});
+t('an empty height, a frequency and trees out of range are flagged too', () => {
+  go('#a=49.5,34.0&b=49.5,34.83&ha=10&hb=10');
+  typeIn('hb', '');
+  typeIn('f', '5000');
+  typeIn('cb', '150');
+  eq2(['hb', 'f', 'cb'].map(id => RH.$('#' + id).getAttribute('aria-invalid')), ['true', 'true', 'true']);
+  ok(/137–1000 MHz/.test(html('#fErr')) && /0–100 m/.test(html('#cbErr')) && /0\.5–500 m/.test(html('#hbErr')), html('#fErr') + html('#cbErr'));
+  ok(/Frequency must be 137–1000 MHz; the result is still for 433\.875 MHz/.test(html('#verdict')) && /Trees or roofs at B must be 0–100 m; the result is still for 0 m/.test(html('#verdict')), html('#verdict'));
+  typeIn('ca', '');
+  ok(RH.$('#ca').getAttribute('aria-invalid') === null, 'an empty trees-or-roofs field is 0, not an error');
+});
+t('loading another path clears the flags', () => {
+  typeIn('ha', '-3');
+  go('#a=49.5,34.0&b=49.5,34.83&ha=12&hb=10');
+  eq2(['ha', 'hb', 'f', 'cb'].map(id => RH.$('#' + id).getAttribute('aria-invalid')), [null, null, null, null]);
+  ok(!/Not recalculated/.test(html('#verdict')), html('#verdict'));
+});
 t('short Yandex links get the short-link explanation', () => {
   go('#a=' + encodeURIComponent('https://yandex.ru/maps/-/CDqvVZ2l') + '&b=48.9226,24.7108');
   ok(/[Ss]hort map links/.test(html('#aNote')), html('#aNote'));

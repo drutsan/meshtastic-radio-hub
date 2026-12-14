@@ -38,6 +38,16 @@ const D = {
 
 let S = readState(location.hash);
 const TS = makeTerrainSet(SEA_CELLS);
+// Number fields: limits, unit and name. A typed value outside the limits is kept out of S and listed in bad.
+const MHZ = L('MHz', 'МГц', 'МГц'), M = L('m', 'м', 'м');
+const FIELDS = {
+  ha: [0.5, 500, M, L('Antenna height at A', 'Высота антенны в A', 'Висота антени в A')],
+  hb: [0.5, 500, M, L('Antenna height at B', 'Высота антенны в B', 'Висота антени в B')],
+  ca: [0, 100, M, L('Trees or roofs at A', 'Деревья или крыши в A', 'Дерева чи дахи в A')],
+  cb: [0, 100, M, L('Trees or roofs at B', 'Деревья или крыши в B', 'Дерева чи дахи в B')],
+  f: [137, 1000, MHZ, L('Frequency', 'Частота', 'Частота')],
+};
+const bad = new Set();
 const loading = new Set(), failed = new Set(), fileMsgs = [];
 
 const km = v => v >= 100 ? `${fmt(v, 0)} ${T(L('km', 'км', 'км'))}` : v >= 10 ? `${fmt(v, 1)} ${T(L('km', 'км', 'км'))}` : v >= 1 ? `${fmt(v, 2)} ${T(L('km', 'км', 'км'))}` : `${fmt(v * 1000, 0)} ${T(L('m', 'м', 'м'))}`;
@@ -110,7 +120,28 @@ function terrainPanel(upload, holes = false) {
   }
 }
 
+// Marks the fields in bad, with their limits next to them, and says the result shown is not for what was typed.
+function markBad() {
+  const span = id => `${fmt(FIELDS[id][0], FIELDS[id][0] % 1 ? 1 : 0)}–${fmt(FIELDS[id][1], 0)} ${T(FIELDS[id][2])}`;
+  for (const id of Object.keys(FIELDS)) {
+    const el = $('#' + id), msg = $('#' + id + 'Err');
+    if (bad.has(id)) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
+    msg.hidden = !bad.has(id);
+    msg.innerHTML = bad.has(id) ? `<span class="badge bad">${esc(T(L(`Allowed ${span(id)}`, `Допустимо ${span(id)}`, `Допустимо ${span(id)}`)))}</span>` : '';
+  }
+  if (!bad.size) return;
+  const now = id => id === 'f' ? `${fmt(freqOf(S), 3)} ${T(MHZ)}` : `${fmt(S[id], S[id] % 1 ? 1 : 0)} ${T(M)}`;
+  const lines = [...bad].map(id => T(L(`${T(FIELDS[id][3])} must be ${span(id)}; the result is still for ${now(id)}.`, `${T(FIELDS[id][3])}: допустимо ${span(id)}; результат пока для ${now(id)}.`, `${T(FIELDS[id][3])}: допустимо ${span(id)}; результат поки для ${now(id)}.`)));
+  $('#verdict').innerHTML = callout('warn', `<b>${esc(T(L('Not recalculated: a value is out of range.', 'Не пересчитано: значение вне допустимых пределов.', 'Не перераховано: значення поза допустимими межами.')))}</b> ${esc(lines.join(' '))}`) + $('#verdict').innerHTML;
+  $('#lbWrap').hidden = true;
+}
+
 function update() {
+  show();
+  markBad();
+}
+
+function show() {
   const na = pointNote(S.a), nb = pointNote(S.b);
   $('#aNote').innerHTML = na.html;
   $('#bNote').innerHTML = nb.html;
@@ -225,6 +256,7 @@ function buildForm() {
   $('#ca').value = S.ca || ''; $('#cb').value = S.cb || '';
   $('#f').value = +freqOf(S).toFixed(3);
   $$('#k input').forEach(i => { i.checked = i.value === S.k; });
+  bad.clear();
 }
 
 function save() { history.replaceState(null, '', '#' + stateHash(S)); }
@@ -234,15 +266,15 @@ $('#form').addEventListener('submit', e => e.preventDefault());
 $('#form').addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'a' || t.id === 'b') { S[t.id] = t.value; clearTimeout(typing); typing = setTimeout(update, 350); return; }
-  const lim = { ha: [0.5, 500], hb: [0.5, 500], ca: [0, 100], cb: [0, 100], f: [137, 1000] }[t.id];
+  const lim = FIELDS[t.id];
+  if (!lim) return;
   const v = (t.id === 'ca' || t.id === 'cb') && t.value === '' ? 0 : t.value;   // no trees or roofs: 0
-  if (!lim || !inLim(v, lim[0], lim[1])) return;
-  S[t.id] = +v;
+  if (inLim(v, lim[0], lim[1])) { bad.delete(t.id); S[t.id] = +v; } else bad.add(t.id);
   update();
 });
 $('#form').addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'region') { S.r = t.value; S.f = 0; $('#f').value = +freqOf(S).toFixed(3); }
+  if (t.id === 'region') { S.r = t.value; S.f = 0; $('#f').value = +freqOf(S).toFixed(3); bad.delete('f'); }
   else if (t.name === 'k') S.k = t.value;
   else return;
   update();
