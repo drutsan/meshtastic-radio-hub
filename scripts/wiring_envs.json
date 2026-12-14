@@ -1,0 +1,22 @@
+[
+  "nrf52_promicro_diy_tcxo",
+  "seeed_xiao_nrf52840_e22_900m30s",
+  "seeed_xiao_nrf52840_e22_900m33s",
+  "xiao_ble",
+  "EBYTE_ESP32-S3",
+  "t-energy-s3_e22",
+  "my-esp32s3-diy-oled",
+  "my-esp32s3-diy-eink",
+  "lilka",
+  "meshtastic-diy-v1",
+  "meshtastic-diy-v1_1",
+  "esp32c3_super_mini",
+  "pico",
+  "picow",
+  "pico2",
+  "pico2w",
+  "pico2_w5500_e22",
+  "wiznet_5500_evb_pico2_e22p",
+  "seeed_xiao_rp2040",
+  "seeed_xiao_rp2350"
+]
