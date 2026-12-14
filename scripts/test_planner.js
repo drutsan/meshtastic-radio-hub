@@ -63,5 +63,19 @@ t('also-fits never lists a poor match', () => {
   }
 });
 
+// ---- 2: current boards ----
+t('Base station + Ready on 868/915 picks the Station G3, not the discontinued G2', () => {
+  for (const r of ['EU_868', 'US']) { plan(r, 'base', 'ready'); eq(text('#verdict'), 'Station G3'); }
+});
+t('the Station G3 is in the list with its flasher name', () => {
+  const b = BOARDS.find(b => b.name === 'Station G3'); ok(b, 'missing');
+  eq([b.flash, b.bands, b.kind, b.ant, b.batt], ['Station G3', ['hf'], 'ready', 'sma', 'no']);
+});
+t('the Heltec Wireless Tracker V2 is in the list and ranks above the V1.1', () => {
+  const b = BOARDS.find(b => b.name === 'Heltec Wireless Tracker V2'); ok(b, 'missing');
+  eq([b.flash, b.bands, b.gps, b.tx], ['Heltec Wireless Tracker V2', ['hf'], 'in', 28]);
+  plan('EU_868', 'tracker', 'kit'); const s = id => ranked.find(j => j.b.id === id).s; ok(s(b.id) > s('tracker'));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
