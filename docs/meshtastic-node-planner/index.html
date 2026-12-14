@@ -69,9 +69,9 @@
       <h2 class="panel-h" data-i="powH">Solar and battery</h2>
       <p class="hint" data-i="powSub">A rough sizing for a node that runs on its own. Measure your node's real average current with a USB power meter and type it in: it decides everything else.</p>
       <div class="row">
-        <label class="field" for="ma"><span data-i="pMa">Average current, mA</span><input id="ma" type="number" min="1" max="2000" step="1" inputmode="decimal"></label>
-        <label class="field" for="sun"><span data-i="pSun">Sun hours on a bad month</span><input id="sun" type="number" min="0.1" max="12" step="0.1" inputmode="decimal"></label>
-        <label class="field" for="days"><span data-i="pDays">Days without sun to survive</span><input id="days" type="number" min="1" max="14" step="1" inputmode="numeric"></label>
+        <label class="field" for="ma"><span data-i="pMa">Average current, mA</span><input id="ma" type="number" min="1" max="2000" step="1" inputmode="decimal"><small class="callout bad" id="maErr" hidden></small></label>
+        <label class="field" for="sun" id="sunF"><span data-i="pSun">Sun hours on a bad month</span><input id="sun" type="number" min="0.1" max="12" step="0.1" inputmode="decimal"><small class="callout bad" id="sunErr" hidden></small></label>
+        <label class="field" for="days" id="daysF"><span data-i="pDays">Days without sun to survive</span><input id="days" type="number" min="1" max="14" step="1" inputmode="numeric"><small class="callout bad" id="daysErr" hidden></small></label>
       </div>
       <p class="note" id="maNote"></p>
       <p class="note" id="sunNote"></p>
@@ -103,6 +103,6 @@
 <nav class="foot-nav" aria-label="Perunlight"><h2 class="foot-h">Perunlight</h2><ul><li><a href="https://perunlight.com/support/" data-s="shell.support">Support</a></li><li><a href="https://perunlight.com/privacy/" data-s="shell.privacy">Privacy</a></li><li><a href="https://perunlight.com/license/" data-s="shell.license">Licenses</a></li><li><a href="https://perunlight.com/terms/" data-s="shell.terms">Terms</a></li></ul></nav></div>
 <div class="wrap foot-base"><p data-s="shell.tm">Unofficial community tools, not affiliated with or endorsed by Meshtastic LLC. Meshtastic® is a registered trademark of Meshtastic LLC.</p><p data-s="shell.ghBase">© 2026 Perunlight. Source code under the MIT license.</p></div></footer>
 <script src="../hub.js?v=fa39a2d04fd9"></script>
-<script src="app.js?v=3e27cf93ced3"></script>
+<script src="app.js?v=13ee5af5f7ac"></script>
 </body>
 </html>

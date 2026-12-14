@@ -42,7 +42,7 @@ const REGIONS = [
   R('EU_868', 3, 869.4, 869.65, 10, 27, 'EU868', 'LONG_FAST', 0, L('EU, UK and most of Europe; Ukraine\'s former UA_868 nodes', 'ЕС, Великобритания и большая часть Европы; бывшие узлы UA_868 в Украине', 'ЄС, Велика Британія й більша частина Європи; колишні вузли UA_868 в Україні')),
   R('EU_433', 2, 433, 434, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine (the national network, 433.125 MHz) and Europe, 433 MHz', 'Украина (общая сеть, 433,125 МГц) и Европа, 433 МГц', 'Україна (загальна мережа, 433,125 МГц) і Європа, 433 МГц')),
   R('RU', 9, 868.7, 869.2, 100, 20, 'STD', 'LONG_FAST', 0, L('Russia', 'Россия', 'Росія')),
-  R('UA_433', 14, 433, 434.7, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine, 433 MHz band plan (the national network uses EU_433)', 'Украина, частотный план 433 МГц (общая сеть работает на EU_433)', 'Україна, частотний план 433 МГц (загальна мережа працює на EU_433)')),
+  R('UA_433', 14, 433, 434.7, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine, 433 MHz band plan (the national network’s QR code sets it; slot 1 is 433.125 MHz, as in EU_433)', 'Украина, частотный план 433 МГц (его ставит QR-код общей сети; слот 1 — 433,125 МГц, как в EU_433)', 'Україна, частотний план 433 МГц (його ставить QR-код загальної мережі; слот 1 — 433,125 МГц, як в EU_433)')),
   R('KZ_863', 24, 863, 868, 100, 30, 'STD', 'LONG_FAST', 0, L('Kazakhstan, 863 MHz', 'Казахстан, 863 МГц', 'Казахстан, діапазон 863 МГц')),
   R('KZ_433', 23, 433.075, 434.775, 100, 10, 'STD', 'LONG_FAST', 0, L('Kazakhstan, 433 MHz', 'Казахстан, 433 МГц', 'Казахстан, діапазон 433 МГц')),
   R('US', 1, 902, 928, 100, 30, 'STD', 'LONG_FAST', 0, L('USA, Canada, Mexico', 'США, Канада, Мексика', 'США, Канада та Мексика')),
@@ -144,7 +144,8 @@ function radioPlan(cfg) {
     if (sib) { swapFrom = r.code; r = sib; }
     else { fallback = { from: preset, why: 'region' }; preset = r.def; }
   }
-  let unknown27 = v27 && usePreset && !!PRESETS[preset].since;
+  let unknown27 = v27 && usePreset && (!!PRESETS[preset].since || !!cfg.unknownPreset);
+  if (cfg.unknownPreset && !v27 && !fallback) fallback = { from: null, why: 'unknown', code: cfg.unknownPreset };
   const [, spacing, padding] = v27 ? [null, 0, 0] : PROFILES[r.prof];
   let params = !usePreset ? { bw: cfg.bw, sf: cfg.sf, cr: cfg.cr } : presetParams(unknown27 ? 'LONG_FAST' : preset, r);
   const span = f32(f32(r.b) - f32(r.a));
@@ -184,7 +185,7 @@ function radioPlan(cfg) {
   const freq = (cfg.overrideFreq > 0 ? cfg.overrideFreq : centre) + (cfg.offset || 0);
   // Upper edge of the top slot's occupied bandwidth past the band end, in MHz (round() can add a slot that sticks out)
   const overhang = count ? Math.max(0, r.a + padding + (count - 1) * width + params.bw / 1000 - r.b) : 0;
-  return { r, preset: usePreset ? preset : null, swapFrom, fallback, unknown27, defaultBlanked, params, crIgnored, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, overhang };
+  return { r, preset: usePreset ? preset : null, unknownPreset: cfg.unknownPreset || null, swapFrom, fallback, unknown27, defaultBlanked, params, crIgnored, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, overhang };
 }
 
 // Time on air: RadioInterface::computeTimeOnAirMsec (explicit header, CRC on, LDRO above 16 ms symbols).
@@ -194,8 +195,11 @@ function airtime(plBytes, { bw, sf, cr }, wide = false) {
   const preamble = wide ? 12 : 16;
   const tSym = (2 ** sf) / (bw * 1000);
   const ldro = wide ? sf > 10 : tSym > 16e-3;
-  const tPre = (preamble + 4.25) * tSym;
-  const nPay = 8 + Math.max(Math.ceil((8 * plBytes - 4 * sf + 28 + 16) / (4 * (sf - 2 * (ldro ? 1 : 0)))) * cr, 0);
+  // SF5 and SF6 add 2 more symbols to the preamble and leave the 8 bits out of the payload (Semtech SX126x/SX128x
+  // datasheets, RadioLib getNumSymbols); 16 is the CRC, 20 the explicit header.
+  const low = sf < 7;
+  const tPre = (preamble + (low ? 6.25 : 4.25)) * tSym;
+  const nPay = 8 + Math.max(Math.ceil((8 * plBytes - 4 * sf + (low ? 20 : 28) + 16) / (4 * (sf - 2 * (ldro ? 1 : 0)))) * cr, 0);
   return { ms: (tPre + nPay * tSym) * 1000, tSym: tSym * 1000, pre: tPre * 1000, nPay, ldro, preamble };
 }
 const bitrate = ({ bw, sf, cr }) => sf * (4 / cr) * (bw * 1000) / (2 ** sf);
@@ -269,6 +273,8 @@ const CHIPS = {
   lr2021: { name: L('LR2021, boosted receive gain', 'LR2021, усиленный приём', 'LR2021, посилене приймання'), short: 'LR2021', sf0: 5, full: {
     62.5: [-124.5, -126.5, -129, -132, -135, -137.5, -140.5, -143], 125: [-122, -125, -127.5, -130.5, -133, -136, -138.5, -141.5],
     250: [-119, -122, -124.5, -127.5, -130, -133, -135.5, -138.5], 500: [-116, -119, -122, -124.5, -127.5, -130, -133, -135.5] }, off: -1,
+    // LR2021::setBandwidth in RadioLib 5878f99, the version the firmware pins (platformio.ini). RadioLib master also takes
+    // 7.8–20.8 kHz, so the Tiny presets will run on the LR2021 once the firmware moves on: update this list then.
     bws: [31.25, 41.67, 62.5, 83.33, 101.56, 125, 203.125, 250, 406.25, 500, 812.5, 1000], sf: [5, 12], mhz: [150, 960] },
   custom: { name: L('Other: type the sensitivity', 'Другой: ввести чувствительность', 'Інший: ввести чутливість') },
 };
@@ -321,6 +327,10 @@ function fixDefaults() {
   if (!regionPresets(r, '28').includes(S.p)) S.p = r.def;
   if (!S.f) S.f = +regDefault(S.r).freq.toFixed(3);
 }
+// The chip's own ceiling after the region's (limitPower in RF95Interface and SX126x/LR11x0/LR20x0Interface): 20 dBm on
+// SX127x, 22 on the others. A board with an amplifier sets the chip lower and reaches more; its power has to be typed.
+const chipMax = chip => (chip === 'sx127x' ? 20 : 22);
+const txDefault = r => Math.min(REGION[r].pow, 22);
 function readHash() {
   const q = new URLSearchParams(location.hash.slice(1));
   Object.assign(S, DEFAULTS);
@@ -334,7 +344,7 @@ function readHash() {
   // Terrain loss handed over by the path profile (dB); it only holds for the distance, heights and frequency it came with.
   const tl = q.get('tl');
   if (tl !== null && tl !== '' && isFinite(+tl) && +tl >= 0 && +tl <= 150 && !['d', 'ha', 'hb', 'f'].some(k => k in badNums)) S.tl = +tl;
-  if (!q.has('tx') || 'tx' in badNums) S.tx = Math.min(REGION[S.r].pow, 22);
+  if (!q.has('tx') || 'tx' in badNums) S.tx = txDefault(S.r);
   fixDefaults();
 }
 readHash();
@@ -358,7 +368,7 @@ function calc(presetKey = S.p) {
   const sens = S.chip === 'custom' ? S.sens : sensitivity(S.chip, pp.bw, pp.sf);
   // RadioInterface: 0, or more than the region's limit without licensed mode, becomes the limit
   const capped = S.tx > reg.pow && !S.ham;
-  const tx = !S.tx || capped ? reg.pow : S.tx;
+  const tx = !S.tx ? Math.min(reg.pow, chipMax(S.chip)) : capped ? reg.pow : S.tx;
   const lossA = sideLoss(S.ca, S.la, S.na), lossB = sideLoss(S.cb, S.lb, S.nb);
   const eirp = tx + S.ga - lossA;
   const budget = eirp + S.gb - lossB - sens;
@@ -387,6 +397,7 @@ function render() {
   $('#customSens').hidden = S.chip !== 'custom';
   $('#txNote').textContent = T(c.capped
     ? L(`The firmware caps ${reg.code} at ${reg.pow} dBm, so the node sends ${reg.pow} dBm, not ${fmt(S.tx, S.tx % 1 ? 1 : 0)}. Only licensed (ham) mode lifts the cap.`, `Прошивка ограничивает ${reg.code} до ${reg.pow} дБм, поэтому узел передаёт ${reg.pow} дБм, а не ${fmt(S.tx, S.tx % 1 ? 1 : 0)}. Снять предел можно только в режиме радиолюбителя.`, `Прошивка обмежує ${reg.code} до ${reg.pow} дБм, тому вузол передає ${reg.pow} дБм, а не ${fmt(S.tx, S.tx % 1 ? 1 : 0)}. Зняти обмеження можна лише в режимі радіоаматора.`)
+    : !S.tx && reg.pow > chipMax(S.chip) ? L(`0 means the region maximum, ${reg.pow} dBm in ${reg.code}, but the chip stops at ${chipMax(S.chip)} dBm, so a board without an amplifier sends ${chipMax(S.chip)} dBm. For a board with an amplifier, type its power.`, `0 означает максимум региона, в ${reg.code} это ${reg.pow} дБм, но чип выдаёт не больше ${chipMax(S.chip)} дБм, так что плата без усилителя передаёт ${chipMax(S.chip)} дБм. Для платы с усилителем введите её мощность.`, `0 означає максимум регіону, у ${reg.code} це ${reg.pow} дБм, але чип видає не більше ${chipMax(S.chip)} дБм, тож плата без підсилювача передає ${chipMax(S.chip)} дБм. Для плати з підсилювачем введіть її потужність.`)
     : !S.tx ? L(`0 means the region maximum: the node sends ${reg.pow} dBm in ${reg.code}.`, `0 означает максимум региона: в ${reg.code} узел передаёт ${reg.pow} дБм.`, `0 означає максимум регіону: у ${reg.code} вузол передає ${reg.pow} дБм.`)
     : S.ham && S.tx > reg.pow ? L(`Licensed mode lifts the firmware cap of ${reg.pow} dBm in ${reg.code}. The board's own maximum still applies.`, `Режим радиолюбителя снимает предел прошивки в ${reg.code}, ${reg.pow} дБм. Собственный максимум платы остаётся.`, `Режим радіоаматора знімає обмеження прошивки в ${reg.code}, ${reg.pow} дБм. Власний максимум плати лишається.`)
     : L(`Firmware cap in ${reg.code}: ${reg.pow} dBm. Most SX1262 boards top out at 22 dBm; boards with an extra amplifier go higher.`, `Предел прошивки в ${reg.code}: ${reg.pow} дБм. Большинство плат на SX1262 выдают максимум 22 дБм; платы с дополнительным усилителем — больше.`, `Обмеження прошивки в ${reg.code}: ${reg.pow} дБм. Більшість плат на SX1262 видають максимум 22 дБм; плати з додатковим підсилювачем — більше.`));
@@ -580,7 +591,13 @@ $('#form').addEventListener('input', e => {
 });
 $('#form').addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'region') { S.r = t.value; S.p = ''; S.f = 0; S.tl = null; if (!S.ham) S.tx = Math.min(REGION[S.r].pow, S.tx); delete badNums.f; fixDefaults(); buildForm(); }
+  if (t.id === 'region') {
+    // A power still at the old region's default moves to the new one's; a power typed by hand stays, under the new cap.
+    const atDefault = S.tx === txDefault(S.r);
+    S.r = t.value; S.p = ''; S.f = 0; S.tl = null;
+    if (atDefault) S.tx = txDefault(S.r); else if (!S.ham) S.tx = Math.min(REGION[S.r].pow, S.tx);
+    delete badNums.f; fixDefaults(); buildForm();
+  }
   else if (t.id === 'preset') S.p = t.value;
   else if (t.id === 'chip') S.chip = t.value;
   else if (t.id === 'ham') S.ham = t.checked;
@@ -588,7 +605,7 @@ $('#form').addEventListener('change', e => {
   else return;
   render();
 });
-$('#reset').addEventListener('click', () => { Object.assign(S, DEFAULTS); for (const k in badNums) delete badNums[k]; S.tx = Math.min(REGION[S.r].pow, 22); fixDefaults(); buildForm(); render(); });
+$('#reset').addEventListener('click', () => { Object.assign(S, DEFAULTS); for (const k in badNums) delete badNums[k]; S.tx = txDefault(S.r); fixDefaults(); buildForm(); render(); });
 addEventListener('hashchange', () => { readHash(); buildForm(); render(); });
 RH.onLang(() => { RH.applyDict(D); buildForm(); render(); });
 
