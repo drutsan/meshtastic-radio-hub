@@ -53,6 +53,12 @@ def css_blocks(media):
     return [(sel.strip(), decl) for sel, decl in out]
 
 
+def css_rules(selector):
+    """Declarations of every rule (in or out of @media) that lists `selector`."""
+    return [decl for sel, decl in re.findall(r'([^{}]+)\{([^{}]*)\}', CSS)
+            if selector in [s.strip() for s in sel.split(',')]]
+
+
 class Footer(unittest.TestCase):
     def test_path_profile_footer_carries_the_copernicus_notice(self):
         foot = build.footer('https://example.org', '../', 'github', 'lora-path-profile')
@@ -107,6 +113,18 @@ class Print(unittest.TestCase):
             for part in sel.split(','):
                 if '#form' in part:
                     self.assertTrue(part.strip().startswith('[data-page="meshtastic-wiring"]'), part.strip())
+
+
+class HubBar(unittest.TestCase):
+    def test_tool_list_wraps_instead_of_hiding_tools(self):
+        # On a 375 px phone a scrolling row with a hidden scrollbar showed 2 of 7 tools.
+        rules = css_rules('.hub-bar ul')
+        self.assertTrue(rules)
+        decls = ' '.join(rules)
+        self.assertIn('flex-wrap: wrap', decls)
+        self.assertNotRegex(decls, r'overflow(-x)?:\s*(auto|scroll|hidden)')
+        self.assertNotIn('scrollbar-width: none', decls)
+        self.assertFalse(css_rules('.hub-bar ul::-webkit-scrollbar'))
 
 
 if __name__ == '__main__':

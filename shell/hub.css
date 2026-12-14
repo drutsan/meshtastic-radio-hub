@@ -93,9 +93,9 @@ strong, b { font-weight: 650; }
 
 /* Radio hub bar: the hub's own sections and the language switch */
 .hub-bar { background: var(--p-tint); border-bottom: 1px solid var(--p-fill); }
-.hub-row { display: flex; align-items: center; gap: .75rem 1.5rem; min-height: 3.25rem; }
-.hub-bar ul { display: flex; gap: .1rem; margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; flex: 1 1 auto; min-width: 0; }
-.hub-bar ul::-webkit-scrollbar { display: none; }
+.hub-row { display: flex; align-items: center; gap: .25rem 1.5rem; min-height: 3.25rem; padding-block: .375rem; }
+/* The tools wrap onto more rows rather than scroll, so every one of them and the current page stay in sight. */
+.hub-bar ul { display: flex; flex-wrap: wrap; gap: .1rem; margin: 0; padding: 0; list-style: none; flex: 1 1 0; }
 .hub-bar a { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 .7rem; border-radius: var(--r-btn); font-size: .9rem; text-decoration: none; white-space: nowrap; }
 .hub-bar a:hover { background: var(--surface); color: var(--ink); }
 .hub-bar a[aria-current="page"] { font-weight: 650; text-decoration-line: underline; text-decoration-thickness: 2px; text-decoration-color: var(--p); text-underline-offset: .45em; }
@@ -103,7 +103,15 @@ strong, b { font-weight: 650; }
 .lang { display: inline-flex; flex: none; padding: 2px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); }
 .lang button { min-width: 2.6rem; min-height: 2.2rem; padding: 0 .7rem; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: 600 .8125rem var(--sans); cursor: pointer; }
 .lang button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
-@media (max-width: 40rem) { .hub-bar .hub-home { display: none; } }
+@media (max-width: 40rem) {
+  .hub-bar .hub-home { display: none; }
+  /* Phones: tools and switch flow as lines of text; the switch ends the last line, or takes one of its own */
+  .hub-row { display: flow-root; padding-inline: calc(var(--gut) - .55rem); }
+  .hub-bar ul { display: inline; }
+  .hub-bar li { display: inline-block; margin-right: .1rem; vertical-align: middle; }
+  .hub-bar a { min-height: 2.25rem; padding: 0 .55rem; }
+  .lang { float: right; margin: .1rem .55rem .1rem .5rem; }
+}
 
 /* Type helpers ---------------------------------------------------------- */
 .kicker, .eyebrow { margin: 0 0 .75rem; color: var(--p); font-size: .875rem; font-weight: 600; line-height: 1.4; }
