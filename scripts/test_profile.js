@@ -146,5 +146,22 @@ t('elevation angles: equal masts look slightly down at both ends', () => { const
 t('elevation angle up to a hill top', () => { const r = profile({ a: PA, b: PB, ha: 10, hb: 10, f: 868, k: 4 / 3 }, (lat, lon) => lon > 30.69 ? 600 : 100); ok(r.elev[0] > 0.3 && r.elev[0] < 0.5 && r.elev[1] < -0.6 && r.elev[1] > -0.9, r.elev); });  // hand calculation: +0.40° and −0.74°
 t('samples stay within 2001 and start at A', () => { const r = profile({ a: PA, b: { lat: 50, lon: 33 }, ha: 10, hb: 10, f: 868, k: 4 / 3 }, flat(0)); ok(r.samples.length <= 2001); eq(r.samples[0].d, 0); ok(Math.abs(r.samples[r.samples.length - 1].d - r.D) < 1e-9); });
 
+// ---- Task 5: page state and hash ----
+t('state round trip', () => {
+  const s = readState('#a=49.83970,24.02970&b=49.55000,25.59000&ha=12&hb=25&r=UA_433&k=2/3');
+  eq(readState('#' + stateHash(s)), s);
+  eq([s.ha, s.r, s.k], [12, 'UA_433', '2/3']);
+});
+t('bad values fall back', () => { const s = readState('#ha=-4&hb=9999&r=XX&k=7&f=5'); eq([s.ha, s.hb, s.r, s.k, s.f], [DEFAULTS.ha, DEFAULTS.hb, DEFAULTS.r, '4/3', 0]); });
+t('empty hash gives the defaults, a public example path', () => { eq(readState(''), DEFAULTS); eq([DEFAULTS.a, DEFAULTS.b], ['48.1600, 24.5003', '48.9226, 24.7108']); });
+t('typed frequency is kept', () => eq(readState('#f=434.5').f, 434.5));
+t('unparsable point text is left out of the hash', () => ok(!/(^|&)a=/.test(stateHash({ ...DEFAULTS, a: 'hello' }))));
+t('k values', () => eq(['4/3', '1', '2/3'].map(k => kOf({ k })), [4 / 3, 1, 2 / 3]));
+t('UA_433 default frequency comes from the region', () => ok(Math.abs(freqOf(readState('#r=UA_433')) - 433) < 2));
+t('hand-off hash for the link budget', () => eq(linkBudgetHash(readState('#r=UA_433&ha=12&hb=25'), { D: 48.123, loss: 7.04 }), 'r=UA_433&f=' + freqOf(readState('#r=UA_433')).toFixed(3) + '&ha=12&hb=25&d=48.12&tl=7.0'));
+t('hand-off clamps the loss', () => ok(/tl=60\.0$/.test(linkBudgetHash(readState(''), { D: 1, loss: 75 }))));
+t('cells split between built-in and upload', () => eq(cellsToLoad(['N49E024', 'N52E013']), { builtin: BUILTIN_CELLS.has('N49E024') ? ['N49E024'] : [], upload: BUILTIN_CELLS.has('N49E024') ? ['N52E013'] : ['N49E024', 'N52E013'] }));
+t('sea cells need neither', () => { if (SEA_CELLS.size) { const c = [...SEA_CELLS][0]; eq(cellsToLoad([c]), { builtin: [], upload: [] }); } });
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
