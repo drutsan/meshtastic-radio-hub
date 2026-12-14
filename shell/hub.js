@@ -42,6 +42,11 @@
   }
   $$('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
 
+  // Skip link: focus the main region without going to #main. The tools keep their settings in
+  // location.hash and reread it on hashchange, so a jump to #main would reset them.
+  const skip = $('a.skip'), main = $('#main');
+  if (skip && main) skip.addEventListener('click', e => { e.preventDefault(); main.focus({ preventScroll: true }); main.scrollIntoView(); });
+
   async function copyText(text, okEl, fallbackEl, okMsg, failMsg) {
     try {
       await navigator.clipboard.writeText(text);

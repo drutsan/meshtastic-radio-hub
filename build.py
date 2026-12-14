@@ -195,8 +195,8 @@ def tool_js(slug):
     return None
 
 
-def build(target):
-    out = ROOT / 'docs' if target == 'github' else ROOT / 'dist' / target
+def build(target, out=None):
+    out = out or (ROOT / 'docs' if target == 'github' else ROOT / 'dist' / target)
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
@@ -231,7 +231,7 @@ def build(target):
             (dest / 'app.js').write_text(js)
             scripts += f'\n<script src="app.js?v={sha(js.encode())}"></script>'
         page = '\n'.join([head(title, desc, canonical, rel, versions, target, slug), header(site, rel, slug),
-                          f'<main id="main">\n{hero(site, slug)}\n{body}\n</main>', footer(site, rel, target, slug), scripts, '</body>\n</html>\n'])
+                          f'<main id="main" tabindex="-1">\n{hero(site, slug)}\n{body}\n</main>', footer(site, rel, target, slug), scripts, '</body>\n</html>\n'])
         (dest / 'index.html').write_text(page)
         static = ROOT / 'pages' / slug / 'static' if slug else None
         if static and static.is_dir():
