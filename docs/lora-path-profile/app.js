@@ -668,7 +668,8 @@ function profile(p, heightAt) {
     return Math.ceil(hi * 10) / 10;
   };
   const tilt = Dm / (2 * p.k * EARTH_M);
-  const elev = [deg((HB - HA) / Dm - tilt), deg((HA - HB) / Dm - tilt)];
+  // The other end sits (HB − HA) − Dm²/(2kR) above this end's horizontal plane, Dm away: the angle is the arctangent of that slope.
+  const elev = [deg(Math.atan((HB - HA) / Dm - tilt)), deg(Math.atan((HA - HB) / Dm - tilt))];
   return {
     D, step, samples, verdict, loss: knifeEdge(v), raiseA: raise('a'), raiseB: raise('b'), elev, HA, HB,
     worst: { d: worst.d, clr: worst.clr, over: worst.over },
@@ -828,7 +829,9 @@ function clearResult(big, verdictHtml) {
   $('#cutHint').textContent = '';
 }
 
-function terrainPanel(upload) {
+// upload: cells to add a file for. holes: those cells are loaded but have holes on the path, so the file picker stays
+// for a replacement and there is no open-sea button (it cannot fill holes in a loaded file).
+function terrainPanel(upload, holes = false) {
   const st = [];
   if (loading.size) st.push(`<p class="hint">${esc(T(L(`Loading terrain: ${loading.size} ${loading.size === 1 ? 'cell' : 'cells'}…`, `Загрузка рельефа: клеток — ${loading.size}…`, `Завантаження рельєфу: клітинок — ${loading.size}…`)))}</p>`);
   for (const c of [...failed].filter(c => upload.includes(c))) st.push(callout('warn', esc(T(L(`Built-in cell ${c} could not be loaded. Check your connection and reload, or add the file below.`, `Встроенную клетку ${c} не удалось загрузить. Проверьте соединение и обновите страницу или добавьте файл ниже.`, `Вбудовану клітинку ${c} не вдалося завантажити. Перевірте з’єднання й оновіть сторінку або додайте файл нижче.`)))));
@@ -836,7 +839,10 @@ function terrainPanel(upload) {
   if (!loading.size && !upload.length) st.push(`<p class="hint">${esc(T(L('All the terrain this path needs is loaded.', 'Весь рельеф для этой трассы загружен.', 'Увесь рельєф для цієї траси завантажено.')))}</p>`);
   $('#tstatus').innerHTML = st.join('');
   $('#upload').hidden = !upload.length;
-  if (upload.length) {
+  if (upload.length && holes) {
+    $('#cells').innerHTML = `<li class="fine">${esc(T(L('These cells have holes on this path. Add another file for them:', 'В этих клетках на трассе есть пропуски. Добавьте для них другой файл:', 'У цих клітинках на трасі є пропуски. Додайте для них інший файл:')))}</li>`
+      + upload.map(c => `<li><a href="${cogUrl(c)}" download>${c}</a> <span class="fine">GLO-90 GeoTIFF</span></li>`).join('');
+  } else if (upload.length) {
     const lead = upload.some(c => !failed.has(c))
       ? T(L('The path leaves the built-in area (Ukraine). Download these cells from Copernicus and add them here:', 'Трасса выходит за встроенную область (Украина). Скачайте эти клетки с Copernicus и добавьте их сюда:', 'Траса виходить за вбудовану область (Україна). Завантажте ці клітинки з Copernicus і додайте їх сюди:'))
       : T(L('Add these cells:', 'Добавьте эти клетки:', 'Додайте ці клітинки:'));
@@ -863,7 +869,7 @@ function update() {
   if (loading.size) return clearResult('…', `<p class="hint">${esc(T(L('Loading terrain…', 'Загрузка рельефа…', 'Завантаження рельєфу…')))}</p>`);
   if (missingUpload.length) return clearResult('—', callout('warn', esc(T(L(`No terrain yet for ${missingUpload.join(', ')}. Add the ${missingUpload.length === 1 ? 'file' : 'files'} in the Terrain box to draw the profile.`, `Пока нет рельефа для ${missingUpload.join(', ')}. Добавьте ${missingUpload.length === 1 ? 'файл' : 'файлы'} в блоке «Рельеф», чтобы построить профиль.`, `Поки немає рельєфу для ${missingUpload.join(', ')}. Додайте ${missingUpload.length === 1 ? 'файл' : 'файли'} у блоці «Рельєф», щоб побудувати профіль.`)))));
   const r = profile({ a: na.p, b: nb.p, ha: S.ha, hb: S.hb, f: freqOf(S), k: kOf(S) }, (lat, lon) => TS.height(lat, lon));
-  if (r.missing) return clearResult('—', callout('warn', esc(T(L(`The terrain has holes on this path (cells ${r.missing.join(', ')}). Try another file for ${r.missing.length === 1 ? 'that cell' : 'those cells'}.`, `В рельефе на этой трассе есть пропуски (клетки ${r.missing.join(', ')}). Попробуйте другой файл для ${r.missing.length === 1 ? 'этой клетки' : 'этих клеток'}.`, `У рельєфі на цій трасі є пропуски (клітинки ${r.missing.join(', ')}). Спробуйте інший файл для ${r.missing.length === 1 ? 'цієї клітинки' : 'цих клітинок'}.`)))));
+  if (r.missing) { terrainPanel(r.missing, true); return clearResult('—', callout('warn', esc(T(L(`The terrain has holes on this path (cells ${r.missing.join(', ')}). Try another file for ${r.missing.length === 1 ? 'that cell' : 'those cells'}.`, `В рельефе на этой трассе есть пропуски (клетки ${r.missing.join(', ')}). Попробуйте другой файл для ${r.missing.length === 1 ? 'этой клетки' : 'этих клеток'}.`, `У рельєфі на цій трасі є пропуски (клітинки ${r.missing.join(', ')}). Спробуйте інший файл для ${r.missing.length === 1 ? 'цієї клітинки' : 'цих клітинок'}.`))))); }
   if (r.error) return clearResult('—', '');
   render(r);
 }

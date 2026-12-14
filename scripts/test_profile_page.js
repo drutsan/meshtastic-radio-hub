@@ -40,6 +40,19 @@ t('a file the readers cannot handle gets a message in the page language', () => 
   settle();
   ok(/big\.tif: This file could not be read/.test(html('#tstatus')), html('#tstatus').slice(0, 300));
 });
+t('a cell file with holes on the path keeps the file picker open for a replacement', () => {
+  go('#a=50.06,19.93&b=50.07,19.95&ha=10&hb=10');
+  const bytes = new Uint8Array(1201 * 1201 * 2);
+  for (let i = 0; i < bytes.length; i += 2) bytes[i] = 0x80;  // big-endian −32768: an SRTM void everywhere
+  const file = { name: 'N50E019.hgt', arrayBuffer: () => Promise.resolve(bytes.buffer) };
+  fire('drop', 'window', { preventDefault() {}, dataTransfer: { files: [file] } });
+  settle();
+  ok(/holes/.test(html('#verdict')), html('#verdict').slice(0, 200));
+  ok(RH.$('#upload').hidden === false, 'the file picker is hidden');
+  ok(/N50E019/.test(html('#cells')) && /holes/.test(html('#cells')), html('#cells').slice(0, 300));
+  ok(!/data-sea=/.test(html('#cells')), 'an open-sea button cannot fill holes in a loaded file');
+  ok(!/All the terrain/.test(html('#tstatus')), html('#tstatus').slice(0, 300));
+});
 t('distance ticks on a 200 m path are all different', () => {
   go('#a=48.0,24.0&b=48.0,24.0027&ha=10&hb=10');
   const d = [...html('#profile').matchAll(/<text class="tick"[^>]*text-anchor="middle"[^>]*>([^<]*)</g)].map(m => m[1]);

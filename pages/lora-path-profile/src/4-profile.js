@@ -73,7 +73,8 @@ function profile(p, heightAt) {
     return Math.ceil(hi * 10) / 10;
   };
   const tilt = Dm / (2 * p.k * EARTH_M);
-  const elev = [deg((HB - HA) / Dm - tilt), deg((HA - HB) / Dm - tilt)];
+  // The other end sits (HB − HA) − Dm²/(2kR) above this end's horizontal plane, Dm away: the angle is the arctangent of that slope.
+  const elev = [deg(Math.atan((HB - HA) / Dm - tilt)), deg(Math.atan((HA - HB) / Dm - tilt))];
   return {
     D, step, samples, verdict, loss: knifeEdge(v), raiseA: raise('a'), raiseB: raise('b'), elev, HA, HB,
     worst: { d: worst.d, clr: worst.clr, over: worst.over },

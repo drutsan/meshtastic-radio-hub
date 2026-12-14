@@ -151,6 +151,8 @@ t('distance, azimuths, locators and ground heights', () => {
 });
 t('elevation angles: equal masts look slightly down at both ends', () => { const r = profile({ a: PA, b: PB, ha: 10, hb: 10, f: 868, k: 4 / 3 }, flat(0)); ok(r.elev[0] < 0 && r.elev[1] < 0 && Math.abs(r.elev[0] - r.elev[1]) < 1e-9); });
 t('elevation angle up to a hill top', () => { const r = profile({ a: PA, b: PB, ha: 10, hb: 10, f: 868, k: 4 / 3 }, (lat, lon) => lon > 30.69 ? 600 : 100); ok(r.elev[0] > 0.3 && r.elev[0] < 0.5 && r.elev[1] < -0.6 && r.elev[1] > -0.9, r.elev); });  // hand calculation: +0.40° and −0.74°
+// The height over the distance is a slope (a tangent), not an angle: a 500 m mast 111 m from a 0.5 m one looks down at 77°, not 257°.
+t('elevation angle on a steep short path is the arctangent of the slope', () => { const r = profile({ a: { lat: 48, lon: 24 }, b: { lat: 48.001, lon: 24 }, ha: 500, hb: 0.5, f: 868, k: 4 / 3 }, flat(0)); ok(Math.abs(r.elev[0] + 77.45) < 0.1 && Math.abs(r.elev[1] - 77.45) < 0.1, r.elev); });
 t('samples stay within 2001 and start at A', () => { const r = profile({ a: PA, b: { lat: 50, lon: 33 }, ha: 10, hb: 10, f: 868, k: 4 / 3 }, flat(0)); ok(r.samples.length <= 2001); eq(r.samples[0].d, 0); ok(Math.abs(r.samples[r.samples.length - 1].d - r.D) < 1e-9); });
 
 // ---- Task 5: page state and hash ----
