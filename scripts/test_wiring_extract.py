@@ -36,6 +36,9 @@ class ExtractEnv(unittest.TestCase):
     def test_radiolib_nc_is_none(self):
         self.assertIsNone(value(self.promicro, 'SX126X_TXEN'))
 
+    def test_tcxo_optional_is_extracted(self):
+        self.assertIs(value(self.promicro, 'TCXO_OPTIONAL'), True)
+
     def test_flag_macro_is_true(self):
         self.assertIs(value(self.promicro, 'SX126X_DIO2_AS_RF_SWITCH'), True)
 

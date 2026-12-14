@@ -26,7 +26,7 @@ FLASHER_LEVELS = ('release', 'pr')
 WANTED = re.compile(r'^(LORA_\w+|SX126X_\w+|SX128X_\w+|RF95_\w+|LR11X0_\w+|LR1121_\w+|PIN_WIRE_\w+|I2C_\w+|GPS_\w+|PIN_GPS_\w+|'
                     r'BUTTON_PIN\w*|PIN_BUZZER|BATTERY_PIN|ADC_MULTIPLIER|PIN_SPI_\w+|PIN_3V3_EN|PIN_LED\d*|LED_PIN|LED_POWER|'
                     r'LED_STATE_ON|PIN_SERIAL1_\w+|USE_\w+|HAS_SCREEN|HAS_GPS|EXT_NOTIFY_OUT|PIN_EINK_\w+|ETH_\w+|PIN_ETH\w*|'
-                    r'W5500_\w+|EBYTE_\w+|E22_\w+|HW_SPI1_DEVICE|SPI_\w+|PIN_POWER_EN|VEXT_\w+)$')
+                    r'W5500_\w+|EBYTE_\w+|E22_\w+|HW_SPI1_DEVICE|SPI_\w+|PIN_POWER_EN|VEXT_\w+|TCXO_OPTIONAL)$')
 NC = 'RADIOLIB_NC'
 
 

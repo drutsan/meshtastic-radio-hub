@@ -77,6 +77,9 @@ if (typeof wires === 'function') {
   t('SX1268 on a build without TCXO_OPTIONAL is flagged bad', () => {
     ok(checks('tenergy', 'e22_400m30s').some(c => c.level === 'bad' && /12658/.test(c.text.en)));
   });
+  t('SX1268 on a TCXO_OPTIONAL build is not flagged by the TCXO bug', () => {
+    for (const b of ['promicro', 'diy_v1_1', 'lilka']) ok(!checks(b, 'e22_400m30s').some(c => /12658/.test(c.text.en)), b);
+  });
   t('ESP32-S3 GPIO 48 warning shows for the T-Energy build', () => ok(checks('tenergy', 'e22_900m30s').some(c => /GPIO 48/.test(c.text.en))));
   t('DIY V1 + E22 warns about RXEN and points to V1.1', () => ok(checks('diy_v1', 'e22_900m30s').some(c => c.level !== 'info' && /V1\.1/.test(c.text.en))));
   t('Raspberry Pi + E22-400 says to set Module: sx1268', () => ok(checks('pi_meshadv', 'e22_400m30s').some(c => /Module: sx1268/.test(c.text.en))));
