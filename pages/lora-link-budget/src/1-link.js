@@ -142,8 +142,8 @@ function chipText(c, presetKey) {
   const ch = CHIPS[S.chip], name = PRESETS[presetKey].name, bw = fmt(c.pp.bw, c.pp.bw % 1 ? 1 : 0);
   const why = {
     mhz: L(`<b>The ${ch.short} does not work on ${fmt(S.f, 3)} MHz.</b> It covers ${ch.mhz[0]}–${ch.mhz[1]} MHz.`, `<b>${ch.short} не работает на ${fmt(S.f, 3)} МГц.</b> Его диапазон — ${ch.mhz[0]}–${ch.mhz[1]} МГц.`, `<b>${ch.short} не працює на ${fmt(S.f, 3)} МГц.</b> Його діапазон — ${ch.mhz[0]}–${ch.mhz[1]} МГц.`),
-    bw: L(`<b>The ${ch.short} has no ${bw} kHz bandwidth</b>, so ${name} does not run on it.`, `<b>У ${ch.short} нет полосы ${bw} кГц</b>, поэтому ${name} на нём не работает.`, `<b>У ${ch.short} немає смуги ${bw} кГц</b>, тому ${name} на ньому не працює.`),
-    sf: L(`<b>The ${ch.short} has no SF${c.pp.sf}</b>, so ${name} does not run on it.`, `<b>У ${ch.short} нет SF${c.pp.sf}</b>, поэтому ${name} на нём не работает.`, `<b>У ${ch.short} немає SF${c.pp.sf}</b>, тому ${name} на ньому не працює.`),
+    bw: L(`<b>${name} does not run on the ${ch.short}.</b> The chip has no ${bw} kHz bandwidth.`, `<b>${name} не работает на ${ch.short}.</b> У этого чипа нет полосы ${bw} кГц.`, `<b>${name} не працює на ${ch.short}.</b> У цього чипа немає смуги ${bw} кГц.`),
+    sf: L(`<b>${name} does not run on the ${ch.short}.</b> The chip has no SF${c.pp.sf}.`, `<b>${name} не работает на ${ch.short}.</b> У этого чипа нет SF${c.pp.sf}.`, `<b>${name} не працює на ${ch.short}.</b> У цього чипа немає SF${c.pp.sf}.`),
   }[c.chk.why];
   const can = [...new Set(Object.keys(CHIPS).filter(k => k !== 'custom' && chipCheck(k, c.pp.bw, c.pp.sf, S.f).ok).map(k => CHIPS[k].short))];
   return T(why) + ' ' + T(can.length ? L(`Chips that can: ${can.join(', ')}.`, `Подходят: ${can.join(', ')}.`, `Підходять: ${can.join(', ')}.`) : L('None of the chips here can.', 'Ни один чип из списка не подходит.', 'Жоден чип зі списку не підходить.'));
