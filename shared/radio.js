@@ -147,11 +147,13 @@ function radioPlan(cfg) {
   return { r, params, crIgnored, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, overhang };
 }
 
-// Time on air: RadioInterface::computeTimeOnAirMsec (explicit header, CRC on, LDRO above 16 ms symbols)
+// Time on air: RadioInterface::computeTimeOnAirMsec (explicit header, CRC on, LDRO above 16 ms symbols).
+// 2.4 GHz (SX1280) has no LDRO switch but always counts SF11 and SF12 with SF - 2 (datasheet rev 3.3 section 7.4.4,
+// RadioLib SX128x::calculateTimeOnAir).
 function airtime(plBytes, { bw, sf, cr }, wide = false) {
   const preamble = wide ? 12 : 16;
   const tSym = (2 ** sf) / (bw * 1000);
-  const ldro = tSym > 16e-3;
+  const ldro = wide ? sf > 10 : tSym > 16e-3;
   const tPre = (preamble + 4.25) * tSym;
   const nPay = 8 + Math.max(Math.ceil((8 * plBytes - 4 * sf + 28 + 16) / (4 * (sf - 2 * (ldro ? 1 : 0)))) * cr, 0);
   return { ms: (tPre + nPay * tSym) * 1000, tSym: tSym * 1000, pre: tPre * 1000, nPay, ldro, preamble };

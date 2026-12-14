@@ -208,7 +208,7 @@ function render() {
     [L('Symbol time', 'Длина символа', 'Тривалість символу'), ms(at.tSym)],
     [L('Preamble', 'Преамбула', 'Преамбула'), `${at.preamble} ${T(L('symbols', 'символов', 'символів'))} · ${ms(at.pre)}`],
     [L('Payload symbols', 'Символов данных', 'Символів даних'), String(at.nPay)],
-    [L('Low data rate optimisation', 'Оптимизация низкой скорости', 'Оптимізація низької швидкості'), at.ldro ? T(L('on', 'вкл.', 'увімк.')) : T(L('off', 'выкл.', 'вимк.'))],
+    [L('Low data rate optimisation', 'Оптимизация низкой скорости', 'Оптимізація низької швидкості'), at.ldro ? T(reg.wide ? L('on: the SX1280 counts SF11–12 this way', 'вкл.: SX1280 так считает SF11–12', 'увімк.: SX1280 так рахує SF11–12') : L('on', 'вкл.', 'увімк.')) : T(L('off', 'выкл.', 'вимк.'))],
   ];
   $('#astats').innerHTML = astats.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${v}</dd></div>`).join('');
   const an = [];

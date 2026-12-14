@@ -105,5 +105,19 @@ t('decoder: a link without coding_rate keeps the preset rate on 2.7', () => {
   ok(/SF12 · 4\/8/.test(html('#lout')), html('#lout'));
 });
 
+// 6. 2.4 GHz: SX1280 counts SF11 and SF12 symbols with SF - 2, as the datasheet and RadioLib do
+t('2.4 GHz LongFast: 50 bytes take 212 ms on the SX1280', () => {
+  go('#r=LORA_24&p=LONG_FAST');
+  eq(plan().params, { bw: 812.5, sf: 11, cr: 5 });
+  near(airtime(50, plan().params, true).ms, 212.4);
+  ok(/on/.test(html('#astats')), html('#astats'));
+});
+t('2.4 GHz below SF11 and sub-GHz are unchanged', () => {
+  go('#r=LORA_24&p=MEDIUM_SLOW');
+  near(airtime(50, plan().params, true).ms, 99.88, 0.01);
+  near(airtime(50, { bw: 250, sf: 11, cr: 5 }).ms, 641.0);
+  near(airtime(50, { bw: 125, sf: 12, cr: 8 }).ms, 3547.1, 0.1);
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
