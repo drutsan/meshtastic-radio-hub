@@ -293,7 +293,8 @@ function markFields() {
     $(`#${id}Err`).hidden = !on;
   }
   const used = Object.keys(bad).filter(id => S.p === 'CUSTOM' || (id !== 'sf' && id !== 'cr'));
-  const list = used.map(id => `${esc(T(NUMS[id].short))} = ${fmt(S[NUMS[id].k])}`).join(', ');
+  const shown = v => fmt(v, Number.isInteger(v) ? 0 : Math.min(6, (String(v).split('.')[1] || '').length));
+  const list = used.map(id => `${esc(T(NUMS[id].short))} = ${shown(S[NUMS[id].k])}`).join(', ');
   $('#stale').innerHTML = used.length ? callout('bad', T(L(`<b>The result is not for the value you typed.</b> It still uses ${list}. Correct the marked field to update it.`, `<b>Результат посчитан не для введённого значения.</b> В нём по-прежнему ${list}. Исправьте отмеченное поле, чтобы его обновить.`, `<b>Результат пораховано не для введеного значення.</b> У ньому досі ${list}. Виправте позначене поле, щоб його оновити.`))) : '';
 }
 

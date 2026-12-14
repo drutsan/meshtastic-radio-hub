@@ -244,6 +244,8 @@ t('coding rate, slot and override are checked the same way', () => {
   input('slot', ''); eq(S.s, 0); ok(!invalid('slot'));
   input('ovr', '-3'); eq(S.o, 0); ok(invalid('ovr')); ok(html('#stale').length > 0);
   input('ovr', '0'); ok(!invalid('ovr')); eq(html('#stale'), '');
+  input('ovr', '433.125'); input('ovr', '-1'); ok(/433\.125/.test(html('#stale')), html('#stale'));
+  input('ovr', '0');
 });
 t('a hidden custom field does not hold up a preset result', () => {
   go('#r=EU_868&p=CUSTOM&bw=250&sf=11&cr=5');
