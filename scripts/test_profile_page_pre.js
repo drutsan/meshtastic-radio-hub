@@ -1,6 +1,10 @@
-// Browser pieces the path profile page needs beyond jsc_dom_stub.js: fetch for built-in terrain and a fmt that
-// keeps decimals, so tick labels can be checked.
+// Browser pieces the path profile page needs beyond jsc_dom_stub.js: fetch for built-in terrain (which tests can
+// make fail) and a fmt that keeps decimals, so tick labels can be checked.
+// FAIL_FETCH: urls that fail as if the network were down; FETCHES: every url asked for.
+var FAIL_FETCH = new Set(), FETCHES = [];
 var fetch = url => {
+  FETCHES.push(url);
+  if (FAIL_FETCH.has(url)) return Promise.reject(new TypeError('Failed to fetch'));
   let bytes = null;
   try { bytes = readFile('pages/lora-path-profile/static/' + url, 'binary'); } catch (e) { /* not built in */ }
   return Promise.resolve(bytes ? { ok: true, status: 200, arrayBuffer: () => Promise.resolve(bytes.buffer) } : { ok: false, status: 404 });

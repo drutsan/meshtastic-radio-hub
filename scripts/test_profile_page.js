@@ -128,6 +128,22 @@ t('loading another path clears the flags', () => {
   eq2(['ha', 'hb', 'f', 'cb'].map(id => RH.$('#' + id).getAttribute('aria-invalid')), [null, null, null, null]);
   ok(!/Not recalculated/.test(html('#verdict')), html('#verdict'));
 });
+// A built-in cell that fails to load is asked for again on the next calculation, not only after a reload.
+t('a built-in cell that failed to load is tried again on the next calculation', () => {
+  const url = 'terrain/N48E030.bin', asked = () => FETCHES.filter(u => u === url).length;
+  FAIL_FETCH.add(url);
+  go('#a=48.3,30.2&b=48.6,30.6&ha=10&hb=10');
+  ok(/N48E030 could not be loaded/.test(html('#tstatus')) && !/<svg/.test(html('#profile')), html('#tstatus'));
+  eq2(asked(), 1);   // a failure does not set off a loop of requests
+  typeIn('hb', '11');
+  eq2(asked(), 2);
+  ok(/could not be loaded/.test(html('#tstatus')), 'still failing: ' + html('#tstatus'));
+  FAIL_FETCH.delete(url);
+  fire('click', '#tstatus', { target: { dataset: { retry: '' } } });
+  settle();
+  eq2(asked(), 3);
+  ok(/<svg/.test(html('#profile')) && !/could not be loaded/.test(html('#tstatus')), html('#tstatus'));
+});
 t('short Yandex links get the short-link explanation', () => {
   go('#a=' + encodeURIComponent('https://yandex.ru/maps/-/CDqvVZ2l') + '&b=48.9226,24.7108');
   ok(/[Ss]hort map links/.test(html('#aNote')), html('#aNote'));

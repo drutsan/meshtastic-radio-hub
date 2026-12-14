@@ -74,7 +74,7 @@ function fetchCell(cell) {
     .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.arrayBuffer(); })
     .then(buf => { const g = readTerrainBin(new Uint8Array(buf)); if (g.cell !== cell) throw new Error('wrong cell'); TS.add(g); })
     .catch(() => failed.add(cell))
-    .finally(() => { loading.delete(cell); update(); });
+    .finally(() => { loading.delete(cell); update(false); });
 }
 
 function readFiles(list) {
@@ -103,7 +103,8 @@ function clearResult(big, verdictHtml) {
 function terrainPanel(upload, holes = false) {
   const st = [];
   if (loading.size) st.push(`<p class="hint">${esc(T(L(`Loading terrain: ${loading.size} ${loading.size === 1 ? 'cell' : 'cells'}…`, `Загрузка рельефа: клеток — ${loading.size}…`, `Завантаження рельєфу: клітинок — ${loading.size}…`)))}</p>`);
-  for (const c of [...failed].filter(c => upload.includes(c))) st.push(callout('warn', esc(T(L(`Built-in cell ${c} could not be loaded. Check your connection and reload, or add the file below.`, `Встроенную клетку ${c} не удалось загрузить. Проверьте соединение и обновите страницу или добавьте файл ниже.`, `Вбудовану клітинку ${c} не вдалося завантажити. Перевірте з’єднання й оновіть сторінку або додайте файл нижче.`)))));
+  const retry = `<button type="button" class="btn btn-ghost btn-sm" data-retry>${esc(T(L('Try again', 'Попробовать ещё раз', 'Спробувати ще раз')))}</button>`;
+  for (const c of [...failed].filter(c => upload.includes(c))) st.push(callout('warn', esc(T(L(`Built-in cell ${c} could not be loaded. Check your connection and try again, or add the file below.`, `Встроенную клетку ${c} не удалось загрузить. Проверьте соединение и попробуйте ещё раз или добавьте файл ниже.`, `Вбудовану клітинку ${c} не вдалося завантажити. Перевірте з’єднання й спробуйте ще раз або додайте файл нижче.`))) + ' ' + retry));
   for (const [cls, msg] of fileMsgs) st.push(callout(cls, esc(T(msg))));
   if (!loading.size && !upload.length) st.push(`<p class="hint">${esc(T(L('All the terrain this path needs is loaded.', 'Весь рельеф для этой трассы загружен.', 'Увесь рельєф для цієї траси завантажено.')))}</p>`);
   $('#tstatus').innerHTML = st.join('');
@@ -136,7 +137,10 @@ function markBad() {
   $('#lbWrap').hidden = true;
 }
 
-function update() {
+// retry: built-in cells that failed to load are asked for again. Every calculation the visitor starts retries;
+// the one a finished download starts does not, so a cell that keeps failing does not loop.
+function update(retry = true) {
+  if (retry) failed.clear();
   show();
   markBad();
 }
@@ -288,6 +292,7 @@ drop.addEventListener('dragleave', () => drop.classList.remove('over'));
 drop.addEventListener('drop', () => drop.classList.remove('over'));
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) readFiles(e.dataTransfer.files); });
+$('#tstatus').addEventListener('click', e => { if (e.target && e.target.dataset && e.target.dataset.retry !== undefined) update(); });
 $('#cells').addEventListener('click', e => { const c = e.target && e.target.dataset && e.target.dataset.sea; if (c) { TS.addSea(c); update(); } });
 addEventListener('hashchange', () => { S = readState(location.hash); buildForm(); update(); });
 RH.onLang(() => { RH.applyDict(D); buildForm(); update(); });
