@@ -25,6 +25,7 @@ const UI = {
   copyFail: {en: 'Copying was blocked: select the text below and copy it.', ru: 'Браузер не дал скопировать: выделите текст ниже и скопируйте вручную.', uk: 'Браузер не дав скопіювати: виділіть текст нижче й скопіюйте вручну.'},
   refH: {en: 'Error code reference', ru: 'Справочник кодов', uk: 'Довідник кодів'},
   q: {en: 'Search a code or a word, e.g. -707 or TCXO', ru: 'Поиск по коду или слову, например -707 или TCXO', uk: 'Пошук за кодом або словом, наприклад -707 чи TCXO'},
+  qL: {en: 'Search codes', ru: 'Поиск по кодам', uk: 'Пошук за кодами'},
   rlH: {en: 'RadioLib result codes', ru: 'Коды результата RadioLib', uk: 'Коди результату RadioLib'},
   ceH: {en: 'Meshtastic critical errors', ru: 'Критические ошибки Meshtastic', uk: 'Критичні помилки Meshtastic'},
   foot1: {en: 'Unofficial community tool, not affiliated with or endorsed by Meshtastic LLC. Meshtastic® is a registered trademark of Meshtastic LLC.', ru: 'Неофициальный инструмент сообщества, не связан с Meshtastic LLC и не одобрен ею. Meshtastic® — зарегистрированный товарный знак Meshtastic LLC.', uk: 'Неофіційний інструмент спільноти, не пов’язаний з Meshtastic LLC і не схвалений нею. Meshtastic® — зареєстрована торговельна марка Meshtastic LLC.'},
@@ -78,7 +79,9 @@ const RL = {
   '-704': ['INVALID_MODULATION_PARAMETERS', {en: 'Modulation parameters do not fit together.', ru: 'Параметры модуляции несовместимы.', uk: 'Параметри модуляції несумісні.'}],
   '-705': ['SPI_CMD_TIMEOUT', {en: 'The chip kept BUSY high too long: BUSY pin wrong, chip held in reset, or its oscillator did not start.', ru: 'Чип слишком долго держал BUSY: неверный пин BUSY, чип в сбросе или не запустился генератор.', uk: 'Чип надто довго тримав BUSY: неправильний пін BUSY, чип у стані скидання або не запустився генератор.'}],
   '-706': ['SPI_CMD_INVALID', {en: 'The chip received a garbled command: SPI wiring, swapped MISO and MOSI, long wires.', ru: 'Чип получил искажённую команду: проводка SPI, перепутаны MISO и MOSI, длинные провода.', uk: 'Чип отримав спотворену команду: підключення SPI, переплутані MISO і MOSI, довгі дроти.'}],
-  '-707': ['SPI_CMD_FAILED', {en: 'The chip could not execute a command. Almost always a TCXO and crystal mismatch: a TCXO set up on a crystal module, or no TCXO voltage on a TCXO module.', ru: 'Чип не смог выполнить команду. Почти всегда это несовпадение TCXO и кварца: TCXO включён на модуле с кварцем или на модуль с TCXO не подано напряжение.', uk: 'Чип не зміг виконати команду. Майже завжди це невідповідність TCXO і кварцу: TCXO увімкнено на модулі з кварцом або на модуль із TCXO не подано напругу.'}],
+  // RadioLib 7.5.0+ SX126x::modSetup() retries config() on the XTAL when it fails with SPI_CMD_FAILED and XOSC_START_ERR;
+  // the firmware uses 7.5.0 from v2.7.18 (platformio.ini), 7.6.0 in v2.7.26.
+  '-707': ['SPI_CMD_FAILED', {en: 'The chip could not execute a command. At start-up this means its oscillator did not start. Since firmware 2.7.18 (RadioLib 7.5) that is almost always a TCXO module that got no TCXO voltage or the wrong one; older firmware also fails like this on a crystal module set up for a TCXO.', ru: 'Чип не смог выполнить команду. При запуске это значит, что не запустился генератор. Начиная с прошивки 2.7.18 (RadioLib 7.5) почти всегда на модуль с TCXO не подано напряжение TCXO или подано не то; старые прошивки так же сбоят на модуле с кварцем, если для него включён TCXO.', uk: 'Чип не зміг виконати команду. Під час запуску це означає, що не запустився генератор. Починаючи з прошивки 2.7.18 (RadioLib 7.5) майже завжди на модуль із TCXO не подано напругу TCXO або подано не ту; старіші прошивки так само збоять на модулі з кварцом, якщо для нього ввімкнено TCXO.'}],
   '-708': ['INVALID_SLEEP_PERIOD', {en: 'Sleep period too short.', ru: 'Слишком короткий период сна.', uk: 'Надто короткий період сну.'}],
   '-709': ['INVALID_RX_PERIOD', {en: 'Receive period not accepted.', ru: 'Период приёма не принят.', uk: 'Період приймання не прийнято.'}]
 };
@@ -177,36 +180,77 @@ INFO  | ??:??:?? 0 Booted, wake cause 0 (boot count 1), reset_reason=brownout`}
 ];
 
 const CHIPS = /^(SX1262|SX1268|LLCC68|LR1110|LR1120|LR1121|LR2021|RF95|SX1280|STM32WL)$/;
+// src/RedirectablePrint.cpp colours the level and the message ("\u001b[32m" … "\u001b[0m"). Pasted logs often lose the ESC:
+// "^[[32m" (caret notation), "␛[32m" (U+241B) or a bare "[32m". The bare form needs a digit, so thread tags like [mqtt] stay.
+const COLOUR = /(?:\x1b|\^\[|\u241b)\[[0-9;]*m|\[\d+(?:;\d+)*m/g;
+// Serial monitor timestamps in front of each line: Arduino IDE "12:00:00.123 -> ", PlatformIO's time filter "12:00:00.123 > "
+// (platformio/device/monitor/filters/time.py), or "[12:00:00.123] ".
+const STAMP = /^\s*(?:\[(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d(?:[.,]\d+)?\]|(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d(?:[.,]\d+)? -?>) ?/;
 
 function parse(text) {
-  const lines = text.split(/\r?\n/).map(s => s.replace(/\x1b\[[0-9;]*m/g, ''));
-  const P = {lines, at: [], crit: [], fx: {}, boots: [], rom: [], unset: [], crash: [], down: [], no24: [], xosc: [], tcxoRetry: []};
-  let tcxoSeen = false, cur = null, m;
+  const lines = text.split(/\r?\n/).map(s => s.replace(COLOUR, '').replace(STAMP, ''));
+  const P = {lines, at: [], crit: [], fx: {}, boots: [], rom: [], starts: [], reboot: [], unset: [], crash: [], down: [], no24: [], xosc: [], tcxoRetry: []};
+  let tcxoSeen = false, cur = null, start = null, rec = null, dio3 = null, m;
+  const newStart = i => (rec = null, start = {i, lines: []}, P.starts.push(start), start);
   lines.forEach((s, i) => {
     if ((m = s.match(/S:B:(\d+),([^,\s]+),([^,\s]+)/))) { P.fx.fw = m[2]; P.fx.env = m[3]; P.fx.fwLine = i; }
-    if ((m = s.match(/Booted, wake cause \d+.*reset_reason=(\w+)/))) P.boots.push({i, why: m[1]});
-    if ((m = s.match(/^\s*rst:0x[0-9a-f]+ \(([A-Z0-9_]+)\)/i))) P.rom.push({i, why: m[1]});
+    // One start of the node can show up to three lines, in this order: the ESP32 ROM banner "rst:0x1 (POWERON),boot:…",
+    // "Booted, wake cause %d (boot count %d), reset_reason=%s" (ESP32 only, src/sleep.cpp:176 in develop, :158 in v2.7.26),
+    // and "S:B:%d,%s,%s,%s" (src/main.cpp printInfo(), every platform; "S:B:%d,%s" in 2.5.x).
+    if ((m = s.match(/Booted, wake cause \d+.*reset_reason=(\w+)/))) {
+      P.boots.push({i, why: m[1]});
+      const b = start && !start.why && start.sb == null ? start : newStart(i);
+      b.why = m[1]; b.lines.push(i);
+    }
+    if ((m = s.match(/^\s*rst:0x[0-9a-f]+ \(([A-Z0-9_]+)\)/i))) { P.rom.push({i, why: m[1]}); const b = newStart(i); b.rom = m[1]; b.lines.push(i); }
+    if (/S:B:\d+,/.test(s)) { const b = start && start.sb == null ? start : newStart(i); b.sb = i; b.lines.push(i); }
+    // A reboot the firmware asked for: "Reboot in %d seconds" (src/modules/AdminModule.cpp:1858 in develop, :1358 in v2.7.26),
+    // "Rebooting in %d seconds" in 2.5.x.
+    if (/\bReboot(?:ing)? in \d+ seconds/.test(s)) P.reboot.push(i);
     if ((m = s.match(/Wanted region (\d+), (?:using|regulatory override to) (\S+)/))) { P.fx.region = m[2]; P.fx.regionLine = i; }
     if ((m = s.match(/Set radio: region=([^,]+), name=([^,]+), config=(\d+), ch=(\d+), power=(-?\d+)/))) { P.fx.region = m[1]; P.fx.chan = m[2]; P.fx.preset = PRESETS[+m[3]] || m[3]; P.fx.power = +m[5]; }
     if ((m = s.match(/Radio freq=([\d.]+)/))) P.fx.freq = +m[1];
     if ((m = s.match(/Final Tx power: (-?\d+) dBm/))) P.fx.power = +m[1];
     if ((m = s.match(/SPI\.begin\(([^)]*)\)/))) { P.fx.spi = m[1]; P.fx.spiLine = i; }
     if (/TCXO start-up delay|Keep TCXO on in standby/.test(s)) tcxoSeen = true;
-    if ((m = s.match(/\b(SX126x|SX128x|RF95|LR11x0|LR20x0|LR2021) init result (-?\d+)/))) {
+    // 2.7.x and 2.5.x name the oscillator before each SX126x probe (v2.7.26 src/mesh/SX126xInterface.cpp:80-82, v2.5.6 :71-73):
+    // "SX126X_DIO3_TCXO_VOLTAGE not defined, not using DIO3 as TCXO reference voltage",
+    // "SX126X_DIO3_TCXO_VOLTAGE defined, using DIO3 as TCXO reference voltage at %f V".
+    if ((m = s.match(/SX126X_DIO3_TCXO_VOLTAGE (not )?defined, (?:not )?using DIO3 as TCXO/))) dio3 = {osc: m[1] ? 'XTAL' : 'TCXO', i};
+    // A chip that rejects its settings after start-up is re-initialised in place: "%s rejected modem params, chip state lost?
+    // Full re-init", then "%s recovered after re-init" or "%s unrecoverable %s%d, radio down until reboot" (develop
+    // src/mesh/SX126xInterface.cpp:361-366; RF95Interface.cpp:313-318, LR11x0Interface.cpp:500-505, SX128xInterface.cpp:216-221).
+    // The re-init logs "init result" again: that is part of the recovery, not a new probe.
+    if (/rejected modem params, chip state lost\? Full re-init/.test(s)) rec = [i];
+    if (/recovered after re-init/.test(s)) rec = null;
+    // "STM32WLx init result %d": src/mesh/STM32WLE5JCInterface.cpp (v2.7.26 and develop), the RAK3172 and Wio-E5.
+    if ((m = s.match(/\b(SX126x|SX128x|RF95|LR11x0|LR20x0|LR2021|STM32WLx) init result (-?\d+)/)) && rec) rec.push(i);
+    else if (m) {
       if (cur && cur.done == null && cur.code === 0) cur.osc = cur.osc || (tcxoSeen ? 'TCXO' : '');
       cur = {fam: m[1], code: +m[2], lines: [i], tcxo: tcxoSeen};
+      if (dio3) { cur.osc = dio3.osc; cur.dio3 = true; cur.lines.unshift(dio3.i); }
       P.at.push(cur);
-      tcxoSeen = false;
+      tcxoSeen = false; dio3 = null;
+    }
+    // At start-up the same reinitChip() logs "%s re-init failed %s%d" (radioLibErr = "RadioLib err=") when a setting after begin()
+    // fails, before "No … radio" (develop src/mesh/SX126xInterface.cpp:263, RF95Interface.cpp:221, SX128xInterface.cpp:144):
+    // that error is the probe's result.
+    if ((m = s.match(/\b(SX126x|SX128x|RF95|LR11x0) re-init failed RadioLib err=(-?\d+)/))) {
+      if (rec) rec.push(i);
+      else if (cur && cur.done == null) { if (!cur.code) cur.code = +m[2]; cur.lines.push(i); }
     }
     if ((m = s.match(/Frequency set to ([\d.]+)/)) && cur) cur.freq = +m[1];
     if ((m = s.match(/Bandwidth set to ([\d.]+)/)) && cur) cur.bw = +m[1];
     if ((m = s.match(/Power output set to (-?\d+)/)) && cur) cur.pwr = +m[1];
-    if ((m = s.match(/\bNo (\w+) radio(?: with (TCXO|XTAL))?/)) && CHIPS.test(m[1])) {
-      if (cur && cur.done == null) { cur.name = m[1]; cur.done = false; cur.osc = m[2] || ''; cur.lines.push(i); }
-      else P.at.push(cur = {name: m[1], done: false, osc: m[2] || '', lines: [i]});
+    // "No %s radio" since 2.5.11; 2.5.10 and older say "Failed to find SX1262 radio" (v2.5.6 src/main.cpp:938, :986), with
+    // " with TCXO using DIO3 reference voltage at %f V" (2.5.6) or " with TCXO, Vref %f V" (2.5.7) on the TCXO_OPTIONAL path.
+    if ((m = s.match(/\b(No|Failed to find) (\w+) radio(?: with (TCXO|XTAL))?/)) && CHIPS.test(m[2])) {
+      const old = m[1] !== 'No';
+      if (cur && cur.done == null) { cur.name = m[2]; cur.done = false; cur.osc = m[3] || cur.osc || ''; cur.old = old; cur.lines.push(i); }
+      else P.at.push(cur = {name: m[2], done: false, osc: m[3] || '', old, lines: [i]});
     }
     if ((m = s.match(/\b(\w+) init success(?:, (TCXO|XTAL), Vref ([\d.]+)V)?/)) && CHIPS.test(m[1])) {
-      const osc = m[2] || (cur && cur.tcxo ? 'TCXO' : '');
+      const osc = m[2] || (cur && cur.done == null && cur.osc) || (cur && cur.tcxo ? 'TCXO' : '');
       if (cur && cur.done == null) { cur.name = m[1]; cur.done = true; cur.osc = osc; cur.lines.push(i); }
       else P.at.push(cur = {name: m[1], done: true, osc, lines: [i]});
     }
@@ -214,7 +258,7 @@ function parse(text) {
     if (/Region unset/.test(s)) P.unset.push(i);
     if (/does not support 2\.4GHz/.test(s)) P.no24.push(i);
     if (/Guru Meditation|^Backtrace:|abort\(\) was called|panic'ed/.test(s)) P.crash.push(i);
-    if (/SX126x unrecoverable|re-init failed|radio down until reboot/.test(s)) P.down.push(i);
+    if (/\b(?:SX126x|SX128x|RF95|LR11x0) unrecoverable\b|radio down until reboot/.test(s)) { P.down.push(...(rec || []), i); rec = null; }
     if (/XOSC_START_ERR/.test(s)) P.xosc.push(i);
     if (/retrying without TCXO/.test(s)) P.tcxoRetry.push(i);
   });
@@ -228,28 +272,36 @@ function diagnose(P) {
   const F = [], at = P.at, ok = at.find(a => a.done);
   const name = a => a.name || a.fam || '?';
   const hadNF = idx => at.slice(0, idx).some(a => a.code === -2);
+  // 2.7.x logs the oscillator of each probe: an earlier probe with the TCXO and this one without it is issue #12657 itself.
+  const tcxoNote = (a, idx) => {
+    const p = a.dio3 && a.osc === 'XTAL' && at.slice(0, idx).find(x => x.dio3 && x.osc === 'TCXO');
+    return p ? L(` Your log shows it: the ${name(p)} probe set the TCXO voltage, the ${a.name} probe did not.`, ` Ваш лог это подтверждает: проба ${name(p)} подала напряжение TCXO, а проба ${a.name} — нет.`, ` Ваш журнал це підтверджує: спроба ${name(p)} подала напругу TCXO, а спроба ${a.name} — ні.`) : L('', '', '');
+  };
   const covered = new Set();
   const regionAdvice = L('Pick the region that is legal where you are and matches your module’s band: 433 MHz modules need a 433 region (EU_433, UA_433…), 868/915 MHz modules an 868 or 915 one.', 'Выберите регион, который разрешён у вас и подходит под диапазон модуля: модулям на 433 МГц нужен регион 433 (EU_433, UA_433…), модулям на 868/915 МГц — 868 или 915.', 'Оберіть регіон, який дозволений у вас і відповідає діапазону модуля: модулям на 433 МГц потрібен регіон 433 (EU_433, UA_433…), модулям на 868/915 МГц — 868 або 915.');
 
   at.forEach((a, idx) => {
     if (a.code !== -707 || covered.has(-707)) return;
-    if (a.name === 'SX1268' && !a.osc && hadNF(idx)) {
+    // 2.5.10 and older still applied the TCXO on the SX1268 and LLCC68 paths (the regression came in 2.5.21).
+    if (a.name === 'SX1268' && a.osc !== 'TCXO' && !a.old && hadNF(idx)) {
       covered.add(-707); covered.add(-2);
+      const n = tcxoNote(a, idx);
       F.push({sev: 'fault', big: num(-707),
         title: L('The SX1268 was started without its TCXO', 'SX1268 запущен без своего TCXO', 'SX1268 запущено без свого TCXO'),
-        means: L('Your chip identifies itself as SX1268, so the SX1262 probe returns −2 and the firmware falls back to its SX1268 path. Since firmware 2.5.21 that path does not apply the DIO3 TCXO voltage. The chip then waits for a crystal it does not have and returns −707. EBYTE E22-400M30S modules are known to hit this; chips that still identify as SX1261 hide it.',
-                 'Чип называет себя SX1268, поэтому проба SX1262 даёт −2, и прошивка переходит к ветке SX1268. Начиная с версии 2.5.21 эта ветка не подаёт напряжение TCXO через DIO3. Чип ждёт кварц, которого на модуле нет, и возвращает −707. Так точно ломаются модули EBYTE E22-400M30S; чипы, которые представляются как SX1261, проблему скрывают.',
-                 'Чип називає себе SX1268, тому спроба SX1262 дає −2, і прошивка переходить до гілки SX1268. Починаючи з версії 2.5.21 ця гілка не подає напругу TCXO через DIO3. Чип чекає на кварц, якого на модулі немає, і повертає −707. Відомо, що так ламаються модулі EBYTE E22-400M30S; чипи, які представляються як SX1261, проблему приховують.'),
+        means: L('Your chip identifies itself as SX1268, so the SX1262 probe returns −2 and the firmware falls back to its SX1268 path. Since firmware 2.5.21 that path does not apply the DIO3 TCXO voltage. The chip then waits for a crystal it does not have and returns −707. EBYTE E22-400M30S modules are known to hit this; chips that still identify as SX1261 hide it.' + n.en,
+                 'Чип называет себя SX1268, поэтому проба SX1262 даёт −2, и прошивка переходит к ветке SX1268. Начиная с версии 2.5.21 эта ветка не подаёт напряжение TCXO через DIO3. Чип ждёт кварц, которого на модуле нет, и возвращает −707. Так точно ломаются модули EBYTE E22-400M30S; чипы, которые представляются как SX1261, проблему скрывают.' + n.ru,
+                 'Чип називає себе SX1268, тому спроба SX1262 дає −2, і прошивка переходить до гілки SX1268. Починаючи з версії 2.5.21 ця гілка не подає напругу TCXO через DIO3. Чип чекає на кварц, якого на модулі немає, і повертає −707. Відомо, що так ламаються модулі EBYTE E22-400M30S; чипи, які представляються як SX1261, проблему приховують.' + n.uk),
         todo: [L('Use a build that includes the fix proposed in meshtastic/firmware PR #12658, or apply its change (a few lines in src/mesh/RadioInterface.cpp) and build yourself.', 'Используйте сборку с исправлением из PR #12658 в meshtastic/firmware или внесите его изменение (несколько строк в src/mesh/RadioInterface.cpp) и соберите сами.', 'Використайте збірку з виправленням із PR #12658 у meshtastic/firmware або внесіть його зміну (кілька рядків у src/mesh/RadioInterface.cpp) і зберіть самі.'),
                L('If you build yourself, adding -D TCXO_OPTIONAL to build_flags also works: the firmware then tries the SX1268 with the TCXO first.', 'Если собираете сами, поможет и флаг -D TCXO_OPTIONAL в build_flags: тогда прошивка сначала пробует SX1268 с TCXO.', 'Якщо збираєте самі, допоможе й прапорець -D TCXO_OPTIONAL у build_flags: тоді прошивка спершу пробує SX1268 із TCXO.'),
                L('Nothing in the app changes this: the TCXO voltage is set at build time.', 'Из приложения это не исправить: напряжение TCXO задаётся при сборке.', 'У застосунку цього не виправити: напруга TCXO задається під час збирання.')],
         ev: at.slice(0, idx + 1).flatMap(x => x.lines),
         links: [[ISSUE, L('Issue #12657', 'Issue #12657', 'Issue #12657')], [PR, L('Fix: PR #12658', 'Исправление: PR #12658', 'Виправлення: PR #12658')]]});
-    } else if (a.name === 'LLCC68' && !a.osc && hadNF(idx)) {
+    } else if (a.name === 'LLCC68' && a.osc !== 'TCXO' && !a.old && hadNF(idx)) {
       covered.add(-707); covered.add(-2);
+      const n = tcxoNote(a, idx);
       F.push({sev: 'fault', big: num(-707),
         title: L('The LLCC68 was probably started without its TCXO', 'LLCC68, вероятно, запущен без TCXO', 'LLCC68, імовірно, запущено без TCXO'),
-        means: L('Same pattern as the known SX1268 problem: the firmware’s LLCC68 path never applies the TCXO voltage either. This case has not been confirmed on hardware yet.', 'Та же картина, что и в известной проблеме SX1268: ветка LLCC68 в прошивке тоже не подаёт напряжение TCXO. На железе этот случай пока не подтверждён.', 'Та сама картина, що й у відомій проблемі SX1268: гілка LLCC68 у прошивці теж не подає напругу TCXO. На залізі цей випадок поки не підтверджено.'),
+        means: L('Same pattern as the known SX1268 problem: the firmware’s LLCC68 path never applies the TCXO voltage either. This case has not been confirmed on hardware yet.' + n.en, 'Та же картина, что и в известной проблеме SX1268: ветка LLCC68 в прошивке тоже не подаёт напряжение TCXO. На железе этот случай пока не подтверждён.' + n.ru, 'Та сама картина, що й у відомій проблемі SX1268: гілка LLCC68 у прошивці теж не подає напругу TCXO. На залізі цей випадок поки не підтверджено.' + n.uk),
         todo: [L('Post this log on issue #12657: it shows the fix should cover the LLCC68 path too.', 'Выложите этот лог в issue #12657: он покажет, что исправление нужно и для ветки LLCC68.', 'Викладіть цей журнал в issue #12657: він покаже, що виправлення потрібне й для гілки LLCC68.'),
                L('Check that your module really has a TCXO and which voltage it needs (usually 1.8 V).', 'Проверьте, что на модуле действительно TCXO и какое напряжение ему нужно (обычно 1,8 В).', 'Перевірте, чи на модулі справді TCXO і яка напруга йому потрібна (зазвичай 1,8 В).')],
         ev: at.slice(0, idx + 1).flatMap(x => x.lines), links: [[ISSUE, L('Issue #12657', 'Issue #12657', 'Issue #12657')]]});
@@ -257,8 +309,8 @@ function diagnose(P) {
       covered.add(-707);
       F.push({sev: 'fault', big: num(-707),
         title: L('The oscillator setting does not match the module', 'Настройка генератора не совпадает с модулем', 'Налаштування генератора не відповідає модулю'),
-        means: L('−707 (SPI_CMD_FAILED) almost always means the firmware set up a TCXO on a module that has a plain crystal, the other way round, or used the wrong TCXO voltage.' + (a.osc ? ' This attempt used ' + a.osc + '.' : ''), '−707 (SPI_CMD_FAILED) почти всегда значит, что прошивка включила TCXO на модуле с обычным кварцем, наоборот, или задала не то напряжение TCXO.' + (a.osc ? ' Эта попытка шла в режиме ' + a.osc + '.' : ''), '−707 (SPI_CMD_FAILED) майже завжди означає, що прошивка ввімкнула TCXO на модулі зі звичайним кварцом, чи навпаки, або задала не ту напругу TCXO.' + (a.osc ? ' Ця спроба йшла в режимі ' + a.osc + '.' : '')),
-        todo: [L('Check SX126X_DIO3_TCXO_VOLTAGE in your board’s variant.h: modules with a DIO3-powered TCXO, EBYTE E22 included, mostly use 1.8 V; a crystal module must leave it undefined.', 'Проверьте SX126X_DIO3_TCXO_VOLTAGE в variant.h вашей платы: модулям с TCXO от DIO3, включая EBYTE E22, обычно нужно 1,8 В; для модуля с кварцем макрос не задаётся.', 'Перевірте SX126X_DIO3_TCXO_VOLTAGE у variant.h вашої плати: модулям із TCXO від DIO3, зокрема EBYTE E22, зазвичай потрібно 1,8 В; для модуля з кварцом макрос не задають.'),
+        means: L('−707 (SPI_CMD_FAILED) at start-up means the radio’s oscillator did not start. Since firmware 2.7.18, RadioLib 7.5 retries on the crystal by itself when a TCXO does not start, so this almost always means the module has a TCXO that got no voltage or the wrong one. Older firmware also fails like this when it sets up a TCXO on a crystal module.' + (a.osc ? ' This attempt used ' + a.osc + '.' : ''), '−707 (SPI_CMD_FAILED) при запуске значит, что не запустился генератор радио. Начиная с прошивки 2.7.18 RadioLib 7.5 сама повторяет запуск на кварце, если TCXO не стартовал, поэтому почти всегда это модуль с TCXO, на который не подано напряжение или подано не то. Старые прошивки так же сбоят, если включают TCXO на модуле с кварцем.' + (a.osc ? ' Эта попытка шла в режиме ' + a.osc + '.' : ''), '−707 (SPI_CMD_FAILED) під час запуску означає, що не запустився генератор радіо. Починаючи з прошивки 2.7.18 RadioLib 7.5 сама повторює запуск на кварці, якщо TCXO не стартував, тому майже завжди це модуль із TCXO, на який не подано напругу або подано не ту. Старіші прошивки так само збоять, якщо вмикають TCXO на модулі з кварцом.' + (a.osc ? ' Ця спроба йшла в режимі ' + a.osc + '.' : '')),
+        todo: [L('Check SX126X_DIO3_TCXO_VOLTAGE in your board’s variant.h: a module with a TCXO powered from DIO3, EBYTE E22 included, needs it, mostly at 1.8 V.', 'Проверьте SX126X_DIO3_TCXO_VOLTAGE в variant.h вашей платы: для модуля с TCXO от DIO3, в том числе EBYTE E22, его нужно задать, обычно 1,8 В.', 'Перевірте SX126X_DIO3_TCXO_VOLTAGE у variant.h вашої плати: для модуля з TCXO від DIO3, зокрема EBYTE E22, його треба задати, зазвичай 1,8 В.'),
                L('Not sure which your module has? Build with -D TCXO_OPTIONAL so the firmware tries both.', 'Не знаете, что стоит на модуле? Соберите с -D TCXO_OPTIONAL, и прошивка попробует оба варианта.', 'Не знаєте, що стоїть на модулі? Зберіть із -D TCXO_OPTIONAL, і прошивка спробує обидва варіанти.'),
                L('Make sure you flashed the build env made for your board.', 'Убедитесь, что прошита сборка (env) именно для вашей платы.', 'Переконайтеся, що прошито збірку (env) саме для вашої плати.')],
         ev: [...a.lines, ...P.xosc]});
@@ -306,7 +358,7 @@ function diagnose(P) {
 
   if (P.down.length) F.push({sev: 'fault', big: '↓',
     title: L('The radio went down after start-up', 'Радио отказало после запуска', 'Радіо відмовило після запуску'),
-    means: L('The SX126x stopped accepting settings and a re-initialisation failed. It stays down until reboot.', 'SX126x перестал принимать настройки, и повторная инициализация не удалась. Радио не работает до перезагрузки.', 'SX126x перестав приймати налаштування, і повторна ініціалізація не вдалася. Радіо не працюватиме до перезавантаження.'),
+    means: L('The radio stopped accepting settings and a re-initialisation failed. It stays down until reboot.', 'Радио перестало принимать настройки, а повторная инициализация не удалась. До перезагрузки оно не работает.', 'Радіо перестало приймати налаштування, а повторна ініціалізація не вдалася. До перезавантаження воно не працюватиме.'),
     todo: [L('Check the radio supply under transmit load and the wiring.', 'Проверьте питание радио под нагрузкой передачи и проводку.', 'Перевірте живлення радіо під навантаженням передачі та підключення.'), L('If it repeats, report it with this log.', 'Если повторяется, сообщите об этом с логом.', 'Якщо повторюється, повідомте про це й додайте журнал.')], ev: P.down});
 
   const brown = [...P.boots.filter(b => /brownout/i.test(b.why)), ...P.rom.filter(r => /BROWN_?OUT/i.test(r.why))];
@@ -318,12 +370,25 @@ function diagnose(P) {
            L('To confirm, lower the Tx power: if the resets stop, it is the supply.', 'Для проверки снизьте мощность передачи: если сбросы прекратятся, дело в питании.', 'Для перевірки знизьте потужність передачі: якщо скидання припиняться, причина в живленні.')],
     ev: brown.map(b => b.i)});
 
-  const nBoots = Math.max(P.boots.length, P.rom.length), whys = [...new Set((P.boots.length ? P.boots : P.rom).map(b => b.why))].join(', ');
-  if (nBoots > 1) F.push({sev: brown.length ? 'check' : 'fault', big: '×' + nBoots,
+  // One extra start is normal: the reset button the page asks for, "Reboot in N seconds" after saving settings, the power-on
+  // after flashing. A brownout, watchdog or panic reset, or three or more starts, is a fault.
+  const st = P.starts, nBoots = st.length, whyOf = b => (b.why !== 'reset' && b.why) || b.rom || b.why || '';
+  const whys = [...new Set(st.map(whyOf).filter(Boolean))].join(', ');
+  const wdt = st.some(b => /watchdog/i.test(b.why || '') || /WDT/.test(b.rom || '') && !/BROWN/i.test(b.rom));
+  const panic = nBoots > 0 && P.crash.some(c => c < st[nBoots - 1].i);
+  const bootEv = [...st.flatMap(b => b.lines), ...P.reboot];
+  const why = whys ? {en: ' Reset reasons seen: ' + whys + '.', ru: ' Причины сброса: ' + whys + '.', uk: ' Причини скидання: ' + whys + '.'} : {en: '', ru: '', uk: ''};
+  if (nBoots > 2 || nBoots === 2 && (brown.length || wdt || panic)) F.push({sev: brown.length ? 'check' : 'fault', big: '×' + nBoots,
     title: L(`The node started ${nBoots} times in this capture`, `В этом логе нода стартовала ${nBoots} ${plural(nBoots, 'раз', 'раза', 'раз')}`, `У цьому журналі вузол запускався ${nBoots} ${plural(nBoots, 'раз', 'рази', 'разів')}`),
-    means: L('It keeps rebooting. Reset reasons seen: ' + whys + '.', 'Нода перезагружается по кругу. Причины сброса: ' + whys + '.', 'Вузол перезавантажується знову й знову. Причини скидання: ' + whys + '.'),
+    means: nBoots > 2
+      ? L('It keeps rebooting.' + why.en, 'Нода перезагружается по кругу.' + why.ru, 'Вузол перезавантажується знову й знову.' + why.uk)
+      : L('It restarted on its own, not from the reset button or a settings change.' + why.en, 'Нода перезапустилась сама, а не от кнопки сброса или смены настроек.' + why.ru, 'Вузол перезапустився сам, а не від кнопки скидання чи зміни налаштувань.' + why.uk),
     todo: [L('brownout points to power; a watchdog reason to a hang, often a radio pin the firmware waits on forever; panic to a crash.', 'brownout указывает на питание; watchdog — на зависание, часто из-за пина радио, которого прошивка ждёт вечно; panic — на падение прошивки.', 'brownout вказує на живлення; watchdog — на зависання, часто через пін радіо, на який прошивка чекає вічно; panic — на збій прошивки.')],
-    ev: [...P.boots, ...P.rom].map(b => b.i).sort((a, b) => a - b)});
+    ev: bootEv});
+  else if (nBoots === 2) F.push({sev: 'ok', big: '×2',
+    title: L('The node started twice in this capture', 'В этом логе нода стартовала дважды', 'У цьому журналі вузол запускався двічі'),
+    means: L('One restart is normal: the reset button, a reboot after saving settings, or the power-on after flashing.' + why.en, 'Один перезапуск — это нормально: кнопка сброса, перезагрузка после сохранения настроек или включение после прошивки.' + why.ru, 'Один перезапуск — це нормально: кнопка скидання, перезавантаження після збереження налаштувань або ввімкнення після прошивання.' + why.uk),
+    ev: bootEv});
 
   if (P.crash.length) F.push({sev: 'fault', big: '!',
     title: L('The firmware crashed', 'Прошивка упала', 'Прошивка впала'),
@@ -348,7 +413,8 @@ function diagnose(P) {
     const e = CE[c.code];
     F.push({sev: c.code === 3 && F.some(f => f.sev === 'fault') ? 'check' : 'fault', big: String(c.code),
       title: L(`Critical error ${c.code}: ${e ? e[0] : 'unknown'}`, `Критическая ошибка ${c.code}: ${e ? e[0] : 'неизвестная'}`, `Критична помилка ${c.code}: ${e ? e[0] : 'невідома'}`),
-      means: e ? e[1] : L('This code is not in the list below.', 'Этого кода нет в списке ниже.', 'Цього коду немає в списку нижче.'),
+      means: c.code === 3 && !at.length ? L('No LoRa radio could be found, and this log has no radio start-up lines that would say why.', 'LoRa-радио не найдено, а строк запуска радио, которые объяснили бы причину, в логе нет.', 'LoRa-радіо не знайдено, а рядків запуску радіо, які пояснили б причину, у журналі немає.')
+        : e ? e[1] : L('This code is not in the list below.', 'Этого кода нет в списке ниже.', 'Цього коду немає в списку нижче.'),
       ev: P.crit.filter(x => x.code === c.code).map(x => x.i)});
   });
 
@@ -359,7 +425,7 @@ function diagnose(P) {
              [ok.osc && ('генератор: ' + ok.osc), ok.freq && (ok.freq + ' МГц'), ok.bw && ('смуга ' + ok.bw + ' кГц'), ok.pwr != null && (ok.pwr + ' дБм')].filter(Boolean).join(' · ') || 'Ініціалізація пройшла успішно.'),
     ev: ok.lines});
 
-  if (!at.length && !F.length) F.push({sev: 'check', big: '?',
+  if (!at.length) F.push({sev: 'check', big: '?',
     title: L('No radio start-up lines in this log', 'В логе нет строк запуска радио', 'У журналі немає рядків запуску радіо'),
     means: L('There is no “init result” or “init success” line, so the capture probably started too late.', 'Нет строк «init result» или «init success» — скорее всего, запись начата слишком поздно.', 'Немає рядків «init result» чи «init success» — найімовірніше, запис почато надто пізно.'),
     todo: [L('Open a serial monitor at 115200 baud first, then press the board’s reset button, and copy everything from the first line.', 'Сначала откройте монитор порта на 115200 бод, затем нажмите кнопку сброса на плате и скопируйте всё с первой строки.', 'Спершу відкрийте монітор порту на 115200 бод, потім натисніть кнопку скидання на платі й скопіюйте все з першого рядка.'),
@@ -453,6 +519,7 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i]').forEach(e => { const v = UI[e.dataset.i]; if (v) e.textContent = T(v); });
   document.querySelectorAll('[data-ip]').forEach(e => { const v = UI[e.dataset.ip]; if (v) e.placeholder = T(v); });
+  document.querySelectorAll('[data-il]').forEach(e => { const v = UI[e.dataset.il]; if (v) e.setAttribute('aria-label', T(v)); });
   renderSamples(); render(); renderRef();
 }
 
