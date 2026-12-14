@@ -182,8 +182,13 @@ function renderWhip() {
   const kinds = [[0.25, L('quarter-wave whip', 'четвертьволновый штырь', 'чвертьхвильовий штир')], [0.5, L('half-wave whip', 'полуволновый штырь', 'півхвильовий штир')], [0.625, L('5/8-wave whip with a base coil', 'штырь 5/8 с катушкой у основания', 'штир 5/8 з котушкою біля основи')]];
   const rows = kinds.map(([fr, name]) => {
     const f = fr * C * 1000 * S.k / wl;
-    const b = BANDS.find(([a, z]) => f > a * 0.93 && f < z * 1.07);
-    const off = b ? (f < b[0] ? (f / b[0] - 1) * 100 : f > b[1] ? (f / b[1] - 1) * 100 : 0) : null;
+    // The ±7% windows overlap (433 and 470–510, 868 and 915), so take the band with the smallest offset
+    let b = null, off = Infinity;
+    for (const band of BANDS) {
+      const o = (f < band[0] ? f / band[0] - 1 : f > band[1] ? f / band[1] - 1 : 0) * 100;
+      if (Math.abs(o) < 7 && Math.abs(o) < Math.abs(off)) { b = band; off = o; }
+    }
+    off = b ? Math.round(off) : 0;
     return { html: `<tr${b ? ' class="pick"' : ''}><td data-label="${esc(T(heads[0]))}">${esc(T(name))}</td><td data-label="${esc(T(heads[1]))}" class="num">${fmt(f, f < 1000 ? 0 : 0)} ${MHZ()}</td><td data-label="${esc(T(heads[2]))}">${b ? `<b>${esc(T(b[2]))}</b>${off ? ` <span class="fine">(${off > 0 ? '+' : ''}${fmt(off, 0)}%)</span>` : ''}` : '—'}</td></tr>`, b };
   });
   $('#whipOut').innerHTML = `<thead><tr>${heads.map((h, i) => `<th${i === 1 ? ' class="num"' : ''}>${esc(T(h))}</th>`).join('')}</tr></thead><tbody>${rows.map(r => r.html).join('')}</tbody>`;
