@@ -65,12 +65,14 @@ function steps(b, r) {
 }
 
 // ---- power ----
+// The panel covers each day's use and refills what the sunless days took within this many days (UI.pow.assume says three).
+const REFILL_DAYS = 3;
 function power(b) {
   const ma = S.ma ?? (b.lp ? 10 : 70), sun = S.sun, days = S.days;
   const day = ma * 24;
   const mah = Math.ceil(day * (days + 1) / 0.8 / 500) * 500;
   const cells = Math.max(1, Math.ceil(mah / 3000));
-  const w = Math.max(1, Math.ceil(day / 1000 * 3.7 / (sun * 0.6) * 2) / 2);
+  const w = Math.max(1, Math.ceil((day + day * days / REFILL_DAYS) / 1000 * 3.7 / (sun * 0.6) * 2) / 2);
   return { ma, day, mah, cells, w, life: 3000 * 0.8 / ma / 24 };
 }
 
@@ -138,10 +140,12 @@ function render() {
   $('#steps').innerHTML = steps(b, r).map(([t, d]) => `<li><b>${esc(T(t))}</b><span>${T(d)}</span></li>`).join('');
   for (const [id, v] of [['#ma', calc.ma], ['#sun', S.sun], ['#days', S.days]]) if (document.activeElement !== $(id)) $(id).value = v;
   $('#maNote').textContent = S.ma == null ? T(b.lp ? UI.pow.lowNote : UI.pow.hiNote)(calc.ma) : '';
+  $('#sunNote').innerHTML = T(UI.pow.sunSrc);
   const u = { mah: T(L('mAh', 'мА·ч', 'мА·год')), w: T(L('W', 'Вт', 'Вт')) };
   $('#powres').innerHTML = `<div class="row"><span>${esc(T(UI.pow.day))}</span><span class="big">${calc.day.toLocaleString(lang)}<small> ${u.mah}</small></span></div>` +
     `<div class="row"><span>${esc(T(UI.pow.batt))}</span><span class="big">${calc.mah.toLocaleString(lang)}<small> ${u.mah}</small></span></div>` +
     `<div class="row"><span>${esc(T(UI.pow.panel))}</span><span class="big">${String(calc.w).replace('.', lang !== 'en' ? ',' : '.')}<small> ${u.w}</small></span></div>` +
+    (b.batt === 'in' && b.mah < calc.mah ? `<p class="callout warn">${esc(T(UI.pow.small)(b.name, b.mah.toLocaleString(lang), calc.mah.toLocaleString(lang)))}</p>` : '') +
     `<p>${esc(T(UI.pow.cells)(calc.cells))}. ${esc(T(UI.pow.life)(T(UI.pow.days)(calc.life)))}</p><p>${esc(T(UI.pow.assume))}</p>`;
   $('#powerband').hidden = !['solar', 'base', 'home'].includes(S.u) && !S.m.includes('lp') && S.u !== 'tracker';
   window._text = () => [`Meshtastic node plan · ${r[0]} (${r[1]}–${r[2]} MHz) · ${T(USES.find(x => x[0] === S.u)[1])}`, '', `${b.name} — ${T(b.ver?.[fam] ?? FAM[fam])}`, `${T(b.pio ? UI.f_pio : UI.f_flash)}: ${b.flash}`, '', T(UI.partsH) + ':', ...P.map(([t, d], i) => `${i + 1}. ${T(t)} — ${T(d)}`), '', T(UI.stepsH) + ':', ...steps(b, r).map(([t, d], i) => `${i + 1}. ${T(t)}: ${T(d).replace(/<[^>]+>/g, '')}`), '', location.href].join('\n');

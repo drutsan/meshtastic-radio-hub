@@ -77,5 +77,31 @@ t('the Heltec Wireless Tracker V2 is in the list and ranks above the V1.1', () =
   plan('EU_868', 'tracker', 'kit'); const s = id => ranked.find(j => j.b.id === id).s; ok(s(b.id) > s('tracker'));
 });
 
+// ---- 3: solar sizing ----
+t('the default bad-month sun is 1 hour', () => eq(S.sun, 1));
+t('the panel also refills the battery after the sunless days', () => {
+  const b = BOARDS.find(b => b.id === 't114'), keep = { ma: S.ma, sun: S.sun, days: S.days };
+  Object.assign(S, { ma: 10, sun: 1, days: 3 }); const a = power(b);
+  eq([a.day, a.mah], [240, 1500]);
+  // 240 mAh a day plus the 720 mAh of three sunless days refilled within three days, at 3.7 V and 60%
+  eq(a.w, 3);
+  S.days = 6; const c = power(b);
+  ok(c.w > a.w, `${a.w} W for 3 days, ${c.w} W for 6`);
+  Object.assign(S, keep);
+});
+t('the sizing links PVGIS to look up your own sun hours', () => {
+  plan('EU_868', 'solar', 'kit');
+  ok(/href="https:\/\/re\.jrc\.ec\.europa\.eu\/pvg_tools\/[a-z]{2}\/"/.test(html('#sunNote')), html('#sunNote'));
+});
+t('a built-in battery smaller than the sizing is flagged', () => {
+  plan('EU_433', 'tracker', 'ready'); eq(text('#verdict'), 'LILYGO T-Echo');
+  ok(/callout warn/.test(html('#powres')) && /850/.test(html('#powres')) && /1[,. ]?500/.test(html('#powres')), html('#powres'));
+});
+t('a built-in battery big enough is not flagged', () => {
+  plan('EU_868', 'tracker', 'ready'); S.pick = 'pocketv3'; render(); eq(text('#verdict'), 'RAK WisMesh Pocket V3');
+  ok(!/callout warn/.test(html('#powres')), html('#powres'));
+  plan('EU_868', 'solar', 'kit'); ok(!/callout warn/.test(html('#powres')), 'no built-in battery');
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
