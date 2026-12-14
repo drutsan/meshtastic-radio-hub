@@ -1,0 +1,176 @@
+// ---- boards, modules and builds ----
+// Pin numbers come from 2-pins.js (generated from the firmware). This file only says how each board labels
+// its pins, what each radio module needs, and which firmware build pairs with which board and modules.
+
+// Raspberry Pi 40-pin header: BCM GPIO -> physical pin (same on every 40-pin Pi).
+const PI_HEADER = { 2: 3, 3: 5, 4: 7, 14: 8, 15: 10, 17: 11, 18: 12, 27: 13, 22: 15, 23: 16, 24: 18, 10: 19, 9: 21, 25: 22, 11: 23,
+  8: 24, 7: 26, 0: 27, 1: 28, 5: 29, 6: 31, 12: 32, 13: 33, 19: 35, 16: 36, 26: 37, 20: 38, 21: 40 };
+const PI_POWER = { 1: '3V3', 17: '3V3', 2: '5V', 4: '5V', 6: 'GND', 9: 'GND', 14: 'GND', 20: 'GND', 25: 'GND', 30: 'GND', 34: 'GND', 39: 'GND' };
+// Raspberry Pi Pico, Pico W, Pico 2, Pico 2 W: GPn -> physical pin.
+const PICO_PHYS = { 0: 1, 1: 2, 2: 4, 3: 5, 4: 6, 5: 7, 6: 9, 7: 10, 8: 11, 9: 12, 10: 14, 11: 15, 12: 16, 13: 17, 14: 19, 15: 20,
+  16: 21, 17: 22, 18: 24, 19: 25, 20: 26, 21: 27, 22: 29, 26: 31, 27: 32, 28: 34 };
+// Seeed XIAO RP2040 / RP2350: GPIO -> Dn printed on the board.
+const XIAO_RP2040 = { 26: 0, 27: 1, 28: 2, 29: 3, 6: 4, 7: 5, 0: 6, 1: 7, 2: 8, 4: 9, 3: 10 };
+const XIAO_RP2350 = { 26: 0, 27: 1, 28: 2, 5: 3, 6: 4, 7: 5, 0: 6, 1: 7, 2: 8, 4: 9, 3: 10 };
+
+const nrfP = n => `P${n >> 5}.${String(n & 31).padStart(2, '0')}`;
+const gpio = n => `GPIO ${n}`;
+const xiaoD = map => n => (n in map ? `D${map[n]}` : null);
+
+// label(n): what is printed next to the pin, or null when the pin is not on the board's edge.
+// pwr: where module power comes from. warn: pins with a catch on this board.
+const MCUS = {
+  promicro: {
+    name: 'Pro Micro nRF52840 (nice!nano clone, SuperMini)', label: nrfP,
+    pwr: { batt: 'B+', v5: null, v3: 'VCC', gnd: 'GND' },
+    notes: [L('The VCC pin is switched by P0.13; the firmware turns it on at boot.', 'Вывод VCC включается через P0.13; прошивка включает его при старте.'),
+      L('Flash it like other nRF52 boards: double-press reset, then copy the .uf2 file to the USB drive that appears.', 'Прошивается как другие nRF52: дважды нажмите reset и скопируйте файл .uf2 на появившийся USB-диск.')],
+  },
+  xiao_nrf: {
+    name: 'Seeed XIAO nRF52840', label: n => (n <= 10 ? `D${n}` : null),
+    pwr: { batt: L('BAT+ pad (underside)', 'площадка BAT+ (снизу)'), v5: '5V', v3: '3V3', gnd: 'GND' },
+    notes: [L('The battery solders to the BAT+ and BAT− pads underneath; the board charges it from USB.', 'Аккумулятор паяется к площадкам BAT+ и BAT− снизу; плата заряжает его от USB.')],
+  },
+  esp32s3: {
+    name: 'ESP32-S3 DevKit', label: gpio,
+    pwr: { batt: null, v5: '5V', v3: '3V3', gnd: 'GND' },
+    warn: [
+      { pins: [43, 44], text: L('GPIO 43 and 44 are UART0, wired to the USB-serial chip on most DevKits; a GPS here can clash with it. Use the board\'s native USB port.', 'GPIO 43 и 44 — это UART0, на большинстве DevKit к ним подключён USB-UART чип; GPS на этих выводах может с ним конфликтовать. Подключайтесь к нативному USB-порту платы.') },
+      { pins: [48], text: L('Many ESP32-S3 DevKits drive an on-board RGB LED from GPIO 48. If the radio is not found, disconnect the LED (some boards have an RGB solder jumper).', 'На многих ESP32-S3 DevKit от GPIO 48 работает RGB-светодиод. Если радио не находится, отключите светодиод (на некоторых платах для этого есть перемычка RGB).') },
+      { pins: [19, 20], text: L('GPIO 19 and 20 are the USB data lines.', 'GPIO 19 и 20 — линии данных USB.') },
+      { pins: [33, 34, 35, 36, 37], text: L('GPIO 33–37 belong to the octal PSRAM on R8 modules (N8R8, N16R8).', 'GPIO 33–37 заняты восьмибитной PSRAM на модулях R8 (N8R8, N16R8).') },
+    ],
+  },
+  lilka: {
+    name: 'Lilka (ESP32-S3)', label: gpio,
+    pwr: { batt: null, v5: '5V', v3: '3V3', gnd: 'GND' },
+    notes: [L('Lilka is a Ukrainian open-source DIY game console; the module wires to its extension header.', 'Лілка — украинская открытая самодельная игровая консоль; модуль подключается к её разъёму расширения.')],
+  },
+  esp32: {
+    name: 'ESP32 DevKit (ESP32-WROOM-32)', label: gpio,
+    pwr: { batt: null, v5: 'VIN / 5V', v3: '3V3', gnd: 'GND' },
+    warn: [
+      { pins: [34, 35, 36, 37, 38, 39], text: L('GPIO 34–39 are inputs only and have no internal pull-up: a button here needs a 10 kΩ resistor to 3.3 V.', 'GPIO 34–39 работают только на вход и без внутренней подтяжки: кнопке на них нужен резистор 10 кОм к 3,3 В.') },
+      { pins: [12], text: L('GPIO 12 sets the flash voltage at power-up and must be low then. If the board will not boot with the GPS connected, this is why.', 'GPIO 12 при включении задаёт напряжение флеш-памяти и должен быть в низком уровне. Если плата не загружается с подключённым GPS, причина в этом.') },
+      { pins: [6, 7, 8, 9, 10, 11], text: L('GPIO 6–11 belong to the flash chip.', 'GPIO 6–11 заняты флеш-памятью.') },
+    ],
+  },
+  pico: {
+    name: 'Raspberry Pi Pico / Pico W / Pico 2 / Pico 2 W', label: n => (n in PICO_PHYS ? `GP${n} · pin ${PICO_PHYS[n]}` : null),
+    pwr: { batt: null, v5: 'VSYS · pin 39', v3: '3V3(OUT) · pin 36', gnd: 'GND · pin 38' },
+    notes: [L('Flash it by holding BOOTSEL while plugging in USB, then copy the .uf2 file to the drive that appears.', 'Прошивка: держите BOOTSEL при подключении USB и скопируйте файл .uf2 на появившийся диск.')],
+  },
+  xiao_rp2040: {
+    name: 'Seeed XIAO RP2040', label: xiaoD(XIAO_RP2040),
+    pwr: { batt: null, v5: '5V', v3: '3V3', gnd: 'GND' },
+  },
+  xiao_rp2350: {
+    name: 'Seeed XIAO RP2350', label: xiaoD(XIAO_RP2350),
+    pwr: { batt: null, v5: '5V', v3: '3V3', gnd: 'GND' },
+  },
+  rpi: {
+    name: 'Raspberry Pi (40-pin header)', label: n => (n in PI_HEADER ? `GPIO ${n} · pin ${PI_HEADER[n]}` : null),
+    pwr: { batt: null, v5: '5V · pin 2', v3: '3V3 · pin 1', gnd: 'GND · pin 6' },
+    notes: [L('Enable SPI first: sudo raspi-config → Interface Options → SPI.', 'Сначала включите SPI: sudo raspi-config → Interface Options → SPI.')],
+  },
+};
+
+// E22 M30S/M33S footprint pad numbers (variants/nrf52840/diy/xiao_ble/README.md, Ebyte pin table).
+const M30S_PADS = { NSS: 19, SCK: 18, MOSI: 17, MISO: 16, NRST: 15, BUSY: 14, DIO1: 13, TXEN: 7, RXEN: 6 };
+
+// fam: driver family. sw: RF switch — ext (TXEN/RXEN pins), int (inside the module), wio (DIO2–TXEN inside, RXEN on RF_SW),
+// hat (plugs on, no wiring). hi: 1 W class, needs battery or 5 V. Capabilities follow the firmware's module table
+// (variants/nrf52840/diy/nrf52_promicro_diy_tcxo/readme.md) and the makers' datasheets.
+const MODULES = {
+  e22_900m30s: { name: 'Ebyte E22-900M30S', chip: 'SX1262', fam: 'sx126x', band: '850–930 MHz', dbm: 30, tcxo: true, sw: 'ext', hi: true, pads: M30S_PADS },
+  e22_400m30s: { name: 'Ebyte E22-400M30S', chip: 'SX1268', fam: 'sx126x', band: '410–493 MHz', dbm: 30, tcxo: true, sw: 'ext', hi: true, pads: M30S_PADS },
+  e22_900m33s: { name: 'Ebyte E22-900M33S', chip: 'SX1262', fam: 'sx126x', band: '850–930 MHz', dbm: 33, tcxo: true, sw: 'ext', hi: true, pads: M30S_PADS, max8: true },
+  e22_900m22s: { name: 'Ebyte E22-900M22S', chip: 'SX1262', fam: 'sx126x', band: '850–930 MHz', dbm: 22, tcxo: true, sw: 'ext', hi: false },
+  e22_400m22s: { name: 'Ebyte E22-400M22S', chip: 'SX1268', fam: 'sx126x', band: '410–493 MHz', dbm: 22, tcxo: true, sw: 'ext', hi: false },
+  e220_900m22s: { name: 'Ebyte E220-900M22S', chip: 'LLCC68', fam: 'sx126x', band: '850–930 MHz', dbm: 22, tcxo: false, sw: 'ext', hi: false,
+    notes: [L('LLCC68 chip: it cannot use the slowest presets (SF12 at 125 kHz), so LongSlow and VeryLongSlow will not work.', 'Чип LLCC68 не поддерживает самые медленные пресеты (SF12 при 125 кГц): LongSlow и VeryLongSlow работать не будут.')] },
+  ra01sh: { name: 'AI-Thinker Ra-01SH', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: false, sw: 'int', hi: false },
+  htra62: { name: 'Heltec HT-RA62', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: true, sw: 'int', hi: false },
+  lora1262: { name: 'NiceRF LoRa1262', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: true, sw: 'int', hi: false },
+  core1262: { name: 'Waveshare Core1262-HF', chip: 'SX1262', fam: 'sx126x', band: '850–930 MHz', dbm: 22, tcxo: true, sw: 'ext', hi: false },
+  wio_sx1262: { name: 'Seeed Wio-SX1262', chip: 'SX1262', fam: 'sx126x', band: '862–930 MHz', dbm: 22, tcxo: true, sw: 'wio', hi: false,
+    notes: [L('Its RXEN is the pin marked RF_SW; DIO2 and TXEN are linked inside the module.', 'Его RXEN — вывод с пометкой RF_SW; DIO2 и TXEN соединены внутри модуля.')] },
+  ra02: { name: 'AI-Thinker Ra-02', chip: 'SX1278', fam: 'sx127x', band: '410–525 MHz', dbm: 18, tcxo: false, sw: 'int', hi: false,
+    notes: [L('SX1278: older chip, 433 MHz band only.', 'SX1278: старый чип, только диапазон 433 МГц.')] },
+  rfm95: { name: 'HopeRF RFM95W', chip: 'SX1276', fam: 'sx127x', band: '868/915 MHz', dbm: 20, tcxo: false, sw: 'int', hi: false,
+    notes: [L('SX1276: older chip; the firmware\'s module table lists it as untested on this build.', 'SX1276: старый чип; в таблице модулей прошивки он отмечен как непроверенный на этой сборке.')] },
+  e80: { name: 'Ebyte E80-900M2213S', chip: 'LR1121', fam: 'lr11x0', band: 'sub-GHz + 2.4 GHz', dbm: 22, tcxo: true, sw: 'int', hi: false,
+    notes: [L('LR1121: the default LR1121 module of this build. Another LR1121 module needs its own build flag (see the variant\'s readme).', 'LR1121: модуль LR1121 по умолчанию для этой сборки. Другому модулю LR1121 нужен свой флаг сборки (см. readme варианта).')] },
+  ws_pico_hat: { name: 'Waveshare Pico-LoRa-SX1262 (HAT)', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: true, sw: 'hat', hi: false },
+};
+
+// Radio signals in wiring order and the macros that carry them, first defined one wins.
+const SIGNALS = {
+  sx126x: [
+    ['NSS', ['SX126X_CS', 'LORA_CS']], ['SCK', ['LORA_SCK', 'SX126X_SCK', 'PIN_SPI_SCK']], ['MOSI', ['LORA_MOSI', 'SX126X_MOSI', 'PIN_SPI_MOSI']],
+    ['MISO', ['LORA_MISO', 'SX126X_MISO', 'PIN_SPI_MISO']], ['NRST', ['SX126X_RESET', 'LORA_RESET']], ['BUSY', ['SX126X_BUSY']],
+    ['DIO1', ['SX126X_DIO1', 'LORA_DIO1']], ['TXEN', ['SX126X_TXEN']], ['RXEN', ['SX126X_RXEN']],
+  ],
+  sx127x: [
+    ['NSS', ['LORA_CS']], ['SCK', ['LORA_SCK', 'PIN_SPI_SCK']], ['MOSI', ['LORA_MOSI', 'PIN_SPI_MOSI']], ['MISO', ['LORA_MISO', 'PIN_SPI_MISO']],
+    ['RESET', ['LORA_RESET']], ['DIO0', ['LORA_DIO0']], ['DIO1', ['LORA_DIO1']],
+  ],
+  lr11x0: [
+    ['NSS', ['LR1121_SPI_NSS_PIN']], ['SCK', ['LR1121_SPI_SCK_PIN']], ['MOSI', ['LR1121_SPI_MOSI_PIN']], ['MISO', ['LR1121_SPI_MISO_PIN']],
+    ['NRESET', ['LR1121_NRESET_PIN']], ['BUSY', ['LR1121_BUSY_PIN']], ['DIO9', ['LR1121_IRQ_PIN']],
+  ],
+};
+// meshtasticd config keys for the same signals (bin/config.d).
+const PI_KEYS = [['NSS', 'CS'], ['DIO1', 'IRQ'], ['BUSY', 'Busy'], ['NRST', 'Reset'], ['TXEN', 'TXen'], ['RXEN', 'RXen']];
+const PI_SPI0 = [['SCK', 11], ['MOSI', 10], ['MISO', 9]];
+
+// Optional parts: wire name on the part, the macros, and the direction note.
+const EXTRAS = {
+  oled: { name: L('OLED screen (I2C, SSD1306 or SH1106)', 'OLED-экран (I2C, SSD1306 или SH1106)'), v: 'v3',
+    sigs: [['SDA', ['I2C_SDA', 'PIN_WIRE_SDA']], ['SCL', ['I2C_SCL', 'PIN_WIRE_SCL']]] },
+  gps: { name: L('GPS module (UART, 3.3 V)', 'GPS-модуль (UART, 3,3 В)'), v: 'v3',
+    sigs: [['TX', ['GPS_RX_PIN'], L('GPS sends, board receives', 'GPS передаёт, плата принимает')], ['RX', ['GPS_TX_PIN'], L('board sends, GPS receives', 'плата передаёт, GPS принимает')],
+      ['EN', ['PIN_GPS_EN'], L('power switch, if your module has one', 'включение, если у модуля есть такой вывод'), true]] },
+  button: { name: L('User button (to GND)', 'Кнопка (на GND)'), sigs: [['BTN', ['BUTTON_PIN'], L('other leg to GND', 'второй вывод на GND')]] },
+  buzzer: { name: L('Buzzer', 'Пищалка'), sigs: [['+', ['PIN_BUZZER'], L('other leg to GND', 'второй вывод на GND')]] },
+  batt: { name: L('Battery voltage sense', 'Замер напряжения батареи'), sigs: [['ADC', ['BATTERY_PIN'], L('through a resistor divider from battery +', 'через резистивный делитель от плюса батареи')]] },
+  eth: { name: L('W5500 Ethernet module', 'Модуль Ethernet W5500'), v: 'v3',
+    sigs: [['CS', ['PIN_ETHERNET_SS']], ['SCK', ['ETH_SPI0_SCK']], ['MOSI', ['ETH_SPI0_MOSI']], ['MISO', ['ETH_SPI0_MISO']], ['RST', ['PIN_ETHERNET_RESET']]] },
+};
+
+const SX126X_ALL = ['e22_900m30s', 'e22_400m30s', 'e22_900m33s', 'e22_900m22s', 'e22_400m22s', 'ra01sh', 'htra62', 'lora1262', 'core1262', 'wio_sx1262'];
+const E22S = ['e22_900m30s', 'e22_400m30s', 'e22_900m33s', 'e22_900m22s', 'e22_400m22s'];
+const PICO_MODS = ['ws_pico_hat', 'htra62', 'ra01sh', 'lora1262', 'e22_900m30s'];
+
+// group: board family in the picker. env: PlatformIO env (pins from 2-pins.js); pi: meshtasticd config (PICONF).
+const BUILDS = {
+  promicro: { group: 'nrf52', env: 'nrf52_promicro_diy_tcxo', mcu: 'promicro', name: L('Pro Micro nRF52840 + module', 'Pro Micro nRF52840 + модуль'),
+    modules: [...SX126X_ALL, 'e220_900m22s', 'ra02', 'rfm95', 'e80'] },
+  xiao_e22_30s: { group: 'nrf52', env: 'seeed_xiao_nrf52840_e22_900m30s', mcu: 'xiao_nrf', name: L('XIAO nRF52840 + E22-900M30S', 'XIAO nRF52840 + E22-900M30S'), modules: ['e22_900m30s'] },
+  xiao_e22_33s: { group: 'nrf52', env: 'seeed_xiao_nrf52840_e22_900m33s', mcu: 'xiao_nrf', name: L('XIAO nRF52840 + E22-900M33S', 'XIAO nRF52840 + E22-900M33S'), modules: ['e22_900m33s'] },
+  xiao_ble: { group: 'nrf52', env: 'xiao_ble', mcu: 'xiao_nrf', name: L('XIAO nRF52840 + E22 (older pinout)', 'XIAO nRF52840 + E22 (старая разводка)'), modules: ['e22_900m30s', 'e22_900m22s'] },
+  ebyte_s3: { group: 'esp32s3', env: 'EBYTE_ESP32-S3', mcu: 'esp32s3', name: L('ESP32-S3 DevKit + module (EBYTE_ESP32-S3 build)', 'ESP32-S3 DevKit + модуль (сборка EBYTE_ESP32-S3)'), modules: SX126X_ALL },
+  tenergy: { group: 'esp32s3', env: 't-energy-s3_e22', mcu: 'esp32s3', name: L('ESP32-S3 DevKit + E22 (T-Energy-S3 E22 build)', 'ESP32-S3 DevKit + E22 (сборка T-Energy-S3 E22)'), modules: E22S,
+    notes: [L('Made for the LILYGO T-Energy-S3 with an E22; any ESP32-S3 DevKit with these GPIOs free works the same.', 'Сделана для LILYGO T-Energy-S3 с E22; подойдёт любая ESP32-S3 DevKit, у которой эти GPIO свободны.')] },
+  lilka: { group: 'esp32s3', env: 'lilka', mcu: 'lilka', name: L('Lilka console + module', 'Консоль Лілка + модуль'), modules: SX126X_ALL },
+  diy_v1: { group: 'esp32', env: 'meshtastic-diy-v1', mcu: 'esp32', name: L('ESP32 DevKit + module (DIY V1 build)', 'ESP32 DevKit + модуль (сборка DIY V1)'),
+    modules: [...E22S, 'e220_900m22s', 'ra01sh', 'htra62', 'ra02', 'rfm95'] },
+  diy_v1_1: { group: 'esp32', env: 'meshtastic-diy-v1_1', mcu: 'esp32', name: L('ESP32 DevKit + module (DIY V1.1 build)', 'ESP32 DevKit + модуль (сборка DIY V1.1)'),
+    modules: [...E22S, 'e220_900m22s', 'ra01sh', 'htra62', 'ra02', 'rfm95'] },
+  pico: { group: 'rp2', env: 'pico', mcu: 'pico', name: L('Raspberry Pi Pico + SX1262', 'Raspberry Pi Pico + SX1262'), modules: PICO_MODS },
+  picow: { group: 'rp2', env: 'picow', mcu: 'pico', name: L('Raspberry Pi Pico W + SX1262', 'Raspberry Pi Pico W + SX1262'), modules: PICO_MODS },
+  pico2: { group: 'rp2', env: 'pico2', mcu: 'pico', name: L('Raspberry Pi Pico 2 + SX1262', 'Raspberry Pi Pico 2 + SX1262'), modules: PICO_MODS },
+  pico2w: { group: 'rp2', env: 'pico2w', mcu: 'pico', name: L('Raspberry Pi Pico 2 W + SX1262', 'Raspberry Pi Pico 2 W + SX1262'), modules: PICO_MODS },
+  pico2_eth: { group: 'rp2', env: 'pico2_w5500_e22', mcu: 'pico', name: L('Pico 2 + W5500 Ethernet + E22', 'Pico 2 + Ethernet W5500 + E22'), modules: ['e22_900m30s'], always: ['eth'] },
+  w5500_pico2: { group: 'rp2', env: 'wiznet_5500_evb_pico2_e22p', mcu: 'pico', name: L('WIZnet W5500-EVB-Pico2 + E22', 'WIZnet W5500-EVB-Pico2 + E22'), modules: ['e22_900m30s'],
+    notes: [L('Ethernet is built into this board; only the radio needs wiring.', 'Ethernet уже есть на плате; паять нужно только радио.')] },
+  xiao_rp2040: { group: 'rp2', env: 'seeed_xiao_rp2040', mcu: 'xiao_rp2040', name: L('XIAO RP2040 + SX1262', 'XIAO RP2040 + SX1262'), modules: ['wio_sx1262', 'e22_900m30s', 'e22_900m22s'] },
+  xiao_rp2350: { group: 'rp2', env: 'seeed_xiao_rp2350', mcu: 'xiao_rp2350', name: L('XIAO RP2350 + SX1262', 'XIAO RP2350 + SX1262'), modules: ['wio_sx1262', 'e22_900m30s', 'e22_900m22s'] },
+  pi_meshadv: { group: 'rpi', pi: 'lora-MeshAdv-900M30S.yaml', mcu: 'rpi', name: L('Raspberry Pi + E22 (1 W), wired like the MeshAdv Pi Hat', 'Raspberry Pi + E22 (1 Вт), разводка как у MeshAdv Pi Hat'),
+    modules: ['e22_900m30s', 'e22_400m30s', 'e22_900m33s'] },
+  pi_meshadv_mini: { group: 'rpi', pi: 'lora-MeshAdv-Mini-900M22S.yaml', mcu: 'rpi', name: L('Raspberry Pi + E22-M22S, wired like the MeshAdv Mini', 'Raspberry Pi + E22-M22S, разводка как у MeshAdv Mini'),
+    modules: ['e22_900m22s', 'e22_400m22s'] },
+};
+const GROUPS = [['nrf52', 'nRF52840'], ['esp32s3', 'ESP32-S3'], ['esp32', 'ESP32'], ['rp2', 'RP2040 / RP2350'], ['rpi', L('Raspberry Pi (meshtasticd)', 'Raspberry Pi (meshtasticd)')]];
+const DEFAULT_BUILD = 'promicro';
+const FW_REPO = 'https://github.com/meshtastic/firmware';

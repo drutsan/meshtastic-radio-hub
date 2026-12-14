@@ -1,0 +1,73 @@
+// Headless tests for the wiring page logic. Run: sh scripts/test_wiring.sh (JavaScriptCore).
+let fails = 0;
+function t(name, fn) {
+  try { fn(); print('ok   ' + name); } catch (e) { fails++; print('FAIL ' + name + ': ' + e.message); }
+}
+function eq(a, b) { const A = JSON.stringify(a), B = JSON.stringify(b); if (A !== B) throw new Error(A + ' != ' + B); }
+function ok(v, msg) { if (!v) throw new Error(msg || 'expected true'); }
+const find = (ws, sig) => ws.find(w => w.sig === sig);
+
+// ---- Task 2: data ----
+t('every build has extracted pins or a Pi config', () => { for (const [id, b] of Object.entries(BUILDS)) ok(b.pi ? PICONF[b.pi] : PINS[b.env], id); });
+t('every build module exists', () => { for (const [id, b] of Object.entries(BUILDS)) for (const m of b.modules) ok(MODULES[m], id + ' ' + m); });
+t('every build board exists', () => { for (const [id, b] of Object.entries(BUILDS)) ok(MCUS[b.mcu], id + ' ' + b.mcu); });
+t('Pro Micro label of 45 is P1.13', () => eq(MCUS.promicro.label(45), 'P1.13'));
+t('ESP32-S3 label of 5 is GPIO 5', () => eq(MCUS.esp32s3.label(5), 'GPIO 5'));
+t('XIAO nRF52840 label of 4 is D4', () => eq(MCUS.xiao_nrf.label(4), 'D4'));
+t('XIAO RP2040 label of GPIO 6 is D4', () => eq(MCUS.xiao_rp2040.label(6), 'D4'));
+t('XIAO RP2350 label of GPIO 5 is D3', () => eq(MCUS.xiao_rp2350.label(5), 'D3'));
+t('Pico label of GP3 names physical pin 5', () => eq(MCUS.pico.label(3), 'GP3 · pin 5'));
+t('Raspberry Pi BCM 21 is header pin 40', () => eq(PI_HEADER[21], 40));
+t('Raspberry Pi label of BCM 8', () => eq(MCUS.rpi.label(8), 'GPIO 8 · pin 24'));
+t('E22-900M30S pad numbers', () => eq([MODULES.e22_900m30s.pads.NSS, MODULES.e22_900m30s.pads.RXEN], [19, 6]));
+
+if (typeof wires === 'function') {
+  // ---- Task 3: wires and checks ----
+  t('Pro Micro + E22-900M30S radio wires', () => {
+    const ws = wires('promicro', 'e22_900m30s', new Set());
+    eq(['NSS', 'SCK', 'MOSI', 'MISO', 'NRST', 'BUSY', 'DIO1', 'RXEN'].map(s => find(ws, s).from), ['P1.13', 'P1.11', 'P1.15', 'P0.02', 'P0.09', 'P0.29', 'P0.10', 'P0.17']);
+  });
+  t('Pro Micro + E22 links TXEN to DIO2 on the module', () => {
+    const j = wires('promicro', 'e22_900m30s', new Set()).filter(w => w.kind === 'jumper');
+    eq(j.map(w => [w.from, w.to]), [['TXEN', 'DIO2']]);
+  });
+  t('Pro Micro + E22 feeds VCC from the battery and shares ground', () => {
+    const ws = wires('promicro', 'e22_900m30s', new Set());
+    eq([find(ws, 'VCC').kind, find(ws, 'GND').kind], ['power', 'gnd']);
+    eq(find(ws, 'VCC').src, 'batt');
+  });
+  t('Pro Micro + RA-01SH has no jumper and RXEN is optional', () => {
+    const ws = wires('promicro', 'ra01sh', new Set());
+    eq(ws.filter(w => w.kind === 'jumper').length, 0);
+    eq(find(ws, 'RXEN').optional, true);
+  });
+  t('T-Energy-S3 E22 wires TXEN to GPIO 10 and has no DIO2 jumper', () => {
+    const ws = wires('tenergy', 'e22_400m30s', new Set());
+    eq(find(ws, 'TXEN').from, 'GPIO 10');
+    eq(ws.filter(w => w.kind === 'jumper').length, 0);
+  });
+  t('SX1268 module gets the TCXO note and PR link', () => {
+    ok(checks('tenergy', 'e22_400m30s').some(c => /meshtastic\/firmware#12658/.test(c.text.en)));
+  });
+  t('E22-900M33S warns about 8 dBm', () => ok(checks('promicro', 'e22_900m33s').some(c => /8 dBm/.test(c.text.en))));
+  t('Pico + E22 is flagged: RXEN not driven', () => ok(checks('pico', 'e22_900m30s').some(c => c.level === 'bad')));
+  t('GPS extra adds its wires', () => {
+    const ws = wires('promicro', 'e22_900m30s', new Set(['gps']));
+    ok(ws.some(w => w.kind === 'bus' && w.from === 'P0.22'));
+  });
+  t('Raspberry Pi + MeshAdv wiring', () => {
+    const ws = wires('pi_meshadv', 'e22_900m30s', new Set());
+    eq(['NSS', 'DIO1', 'BUSY', 'NRST', 'TXEN', 'RXEN', 'SCK'].map(s => find(ws, s).from),
+       ['GPIO 21 · pin 40', 'GPIO 16 · pin 36', 'GPIO 20 · pin 38', 'GPIO 18 · pin 12', 'GPIO 13 · pin 33', 'GPIO 12 · pin 32', 'GPIO 11 · pin 23']);
+  });
+}
+if (typeof parseHash === 'function') {
+  // ---- Task 4: state ----
+  t('unknown build and module fall back to defaults', () => {
+    const s = parseHash('#b=nope&m=nope&x=gps,zzz');
+    eq([s.b, s.m, [...s.x]], [DEFAULT_BUILD, BUILDS[DEFAULT_BUILD].modules[0], ['gps']]);
+  });
+}
+
+print(fails ? fails + ' failed' : 'all passed');
+if (fails) throw new Error(fails + ' test(s) failed');
