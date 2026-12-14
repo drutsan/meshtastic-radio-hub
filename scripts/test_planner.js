@@ -135,5 +135,28 @@ t('the ESP32-S3 + E22 is no longer marked down at 433 MHz', () => {
   eq(sc('EU_433'), sc('EU_868'));
 });
 
+// ---- 6: regions new in firmware 2.8 ----
+t('EU_866 and EU_N_868 are in the list, from the firmware table', () => {
+  eq(REGIONS.find(r => r[0] === 'EU_866').slice(0, 6), ['EU_866', 865.6, 867.6, 2.5, 27, 'hf']);
+  eq(REGIONS.find(r => r[0] === 'EU_N_868').slice(0, 6), ['EU_N_868', 869.4, 869.65, 10, 27, 'hf']);
+  for (const c of ['EU_866', 'EU_N_868']) { const r = REGIONS.find(r => r[0] === c); for (const l of ['en', 'ru', 'uk']) ok(/2\.8\+/.test(r[6][l]), c + ' ' + l); }
+});
+t('the region and preset steps name each region\'s own default preset and firmware', () => {
+  const hf = BOARDS.find(b => b.id === 'heltecv3');
+  const keep = c => T(steps(hf, REGIONS.find(r => r[0] === c)).find(([h]) => /Keep the preset/.test(T(h)))[1]);
+  ok(/^LiteFast\b/.test(keep('EU_866')), keep('EU_866'));
+  ok(/^NarrowSlow\b/.test(keep('EU_N_868')), keep('EU_N_868'));
+  ok(/^LongFast\b/.test(keep('EU_868')), keep('EU_868'));
+  const set = c => T(steps(hf, REGIONS.find(r => r[0] === c)).find(([h]) => /Set the region/.test(T(h)))[1]);
+  ok(/firmware 2\.8 or later/.test(set('EU_866')) && /firmware 2\.8 or later/.test(set('EU_N_868')), set('EU_866'));
+  ok(!/2\.8/.test(set('EU_868')), set('EU_868'));
+});
+t('the region line writes 2.5% as 2,5% in Russian and Ukrainian', () => {
+  const r = REGIONS.find(r => r[0] === 'EU_866');
+  ok(/<b>2\.5%<\/b>/.test(UI.regionInfo.en(r)), UI.regionInfo.en(r));
+  ok(/<b>2,5%<\/b>/.test(UI.regionInfo.ru(r)) && /<b>2,5%<\/b>/.test(UI.regionInfo.uk(r)), UI.regionInfo.ru(r));
+});
+t('a link to EU_866 opens on EU_866', () => { location.hash = '#r=EU_866&u=home&b=kit'; load(); eq(S.r, 'EU_866'); location.hash = ''; });
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
