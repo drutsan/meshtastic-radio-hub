@@ -1,20 +1,21 @@
 <div class="wrap tool">
   <form class="panel sticky" id="form" autocomplete="off" novalidate>
     <h2 class="panel-h" data-i="setH">Your antenna</h2>
-    <label class="field"><span data-i="freq">Frequency, MHz</span><input id="f" type="number" min="100" max="2500" step="0.001" inputmode="decimal"><small id="fnote"></small></label>
+    <label class="field"><span data-i="freq">Frequency, MHz</span><input id="f" type="number" min="100" max="2500" step="0.001" inputmode="decimal"><small class="callout bad" id="fErr" hidden></small><small id="fnote"></small></label>
     <label class="field"><span data-i="fromRegion">Or take the default channel of a region</span><select id="region"></select></label>
     <fieldset><legend data-i="type">Antenna</legend><div class="opts" id="types" role="radiogroup"></div></fieldset>
-    <label class="field"><span data-i="dia">Wire or tube diameter, mm</span><input id="d" type="number" min="0.2" max="25" step="0.1" inputmode="decimal"><small id="knote"></small><small data-i="diaHint">Sets the shortening factor k: the thicker the conductor, the shorter its resonant length. k comes from the ARRL Antenna Book formula for bare wire and tube; insulated wire resonates a little shorter still. Cut a little long and trim while you watch the SWR.</small></label>
+    <label class="field"><span data-i="dia">Wire or tube diameter, mm</span><input id="d" type="number" min="0.2" max="25" step="0.1" inputmode="decimal"><small class="callout bad" id="dErr" hidden></small><small id="knote"></small><small data-i="diaHint">Sets the shortening factor k: the thicker the conductor, the shorter its resonant length. k comes from the ARRL Antenna Book formula for bare wire and tube; insulated wire resonates a little shorter still. Cut a little long and trim while you watch the SWR.</small></label>
     <div id="cocoOpts" hidden>
       <label class="field"><span data-i="cable">Coax for the segments</span><select id="cable"></select></label>
-      <label class="field"><span data-i="vf">Velocity factor</span><input id="vf" type="number" min="0.5" max="1" step="0.005" inputmode="decimal"><small data-i="vfHint">From the cable's datasheet. Foam cables vary from batch to batch, so measure it if you can.</small></label>
-      <label class="field"><span data-i="seg">Number of segments</span><input id="seg" type="number" min="2" max="12" step="1" inputmode="numeric"></label>
+      <label class="field"><span data-i="vf">Velocity factor</span><input id="vf" type="number" min="0.5" max="1" step="0.005" inputmode="decimal"><small class="callout bad" id="vfErr" hidden></small><small data-i="vfHint">From the cable's datasheet. Foam cables vary from batch to batch, so measure it if you can.</small></label>
+      <label class="field"><span data-i="seg">Number of segments</span><input id="seg" type="number" min="2" max="12" step="1" inputmode="numeric"><small class="callout bad" id="segErr" hidden></small></label>
     </div>
     <div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="reset" data-i="reset">Reset to defaults</button></div>
   </form>
   <div>
     <section class="panel" aria-live="polite">
       <p class="eyebrow" id="resH">Cut list</p>
+      <div id="stale"></div>
       <p class="big" id="lenBig"></p>
       <p class="hint" id="lenLbl"></p>
       <div class="ant-fig" id="fig"></div>
@@ -28,21 +29,23 @@
     <h2 class="panel-h" data-i="swrH">SWR in plain numbers</h2>
     <p class="hint" data-i="swrHint">Type any one of the three readings; the others follow. A NanoVNA shows SWR and return loss directly. If the meter is at the radio end of a cable, pick the cable and its length: the cable's loss makes the SWR look better than it is at the antenna. The loss is taken at the frequency set above.</p>
     <div class="row">
-      <label class="field"><span data-i="swrIn">SWR</span><input id="sw" type="number" min="1" step="0.01" inputmode="decimal"></label>
-      <label class="field"><span data-i="rlIn">Return loss, dB</span><input id="rl" type="number" min="0" step="0.1" inputmode="decimal"></label>
-      <label class="field"><span data-i="reflIn">Reflected power, %</span><input id="rp" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label>
+      <label class="field"><span data-i="swrIn">SWR</span><input id="sw" type="number" min="1" step="0.01" inputmode="decimal"><small class="callout bad" id="swErr" hidden></small></label>
+      <label class="field"><span data-i="rlIn">Return loss, dB</span><input id="rl" type="number" min="0" step="0.1" inputmode="decimal"><small class="callout bad" id="rlErr" hidden></small></label>
+      <label class="field"><span data-i="reflIn">Reflected power, %</span><input id="rp" type="number" min="0" max="100" step="0.1" inputmode="decimal"><small class="callout bad" id="rpErr" hidden></small></label>
     </div>
     <div class="row">
       <label class="field"><span data-i="swcIn">Cable between the meter and the antenna</span><select id="swc"></select></label>
-      <label class="field"><span data-i="swlIn">Cable length, m</span><input id="swl" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label>
+      <label class="field"><span data-i="swlIn">Cable length, m</span><input id="swl" type="number" min="0" max="100" step="0.1" inputmode="decimal"><small class="callout bad" id="swlErr" hidden></small></label>
     </div>
+    <div id="swrStale"></div>
     <dl class="stats" id="swrOut"></dl>
     <div id="swrNote"></div>
   </section>
   <section class="panel" id="whip">
     <h2 class="panel-h" data-i="whipH">Which band is this whip for?</h2>
     <p class="hint" data-i="whipHint">Measure the straight radiating part, from the connector or feed point to the tip. Whips with a coil or a spring inside are electrically longer than they look, so this only works for straight wire and rod.</p>
-    <label class="field narrow"><span data-i="whipIn">Length, mm</span><input id="wl" type="number" min="10" max="3000" step="1" inputmode="numeric"></label>
+    <label class="field narrow"><span data-i="whipIn">Length, mm</span><input id="wl" type="number" min="10" max="3000" step="1" inputmode="numeric"><small class="callout bad" id="wlErr" hidden></small></label>
+    <div id="whipStale"></div>
     <div class="scroll"><table class="data stack" id="whipOut"></table></div>
   </section>
   <section class="panel">

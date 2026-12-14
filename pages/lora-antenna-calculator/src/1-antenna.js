@@ -73,6 +73,27 @@ const mmT = v => `${fmt(v, v < 100 ? 1 : 0)} ${T(L('mm', 'мм', 'мм'))}`;
 const MHZ = () => T(L('MHz', 'МГц', 'МГц'));
 const callout = (cls, html) => `<p class="callout ${cls}">${html.replace(/^<b>/, '<b class="lead">')}</p>`;
 
+// Number fields: [lowest, highest, unit]; the diameter's highest also depends on the frequency (dMax).
+// A field holding a value it cannot take is marked (aria-invalid and a note with its limits); the state keeps the
+// last good value, and each panel says which values its result is for.
+const LIM = { f: [100, 2500, 'MHz'], d: [0.2, 25, 'mm'], vf: [0.5, 1, ''], seg: [2, 12, ''], wl: [10, 3000, 'mm'], swl: [0, 100, 'm'] };
+const UNIT = { MHz: L('MHz', 'МГц', 'МГц'), mm: L('mm', 'мм', 'мм'), m: L('m', 'м', 'м') };
+const BAD = new Set();
+function mark(id, msg) {
+  if (msg) { BAD.add(id); $('#' + id).setAttribute('aria-invalid', 'true'); } else { BAD.delete(id); $('#' + id).removeAttribute('aria-invalid'); }
+  const e = $('#' + id + 'Err');
+  e.textContent = msg || ''; e.hidden = !msg;
+}
+function take(id) { // the field's value if it is in range; otherwise null, and the field is marked
+  const raw = $('#' + id).value, v = +raw, [lo, top, u] = LIM[id], hi = id === 'd' ? dMax(S.f) : top;
+  if (raw !== '' && isFinite(v) && v >= lo && v <= hi) { mark(id, null); return v; }
+  const a = fmt(lo, lo % 1 ? 1 : 0), b = fmt(hi, hi % 1 ? 1 : 0), un = u ? ' ' + T(UNIT[u]) : '', fm = fmt(S.f, 3);
+  mark(id, T(raw === '' || !isFinite(v) ? L(`Type a number from ${a} to ${b}${un}.`, `Введите число от ${a} до ${b}${un}.`, `Введіть число від ${a} до ${b}${un}.`)
+    : id === 'd' && v > hi && v <= top ? L(`Too thick for ${fm} MHz: the formula for k holds up to λ/20, so use ${a} to ${b}${un}.`, `Слишком толстый проводник для ${fm} МГц: формула для k годится до λ/20, допустимо от ${a} до ${b}${un}.`, `Надто товстий провідник для ${fm} МГц: формула для k придатна до λ/20, допустимо від ${a} до ${b}${un}.`)
+    : L(`Out of range: use ${a} to ${b}${un}.`, `Вне диапазона: допустимо от ${a} до ${b}${un}.`, `Поза діапазоном: допустимо від ${a} до ${b}${un}.`)));
+  return null;
+}
+
 function design() {
   const l = C / S.f * 1000; // wavelength, mm
   const k = kFor(l, S.d), vf = S.vf, n = S.seg, js = JSTUB_VF;
@@ -145,6 +166,9 @@ function render() {
   $('#knote').textContent = T(S.d > d.l / 20
     ? L(`k = ${kf} at ${fm} MHz, taken for ${thick}: the formula holds up to λ/20`, `k = ${kf} на частоте ${fm} МГц, взят для ${thick}: формула годится до λ/20`, `k = ${kf} на частоті ${fm} МГц, узято для ${thick}: формула придатна до λ/20`)
     : L(`k = ${kf} at ${fm} MHz`, `k = ${kf} на частоте ${fm} МГц`, `k = ${kf} на частоті ${fm} МГц`));
+  const used = [['f', `${fm} ${MHZ()}`], ['d', mmT(Math.min(S.d, d.l / 20))], ...(S.t === 'coco' ? [['vf', `VF ${fmt(S.vf, 2)}`], ['seg', T(L(`${S.seg} segments`, `число секций ${S.seg}`, `кількість секцій ${S.seg}`))]] : [])]
+    .filter(([id]) => BAD.has(id)).map(u => u[1]).join(', ');
+  $('#stale').innerHTML = used ? callout('bad', T(L(`<b>Not for what you typed.</b> A marked field is out of range, so the cut list is still for the last good values: ${used}.`, `<b>Не для введённых значений.</b> Отмеченное поле вне диапазона, поэтому размеры пока даны для последних верных значений: ${used}.`, `<b>Не для введених значень.</b> Позначене поле поза діапазоном, тому розміри поки що для останніх правильних значень: ${used}.`))) : '';
   const m = d.parts[d.main];
   $('#resH').textContent = T(L(`Cut list for ${fmt(S.f, 3)} MHz`, `Размеры для ${fmt(S.f, 3)} МГц`, `Розміри для ${fmt(S.f, 3)} МГц`));
   $('#lenBig').innerHTML = `${fmt(m.len, m.len < 100 ? 1 : 0)}<small>${T(L('mm', 'мм', 'мм'))}</small>`;
@@ -171,14 +195,17 @@ function render() {
   save();
 }
 
+const SWR_LIM = { sw: L('SWR is 1 or more.', 'КСВ не бывает меньше 1.', 'КСХ не буває меншим за 1.'), rl: L('Return loss is more than 0 dB.', 'Обратные потери больше 0 дБ.', 'Зворотні втрати більші за 0 дБ.'), rp: L('Reflected power is from 0 to under 100%.', 'Отражённая мощность — от 0 до менее чем 100%.', 'Відбита потужність — від 0 до менш ніж 100%.') };
 function swrFrom(src) {
-  const v = +$({ sw: '#sw', rl: '#rl', rp: '#rp' }[src]).value;
-  if (!isFinite(v) || $({ sw: '#sw', rl: '#rl', rp: '#rp' }[src]).value === '') return;
-  let g;
-  if (src === 'sw') g = v >= 1 ? (v - 1) / (v + 1) : NaN;
-  if (src === 'rl') g = v >= 0 ? 10 ** (-v / 20) : NaN;
-  if (src === 'rp') g = v >= 0 && v < 100 ? Math.sqrt(v / 100) : NaN;
-  if (!isFinite(g) || g >= 1) return;
+  const raw = $({ sw: '#sw', rl: '#rl', rp: '#rp' }[src]).value, v = +raw;
+  let g = NaN;
+  if (raw !== '' && isFinite(v)) {
+    if (src === 'sw') g = v >= 1 ? (v - 1) / (v + 1) : NaN;
+    if (src === 'rl') g = v >= 0 ? 10 ** (-v / 20) : NaN;
+    if (src === 'rp') g = v >= 0 && v < 100 ? Math.sqrt(v / 100) : NaN;
+  }
+  if (!isFinite(g) || g >= 1) { mark(src, T(SWR_LIM[src])); renderSwr(src); return; }
+  ['sw', 'rl', 'rp'].forEach(id => mark(id, null)); // a good reading replaces all three
   swr = (1 + g) / (1 - g);
   renderSwr(src);
 }
@@ -186,9 +213,9 @@ function renderSwr(src) {
   const g = (swr - 1) / (swr + 1);
   const rl = g > 0 ? -20 * Math.log10(g) : Infinity;
   const refl = g * g * 100;
-  if (src !== 'sw') $('#sw').value = +swr.toFixed(2);
-  if (src !== 'rl') $('#rl').value = isFinite(rl) ? +rl.toFixed(1) : '';
-  if (src !== 'rp') $('#rp').value = +refl.toFixed(1);
+  if (src !== 'sw' && !BAD.has('sw')) $('#sw').value = +swr.toFixed(2);
+  if (src !== 'rl' && !BAD.has('rl')) $('#rl').value = isFinite(rl) ? +rl.toFixed(1) : '';
+  if (src !== 'rp' && !BAD.has('rp')) $('#rp').value = +refl.toFixed(1);
   // Read through a cable, the reflection has passed the cable twice: at the antenna the return loss is the
   // measured one less twice the cable loss A, so Γ there is Γ × 10^(A/10). The power the antenna takes in is
   // (1 − Γ²) of what reaches it, and the cable lets 10^(−A/10) of the forward power through.
@@ -197,6 +224,8 @@ function renderSwr(src) {
   const dB = T(L('dB', 'дБ', 'дБ')), len = `${fmt(swl, swl % 1 ? 1 : 0)} ${T(L('m', 'м', 'м'))}`, A1 = `${fmt(A, 2)} ${dB}`, A2 = `${fmt(2 * A, 2)} ${dB}`, fm = fmt(S.f, 3);
   const cabLoss = [L('Cable loss, each way', 'Потери в кабеле, в одну сторону', 'Втрати в кабелі, в один бік'), A1];
   const atAnt = L('SWR at the antenna', 'КСВ у антенны', 'КСХ біля антени'), sm = fmt(swr, 2), meter = T(L(`${sm} at the meter`, `на приборе ${sm}`, `на приладі ${sm}`));
+  const used = [...(['sw', 'rl', 'rp'].some(id => BAD.has(id)) ? [T(L(`SWR ${sm}`, `КСВ ${sm}`, `КСХ ${sm}`))] : []), ...(BAD.has('swl') ? [T(L(`${len} of cable`, `${len} кабеля`, `${len} кабелю`))] : [])].join(', ');
+  $('#swrStale').innerHTML = used ? callout('bad', T(L(`<b>Not for what you typed.</b> A marked field is out of range, so the figures below are still for ${used}.`, `<b>Не для введённых значений.</b> Отмеченное поле вне диапазона, поэтому цифры ниже пока для ${used}.`, `<b>Не для введених значень.</b> Позначене поле поза діапазоном, тому цифри нижче поки що для ${used}.`))) : '';
   const st = !A ? [[L('Reflection coefficient Γ', 'Коэффициент отражения Γ', 'Коефіцієнт відбиття Γ'), fmt(g, 3)], [L('Mismatch loss', 'Потери рассогласования', 'Втрати неузгодженості'), `${fmt(ml, 2)} ${dB}`], [L('Power reaching the antenna', 'Доходит до антенны', 'Доходить до антени'), `${fmt(100 - refl, 1)}%`]]
     : ga >= 1 ? [[atAnt, `— <small>${meter}</small>`], cabLoss]
     : [[atAnt, `${fmt(sa, 2)} <small>${meter}</small>`], cabLoss, [L('Mismatch loss at the antenna', 'Потери рассогласования у антенны', 'Втрати неузгодженості біля антени'), `${fmt(ml, 2)} ${dB}`], [L('Power reaching the antenna', 'Доходит до антенны', 'Доходить до антени'), `${fmt((1 - ga * ga) * 10 ** (-A / 10) * 100, 1)}%`]];
@@ -216,6 +245,8 @@ function renderSwr(src) {
 function renderWhip() {
   const heads = [L('If it is a…', 'Если это…', 'Якщо це…'), L('It resonates near', 'Резонанс около', 'Резонанс близько'), L('Band', 'Диапазон', 'Діапазон')];
   const kinds = [[0.25, L('quarter-wave whip', 'четвертьволновый штырь', 'чвертьхвильовий штир')], [0.5, L('half-wave whip', 'полуволновый штырь', 'півхвильовий штир')], [0.625, L('5/8-wave whip with a base coil', 'штырь 5/8 с катушкой у основания', 'штир 5/8 з котушкою біля основи')]];
+  const wmm = `${fmt(wl, wl % 1 ? 1 : 0)} ${T(L('mm', 'мм', 'мм'))}`;
+  $('#whipStale').innerHTML = BAD.has('wl') ? callout('bad', T(L(`<b>Not for what you typed.</b> The length is out of range, so the table is still for ${wmm}.`, `<b>Не для введённого значения.</b> Длина вне диапазона, поэтому таблица пока для ${wmm}.`, `<b>Не для введеного значення.</b> Довжина поза діапазоном, тому таблиця поки що для ${wmm}.`))) : '';
   const rows = kinds.map(([fr, name]) => {
     let k = 0.95; // k depends on λ, which is what we are after: a few rounds settle it
     for (let i = 0; i < 5; i++) k = kFor(wl / (fr * k), S.d);
@@ -257,6 +288,8 @@ function buildForm() {
   $('#wl').value = wl;
   $('#swc').innerHTML = `<option value="">${esc(T(L('none: measured at the antenna', 'нет: измерено у антенны', 'немає: виміряно біля антени')))}</option>` + COAX.map(c => `<option value="${esc(c.name)}"${c.name === swc ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
   $('#swl').value = swl;
+  ['f', 'vf', 'seg', 'wl', 'swl', 'sw', 'rl', 'rp'].forEach(id => mark(id, null));
+  take('d'); // a diameter kept from before can be too thick for the frequency
 }
 
 function save() {
@@ -268,17 +301,21 @@ function save() {
 }
 
 $('#form').addEventListener('submit', e => e.preventDefault());
+const takeD = () => { const v = take('d'); if (v != null) S.d = v; }; // its limit moves with the frequency
 $('#form').addEventListener('input', e => {
-  const t = e.target, v = +t.value, ok = t.value !== '' && isFinite(v);
-  if (t.id === 'f' && ok && v >= 100 && v <= 2500) { S.f = v; S.reg = ''; $('#region').value = ''; render(); }
-  if (t.id === 'd' && ok && v >= 0.2 && v <= dMax(S.f)) { S.d = v; render(); }
-  if (t.id === 'vf' && ok && v >= 0.5 && v <= 1) { S.vf = v; S.cab = 'custom'; $('#cable').value = 'custom'; render(); }
-  if (t.id === 'seg' && ok && v >= 2 && v <= 12) { S.seg = Math.round(v); render(); }
+  const id = e.target.id;
+  if (!['f', 'd', 'vf', 'seg'].includes(id)) return;
+  const v = take(id);
+  if (v != null && id === 'f') { S.f = v; S.reg = ''; $('#region').value = ''; takeD(); }
+  if (v != null && id === 'd') S.d = v;
+  if (v != null && id === 'vf') { S.vf = v; S.cab = 'custom'; $('#cable').value = 'custom'; }
+  if (v != null && id === 'seg') S.seg = Math.round(v);
+  render();
 });
 $('#form').addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'region' && t.value) { S.reg = t.value; S.f = +defaultFreq(t.value).toFixed(3); $('#f').value = S.f; render(); }
-  if (t.id === 'cable') { S.cab = t.value; if (CABLES[t.value][0]) { S.vf = CABLES[t.value][0]; $('#vf').value = S.vf; } render(); }
+  if (t.id === 'region' && t.value) { S.reg = t.value; S.f = +defaultFreq(t.value).toFixed(3); $('#f').value = S.f; mark('f', null); takeD(); render(); }
+  if (t.id === 'cable') { S.cab = t.value; if (CABLES[t.value][0]) { S.vf = CABLES[t.value][0]; $('#vf').value = S.vf; mark('vf', null); } render(); }
 });
 $('#types').addEventListener('click', e => {
   const b = e.target.closest('[data-t]');
@@ -298,8 +335,8 @@ $('#types').addEventListener('keydown', e => {
 $('#reset').addEventListener('click', () => { Object.assign(S, DEFAULTS); buildForm(); render(); });
 ['sw', 'rl', 'rp'].forEach(id => $('#' + id).addEventListener('input', () => swrFrom(id)));
 $('#swc').addEventListener('change', e => { swc = e.target.value; renderSwr(); });
-$('#swl').addEventListener('input', e => { const v = +e.target.value; if (e.target.value !== '' && v >= 0 && v <= 100) { swl = v; renderSwr(); } });
-$('#wl').addEventListener('input', e => { const v = +e.target.value; if (v >= 10 && v <= 3000) { wl = v; renderWhip(); } });
+$('#swl').addEventListener('input', () => { const v = take('swl'); if (v != null) swl = v; renderSwr(); });
+$('#wl').addEventListener('input', () => { const v = take('wl'); if (v != null) wl = v; renderWhip(); });
 addEventListener('hashchange', () => { readHash(); buildForm(); render(); });
 RH.onLang(() => { RH.applyDict(D); buildForm(); render(); });
 

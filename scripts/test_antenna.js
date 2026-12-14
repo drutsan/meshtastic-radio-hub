@@ -144,5 +144,66 @@ t('the help text says the cable loss counts twice', () => {
   for (const l of ['en', 'ru', 'uk']) ok(/twice|дважды|двічі/.test(D.ab1[l]), l);
 });
 
+// Out-of-range numbers: the field is marked with its limits, and the panel says which values its result is for.
+const err = id => RH.$('#' + id + 'Err');
+const isBad = id => el(id).getAttribute('aria-invalid') === 'true' && err(id).hidden === false;
+const isGood = id => el(id).getAttribute('aria-invalid') === null && err(id).hidden === true;
+const errText = id => String(err(id).textContent);
+t('a frequency out of range is marked with its limits, and the cut list says what it is for', () => {
+  go(''); type('f', 3000);
+  ok(isBad('f'), 'not marked'); ok(/100/.test(errText('f')) && /2500/.test(errText('f')), errText('f'));
+  ok(S.f === DEFAULTS.f, 'state kept');
+  ok(/not for what you typed/i.test(html('#stale')) && /433\.875 MHz/.test(html('#stale')), html('#stale'));
+  type('f', 868); ok(isGood('f'), 'still marked'); ok(html('#stale') === '', html('#stale')); ok(S.f === 868);
+});
+t('an emptied field is marked too', () => {
+  go(''); type('f', ''); ok(isBad('f') && /type a number/i.test(errText('f')), errText('f'));
+});
+t('the diameter limit follows the frequency', () => {
+  go(''); type('d', 30); ok(isBad('d') && /0\.2/.test(errText('d')) && /25/.test(errText('d')), errText('d'));
+  go('#f=2400'); type('d', 10); ok(isBad('d') && /6\.2/.test(errText('d')), errText('d')); ok(S.d === 2);
+  ok(/2\.0 mm/.test(html('#stale')), html('#stale'));
+  go('#f=433&d=20'); type('f', 2400); ok(isBad('d'), 'a thick tube at the new frequency');
+  ok(/6\.2 mm/.test(html('#stale')), html('#stale'));
+  type('f', 433); ok(isGood('d') && S.d === 20, 'fine again at 433 MHz');
+});
+t('segments and velocity factor out of range are marked for the coaxial collinear', () => {
+  go('#t=coco'); type('seg', 20);
+  ok(isBad('seg') && /\b2\b/.test(errText('seg')) && /12/.test(errText('seg')), errText('seg'));
+  ok(S.seg === 4 && /4 segments/.test(html('#stale')), html('#stale'));
+  type('vf', 0.3); ok(isBad('vf') && /0\.5/.test(errText('vf')), errText('vf'));
+  type('seg', 6); type('vf', 0.8); ok(isGood('seg') && isGood('vf') && html('#stale') === '', html('#stale'));
+});
+t('an SWR reading out of range is marked, and the figures say which reading they are for', () => {
+  go(''); cable('', 5); typeOwn('sw', 1.5); typeOwn('sw', 0.5);
+  ok(isBad('sw') && /\b1\b/.test(errText('sw')), errText('sw'));
+  ok(/not for what you typed/i.test(html('#swrStale')) && /SWR 1\.50/.test(html('#swrStale')), html('#swrStale'));
+  typeOwn('rl', 0); ok(isBad('rl'), 'return loss 0'); typeOwn('rp', 100); ok(isBad('rp'), 'reflected 100%');
+  typeOwn('sw', 2); ok(isGood('sw') && isGood('rl') && isGood('rp'), 'marks left'); ok(html('#swrStale') === '', html('#swrStale'));
+});
+t('editing the cable keeps a marked SWR reading as typed', () => {
+  go(''); cable('', 5); typeOwn('sw', 1.5); typeOwn('sw', 0.5); cable('RG-58', 5);
+  ok(isBad('sw') && String(el('sw').value) === '0.5', String(el('sw').value));
+  ok(/SWR 1\.50/.test(html('#swrStale')), html('#swrStale'));
+  go(''); ok(isGood('sw') && +el('sw').value === 1.5, 'a new link takes the last good reading back');
+});
+t('a cable length out of range is marked', () => {
+  go(''); cable('RG-58', 5); typeOwn('swl', 500);
+  ok(isBad('swl') && /100/.test(errText('swl')), errText('swl')); ok(/5 m/.test(html('#swrStale')), html('#swrStale'));
+  typeOwn('swl', 10); ok(isGood('swl') && html('#swrStale') === '');
+});
+t('a whip length out of range is marked, and the table says which length it is for', () => {
+  go(''); typeOwn('wl', 82); typeOwn('wl', 5);
+  ok(isBad('wl') && /10/.test(errText('wl')) && /3000/.test(errText('wl')), errText('wl'));
+  ok(/82 mm/.test(html('#whipStale')), html('#whipStale'));
+  typeOwn('wl', 78); ok(isGood('wl') && html('#whipStale') === '');
+});
+t('reset, a new link and a region pick clear the marks', () => {
+  go(''); type('f', 3000); fire('click', '#reset'); ok(isGood('f') && html('#stale') === '', 'reset');
+  type('f', 3000); go('#t=dipole'); ok(isGood('f'), 'link');
+  type('f', 3000); const r = el('region'); r.value = 'EU_868'; fire('change', '#form', { target: r });
+  ok(isGood('f') && S.f === +defaultFreq('EU_868').toFixed(3), 'region: ' + S.f);
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
