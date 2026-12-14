@@ -158,13 +158,13 @@ const MODELS = [
 // Only figures a maker or a shop states; the height of the RAK board with its core is not stated, so it is a guess to measure.
 const PRESETS = {
   heltecv3: { name: 'Heltec V3', l: 50.2, w: 25.5, h: 10.2, src: 'wiki.heltec.org', url: 'https://wiki.heltec.org/docs/devices/open-source-hardware/esp32-series/lora-32/wifi-lora-32-v3/' },
-  heltecv4: { name: 'Heltec V4', l: 51.7, w: 25.4, h: 10.7, src: 'Heltec, via CNX Software', url: 'https://www.cnx-software.com/2025/11/27/heltec-wifi-lora-32-v4-an-esp32-s3-off-grid-lora-meshtastic-communicator-with-solar-input-gnss-and-28dbm-tx-power/' },
-  t114: { name: 'Heltec Mesh Node T114', l: 50.8, w: 22.9, h: 9.7, src: 'Heltec datasheet (height: a shop listing)', url: 'https://resource.heltec.cn/download/Mesh_Node_T114/Datasheet.pdf' },
-  tracker: { name: 'Heltec Wireless Tracker V1.1', l: 65.5, w: 28.1, h: 13.5, src: 'a shop listing (hackster.io)', url: 'https://hackster.io/products/buy/116357' },
+  heltecv4: { name: 'Heltec V4', l: 51.7, w: 25.4, h: 10.7, src: L('Heltec, via CNX Software', 'Heltec, по данным CNX Software', 'Heltec, за даними CNX Software'), url: 'https://www.cnx-software.com/2025/11/27/heltec-wifi-lora-32-v4-an-esp32-s3-off-grid-lora-meshtastic-communicator-with-solar-input-gnss-and-28dbm-tx-power/' },
+  t114: { name: 'Heltec Mesh Node T114', l: 50.8, w: 22.9, h: 9.7, src: L('Heltec datasheet; the height from a shop listing', 'даташит Heltec, высота — из карточки магазина', 'даташит Heltec, висота — з картки крамниці'), url: 'https://resource.heltec.cn/download/Mesh_Node_T114/Datasheet.pdf' },
+  tracker: { name: 'Heltec Wireless Tracker V1.1', l: 65.5, w: 28.1, h: 13.5, src: L('a shop listing on hackster.io', 'карточка магазина на hackster.io', 'картка крамниці на hackster.io'), url: 'https://hackster.io/products/buy/116357' },
   t3s3: { name: 'LILYGO T3-S3', l: 66, w: 36, h: 14, src: 'wiki.lilygo.cc', url: 'https://wiki.lilygo.cc/products/t3-series/t3-s3/' },
-  tbeams: { name: 'LILYGO T-Beam Supreme', l: 114, w: 33, h: 28, src: 'wiki.lilygo.cc (with its 18650 holder)', url: 'https://wiki.lilygo.cc/products/t-beam-series/t-beam-supreme/', batInside: true },
-  rak4631: { name: 'RAK19007 + RAK4631', l: 60, w: 30, h: 12, src: 'RAK datasheet for 60 × 30 mm; the height is a guess', url: 'https://docs.rakwireless.com/product-categories/wisblock/rak19007/datasheet/', guess: true },
-  xiao: { name: 'XIAO nRF52840 + Wio-SX1262 kit', l: 23, w: 22, h: 8, src: 'Seeed wiki' },
+  tbeams: { name: 'LILYGO T-Beam Supreme', l: 114, w: 33, h: 28, src: 'wiki.lilygo.cc', url: 'https://wiki.lilygo.cc/products/t-beam-series/t-beam-supreme/', batInside: true },
+  rak4631: { name: 'RAK19007 + RAK4631', l: 60, w: 30, h: 12, src: L('RAK datasheet for 60 × 30 mm; the height is a guess', 'даташит RAK для 60 × 30 мм, высота примерная', 'даташит RAK для 60 × 30 мм, висота приблизна'), url: 'https://docs.rakwireless.com/product-categories/wisblock/rak19007/datasheet/', guess: true },
+  xiao: { name: 'XIAO nRF52840 + Wio-SX1262 kit', l: 23, w: 22, h: 8, src: L('Seeed wiki', 'вики Seeed', 'вікі Seeed') },
   perf: { name: L('Perfboard 70 × 50 mm (DIY builds)', 'Макетная плата 70 × 50 мм (самоделки)', 'Макетна плата 70 × 50 мм (саморобки)'), l: 70, w: 50, h: 15, guess: true },
   own: { name: L('My own sizes', 'Свои размеры', 'Власні розміри'), l: 50, w: 30, h: 12, guess: true },
 };

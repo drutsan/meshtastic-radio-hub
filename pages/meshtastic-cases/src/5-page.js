@@ -124,7 +124,7 @@ function buildForm() {
   $('#b').innerHTML = `<optgroup label="${esc(T(L('Boards that need a case', 'Платы, которым нужен корпус', 'Плати, яким потрібен корпус')))}">${BOARDS.map(b => opt(b.id, b.name)).join('')}</optgroup><optgroup label="${esc(T(L('Ready-made devices', 'Готовые устройства', 'Готові пристрої')))}">${Object.entries(READY).map(([id, n]) => opt(id, n)).join('')}</optgroup>`;
   $('#b').value = S.b;
   $('#use').innerHTML = Object.entries(USES).map(([k, u]) => `<button type="button" class="opt" role="radio" data-u="${k}" aria-checked="${(k === 'out') === S.out}"><b>${esc(T(u.name))}</b><small>${esc(T(u.note))}</small></button>`).join('');
-  $('#bat').innerHTML = Object.entries(BAT_FILTER).map(([k, n]) => `<option value="${k}">${esc(T(n))}</option>`).join('');
+  $('#bat').innerHTML = BAT_ORDER.map(k => `<option value="${k}">${esc(T(BAT_FILTER[k]))}</option>`).join('');
   $('#bat').value = S.bat;
   for (const k of ['gps', 'sma', 'sell']) $('#' + k).checked = S[k];
   const board = BOARDS.find(x => x.id === S.b);
@@ -145,8 +145,8 @@ function render() { renderList(); renderGen(); }
 
 function renderGen() {
   const v = genVals(), pr = PRESETS[v.gp];
-  $('#gpSrc').innerHTML = pr.batInside ? esc(T(L(`Sizes from ${pr.src}. They include its 18650 holder, so no battery goes beside it.`, `Размеры: ${pr.src}. В них входит держатель 18650, поэтому аккумулятор рядом не нужен.`, `Розміри: ${pr.src}. У них входить тримач 18650, тому акумулятор поруч не потрібен.`)))
-    : pr.src ? `${esc(T(L('Sizes from ', 'Размеры: ', 'Розміри: ')))}${pr.url ? `<a href="${pr.url}" rel="noopener" target="_blank">${esc(pr.src)}</a>` : esc(pr.src)}.${pr.guess ? ' ' + esc(T(L('Measure the height yourself.', 'Высоту измерьте сами.', 'Висоту виміряйте самі.'))) : ''}`
+  $('#gpSrc').innerHTML = pr.batInside ? `${esc(T(L('Sizes from ', 'Размеры: ', 'Розміри: ')))}<a href="${pr.url}" rel="noopener" target="_blank">${esc(T(pr.src))}</a>. ${esc(T(L('They include its 18650 holder, so no battery goes beside it.', 'В них входит держатель 18650, поэтому аккумулятор рядом не нужен.', 'У них входить тримач 18650, тому акумулятор поруч не потрібен.')))}`
+    : pr.src ? `${esc(T(L('Sizes from ', 'Размеры: ', 'Розміри: ')))}${pr.url ? `<a href="${pr.url}" rel="noopener" target="_blank">${esc(T(pr.src))}</a>` : esc(T(pr.src))}.${pr.guess ? ' ' + esc(T(L('Measure the height yourself.', 'Высоту измерьте сами.', 'Висоту виміряйте самі.'))) : ''}`
     : esc(T(L('Type your board’s sizes, measured with calipers.', 'Впишите размеры своей платы, измеренные штангенциркулем.', 'Впишіть розміри своєї плати, виміряні штангенциркулем.')));
   $('#gbDims').hidden = v.gb === 'none';
   $('#guDims').hidden = !v.gu;
@@ -182,7 +182,7 @@ function renderGen() {
 
 // Top view with the lid off, and the USB end seen from outside.
 function drawCase(m, v) {
-  const o = m.outer, W = v.gwall, k = Math.min(560 / o.l, 300 / o.w), px = 44, py = 34;
+  const o = m.outer, W = v.gwall, k = Math.min(540 / o.l, 240 / o.w), px = 44, py = 34;
   const X = x => px + x * k, Y = y => py + (o.w - y) * k;
   const rect = (x0, y0, x1, y1, c) => `<rect class="${c}" x="${X(x0).toFixed(1)}" y="${Y(y1).toFixed(1)}" width="${((x1 - x0) * k).toFixed(1)}" height="${((y1 - y0) * k).toFixed(1)}"/>`;
   const text = (x, y, s, c = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}"${c ? ` class="${c}"` : ''}>${esc(s)}</text>`;
@@ -213,7 +213,8 @@ function drawCase(m, v) {
   }
   const hgt = top + H * k + 16;
   const label = T(L(`Case drawing: ${fmt(o.l, 1)} by ${fmt(o.w, 1)} mm, ${fmt(H, 1)} mm tall with the lid`, `Чертёж корпуса: ${fmt(o.l, 1)} на ${fmt(o.w, 1)} мм, высота с крышкой ${fmt(H, 1)} мм`, `Креслення корпусу: ${fmt(o.l, 1)} на ${fmt(o.w, 1)} мм, висота з кришкою ${fmt(H, 1)} мм`));
-  return `<svg viewBox="0 0 ${(px * 2 + o.l * k).toFixed(0)} ${hgt.toFixed(0)}" role="img" aria-label="${esc(label)}">${g.join('')}</svg>`;
+  const vw = (px * 2 + o.l * k).toFixed(0), vh = hgt.toFixed(0);
+  return `<svg viewBox="0 0 ${vw} ${vh}" width="${vw}" height="${vh}" role="img" aria-label="${esc(label)}">${g.join('')}</svg>`;
 }
 
 function download(which) {

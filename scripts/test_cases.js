@@ -228,6 +228,16 @@ t('an impossible setting shows the reason and no download', () => {
   ok(/USB/.test(html('#genErr')), html('#genErr'));
   ok(el('dlBase').disabled === true, 'download disabled');
 });
+t('the battery menu keeps its order: any first, then flat, one, two cells', () => {
+  go('#b=heltecv3');
+  const vals = [...html('#bat').matchAll(/value="([^"]*)"/g)].map(m => m[1]);
+  ok(vals.join() === ',lipo,18650,2x18650,21700', vals.join());
+});
+t('a board size source is in the page\u2019s language', () => {
+  RH.lang = 'ru';
+  try { go('#b=t114'); ok(/даташит Heltec/.test(html('#gpSrc')) && !/datasheet/.test(html('#gpSrc')), html('#gpSrc')); }
+  finally { RH.lang = 'en'; }
+});
 t('a size out of range is marked', () => {
   go('#b=heltecv3'); typeIn('genForm', 'gl', 900);
   ok(el('gl').getAttribute('aria-invalid') === 'true', 'aria-invalid');

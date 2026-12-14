@@ -464,7 +464,7 @@ textarea#log.drag { outline: 3px dashed var(--p); outline-offset: -6px; }
 /* Link budget ------------------------------------------------------------- */
 fieldset.side { margin: 0 0 .5rem; padding-top: .75rem; border-top: 1px solid var(--line); }
 fieldset.side legend { color: var(--ink); font-size: .9375rem; }
-.case-fig svg { display: block; width: 100%; max-width: 42rem; height: auto; margin: 1rem 0 .25rem; }
+.case-fig svg { display: block; max-width: 100%; height: auto; margin: 1rem 0 .25rem; }
 .case-fig .wall, .case-fig .lid { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1; }
 .case-fig .in { fill: var(--surface); stroke: none; }
 .case-fig .board { fill: var(--p-tint); stroke: var(--p); stroke-width: 1.5; }

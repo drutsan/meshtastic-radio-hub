@@ -160,13 +160,13 @@ const MODELS = [
 // Only figures a maker or a shop states; the height of the RAK board with its core is not stated, so it is a guess to measure.
 const PRESETS = {
   heltecv3: { name: 'Heltec V3', l: 50.2, w: 25.5, h: 10.2, src: 'wiki.heltec.org', url: 'https://wiki.heltec.org/docs/devices/open-source-hardware/esp32-series/lora-32/wifi-lora-32-v3/' },
-  heltecv4: { name: 'Heltec V4', l: 51.7, w: 25.4, h: 10.7, src: 'Heltec, via CNX Software', url: 'https://www.cnx-software.com/2025/11/27/heltec-wifi-lora-32-v4-an-esp32-s3-off-grid-lora-meshtastic-communicator-with-solar-input-gnss-and-28dbm-tx-power/' },
-  t114: { name: 'Heltec Mesh Node T114', l: 50.8, w: 22.9, h: 9.7, src: 'Heltec datasheet (height: a shop listing)', url: 'https://resource.heltec.cn/download/Mesh_Node_T114/Datasheet.pdf' },
-  tracker: { name: 'Heltec Wireless Tracker V1.1', l: 65.5, w: 28.1, h: 13.5, src: 'a shop listing (hackster.io)', url: 'https://hackster.io/products/buy/116357' },
+  heltecv4: { name: 'Heltec V4', l: 51.7, w: 25.4, h: 10.7, src: L('Heltec, via CNX Software', 'Heltec, по данным CNX Software', 'Heltec, за даними CNX Software'), url: 'https://www.cnx-software.com/2025/11/27/heltec-wifi-lora-32-v4-an-esp32-s3-off-grid-lora-meshtastic-communicator-with-solar-input-gnss-and-28dbm-tx-power/' },
+  t114: { name: 'Heltec Mesh Node T114', l: 50.8, w: 22.9, h: 9.7, src: L('Heltec datasheet; the height from a shop listing', 'даташит Heltec, высота — из карточки магазина', 'даташит Heltec, висота — з картки крамниці'), url: 'https://resource.heltec.cn/download/Mesh_Node_T114/Datasheet.pdf' },
+  tracker: { name: 'Heltec Wireless Tracker V1.1', l: 65.5, w: 28.1, h: 13.5, src: L('a shop listing on hackster.io', 'карточка магазина на hackster.io', 'картка крамниці на hackster.io'), url: 'https://hackster.io/products/buy/116357' },
   t3s3: { name: 'LILYGO T3-S3', l: 66, w: 36, h: 14, src: 'wiki.lilygo.cc', url: 'https://wiki.lilygo.cc/products/t3-series/t3-s3/' },
-  tbeams: { name: 'LILYGO T-Beam Supreme', l: 114, w: 33, h: 28, src: 'wiki.lilygo.cc (with its 18650 holder)', url: 'https://wiki.lilygo.cc/products/t-beam-series/t-beam-supreme/', batInside: true },
-  rak4631: { name: 'RAK19007 + RAK4631', l: 60, w: 30, h: 12, src: 'RAK datasheet for 60 × 30 mm; the height is a guess', url: 'https://docs.rakwireless.com/product-categories/wisblock/rak19007/datasheet/', guess: true },
-  xiao: { name: 'XIAO nRF52840 + Wio-SX1262 kit', l: 23, w: 22, h: 8, src: 'Seeed wiki' },
+  tbeams: { name: 'LILYGO T-Beam Supreme', l: 114, w: 33, h: 28, src: 'wiki.lilygo.cc', url: 'https://wiki.lilygo.cc/products/t-beam-series/t-beam-supreme/', batInside: true },
+  rak4631: { name: 'RAK19007 + RAK4631', l: 60, w: 30, h: 12, src: L('RAK datasheet for 60 × 30 mm; the height is a guess', 'даташит RAK для 60 × 30 мм, высота примерная', 'даташит RAK для 60 × 30 мм, висота приблизна'), url: 'https://docs.rakwireless.com/product-categories/wisblock/rak19007/datasheet/', guess: true },
+  xiao: { name: 'XIAO nRF52840 + Wio-SX1262 kit', l: 23, w: 22, h: 8, src: L('Seeed wiki', 'вики Seeed', 'вікі Seeed') },
   perf: { name: L('Perfboard 70 × 50 mm (DIY builds)', 'Макетная плата 70 × 50 мм (самоделки)', 'Макетна плата 70 × 50 мм (саморобки)'), l: 70, w: 50, h: 15, guess: true },
   own: { name: L('My own sizes', 'Свои размеры', 'Власні розміри'), l: 50, w: 30, h: 12, guess: true },
 };
@@ -341,9 +341,9 @@ function caseModel(p) {
   // Holes in an end wall: the panel runs across the box (u = y − W) and up from the floor (v = z − F).
   const wallHole = (name, hole, u, v, hw, hh) => {
     const m = 0.5;
-    if (v - hh - m < 0) errors.push(L(`The ${name.en} runs into the floor: raise it.`, `${name.ru} упирается в дно: поднимите его.`, `${name.uk} впирається в дно: підніміть його.`));
-    else if (v + hh + m > inner.h) errors.push(L(`The ${name.en} runs up into the lid’s lip (${fmt(inner.h, 1)} mm above the floor): lower it or add room above the board.`, `${name.ru} заходит под ободок крышки (${fmt(inner.h, 1)} мм над дном): опустите его или добавьте место над платой.`, `${name.uk} заходить під обідок кришки (${fmt(inner.h, 1)} мм над дном): опустіть його або додайте місце над платою.`));
-    else if (u - hw - m < 0 || u + hw + m > inner.w) errors.push(L(`The ${name.en} runs into a side wall: move it across.`, `${name.ru} упирается в боковую стенку: сдвиньте его поперёк.`, `${name.uk} впирається в бічну стінку: зсуньте його впоперек.`));
+    if (v - hh - m < 0) errors.push(L(`The ${name.en} runs into the floor: raise it.`, `${name.ru} упирается в дно: сместите выше.`, `${name.uk} впирається в дно: підніміть його.`));
+    else if (v + hh + m > inner.h) errors.push(L(`The ${name.en} runs up into the lid’s lip (${fmt(inner.h, 1)} mm above the floor): lower it or add room above the board.`, `${name.ru} заходит под ободок крышки (${fmt(inner.h, 1)} мм над дном): сместите ниже или добавьте место над платой.`, `${name.uk} заходить під обідок кришки (${fmt(inner.h, 1)} мм над дном): опустіть його або додайте місце над платою.`));
+    else if (u - hw - m < 0 || u + hw + m > inner.w) errors.push(L(`The ${name.en} runs into a side wall: move it across.`, `${name.ru} упирается в боковую стенку: сместите поперёк.`, `${name.uk} впирається в бічну стінку: зсуньте його впоперек.`));
     else return [hole(u, v, m)];
     return [];
   };
@@ -402,6 +402,8 @@ const BAT_FILTER = {
   '2x18650': L('Two 18650 cells', 'Два элемента 18650', 'Два елементи 18650'),
   21700: L('One 21700 cell', 'Один элемент 21700', 'Один елемент 21700'),
 };
+// Integer-like keys come first in a JS object, so the menu takes its order from here.
+const BAT_ORDER = ['', 'lipo', '18650', '2x18650', '21700'];
 const BAT_BADGE = { lipo: L('flat LiPo', 'плоский LiPo', 'плаский LiPo'), 18650: '18650', '2x18650': L('two 18650', 'два 18650', 'два 18650'), 21700: '21700' };
 
 function pick(f) {
@@ -609,7 +611,7 @@ function buildForm() {
   $('#b').innerHTML = `<optgroup label="${esc(T(L('Boards that need a case', 'Платы, которым нужен корпус', 'Плати, яким потрібен корпус')))}">${BOARDS.map(b => opt(b.id, b.name)).join('')}</optgroup><optgroup label="${esc(T(L('Ready-made devices', 'Готовые устройства', 'Готові пристрої')))}">${Object.entries(READY).map(([id, n]) => opt(id, n)).join('')}</optgroup>`;
   $('#b').value = S.b;
   $('#use').innerHTML = Object.entries(USES).map(([k, u]) => `<button type="button" class="opt" role="radio" data-u="${k}" aria-checked="${(k === 'out') === S.out}"><b>${esc(T(u.name))}</b><small>${esc(T(u.note))}</small></button>`).join('');
-  $('#bat').innerHTML = Object.entries(BAT_FILTER).map(([k, n]) => `<option value="${k}">${esc(T(n))}</option>`).join('');
+  $('#bat').innerHTML = BAT_ORDER.map(k => `<option value="${k}">${esc(T(BAT_FILTER[k]))}</option>`).join('');
   $('#bat').value = S.bat;
   for (const k of ['gps', 'sma', 'sell']) $('#' + k).checked = S[k];
   const board = BOARDS.find(x => x.id === S.b);
@@ -630,8 +632,8 @@ function render() { renderList(); renderGen(); }
 
 function renderGen() {
   const v = genVals(), pr = PRESETS[v.gp];
-  $('#gpSrc').innerHTML = pr.batInside ? esc(T(L(`Sizes from ${pr.src}. They include its 18650 holder, so no battery goes beside it.`, `Размеры: ${pr.src}. В них входит держатель 18650, поэтому аккумулятор рядом не нужен.`, `Розміри: ${pr.src}. У них входить тримач 18650, тому акумулятор поруч не потрібен.`)))
-    : pr.src ? `${esc(T(L('Sizes from ', 'Размеры: ', 'Розміри: ')))}${pr.url ? `<a href="${pr.url}" rel="noopener" target="_blank">${esc(pr.src)}</a>` : esc(pr.src)}.${pr.guess ? ' ' + esc(T(L('Measure the height yourself.', 'Высоту измерьте сами.', 'Висоту виміряйте самі.'))) : ''}`
+  $('#gpSrc').innerHTML = pr.batInside ? `${esc(T(L('Sizes from ', 'Размеры: ', 'Розміри: ')))}<a href="${pr.url}" rel="noopener" target="_blank">${esc(T(pr.src))}</a>. ${esc(T(L('They include its 18650 holder, so no battery goes beside it.', 'В них входит держатель 18650, поэтому аккумулятор рядом не нужен.', 'У них входить тримач 18650, тому акумулятор поруч не потрібен.')))}`
+    : pr.src ? `${esc(T(L('Sizes from ', 'Размеры: ', 'Розміри: ')))}${pr.url ? `<a href="${pr.url}" rel="noopener" target="_blank">${esc(T(pr.src))}</a>` : esc(T(pr.src))}.${pr.guess ? ' ' + esc(T(L('Measure the height yourself.', 'Высоту измерьте сами.', 'Висоту виміряйте самі.'))) : ''}`
     : esc(T(L('Type your board’s sizes, measured with calipers.', 'Впишите размеры своей платы, измеренные штангенциркулем.', 'Впишіть розміри своєї плати, виміряні штангенциркулем.')));
   $('#gbDims').hidden = v.gb === 'none';
   $('#guDims').hidden = !v.gu;
@@ -667,7 +669,7 @@ function renderGen() {
 
 // Top view with the lid off, and the USB end seen from outside.
 function drawCase(m, v) {
-  const o = m.outer, W = v.gwall, k = Math.min(560 / o.l, 300 / o.w), px = 44, py = 34;
+  const o = m.outer, W = v.gwall, k = Math.min(540 / o.l, 240 / o.w), px = 44, py = 34;
   const X = x => px + x * k, Y = y => py + (o.w - y) * k;
   const rect = (x0, y0, x1, y1, c) => `<rect class="${c}" x="${X(x0).toFixed(1)}" y="${Y(y1).toFixed(1)}" width="${((x1 - x0) * k).toFixed(1)}" height="${((y1 - y0) * k).toFixed(1)}"/>`;
   const text = (x, y, s, c = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}"${c ? ` class="${c}"` : ''}>${esc(s)}</text>`;
@@ -698,7 +700,8 @@ function drawCase(m, v) {
   }
   const hgt = top + H * k + 16;
   const label = T(L(`Case drawing: ${fmt(o.l, 1)} by ${fmt(o.w, 1)} mm, ${fmt(H, 1)} mm tall with the lid`, `Чертёж корпуса: ${fmt(o.l, 1)} на ${fmt(o.w, 1)} мм, высота с крышкой ${fmt(H, 1)} мм`, `Креслення корпусу: ${fmt(o.l, 1)} на ${fmt(o.w, 1)} мм, висота з кришкою ${fmt(H, 1)} мм`));
-  return `<svg viewBox="0 0 ${(px * 2 + o.l * k).toFixed(0)} ${hgt.toFixed(0)}" role="img" aria-label="${esc(label)}">${g.join('')}</svg>`;
+  const vw = (px * 2 + o.l * k).toFixed(0), vh = hgt.toFixed(0);
+  return `<svg viewBox="0 0 ${vw} ${vh}" width="${vw}" height="${vh}" role="img" aria-label="${esc(label)}">${g.join('')}</svg>`;
 }
 
 function download(which) {

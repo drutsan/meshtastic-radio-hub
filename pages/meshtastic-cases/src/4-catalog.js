@@ -10,6 +10,8 @@ const BAT_FILTER = {
   '2x18650': L('Two 18650 cells', 'Два элемента 18650', 'Два елементи 18650'),
   21700: L('One 21700 cell', 'Один элемент 21700', 'Один елемент 21700'),
 };
+// Integer-like keys come first in a JS object, so the menu takes its order from here.
+const BAT_ORDER = ['', 'lipo', '18650', '2x18650', '21700'];
 const BAT_BADGE = { lipo: L('flat LiPo', 'плоский LiPo', 'плаский LiPo'), 18650: '18650', '2x18650': L('two 18650', 'два 18650', 'два 18650'), 21700: '21700' };
 
 function pick(f) {

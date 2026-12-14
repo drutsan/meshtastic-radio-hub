@@ -27,9 +27,9 @@ function caseModel(p) {
   // Holes in an end wall: the panel runs across the box (u = y − W) and up from the floor (v = z − F).
   const wallHole = (name, hole, u, v, hw, hh) => {
     const m = 0.5;
-    if (v - hh - m < 0) errors.push(L(`The ${name.en} runs into the floor: raise it.`, `${name.ru} упирается в дно: поднимите его.`, `${name.uk} впирається в дно: підніміть його.`));
-    else if (v + hh + m > inner.h) errors.push(L(`The ${name.en} runs up into the lid’s lip (${fmt(inner.h, 1)} mm above the floor): lower it or add room above the board.`, `${name.ru} заходит под ободок крышки (${fmt(inner.h, 1)} мм над дном): опустите его или добавьте место над платой.`, `${name.uk} заходить під обідок кришки (${fmt(inner.h, 1)} мм над дном): опустіть його або додайте місце над платою.`));
-    else if (u - hw - m < 0 || u + hw + m > inner.w) errors.push(L(`The ${name.en} runs into a side wall: move it across.`, `${name.ru} упирается в боковую стенку: сдвиньте его поперёк.`, `${name.uk} впирається в бічну стінку: зсуньте його впоперек.`));
+    if (v - hh - m < 0) errors.push(L(`The ${name.en} runs into the floor: raise it.`, `${name.ru} упирается в дно: сместите выше.`, `${name.uk} впирається в дно: підніміть його.`));
+    else if (v + hh + m > inner.h) errors.push(L(`The ${name.en} runs up into the lid’s lip (${fmt(inner.h, 1)} mm above the floor): lower it or add room above the board.`, `${name.ru} заходит под ободок крышки (${fmt(inner.h, 1)} мм над дном): сместите ниже или добавьте место над платой.`, `${name.uk} заходить під обідок кришки (${fmt(inner.h, 1)} мм над дном): опустіть його або додайте місце над платою.`));
+    else if (u - hw - m < 0 || u + hw + m > inner.w) errors.push(L(`The ${name.en} runs into a side wall: move it across.`, `${name.ru} упирается в боковую стенку: сместите поперёк.`, `${name.uk} впирається в бічну стінку: зсуньте його впоперек.`));
     else return [hole(u, v, m)];
     return [];
   };

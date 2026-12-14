@@ -7,6 +7,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 # Loaded before the page: a fmt that keeps decimals, elements that keep their attributes, and a download
 # that keeps the file instead of saving it.
 cat > "$T/pre.js" <<'EOF'
+RH.T = x => x == null ? '' : typeof x === 'string' ? x : (x[RH.lang] ?? x.en ?? '');
 RH.fmt = (n, d = 0) => (typeof n === 'number' && isFinite(n) ? n.toFixed(d) : '—');
 {
   const base = RH.$, seen = new Set();
