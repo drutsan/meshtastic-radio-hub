@@ -50,8 +50,8 @@ if (typeof wires === 'function') {
     eq(find(ws, 'TXEN').from, 'GPIO 10');
     eq(ws.filter(w => w.kind === 'jumper').length, 0);
   });
-  t('SX1268 module gets the TCXO note and PR link', () => {
-    ok(checks('tenergy', 'e22_400m30s').some(c => /meshtastic\/firmware#12658/.test(c.text.en)));
+  t('SX1268 module gets the TCXO note and the TCXO_OPTIONAL build flag', () => {
+    ok(checks('tenergy', 'e22_400m30s').some(c => /meshtastic\/firmware#12657/.test(c.text.en) && /-D TCXO_OPTIONAL/.test(c.text.en)));
   });
   t('E22-900M33S warns about 8 dBm', () => ok(checks('promicro', 'e22_900m33s').some(c => /8 dBm/.test(c.text.en))));
   t('Pico + E22 is flagged: RXEN not driven', () => ok(checks('pico', 'e22_900m30s').some(c => c.level === 'bad')));
@@ -75,10 +75,19 @@ if (typeof wires === 'function') {
     eq(cs.map(c => c.level), ['info']);
   });
   t('SX1268 on a build without TCXO_OPTIONAL is flagged bad', () => {
-    ok(checks('tenergy', 'e22_400m30s').some(c => c.level === 'bad' && /12658/.test(c.text.en)));
+    ok(checks('tenergy', 'e22_400m30s').some(c => c.level === 'bad' && /12657/.test(c.text.en)));
   });
   t('SX1268 on a TCXO_OPTIONAL build is not flagged by the TCXO bug', () => {
-    for (const b of ['promicro', 'diy_v1_1', 'lilka']) ok(!checks(b, 'e22_400m30s').some(c => /12658/.test(c.text.en)), b);
+    for (const b of ['promicro', 'diy_v1_1', 'lilka']) ok(!checks(b, 'e22_400m30s').some(c => /12657/.test(c.text.en)), b);
+  });
+  t('SX1268 on a build without TCXO_OPTIONAL: the build command adds -D TCXO_OPTIONAL', () => {
+    ok(/PLATFORMIO_BUILD_FLAGS="-D TCXO_OPTIONAL" pio run -e t-energy-s3_e22 -t upload/.test(T(firmwareLine('tenergy', 'e22_400m30s'))), 'T-Energy');
+    ok(/PLATFORMIO_BUILD_FLAGS="-D TCXO_OPTIONAL" pio run -e EBYTE_ESP32-S3 -t upload/.test(T(firmwareLine('ebyte_s3', 'e22_400m22s'))), 'EBYTE');
+    ok(!/PLATFORMIO_BUILD_FLAGS/.test(T(firmwareLine('tenergy', 'e22_900m30s'))), 'not for the SX1262 module');
+    ok(/Web flasher/.test(T(firmwareLine('promicro', 'e22_400m30s'))), 'TCXO_OPTIONAL build stays on the web flasher');
+  });
+  t('no check sends people to the unmerged PR #12658', () => {
+    for (const [id, b] of Object.entries(BUILDS)) for (const m of b.modules) ok(!checks(id, m).some(c => /12658/.test(c.text.en + c.text.ru + c.text.uk)), id + ' ' + m);
   });
   t('ESP32-S3 GPIO 48 warning shows for the T-Energy build', () => ok(checks('tenergy', 'e22_900m30s').some(c => /GPIO 48/.test(c.text.en))));
   t('DIY V1 + E22 warns about RXEN and points to V1.1', () => ok(checks('diy_v1', 'e22_900m30s').some(c => c.level !== 'info' && /V1\.1/.test(c.text.en))));

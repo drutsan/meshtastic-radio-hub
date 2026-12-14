@@ -122,5 +122,18 @@ t('Pro Micro: short RST to GND twice', () => { const s = flashStep('promicro'); 
 t('other nRF52840 boards keep the double-press', () => { for (const id of ['techo', 'meshpocket', 't114', 'rak4631', 'xiao', 'wiol1']) ok(/double-press reset/i.test(flashStep(id)), id); });
 t('ESP32 boards get no bootloader text', () => ok(!/reset|bootloader/i.test(flashStep('heltecv3')), flashStep('heltecv3')));
 
+// ---- 5: SX1268 build flag ----
+const stepText = (id, reg) => steps(BOARDS.find(b => b.id === id), REGIONS.find(x => x[0] === reg)).map(([h, d]) => T(h) + ': ' + T(d)).join('\n');
+t('ESP32-S3 + E22-400M30S: the build step adds -D TCXO_OPTIONAL', () => {
+  const s = stepText('ebytes3', 'EU_433');
+  ok(s.includes('PLATFORMIO_BUILD_FLAGS="-D TCXO_OPTIONAL" pio run -e EBYTE_ESP32-S3 -t upload') && /#12657/.test(s), s);
+  ok(!/PLATFORMIO_BUILD_FLAGS/.test(stepText('ebytes3', 'EU_868')), 'not for the 868 MHz module');
+});
+t('no board text sends people to the unmerged PR #12658', () => ok(!/12658/.test(JSON.stringify(BOARDS))));
+t('the ESP32-S3 + E22 is no longer marked down at 433 MHz', () => {
+  const sc = reg => { plan(reg, 'base', 'diy'); return ranked.find(j => j.b.id === 'ebytes3').s; };
+  eq(sc('EU_433'), sc('EU_868'));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
