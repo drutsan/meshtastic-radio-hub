@@ -7,7 +7,8 @@ function cellName(lat, lon) {
   const la = Math.floor(lat), lo = Math.floor(lon);
   return (la >= 0 ? 'N' : 'S') + pad(Math.abs(la), 2) + (lo >= 0 ? 'E' : 'W') + pad(Math.abs(lo), 3);
 }
-const fileError = (en, ru) => new Error(T(L(en, ru)));
+// A user-facing reading error: message in the current language, text as an EN/RU pair for later language switches.
+const fileError = (en, ru) => Object.assign(new Error(T(L(en, ru))), { text: L(en, ru) });
 
 // h: Int16Array or Float32Array, row-major from the north; nodata: a value that marks a hole, or null.
 function makeGrid({ north, west, dlat, dlon, cols, rows, h, nodata = null }) {
@@ -133,8 +134,8 @@ function readTerrainFile(fileName, bytes) {
   if (head === 'RHT1') return readTerrainBin(bytes);
   if (head === 'II*\0' || head === 'MM\0*') return readGeoTiff(bytes);
   if (/\.hgt$/i.test(fileName)) return readHgt(bytes, fileName);
-  throw fileError(`${fileName}: unsupported file. Use a Copernicus .tif tile or an SRTM .hgt file.`,
-    `${fileName}: этот файл не подходит. Нужен тайл Copernicus .tif или файл SRTM .hgt.`);
+  throw fileError('Unsupported file. Use a Copernicus .tif tile or an SRTM .hgt file.',
+    'Этот файл не подходит. Нужен тайл Copernicus .tif или файл SRTM .hgt.');
 }
 
 // All the cells a profile can read: loaded grids, plus open-sea cells that count as 0 m.

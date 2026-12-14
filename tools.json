@@ -9,7 +9,7 @@
    "en": "Radio hub: free Meshtastic and LoRa tools",
    "ru": "Радиохаб: бесплатные инструменты для Meshtastic и LoRa"
   },
-  "desc": "Free browser tools for Meshtastic and LoRa radio: pick a board and wire it, find your channel frequency and airtime, work out a link budget and antenna lengths, and read a boot log. Nothing is uploaded.",
+  "desc": "Free browser tools for Meshtastic and LoRa radio: pick a board and wire it, find your channel frequency and airtime, work out a link budget, a terrain profile and antenna lengths, and read a boot log. Nothing is uploaded.",
   "kicker": {
    "en": "Free tools · Meshtastic and LoRa",
    "ru": "Бесплатные инструменты · Meshtastic и LoRa"
@@ -165,6 +165,35 @@
     "ru": "Запас радиолинии для пресета Meshtastic, дальность в свободном пространстве и до горизонта, потери в кабеле и разъёмах и просвет зоны Френеля."
    },
    "desc": "LoRa and Meshtastic link budget calculator: link margin per preset, free-space range, radio horizon, coax and connector loss, and Fresnel zone clearance. Runs in your browser."
+  },
+  {
+   "slug": "lora-path-profile",
+   "group": "plan",
+   "short": {
+    "en": "Path",
+    "ru": "Трасса"
+   },
+   "name": {
+    "en": "Path profile",
+    "ru": "Профиль трассы"
+   },
+   "title": {
+    "en": "LoRa path profile over real terrain",
+    "ru": "Профиль трассы LoRa по реальному рельефу"
+   },
+   "kicker": {
+    "en": "Plan · terrain",
+    "ru": "План · рельеф"
+   },
+   "lede": {
+    "en": "Two points and two antenna heights in; the terrain cut between them, the Fresnel zone, whether hills block it, the loss they add and how much higher an antenna needs to go.",
+    "ru": "На входе две точки и высоты антенн; на выходе разрез рельефа между ними, зона Френеля, закрывают ли её холмы, сколько они добавляют потерь и на сколько поднять антенну."
+   },
+   "card": {
+    "en": "The real terrain between two points with the Fresnel zone: clear, partly blocked or blocked, the knife-edge loss and the antenna raise that clears it. Ukraine built in, other areas from Copernicus tiles you add.",
+    "ru": "Реальный рельеф между двумя точками с зоной Френеля: свободна, частично или полностью закрыта, потери на препятствии и подъём антенны, который её освобождает. Украина встроена, другие места — из тайлов Copernicus, которые вы добавите."
+   },
+   "desc": "LoRa and Meshtastic path profile: the terrain between two points with Earth curvature and the first Fresnel zone, a clear or blocked verdict, the knife-edge loss and the antenna raise needed. Built-in terrain for Ukraine; runs in your browser."
   },
   {
    "slug": "lora-antenna-calculator",

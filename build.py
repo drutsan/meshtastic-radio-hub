@@ -5,7 +5,7 @@ dist/perunlight/  served at https://perunlight.com/tools/ (site-relative links, 
 docs/             served from GitHub Pages (absolute links back to perunlight.com, no personal details)
 
 Each tool lives in pages/<slug>/: body.html (everything under the hero) and either app.js or src/*.js
-(joined in name order into one strict-mode block). The shell (header, hub bar, hero, footer) and the
+(joined in name order into one strict-mode block). Anything in pages/<slug>/static/ is copied as it is. The shell (header, hub bar, hero, footer) and the
 shared strings come from tools.json and shell/.
 """
 import hashlib
@@ -229,8 +229,15 @@ def build(target):
         page = '\n'.join([head(title, desc, canonical, rel, versions, target, slug), header(site, rel, slug),
                           f'<main id="main">\n{hero(site, slug)}\n{body}\n</main>', footer(site, rel, target), scripts, '</body>\n</html>\n'])
         (dest / 'index.html').write_text(page)
+        static = ROOT / 'pages' / slug / 'static' if slug else None
+        if static and static.is_dir():
+            shutil.copytree(static, dest, dirs_exist_ok=True)
+            copied = sum(1 for p in static.rglob('*') if p.is_file())
+            print(f'{target}: {slug}/static: {copied} files copied')
     files = sorted(p.relative_to(out).as_posix() for p in out.rglob('*') if p.is_file())
-    print(target, len(files), 'files:', ', '.join(files))
+    shown = [f for f in files if '/terrain/' not in f]
+    terrain = len(files) - len(shown)
+    print(target, len(files), 'files:', ', '.join(shown) + (f' (+{terrain} terrain files)' if terrain else ''))
 
 
 if __name__ == '__main__':

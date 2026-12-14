@@ -72,6 +72,13 @@ t('terrain set: sea cells are 0 m, unknown cells null', () => {
   approx(s.height(10.5, 20.5), 166);  // inside the cell; lat 11.0 exactly belongs to N11E020 by floor
 });
 
+t('reading errors carry an EN/RU pair for language switches', () => {
+  let e = null;
+  try { readTerrainFile('photo.tif', new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0])); } catch (x) { e = x; }
+  ok(e && e.text && /tif/.test(e.text.en) && /tif/.test(e.text.ru), e && e.message);
+  ok(!/photo/.test(e.text.en), 'the file name is added by the page, once');
+});
+
 // ---- Task 3: coordinates and geodesy ----
 const near = (p, lat, lon, e = 1e-4) => ok(p && Math.abs(p.lat - lat) < e && Math.abs(p.lon - lon) < e, JSON.stringify(p));
 t('decimal with dot', () => near(parseCoord('49.8397, 24.0297'), 49.8397, 24.0297));
