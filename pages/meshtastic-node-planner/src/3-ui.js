@@ -62,6 +62,11 @@ const UI = {
   altH: { en: 'Also fits', ru: 'Тоже подойдут', uk: 'Також підійдуть' },
   use: { en: 'Use this', ru: 'Выбрать', uk: 'Вибрати' },
   backTop: { en: 'Back to the best fit', ru: 'Вернуть лучший вариант', uk: 'Повернути найкращий варіант' },
+  weakReady: { en: 'No ready device fits this', ru: 'Готового устройства под это нет', uk: 'Готового пристрою під це немає' },
+  weak: { en: 'No board in the list fits this well', ru: 'Ни одна плата из списка для этого толком не подходит', uk: 'Жодна плата зі списку для цього як слід не підходить' },
+  weakLede: { en: (n) => `The closest one, ${n}, is made for other uses, so it is not suggested here.`, ru: (n) => `Ближайший вариант, ${n}, сделан для другого, и конструктор его не предлагает.`, uk: (n) => `Найближчий варіант, ${n}, зроблено для іншого, і конструктор його не пропонує.` },
+  weakTry: { en: (b, n) => `${b} fits better: the planner suggests ${n}.`, ru: (b, n) => `Лучше подойдёт вариант «${b}»: конструктор предлагает ${n}.`, uk: (b, n) => `Краще підійде варіант «${b}»: конструктор пропонує ${n}.` },
+  weakShow: { en: (b) => `Show ${b}`, ru: (b) => `Показать «${b}»`, uk: (b) => `Показати «${b}»` },
   none: { en: 'Nothing in this list fits all of your choices.', ru: 'Ни одна плата из списка не подходит под все условия.', uk: 'Жодна плата зі списку не відповідає всім умовам.' },
   noneWhy: { en: 'What ruled boards out:', ru: 'Что отсеяло платы:', uk: 'Що відсіяло плати:' },
   th: { en: ['Board', 'Type', 'Radio · CPU', 'Bands', 'GPS', 'Screen', 'Power', 'Flasher name', 'For your choices'], ru: ['Плата', 'Тип', 'Радио · CPU', 'Диапазоны', 'GPS', 'Экран', 'Питание', 'Имя во флешере', 'Под ваш выбор'], uk: ['Плата', 'Тип', 'Радіо · CPU', 'Діапазони', 'GPS', 'Екран', 'Живлення', 'Назва у флешері', 'Під ваш вибір'] },
@@ -71,6 +76,7 @@ const UI = {
   topPick: { en: 'Best fit', ru: 'Лучший вариант', uk: 'Найкращий варіант' },
   alt: { en: 'Also fits', ru: 'Подходит', uk: 'Підходить' },
   fits: { en: 'Fits', ru: 'Подходит', uk: 'Підходить' },
+  poor: { en: 'Poor fit', ru: 'Плохо подходит', uk: 'Погано підходить' },
   out: {
     band: { en: (f) => `No ${T(FAM[f])} version`, ru: (f) => `Нет версии ${T(FAM[f])}`, uk: (f) => `Немає версії ${T(FAM[f])}` },
     build: { en: () => 'Other build type', ru: () => 'Другой способ сборки', uk: () => 'Інший спосіб збирання' },
@@ -116,11 +122,13 @@ function save() {
 const region = () => REGIONS.find(r => r[0] === S.r);
 
 // ---- scoring ----
-function judge(b) {
+// Below this score a board is a poor match for the use: the planner says so instead of calling it the best fit.
+const MIN_FIT = 2;
+function judge(b, bt = S.b) {
   const fam = region()[5], why = [], out = [];
   if (!b.bands.includes(fam)) out.push(['band', fam]);
-  if (S.b === 'ready' && b.kind !== 'ready') out.push(['build']);
-  if (S.b === 'kit' && b.kind === 'diy') out.push(['build']);
+  if (bt === 'ready' && b.kind !== 'ready') out.push(['build']);
+  if (bt === 'kit' && b.kind === 'diy') out.push(['build']);
   const m = S.m;
   if ((m.includes('gps') || S.u === 'tracker') && b.gps === 'no') out.push(['gps']);
   if (m.includes('screen') && b.screen === 'no') out.push(['screen']);
@@ -135,13 +143,13 @@ function judge(b) {
     case 'standalone': add(b.kbd ? 5 : 0, b.kbd && 'kbd'); add(battIn ? 2 : 0, battIn && 'battIn'); add(b.gps === 'in' ? 1 : 0, b.gps === 'in' && 'gpsIn'); add(b.lp ? 1 : 0, b.lp && 'lp'); break;
     case 'tracker': add(b.gps === 'in' ? 4 : 1, b.gps === 'in' && 'gpsIn'); add(b.lp ? 3 : 0, b.lp && 'lp'); add(battIn ? 2 : 0, battIn && 'battIn'); add(b.small ? 2 : 0, b.small && 'small'); if (b.fixed) s -= 6; if (b.kbd) s -= 2; break;
     case 'home': add(b.wifi ? 3 : 0, b.wifi && 'wifi'); add(b.screen !== 'no' ? 1 : 0, b.screen !== 'no' && 'screen'); add(b.ant === 'sma' ? 2 : b.ant !== 'int' ? 1 : 0, b.ant !== 'int' && 'ext'); if (b.fixed) s -= 2; if (b.kbd) s -= 3; break;
-    case 'solar': add(b.lp ? 5 : -3, b.lp && 'lpSolar'); add(b.solar ? 3 : 0, b.solar && 'solar'); add(b.rugged ? 3 : 0, b.rugged && 'rugged'); add(b.ant !== 'int' ? 1 : 0, b.ant !== 'int' && 'ext'); if (b.kbd) s -= 3; if (!b.solar) s -= b.kind === 'diy' ? 1 : b.fixed ? 2 : 6; break;
+    case 'solar': add(b.lp ? 5 : -3, b.lp && 'lpSolar'); add(b.solar ? 3 : 0, b.solar && 'solar'); add(b.rugged ? 3 : 0, b.rugged && 'rugged'); add(b.ant !== 'int' ? 1 : 0, b.ant !== 'int' && 'ext'); if (b.kbd) s -= 3; if (!b.solar) s -= b.kind === 'diy' ? 1 : b.fixed ? 2 : b.kind === 'ready' ? 9 : 6; break; // a sealed handheld cannot take a panel
     case 'base': add(b.tx >= 27 ? 3 : 0, b.tx >= 27 && 'tx'); add(b.ant === 'sma' || b.ant === 'n' ? 2 : 0, (b.ant === 'sma' || b.ant === 'n') && 'sma'); add(b.wifi ? 2 : 0, b.wifi && 'wifi'); add(b.baseSt ? 3 : 0); if (b.kbd) s -= 2; if (!b.fixed && b.batt === 'in') s -= 2; break;
   }
-  if (S.b === 'kit') s += b.kind === 'dev' ? 4 : 0;
-  if (S.b === 'diy') { if (b.kind === 'diy') add(6, 'diy'); else if (b.kind === 'ready') s -= 3; }
+  if (bt === 'kit') s += b.kind === 'dev' ? 4 : 0;
+  if (bt === 'diy') { if (b.kind === 'diy') add(6, 'diy'); else if (b.kind === 'ready') s -= 3; }
   if (b.badFam?.[fam]) s -= 5;
-  if (b.kind === 'ready' && S.b === 'ready') why.push('ready');
+  if (b.kind === 'ready' && bt === 'ready') why.push('ready');
   if (b.gone) s -= 4;
   return { b, s, why, out };
 }

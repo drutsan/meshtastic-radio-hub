@@ -79,25 +79,36 @@ let ranked = [];
 function render() {
   const r = region(), fam = r[5];
   $('#rinfo').innerHTML = UI.regionInfo[lang](r);
-  ranked = BOARDS.map(judge);
+  ranked = BOARDS.map(b => judge(b));
   const fit = ranked.filter(j => !j.out.length).sort((a, b) => b.s - a.s);
   let top = fit[0], picked = false;
   if (S.pick) { const j = fit.find(j => j.b.id === S.pick); if (j) { top = j; picked = j !== fit[0]; } }
-  const alts = fit.filter(j => j !== top && j.s > 0 && j.s >= fit[0].s - 6).slice(0, 3);
+  if (top && !picked && top.s < MIN_FIT) top = null;
+  const alts = fit.filter(j => j !== top && j.s >= MIN_FIT && j.s >= fit[0].s - 6).slice(0, 3);
   const useName = T(USES.find(u => u[0] === S.u)[1]), buildName = T(BUILDS.find(x => x[0] === S.b)[1]);
-  $('#kicker').textContent = `${picked ? T(UI.yourPick) : T(UI.best)} · ${r[0]} · ${useName} · ${buildName}`;
+  $('#kicker').textContent = `${top ? `${picked ? T(UI.yourPick) : T(UI.best)} · ` : ''}${r[0]} · ${useName} · ${buildName}`;
   const show = !!top;
   ['#partsband', '#stepsband', '#powerband'].forEach(s => $(s).hidden = !show);
   if (!show) {
-    $('#verdict').textContent = T(UI.none);
+    const weak = fit.length > 0;
     $('#lede').textContent = '';
     $('#facts').innerHTML = '';
-    const counts = {};
-    ranked.forEach(j => j.out.forEach(o => { const k = o[0]; counts[k] = (counts[k] || 0) + 1; }));
-    $('#why').innerHTML = `<div class="empty"><p>${esc(T(UI.noneWhy))}</p><ul>${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<li>${esc(UI.out[k][lang](fam))}: ${n}</li>`).join('')}</ul><p>${esc(T(UI.relax))}</p></div>`;
+    if (weak) {
+      // Boards fit the choices but only poorly: say so and point to the other build type if it has a real fit.
+      const other = { ready: 'kit', kit: 'diy', diy: 'kit' }[S.b], otherName = T(BUILDS.find(x => x[0] === other)[1]);
+      const better = BOARDS.map(b => judge(b, other)).filter(j => !j.out.length).sort((a, b) => b.s - a.s)[0];
+      $('#verdict').textContent = T(S.b === 'ready' ? UI.weakReady : UI.weak);
+      $('#lede').textContent = T(UI.weakLede)(fit[0].b.name);
+      $('#why').innerHTML = `<div class="empty">${better && better.s >= MIN_FIT ? `<p>${esc(T(UI.weakTry)(otherName, better.b.name))}</p><p><button class="btn" type="button" data-build="${other}">${esc(T(UI.weakShow)(otherName))}</button></p>` : `<p>${esc(T(UI.relax))}</p>`}</div>`;
+    } else {
+      $('#verdict').textContent = T(UI.none);
+      const counts = {};
+      ranked.forEach(j => j.out.forEach(o => { const k = o[0]; counts[k] = (counts[k] || 0) + 1; }));
+      $('#why').innerHTML = `<div class="empty"><p>${esc(T(UI.noneWhy))}</p><ul>${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<li>${esc(UI.out[k][lang](fam))}: ${n}</li>`).join('')}</ul><p>${esc(T(UI.relax))}</p></div>`;
+    }
     $('#alts').innerHTML = '';
     table(null, fit, fam);
-    $('#jumpT').textContent = T(UI.none);
+    $('#jumpT').textContent = T(weak ? (S.b === 'ready' ? UI.weakReady : UI.weak) : UI.none);
     jump();
     save();
     return;
@@ -145,7 +156,7 @@ $('#jump').addEventListener('click', e => { e.preventDefault(); $('#out').scroll
 function table(top, fit, fam) {
   const th = T(UI.th), q = ($('#q').value || '').trim().toLowerCase();
   const rows = ranked.filter(j => !q || [j.b.name, j.b.chip, j.b.mcu, j.b.flash, ...j.b.bands.map(famShort), T(UI.kind[j.b.kind])].join(' ').toLowerCase().includes(q));
-  const status = j => j === top ? T(UI.topPick) : j.out.length ? UI.out[j.out[0][0]][lang](fam) : fit.indexOf(j) > 0 && fit.indexOf(j) < 4 ? T(UI.alt) : T(UI.fits);
+  const status = j => j === top ? T(UI.topPick) : j.out.length ? UI.out[j.out[0][0]][lang](fam) : j.s < MIN_FIT ? T(UI.poor) : fit.indexOf(j) > 0 && fit.indexOf(j) < 4 ? T(UI.alt) : T(UI.fits);
   $('#tbl').innerHTML = `<thead><tr>${th.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` + rows.map(j => {
     const b = j.b;
     return `<tr${j === top ? ' class="pick"' : ''}><td>${esc(b.name)}</td><td>${esc(T(UI.kind[b.kind]))}</td><td>${esc(b.chip)} · ${esc(b.mcu)}</td><td>${esc(b.bands.map(famShort).join(', '))}</td><td>${esc(T(UI.gps[b.gps]))}</td><td>${esc(T(UI.screen[b.screen]))}${b.kbd ? ' + ⌨' : ''}</td><td>${esc(T(b.battNote))}</td><td><code>${esc(b.flash)}</code></td><td${j.out.length ? ' class="no"' : ''}>${esc(status(j))}</td></tr>`;
@@ -176,6 +187,12 @@ for (const [el, key] of [['#use', 'u'], ['#build', 'b']]) $(el).addEventListener
   render();
 });
 $('#musts').addEventListener('change', () => { S.m = [...$('#musts').querySelectorAll('input:checked')].map(i => i.value); S.pick = null; render(); });
+$('#why').addEventListener('click', e => {
+  const p = e.target.closest('[data-build]'); if (!p) return;
+  S.b = p.dataset.build; S.pick = null;
+  $('#build').querySelectorAll('.opt').forEach(x => x.setAttribute('aria-checked', String(x.dataset.v === S.b)));
+  render();
+});
 $('#alts').addEventListener('click', e => { const p = e.target.closest('[data-pick]'); if (!p) return; S.pick = p.dataset.pick; render(); $('#out').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
 for (const [id, key] of [['#ma', 'ma'], ['#sun', 'sun'], ['#days', 'days']]) $(id).addEventListener('input', e => {
   const v = parseFloat(e.target.value); if (!(v > 0)) return;
