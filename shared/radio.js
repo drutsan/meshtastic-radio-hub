@@ -107,12 +107,19 @@ function djb2(str) {
 // 2.8+: RadioInterface::frequencySlotCount / resolveFrequencySlot / applyModemConfig.
 // 2.7:  numChannels = floor(span / bw), slot = (channel_num ? channel_num - 1 : hash) % numChannels.
 // cfg: { fw: '28'|'27', region, usePreset, preset, bw, sf, cr, channelNum, overrideFreq, offset, name }
+// With a preset, cr is the coding_rate setting (0 = none): applyModemConfig still applies a value of 5–8,
+// in 2.8 only above the preset's own rate, in 2.7 whenever it differs.
 const f32 = Math.fround;
 function radioPlan(cfg) {
   const r = REGION[cfg.region];
   const v27 = cfg.fw === '27';
   const [, spacing, padding] = v27 ? [null, 0, 0] : PROFILES[r.prof];
   let params = cfg.usePreset ? presetParams(cfg.preset, r) : { bw: cfg.bw, sf: cfg.sf, cr: cfg.cr };
+  let crIgnored = false;
+  if (cfg.usePreset && cfg.cr >= 5 && cfg.cr <= 8 && cfg.cr !== params.cr) {
+    if (v27 || cfg.cr > params.cr) params = { ...params, cr: cfg.cr };
+    else crIgnored = true;
+  }
   let bwClamped = false;
   const span = f32(f32(r.b) - f32(r.a));
   const edges = f32(spacing + padding * 2);
@@ -137,7 +144,7 @@ function radioPlan(cfg) {
   const freq = (cfg.overrideFreq > 0 ? cfg.overrideFreq : centre) + (cfg.offset || 0);
   // Upper edge of the top slot's occupied bandwidth past the band end, in MHz (round() can add a slot that sticks out)
   const overhang = count ? Math.max(0, r.a + padding + (count - 1) * width + params.bw / 1000 - r.b) : 0;
-  return { r, params, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, overhang };
+  return { r, params, crIgnored, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, overhang };
 }
 
 // Time on air: RadioInterface::computeTimeOnAirMsec (explicit header, CRC on, LDRO above 16 ms symbols)

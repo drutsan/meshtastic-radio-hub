@@ -5,6 +5,7 @@ const D = {
   setH: L('Your settings', 'Ваши настройки', 'Ваші налаштування'),
   fw: L('Firmware', 'Прошивка', 'Прошивка'), fw28: L('2.8 or later', '2.8 и новее', '2.8 і новіша'), fw27: L('2.7.x', '2.7.x', '2.7.x'),
   region: L('Region', 'Регион', 'Регіон'), preset: L('Modem preset', 'Пресет модема', 'Пресет модема'),
+  pcr: L('Coding rate', 'Скорость кодирования', 'Швидкість кодування'),
   bw: L('Bandwidth, kHz', 'Полоса, кГц', 'Смуга, кГц'), sf: L('Spreading factor', 'Коэффициент расширения (SF)', 'Коефіцієнт розширення (SF)'), cr: L('Coding rate 4/x', 'Скорость кодирования 4/x', 'Швидкість кодування 4/x'),
   name: L('Primary channel name', 'Имя основного канала', 'Назва основного каналу'),
   nameHint: L("Leave empty for the default channel. Only the primary channel's name can move the frequency.", 'Оставьте пустым для канала по умолчанию. Частоту может сдвинуть только имя основного канала.', 'Залиште порожнім для каналу за замовчуванням. Частоту може зсунути лише назва основного каналу.'),
@@ -32,7 +33,7 @@ const D = {
 const MSG_DEFAULT = L('On my way, about 20 minutes', 'Выезжаю, буду минут через 20', 'Виїжджаю, буду хвилин за 20');
 
 const defRegion = DEFAULT_REGION;
-const DEFAULTS = { fw: '28', r: defRegion, p: '', n: '', bw: 250, sf: 11, cr: 5, s: 0, o: 0, f: 0, pki: false, sig: false };
+const DEFAULTS = { fw: '28', r: defRegion, p: '', n: '', bw: 250, sf: 11, cr: 5, pcr: 0, s: 0, o: 0, f: 0, pki: false, sig: false };
 const S = { ...DEFAULTS };
 function readHash() {
   const qs = new URLSearchParams(location.hash.slice(1));
@@ -42,6 +43,7 @@ function readHash() {
   if (PRESETS[qs.get('p')] || qs.get('p') === 'CUSTOM') S.p = qs.get('p');
   if (qs.has('n')) S.n = qs.get('n').slice(0, 11);
   for (const k of ['bw', 'sf', 'cr', 's', 'o', 'f']) if (qs.has(k) && qs.get(k) !== '' && isFinite(+qs.get(k))) S[k] = +qs.get(k);
+  if (['5', '6', '7', '8'].includes(qs.get('pcr'))) S.pcr = +qs.get('pcr');
   S.pki = qs.get('pki') === '1'; S.sig = qs.get('sig') === '1';
 }
 readHash();
@@ -57,7 +59,10 @@ function validRegion() { const list = regionsFor(S.fw); if (!list.includes(REGIO
 function cfg(extra = {}) {
   const r = REGION[S.r];
   const custom = S.p === 'CUSTOM';
-  return { fw: S.fw, region: S.r, usePreset: !custom, preset: custom ? r.def : S.p, bw: S.bw, sf: S.sf, cr: S.cr, channelNum: S.s, overrideFreq: S.o, offset: S.f, name: S.n, ...extra };
+  const c = { fw: S.fw, region: S.r, usePreset: !custom, preset: custom ? r.def : S.p, bw: S.bw, sf: S.sf, cr: S.cr, channelNum: S.s, overrideFreq: S.o, offset: S.f, name: S.n, ...extra };
+  // With a preset, cr is the coding_rate setting the firmware still reads (0 = the preset's own)
+  if (c.usePreset && !('cr' in extra)) c.cr = S.pcr;
+  return c;
 }
 
 function buildForm() {
@@ -81,7 +86,10 @@ function buildForm() {
   }).join('') + `<option value="CUSTOM"${S.p === 'CUSTOM' ? ' selected' : ''}>${esc(T(L('Custom: bandwidth, SF, CR', 'Свои: полоса, SF, CR', 'Власні: смуга, SF, CR')))}</option>`;
   $('#bw').innerHTML = [7.8, 10.4, 15.6, 20.8, 31.25, 41.7, 62.5, 125, 250, 500, ...(reg.wide ? [203.125, 406.25, 812.5, 1625] : [])]
     .map(b => `<option value="${b}"${b === S.bw ? ' selected' : ''}>${fmt(b, b % 1 ? (b * 10 % 1 ? 3 : 1) : 0)}</option>`).join('');
+  const ownCr = S.p === 'CUSTOM' ? 5 : presetParams(S.p, reg).cr;
+  $('#pcr').innerHTML = [0, 5, 6, 7, 8].map(n => `<option value="${n}"${n === S.pcr ? ' selected' : ''}>${n ? `4/${n}` : esc(T(L(`As the preset (4/${ownCr})`, `Как в пресете (4/${ownCr})`, `Як у пресеті (4/${ownCr})`)))}</option>`).join('');
   $('#fw').value = S.fw;
+  $('#pcrField').hidden = S.p === 'CUSTOM';
   $('#custom').hidden = S.p !== 'CUSTOM';
   $('#sf').value = S.sf; $('#cr').value = S.cr;
   $('#name').value = S.n;
@@ -112,6 +120,15 @@ function render() {
   if (reg.since) rnote += ' · ' + T(L('firmware 2.8 or later', 'прошивка 2.8 и новее', 'прошивка 2.8 і новіша'));
   if (reg.ham) rnote += ' · ' + T(L('licensed operators only', 'только для лицензированных операторов', 'лише для ліцензованих операторів'));
   $('#rnote').textContent = rnote;
+  // Coding rate on top of a preset
+  if (S.p !== 'CUSTOM') {
+    const own = presetParams(S.p, reg).cr, name = PRESETS[S.p].name, set = S.pcr;
+    $('#pcrNote').textContent = T(!set ? L("Change it only if you set Coding rate in the LoRa settings: the firmware still applies it with a preset.", 'Меняйте, только если задали «Скорость кодирования» в настройках LoRa: прошивка применяет её и с пресетом.', 'Змінюйте, лише якщо задали «Швидкість кодування» в налаштуваннях LoRa: прошивка застосовує її і з пресетом.')
+      : set === own ? L(`The preset's own rate.`, 'Это скорость самого пресета.', 'Це швидкість самого пресету.')
+      : plan.crIgnored ? L(`Firmware 2.8 only raises the coding rate, so ${name} stays at 4/${own}. Firmware 2.7 would send at 4/${set}.`, `Прошивка 2.8 только повышает скорость кодирования, поэтому ${name} остаётся на 4/${own}. Прошивка 2.7 передавала бы на 4/${set}.`, `Прошивка 2.8 лише підвищує швидкість кодування, тому ${name} лишається на 4/${own}. Прошивка 2.7 передавала б на 4/${set}.`)
+      : S.fw === '27' && set < own ? L(`Firmware 2.7 takes any rate you set: 4/${set} instead of the preset's 4/${own}. Firmware 2.8 would ignore it.`, `Прошивка 2.7 берёт любую заданную скорость: 4/${set} вместо 4/${own} пресета. Прошивка 2.8 её бы проигнорировала.`, `Прошивка 2.7 бере будь-яку задану швидкість: 4/${set} замість 4/${own} пресету. Прошивка 2.8 її б проігнорувала.`)
+      : L(`The firmware sends at 4/${set} instead of the preset's 4/${own}: longer on air, a little more robust. The rate travels in each packet header, so other nodes still hear it.`, `Прошивка передаёт на 4/${set} вместо 4/${own} пресета: дольше в эфире, чуть устойчивее. Скорость указана в заголовке каждого пакета, так что другие узлы его слышат.`, `Прошивка передає на 4/${set} замість 4/${own} пресету: довше в ефірі, трохи стійкіше. Швидкість указано в заголовку кожного пакета, тож інші вузли його чують.`));
+  }
 
   // Frequency
   $('#freq').innerHTML = plan.count ? `${fmt(plan.freq, plan.freq < 1000 && params.bw < 100 ? 4 : 3)}<small>${T(MHZ)}</small>` : '—';
@@ -348,6 +365,7 @@ function save() {
   p.set('r', S.r); p.set('p', S.p);
   if (S.n) p.set('n', S.n);
   if (S.p === 'CUSTOM') { p.set('bw', S.bw); p.set('sf', S.sf); p.set('cr', S.cr); }
+  else if (S.pcr) p.set('pcr', S.pcr);
   if (S.s) p.set('s', S.s); if (S.o) p.set('o', S.o); if (S.f) p.set('f', S.f);
   if (S.pki) p.set('pki', '1'); if (S.sig) p.set('sig', '1');
   history.replaceState(null, '', '#' + p.toString());
@@ -372,6 +390,7 @@ $('#form').addEventListener('change', e => {
   if (t.id === 'region') { S.r = t.value; buildForm(); }
   if (t.id === 'preset') { S.p = t.value; if (S.p === 'CUSTOM') { const pp = presetParams(REGION[S.r].def, REGION[S.r]); S.bw = pp.bw; S.sf = pp.sf; S.cr = pp.cr; } buildForm(); }
   if (t.id === 'bw') S.bw = +t.value;
+  if (t.id === 'pcr') S.pcr = +t.value;
   render();
 });
 $('#form').addEventListener('submit', e => e.preventDefault());
