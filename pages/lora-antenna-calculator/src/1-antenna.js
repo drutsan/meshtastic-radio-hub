@@ -166,6 +166,7 @@ function render() {
   $('#knote').textContent = T(S.d > d.l / 20
     ? L(`k = ${kf} at ${fm} MHz, taken for ${thick}: the formula holds up to λ/20`, `k = ${kf} на частоте ${fm} МГц, взят для ${thick}: формула годится до λ/20`, `k = ${kf} на частоті ${fm} МГц, узято для ${thick}: формула придатна до λ/20`)
     : L(`k = ${kf} at ${fm} MHz`, `k = ${kf} на частоте ${fm} МГц`, `k = ${kf} на частоті ${fm} МГц`));
+  $('#fnote').hidden = BAD.has('f'); $('#knote').hidden = BAD.has('d'); // they would show the old value
   const used = [['f', `${fm} ${MHZ()}`], ['d', mmT(Math.min(S.d, d.l / 20))], ...(S.t === 'coco' ? [['vf', `VF ${fmt(S.vf, 2)}`], ['seg', T(L(`${S.seg} segments`, `число секций ${S.seg}`, `кількість секцій ${S.seg}`))]] : [])]
     .filter(([id]) => BAD.has(id)).map(u => u[1]).join(', ');
   $('#stale').innerHTML = used ? callout('bad', T(L(`<b>Not for what you typed.</b> A marked field is out of range, so the cut list is still for the last good values: ${used}.`, `<b>Не для введённых значений.</b> Отмеченное поле вне диапазона, поэтому размеры пока даны для последних верных значений: ${used}.`, `<b>Не для введених значень.</b> Позначене поле поза діапазоном, тому розміри поки що для останніх правильних значень: ${used}.`))) : '';

@@ -156,6 +156,12 @@ t('a frequency out of range is marked with its limits, and the cut list says wha
   ok(/not for what you typed/i.test(html('#stale')) && /433\.875 MHz/.test(html('#stale')), html('#stale'));
   type('f', 868); ok(isGood('f'), 'still marked'); ok(html('#stale') === '', html('#stale')); ok(S.f === 868);
 });
+t('the λ and k notes under a marked field are hidden, not left showing the old value', () => {
+  go(''); type('f', 3000); ok(RH.$('#fnote').hidden === true, 'λ note shown');
+  type('f', 433); ok(RH.$('#fnote').hidden === false, 'λ note gone for good');
+  type('d', 30); ok(RH.$('#knote').hidden === true, 'k note shown');
+  type('d', 1); ok(RH.$('#knote').hidden === false, 'k note gone for good');
+});
 t('an emptied field is marked too', () => {
   go(''); type('f', ''); ok(isBad('f') && /type a number/i.test(errText('f')), errText('f'));
 });
