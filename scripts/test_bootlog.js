@@ -171,6 +171,17 @@ t('a recovery that works adds no probe and no fault', () => {
   ok(!find(F, /went down/), list(F));
 });
 
+// ---- 4. the -707 advice ----
+t('-707 puts the TCXO module without voltage first, and says why', () => {
+  const { F } = D(log('INFO  | ??:??:?? 0 SX126x init result -707', 'WARN  | ??:??:?? 0 No SX1262 radio'));
+  const f = find(F, /oscillator/); ok(f, list(F));
+  ok(/RadioLib 7\.5/.test(f.means.en) && /2\.7\.18/.test(f.means.en), f.means.en);
+  ok(/TCXO that got no voltage or the wrong one/.test(f.means.en), f.means.en);
+  ok(!/must leave it undefined/.test(f.todo[0].en), f.todo[0].en);
+  renderRef();
+  ok(/RadioLib 7\.5/.test(String(RH.$('#rl').innerHTML)), 'reference table');
+});
+
 // ---- 7. serial monitor timestamps ----
 // Arduino IDE "12:00:00.123 -> "; PlatformIO's time filter "%H:%M:%S.%f"[:-3] + " > " (platformio/device/monitor/filters/time.py).
 t('timestamp prefixes do not hide the rst: and Backtrace: lines', () => {
