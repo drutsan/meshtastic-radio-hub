@@ -211,5 +211,48 @@ t('reset, a new link and a region pick clear the marks', () => {
   ok(isGood('f') && S.f === +defaultFreq('EU_868').toFixed(3), 'region: ' + S.f);
 });
 
+// Review fixes. Links from before the diameter field carried a shortening factor k (k=, 0.85–1).
+const knote = () => String(RH.$('#knote').textContent);
+t('an old link with k= keeps its shortening factor as a diameter', () => {
+  go('#f=868&t=dipole&k=0.95');
+  near(kFor(lam(868), S.d), 0.95, 0.0005, 'k from the diameter');
+  ok(/0\.95/.test(knote()), knote());
+  render(); ok(!/(^|[#&])k=/.test(location.hash) && /(^|[#&])d=/.test(location.hash), location.hash);
+});
+t('an old k no diameter in range gives is taken as near as it goes, and the note says so', () => {
+  go('#f=868&t=dipole&k=0.98'); ok(S.d === 0.2, String(S.d));
+  ok(/0\.98/.test(knote()) && /0\.2 mm/.test(knote()), knote());
+  ok(/thinner/.test(knote()), knote());
+  go('#f=868&t=dipole&k=0.85'); ok(S.d === dMax(868), String(S.d)); ok(/0\.85/.test(knote()) && /thicker/.test(knote()), knote());
+  go('#f=868&t=dipole&k=0.9'); near(kFor(lam(868), S.d), 0.9, 0.0005, 'k = 0.9 fits the diameter range');
+});
+t('a link with both k and d takes d, and the old-k note goes once the diameter is edited', () => {
+  go('#f=868&k=0.9&d=3'); ok(S.d === 3, String(S.d)); ok(!/link/.test(knote()), knote());
+  go('#f=868&k=0.95'); type('d', 2); ok(!/link/.test(knote()), knote());
+});
+// SWR read through a lossy cable: twice the cable loss hides the reflection, so a small meter error is a large one
+// at the antenna.
+t('through a long lossy cable the SWR at the antenna is given as a range for ±0.05 on the meter', () => {
+  go(''); cable('RG-58', 30); typeOwn('sw', 1.1);
+  ok(2 * atAntenna(1.1, 'RG-58', 30).A > 10, 'precondition: more than 10 dB round trip');
+  const lo = atAntenna(1.05, 'RG-58', 30).s.toFixed(2), hi = atAntenna(1.15, 'RG-58', 30).s.toFixed(2);
+  ok(html('#swrNote').includes(lo) && html('#swrNote').includes(hi), `${lo}–${hi}: ` + html('#swrNote'));
+});
+t('a meter reading near 1 through a long cable says it cannot tell the match, not "good match"', () => {
+  go(''); cable('RG-58', 100); typeOwn('sw', 1);
+  ok(!/Good match/.test(html('#swrNote')) && /cannot tell/i.test(html('#swrNote')), html('#swrNote'));
+});
+t('a short cable gives no range', () => {
+  go(''); cable('RG-58', 5); typeOwn('sw', 1.5); ok(!/±0\.05/.test(html('#swrNote')), html('#swrNote'));
+});
+t('what you lose counts the cable as well as the mismatch', () => {
+  go(''); cable('RG-58', 5); typeOwn('sw', 1.5); const a = atAntenna(1.5, 'RG-58', 5);
+  ok(/You lose [^<]*in the cable/.test(html('#swrNote')) && html('#swrNote').includes(a.A.toFixed(2) + ' dB in the cable'), html('#swrNote'));
+});
+t('a segment count that is not a whole number is marked', () => {
+  go('#t=coco'); type('seg', 4.5);
+  ok(isBad('seg') && /whole/i.test(errText('seg')), errText('seg')); ok(S.seg === 4, String(S.seg));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

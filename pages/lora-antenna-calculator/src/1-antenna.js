@@ -55,13 +55,20 @@ const defaultFreq = code => radioPlan({ fw: '28', region: code, usePreset: true,
 const defRegion = DEFAULT_REGION;
 const DEFAULTS = { f: +defaultFreq(defRegion).toFixed(3), reg: defRegion, t: 'gp', d: 2, cab: 'RG-58', vf: 0.66, seg: 4 };
 const S = { ...DEFAULTS };
+let oldK = null; // the shortening factor an old link carried (k=), until the diameter is edited
 function readHash() {
   const q = new URLSearchParams(location.hash.slice(1));
   Object.assign(S, DEFAULTS);
   const num = (k, lo, hi) => { const v = +q.get(k); return q.has(k) && q.get(k) !== '' && isFinite(v) && v >= lo && v <= hi ? v : null; };
   if (num('f', 100, 2500) != null) { S.f = num('f', 100, 2500); S.reg = REGION[q.get('r')] ? q.get('r') : ''; }
   if (TYPES[q.get('t')]) S.t = q.get('t');
+  oldK = null;
   if (num('d', 0.2, dMax(S.f)) != null) S.d = num('d', 0.2, dMax(S.f));
+  else if (num('k', 0.85, 1) != null) { // links from before the diameter field carried k itself: kFor solved for d
+    oldK = num('k', 0.85, 1);
+    const l = C / S.f * 1000, d = oldK < 1 ? l / (2 * Math.exp(0.429451 + 0.2250706 / (1 - oldK))) : 0;
+    S.d = Math.min(dMax(S.f), Math.max(0.2, Math.round(d * 100) / 100));
+  }
   if (CABLES[q.get('c')]) S.cab = q.get('c');
   if (num('vf', 0.5, 1) != null) S.vf = num('vf', 0.5, 1);
   if (num('n', 2, 12) != null) S.seg = Math.round(num('n', 2, 12));
@@ -85,10 +92,11 @@ function mark(id, msg) {
   e.textContent = msg || ''; e.hidden = !msg;
 }
 function take(id) { // the field's value if it is in range; otherwise null, and the field is marked
-  const raw = $('#' + id).value, v = +raw, [lo, top, u] = LIM[id], hi = id === 'd' ? dMax(S.f) : top;
-  if (raw !== '' && isFinite(v) && v >= lo && v <= hi) { mark(id, null); return v; }
+  const raw = $('#' + id).value, v = +raw, [lo, top, u] = LIM[id], hi = id === 'd' ? dMax(S.f) : top, whole = id === 'seg';
+  if (raw !== '' && isFinite(v) && v >= lo && v <= hi && (!whole || Number.isInteger(v))) { mark(id, null); return v; }
   const a = fmt(lo, lo % 1 ? 1 : 0), b = fmt(hi, hi % 1 ? 1 : 0), un = u ? ' ' + T(UNIT[u]) : '', fm = fmt(S.f, 3);
-  mark(id, T(raw === '' || !isFinite(v) ? L(`Type a number from ${a} to ${b}${un}.`, `Введите число от ${a} до ${b}${un}.`, `Введіть число від ${a} до ${b}${un}.`)
+  mark(id, T(whole && isFinite(v) && v >= lo && v <= hi ? L(`Type a whole number from ${a} to ${b}.`, `Введите целое число от ${a} до ${b}.`, `Введіть ціле число від ${a} до ${b}.`)
+    : raw === '' || !isFinite(v) ? L(`Type a number from ${a} to ${b}${un}.`, `Введите число от ${a} до ${b}${un}.`, `Введіть число від ${a} до ${b}${un}.`)
     : id === 'd' && v > hi && v <= top ? L(`Too thick for ${fm} MHz: the formula for k holds up to λ/20, so use ${a} to ${b}${un}.`, `Слишком толстый проводник для ${fm} МГц: формула для k годится до λ/20, допустимо от ${a} до ${b}${un}.`, `Надто товстий провідник для ${fm} МГц: формула для k придатна до λ/20, допустимо від ${a} до ${b}${un}.`)
     : L(`Out of range: use ${a} to ${b}${un}.`, `Вне диапазона: допустимо от ${a} до ${b}${un}.`, `Поза діапазоном: допустимо від ${a} до ${b}${un}.`)));
   return null;
@@ -157,6 +165,16 @@ function figure(d) {
 
 function regionsAt(f) { return regionsFor('28').filter(r => f >= r.a && f <= r.b).map(r => r.code); }
 
+// What became of an old link's k: the diameter that gives it, or the nearest one the field takes
+function oldKNote(l) {
+  if (oldK == null) return '';
+  const ko = fmt(oldK, 3), dm = mmT(S.d);
+  if (Math.abs(kFor(l, S.d) - oldK) < 0.0005) return ' · ' + T(L(`the link's k = ${ko} is now a ${dm} conductor`, `k = ${ko} из ссылки теперь задан проводником ${dm}`, `k = ${ko} з посилання тепер задано провідником ${dm}`));
+  return ' · ' + T(S.d <= 0.2
+    ? L(`the link's k = ${ko} needs a conductor thinner than ${dm}, the thinnest this takes`, `для k = ${ko} из ссылки нужен проводник тоньше ${dm}, а тоньше здесь нельзя`, `для k = ${ko} з посилання потрібен провідник тонший за ${dm}, а тонший тут не можна`)
+    : L(`the link's k = ${ko} needs a conductor thicker than ${dm}, the thickest at this frequency`, `для k = ${ko} из ссылки нужен проводник толще ${dm}, а толще на этой частоте нельзя`, `для k = ${ko} з посилання потрібен провідник товщий за ${dm}, а товщий на цій частоті не можна`));
+}
+
 function render() {
   const d = design();
   const rs = regionsAt(S.f);
@@ -165,7 +183,7 @@ function render() {
   const kf = fmt(kFor(d.l, S.d), 3), fm = fmt(S.f, 3), thick = mmT(d.l / 20);
   $('#knote').textContent = T(S.d > d.l / 20
     ? L(`k = ${kf} at ${fm} MHz, taken for ${thick}: the formula holds up to λ/20`, `k = ${kf} на частоте ${fm} МГц, взят для ${thick}: формула годится до λ/20`, `k = ${kf} на частоті ${fm} МГц, узято для ${thick}: формула придатна до λ/20`)
-    : L(`k = ${kf} at ${fm} MHz`, `k = ${kf} на частоте ${fm} МГц`, `k = ${kf} на частоті ${fm} МГц`));
+    : L(`k = ${kf} at ${fm} MHz`, `k = ${kf} на частоте ${fm} МГц`, `k = ${kf} на частоті ${fm} МГц`)) + oldKNote(d.l);
   $('#fnote').hidden = BAD.has('f'); $('#knote').hidden = BAD.has('d'); // they would show the old value
   const used = [['f', `${fm} ${MHZ()}`], ['d', mmT(Math.min(S.d, d.l / 20))], ...(S.t === 'coco' ? [['vf', `VF ${fmt(S.vf, 2)}`], ['seg', T(L(`${S.seg} segments`, `число секций ${S.seg}`, `кількість секцій ${S.seg}`))]] : [])]
     .filter(([id]) => BAD.has(id)).map(u => u[1]).join(', ');
@@ -235,12 +253,28 @@ function renderSwr(src) {
     $('#swrNote').innerHTML = callout('bad', T(L(`<b>This reading does not fit the cable.</b> Through ${len} of ${swc} (${A1} each way at ${fm} MHz) the meter would read a return loss of at least ${A2} even with an open or shorted antenna, and it reads ${fmt(rl, 1)} ${dB}. The reflection comes from nearer the meter: a connector, an adapter or a damaged cable. Or the cable is shorter or better than set here.`, `<b>Показание не сходится с кабелем.</b> Через ${len} кабеля ${swc} (${A1} в одну сторону на ${fm} МГц) прибор показал бы обратные потери не меньше ${A2} даже при обрыве или замыкании антенны, а он показывает ${fmt(rl, 1)} ${dB}. Значит, отражение возникает ближе к прибору: разъём, переходник или повреждённый кабель. Или кабель короче либо лучше, чем указано здесь.`, `<b>Показання не сходиться з кабелем.</b> Через ${len} кабелю ${swc} (${A1} в один бік на ${fm} МГц) прилад показав би зворотні втрати щонайменше ${A2} навіть за обриву чи замикання антени, а він показує ${fmt(rl, 1)} ${dB}. Отже, відбиття виникає ближче до приладу: роз’єм, перехідник або пошкоджений кабель. Або кабель коротший чи кращий, ніж вказано тут.`)));
     return;
   }
-  const lost = `${fmt(ml, 2)} ${T(L('dB', 'дБ', 'дБ'))}`;
+  const lost = A ? T(L(`${fmt(ml, 2)} ${dB} to the mismatch and ${A1} in the cable`, `${fmt(ml, 2)} ${dB} на рассогласовании и ${A1} в кабеле`, `${fmt(ml, 2)} ${dB} на неузгодженості та ${A1} у кабелі`)) : `${fmt(ml, 2)} ${dB}`;
+  // Twice the cable loss hides the reflection. Past 10 dB a meter that is off by 0.05 is far off at the antenna,
+  // and a reading near 1 cannot tell a good antenna from a poor one.
+  const atA = s => { const x = (s - 1) / (s + 1) * 10 ** (A / 10); return x < 1 ? (1 + x) / (1 - x) : Infinity; };
+  const blind = 2 * A > 10, lo = fmt(atA(Math.max(1, swr - 0.05)), 2), hi = atA(swr + 0.05), pm = `±${fmt(0.05, 2)}`;
+  if (blind && swr < 1.05) {
+    const one = T(isFinite(hi) ? L(`one with SWR ${fmt(hi, 2)}`, `антенна с КСВ ${fmt(hi, 2)}`, `антена з КСХ ${fmt(hi, 2)}`) : L('an open or shorted one', 'обрыв или замыкание', 'обрив або замикання'));
+    $('#swrNote').innerHTML = callout('warn', T(L(`<b>The meter cannot tell the antenna's match through this cable.</b> ${len} of ${swc} hides ${A2} of the reflection at ${fm} MHz: a perfect antenna and ${one} both read about ${sm}. Measure at the antenna end.`,
+      `<b>Через этот кабель прибор не видит согласования антенны.</b> ${len} кабеля ${swc} прячут ${A2} отражения на ${fm} МГц: идеальная антенна и ${one} покажут на приборе около ${sm}. Меряйте у антенны.`,
+      `<b>Крізь цей кабель прилад не бачить узгодження антени.</b> ${len} кабелю ${swc} ховають ${A2} відбиття на ${fm} МГц: ідеальна антена і ${one} покажуть на приладі близько ${sm}. Міряйте біля антени.`)));
+    return;
+  }
+  const range = T(isFinite(hi) ? L(`SWR ${lo} to ${fmt(hi, 2)}`, `КСВ от ${lo} до ${fmt(hi, 2)}`, `КСХ від ${lo} до ${fmt(hi, 2)}`) : L(`anything from SWR ${lo} to an open or a short`, `что угодно от КСВ ${lo} до обрыва или замыкания`, `будь-що від КСХ ${lo} до обриву чи замикання`));
+  const cableNote = blind ? callout('warn', T(L(`<b>Through this cable the reading says little.</b> ${len} of ${swc} hides ${A2} of the reflection at ${fm} MHz, so a meter that is off by ${pm} means ${range} at the antenna. Measure at the antenna end.`,
+    `<b>Через этот кабель показание мало что значит.</b> ${len} кабеля ${swc} прячут ${A2} отражения на ${fm} МГц, поэтому ошибка прибора на ${pm} означает у антенны ${range}. Меряйте у антенны.`,
+    `<b>Крізь цей кабель показання мало що означає.</b> ${len} кабелю ${swc} ховають ${A2} відбиття на ${fm} МГц, тому похибка приладу на ${pm} означає біля антени ${range}. Міряйте біля антени.`)))
+    : A ? callout('', T(L(`<b>The cable flatters the reading.</b> ${len} of ${swc} loses ${A1} each way at ${fm} MHz, so the return loss at the meter is ${A2} higher than at the antenna: the meter reads SWR ${sm}, the antenna has ${fmt(sa, 2)}. Measure at the antenna end when you can.`, `<b>Кабель приукрашивает показания.</b> ${len} кабеля ${swc} теряют ${A1} в одну сторону на ${fm} МГц, поэтому обратные потери на приборе на ${A2} больше, чем у антенны: прибор показывает КСВ ${sm}, а у антенны ${fmt(sa, 2)}. Если можете, меряйте у антенны.`, `<b>Кабель прикрашає показання.</b> ${len} кабелю ${swc} втрачають ${A1} в один бік на ${fm} МГц, тому зворотні втрати на приладі на ${A2} більші, ніж біля антени: прилад показує КСХ ${sm}, а біля антени ${fmt(sa, 2)}. Якщо можете, міряйте біля антени.`))) : '';
   $('#swrNote').innerHTML = (sa <= 1.5 ? callout('ok', T(L(`<b>Good match.</b> You lose ${lost}.`, `<b>Хорошее согласование.</b> Потери ${lost}.`, `<b>Добре узгодження.</b> Втрати ${lost}.`)))
     : sa <= 2 ? callout('ok', T(L(`<b>Fine for LoRa.</b> You lose ${lost}; fixing it gains little.`, `<b>Для LoRa нормально.</b> Потери ${lost}; исправлять почти нечего.`, `<b>Для LoRa нормально.</b> Втрати ${lost}; виправляти майже нічого.`)))
     : sa <= 3 ? callout('warn', T(L(`<b>Worth fixing.</b> You lose ${lost}. The antenna is probably cut for another frequency or detuned by metal nearby.`, `<b>Стоит исправить.</b> Потери ${lost}. Скорее всего, антенна рассчитана на другую частоту или её расстраивает металл рядом.`, `<b>Варто виправити.</b> Втрати ${lost}. Найімовірніше, антену розраховано на іншу частоту або її розстроює метал поруч.`)))
     : callout('bad', T(L(`<b>Poor match.</b> You lose ${lost}, and much of the power goes back into the radio. Check the connector (SMA or RP-SMA), the antenna's band and the cable.`, `<b>Плохое согласование.</b> Потери ${lost}, и большая часть мощности возвращается в радио. Проверьте разъём (SMA или RP-SMA), диапазон антенны и кабель.`, `<b>Погане узгодження.</b> Втрати ${lost}, і значна частина потужності повертається в радіо. Перевірте роз’єм (SMA чи RP-SMA), діапазон антени й кабель.`))))
-    + (A ? callout('', T(L(`<b>The cable flatters the reading.</b> ${len} of ${swc} loses ${A1} each way at ${fm} MHz, so the return loss at the meter is ${A2} higher than at the antenna: the meter reads SWR ${sm}, the antenna has ${fmt(sa, 2)}. Measure at the antenna end when you can.`, `<b>Кабель приукрашивает показания.</b> ${len} кабеля ${swc} теряют ${A1} в одну сторону на ${fm} МГц, поэтому обратные потери на приборе на ${A2} больше, чем у антенны: прибор показывает КСВ ${sm}, а у антенны ${fmt(sa, 2)}. Если можете, меряйте у антенны.`, `<b>Кабель прикрашає показання.</b> ${len} кабелю ${swc} втрачають ${A1} в один бік на ${fm} МГц, тому зворотні втрати на приладі на ${A2} більші, ніж біля антени: прилад показує КСХ ${sm}, а біля антени ${fmt(sa, 2)}. Якщо можете, міряйте біля антени.`))) : '');
+    + cableNote;
 }
 
 function renderWhip() {
@@ -305,6 +339,7 @@ $('#form').addEventListener('submit', e => e.preventDefault());
 const takeD = () => { const v = take('d'); if (v != null) S.d = v; }; // its limit moves with the frequency
 $('#form').addEventListener('input', e => {
   const id = e.target.id;
+  oldK = null;
   if (!['f', 'd', 'vf', 'seg'].includes(id)) return;
   const v = take(id);
   if (v != null && id === 'f') { S.f = v; S.reg = ''; $('#region').value = ''; takeD(); }
@@ -315,6 +350,7 @@ $('#form').addEventListener('input', e => {
 });
 $('#form').addEventListener('change', e => {
   const t = e.target;
+  oldK = null;
   if (t.id === 'region' && t.value) { S.reg = t.value; S.f = +defaultFreq(t.value).toFixed(3); $('#f').value = S.f; mark('f', null); takeD(); render(); }
   if (t.id === 'cable') { S.cab = t.value; if (CABLES[t.value][0]) { S.vf = CABLES[t.value][0]; $('#vf').value = S.vf; mark('vf', null); } render(); }
 });
@@ -333,7 +369,7 @@ $('#types').addEventListener('keydown', e => {
   const n = opts[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : opts.length - 1)) % opts.length];
   n.focus(); n.click();
 });
-$('#reset').addEventListener('click', () => { Object.assign(S, DEFAULTS); buildForm(); render(); });
+$('#reset').addEventListener('click', () => { Object.assign(S, DEFAULTS); oldK = null; buildForm(); render(); });
 ['sw', 'rl', 'rp'].forEach(id => $('#' + id).addEventListener('input', () => swrFrom(id)));
 $('#swc').addEventListener('change', e => { swc = e.target.value; renderSwr(); });
 $('#swl').addEventListener('input', () => { const v = take('swl'); if (v != null) swl = v; renderSwr(); });
