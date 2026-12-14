@@ -413,6 +413,15 @@ function wires(buildId, moduleId, extras) {
 // The E22-900M33S needs its chip capped at 8 dBm; builds that do not cap it need this flag.
 const M33S_FLAG = '-D EBYTE_E22_900M33S';
 const needsM33Flag = (buildId, moduleId) => !!MODULES[moduleId].max8 && !BUILDS[buildId].caps8 && !BUILDS[buildId].pi;
+// An SX1268 with a TCXO: without TCXO_OPTIONAL the firmware starts it with no TCXO voltage (meshtastic/firmware#12657).
+// With it, RadioInterface.cpp sends the SX1268 through the branch that sets SX126X_DIO3_TCXO_VOLTAGE, so builds that define that voltage need only this flag.
+const TCXO_FLAG = '-D TCXO_OPTIONAL';
+const needsTcxoFlag = (buildId, moduleId) => {
+  const b = BUILDS[buildId], mod = MODULES[moduleId];
+  if (b.pi || mod.chip !== 'SX1268' || !mod.tcxo) return false;
+  const P = buildPins(b);
+  return !('TCXO_OPTIONAL' in P) && !!P.SX126X_DIO3_TCXO_VOLTAGE;
+};
 const LEVEL_ORDER = { bad: 0, warn: 1, info: 2 };
 function checks(buildId, moduleId, extras = new Set()) {
   const c = ctx(buildId, moduleId), { b, mod, mcu, P } = c, out = [];
@@ -425,10 +434,10 @@ function checks(buildId, moduleId, extras = new Set()) {
   if (mod.fam === 'sx126x') {
     if (mod.tcxo && !P.SX126X_DIO3_TCXO_VOLTAGE) out.push({ level: 'bad', text: L('The module has a TCXO, but this build does not power it from DIO3: the radio will not start.', 'У модуля TCXO, а эта сборка не питает его с DIO3: радио не запустится.', 'Модуль має TCXO, а ця збірка не живить його з DIO3: радіо не запуститься.') });
     if (!mod.tcxo && P.SX126X_DIO3_TCXO_VOLTAGE) out.push({ level: 'info', text: L('This module has a plain crystal. The build tries a TCXO first and then falls back to the crystal, so it works.', 'У этого модуля обычный кварц. Сборка сначала пробует TCXO, потом переходит на кварц, так что всё работает.', 'У цього модуля звичайний кварц. Збірка спочатку пробує TCXO, потім переходить на кварц, тож усе працює.') });
-    if (mod.chip === 'SX1268' && mod.tcxo && !b.pi && !('TCXO_OPTIONAL' in P)) out.push({ level: 'bad', text: L(
-      'Known firmware bug (meshtastic/firmware#12657): on this build the SX1268 starts without its TCXO, so the radio fails with "No SX1268 radio". A fix is proposed in meshtastic/firmware#12658; until it is merged, build the firmware from that pull request.',
-      'Известная ошибка прошивки (meshtastic/firmware#12657): на этой сборке SX1268 запускается без TCXO, и радио не находится («No SX1268 radio»). Исправление предложено в meshtastic/firmware#12658; пока его не приняли, собирайте прошивку из этого pull request.',
-      'Відома помилка прошивки (meshtastic/firmware#12657): на цій збірці SX1268 запускається без TCXO, і радіо не вдається знайти («No SX1268 radio»). Виправлення запропоновано в meshtastic/firmware#12658; поки його не прийняли, збирайте прошивку з цього pull request.') });
+    if (needsTcxoFlag(buildId, moduleId)) out.push({ level: 'bad', text: L(
+      'Known firmware bug (meshtastic/firmware#12657): on this build the SX1268 starts without its TCXO, so the radio fails with "No SX1268 radio". Build the firmware with -D TCXO_OPTIONAL (the command above does it): the SX1268 then starts with its TCXO powered from DIO3.',
+      'Известная ошибка прошивки (meshtastic/firmware#12657): на этой сборке SX1268 запускается без TCXO, и радио не находится («No SX1268 radio»). Соберите прошивку с -D TCXO_OPTIONAL (команда выше это делает): тогда SX1268 запускается с TCXO, питаемым от DIO3.',
+      'Відома помилка прошивки (meshtastic/firmware#12657): на цій збірці SX1268 запускається без TCXO, і радіо не вдається знайти («No SX1268 radio»). Зберіть прошивку з -D TCXO_OPTIONAL (команда вище це робить): тоді SX1268 запускається з TCXO, який живиться від DIO3.') });
   }
   if (b.pi && mod.chip !== 'SX1262' && PICONF[b.pi].lora.Module !== mod.chip.toLowerCase()) out.push({ level: 'warn', text: L(
     `In the config change the module line to Module: ${mod.chip.toLowerCase()}.`, `В конфиге замените строку модуля на Module: ${mod.chip.toLowerCase()}.`, `У конфігу замініть рядок модуля на Module: ${mod.chip.toLowerCase()}.`) });
@@ -956,13 +965,14 @@ function parseHash(h) {
 const toHash = s => `#b=${s.b}&m=${s.m}${s.x.size ? '&x=' + [...s.x].join(',') : ''}`;
 
 // One line on how to get the firmware for a build.
-// pioCommand: the upload command, with the M33S cap added where the build lacks it.
-const pioCommand = (buildId, moduleId) => `${moduleId && needsM33Flag(buildId, moduleId) ? `PLATFORMIO_BUILD_FLAGS="${M33S_FLAG}" ` : ''}pio run -e ${BUILDS[buildId].env} -t upload`;
+// buildFlags: what the build lacks for this module (the M33S cap, TCXO_OPTIONAL for an SX1268); pioCommand adds them to the upload command.
+const buildFlags = (buildId, moduleId) => moduleId ? [needsM33Flag(buildId, moduleId) && M33S_FLAG, needsTcxoFlag(buildId, moduleId) && TCXO_FLAG].filter(Boolean) : [];
+const pioCommand = (buildId, moduleId) => { const f = buildFlags(buildId, moduleId); return `${f.length ? `PLATFORMIO_BUILD_FLAGS="${f.join(' ')}" ` : ''}pio run -e ${BUILDS[buildId].env} -t upload`; };
 function firmwareLine(buildId, moduleId) {
   const b = BUILDS[buildId];
   if (b.pi) return L(`meshtasticd config: ${b.pi}`, `Конфиг meshtasticd: ${b.pi}`, `Конфіг meshtasticd: ${b.pi}`);
   const e = ENVS[b.env];
-  if (e.flasher && !(moduleId && needsM33Flag(buildId, moduleId))) return L(`Web flasher: ${e.display || b.env}`, `Веб-флешер: ${e.display || b.env}`, `Вебфлешер: ${e.display || b.env}`);
+  if (e.flasher && !buildFlags(buildId, moduleId).length) return L(`Web flasher: ${e.display || b.env}`, `Веб-флешер: ${e.display || b.env}`, `Вебфлешер: ${e.display || b.env}`);
   return L(`Build with PlatformIO: ${pioCommand(buildId, moduleId)}`, `Сборка в PlatformIO: ${pioCommand(buildId, moduleId)}`, `Збірка в PlatformIO: ${pioCommand(buildId, moduleId)}`);
 }
 
@@ -1025,6 +1035,7 @@ const UI = {
   tblH: L('Wire by wire', 'Провод за проводом', 'Дріт за дротом'),
   tblSub: L('Tick each wire as you solder it. Board pin on the left, module pin on the right.', 'Отмечайте каждый провод, когда припаяете его. Слева вывод платы, справа вывод модуля.', 'Позначайте кожен дріт, коли припаяєте його. Ліворуч вивід плати, праворуч вивід модуля.'),
   copy: L('Copy list', 'Скопировать список', 'Скопіювати список'),
+  fbL: L('Wire list', 'Список проводов', 'Список проводів'),
   copied: L('Copied', 'Скопировано', 'Скопійовано'),
   copyFail: L('Select the text below and copy it', 'Выделите текст ниже и скопируйте', 'Виділіть текст нижче й скопіюйте'),
   fwH: L('Firmware', 'Прошивка', 'Прошивка'),
@@ -1064,6 +1075,7 @@ const UI = {
   fw: {
     flash: L(n => `Open <a href="https://flasher.meshtastic.org/">flasher.meshtastic.org</a>, pick <b>${n}</b> and flash it. Then set the region in the app.`, n => `Откройте <a href="https://flasher.meshtastic.org/">flasher.meshtastic.org</a>, выберите <b>${n}</b> и прошейте. Затем выставьте регион в приложении.`, n => `Відкрийте <a href="https://flasher.meshtastic.org/">flasher.meshtastic.org</a>, виберіть <b>${n}</b> і прошийте. Потім виставте регіон у застосунку.`),
     pio: L('This build is not in the web flasher. Build and upload it with PlatformIO from the firmware source:', 'Этой сборки нет в веб-флешере. Соберите и залейте её через PlatformIO из исходников прошивки:', 'Цієї збірки немає у вебфлешері. Зберіть і залийте її через PlatformIO з вихідного коду прошивки:'),
+    pioTcxo: L('The web flasher\'s firmware for this build starts the SX1268 without its TCXO, so build it yourself with PlatformIO; the command below adds -D TCXO_OPTIONAL:', 'Прошивка из веб-флешера для этой сборки запускает SX1268 без TCXO, поэтому соберите её сами в PlatformIO; команда ниже добавляет -D TCXO_OPTIONAL:', 'Прошивка з вебфлешера для цієї збірки запускає SX1268 без TCXO, тому зберіть її самі в PlatformIO; команда нижче додає -D TCXO_OPTIONAL:'),
     pioM33: L('The web flasher\'s firmware for this build does not cap the chip for the M33S, so build it yourself with PlatformIO; the command below adds the cap:', 'Прошивка из веб-флешера для этой сборки не ограничивает чип для M33S, поэтому соберите её сами в PlatformIO; команда ниже добавляет ограничение:', 'Прошивка з вебфлешера для цієї збірки не обмежує чип для M33S, тому зберіть її самі в PlatformIO; команда нижче додає обмеження:'),
     variant: L('Pin map of this build', 'Карта выводов этой сборки', 'Карта виводів цієї збірки'),
     pi1: L('Install meshtasticd (see the official docs), then turn on SPI and the radio config:', 'Установите meshtasticd (по официальной документации), затем включите SPI и конфиг радио:', 'Встановіть meshtasticd (за офіційною документацією), потім увімкніть SPI і конфіг радіо:'),
@@ -1158,8 +1170,8 @@ function firmware() {
     return;
   }
   const e = ENVS[b.env], url = `${FW_REPO}/blob/${FW.commit}/${e.variant}`;
-  const how = e.flasher && !needsM33Flag(S.b, S.m) ? `<p>${T(UI.fw.flash)(esc(e.display || b.env))}</p>`
-    : `<p>${esc(T(e.flasher ? UI.fw.pioM33 : UI.fw.pio))}</p><pre>git clone --recursive https://github.com/meshtastic/firmware.git\ncd firmware\n${esc(pioCommand(S.b, S.m))}</pre>`;
+  const how = e.flasher && !buildFlags(S.b, S.m).length ? `<p>${T(UI.fw.flash)(esc(e.display || b.env))}</p>`
+    : `<p>${esc(T(e.flasher ? needsM33Flag(S.b, S.m) ? UI.fw.pioM33 : UI.fw.pioTcxo : UI.fw.pio))}</p><pre>git clone --recursive https://github.com/meshtastic/firmware.git\ncd firmware\n${esc(pioCommand(S.b, S.m))}</pre>`;
   $('#fw').innerHTML = how + `<p class="note">${esc(T(UI.fw.variant))}: <a href="${esc(url)}"><code>${esc(e.variant)}</code></a> · <code>${esc(b.env)}</code></p>`;
 }
 function sources(ws) {
