@@ -144,6 +144,24 @@ t('a built-in cell that failed to load is tried again on the next calculation', 
   eq2(asked(), 3);
   ok(/<svg/.test(html('#profile')) && !/could not be loaded/.test(html('#tstatus')), html('#tstatus'));
 });
+t('a built-in cell that failed to load is land: no open-sea button for it', () => {
+  const url = 'terrain/N48E030.bin';
+  FAIL_FETCH.add(url);
+  go('#a=48.3,30.2&b=48.6,30.6&ha=10&hb=10');
+  ok(!/data-sea="N48E030"/.test(html('#cells')), html('#cells'));
+  FAIL_FETCH.delete(url);
+  fire('click', '#tstatus', { target: { dataset: { retry: '' } } }); settle();
+});
+t('trees right beside an antenna that block the path are named as the trees, not the ground', () => {
+  go('#a=48.3,30.2&b=48.6,30.6&ha=2&hb=10&ca=20');
+  ok(/trees or roofs at A block/i.test(html('#verdict')), html('#verdict'));
+  go('#a=48.3,30.2&b=48.6,30.6&ha=2&hb=10');
+  ok(!/trees or roofs at A block/i.test(html('#verdict')), html('#verdict'));
+});
+t('the about text names the P.526 correction that makes a ridge cost more than a knife edge', () => {
+  for (const l of ['en', 'ru', 'uk']) ok(/10 \+ 0[.,]02/.test(D.ab1[l]), l);
+  for (const l of ['en', 'ru', 'uk']) ok(/P\.1812/.test(D.ab2[l]), l);
+});
 t('short Yandex links get the short-link explanation', () => {
   go('#a=' + encodeURIComponent('https://yandex.ru/maps/-/CDqvVZ2l') + '&b=48.9226,24.7108');
   ok(/[Ss]hort map links/.test(html('#aNote')), html('#aNote'));

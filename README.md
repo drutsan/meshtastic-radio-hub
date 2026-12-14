@@ -21,7 +21,7 @@ Pages open in the visitor's browser language (Ukrainian for `uk`, Russian for `r
 - Regions, presets, frequency slots, time on air and duty-cycle limits follow the Meshtastic firmware source (`src/mesh/RadioInterface.cpp`, `src/mesh/MeshRadio.h`, `src/mesh/Channels.cpp`, `src/mesh/NodeDB.cpp`), 2.8.x with the 2.7.x slot formula as an option.
 - Receiver sensitivity: Semtech SX1261/2, SX1276, LR1110 and LR1121 datasheets.
 - Coax loss: Times Microwave LMR datasheets and Belden RG tables; РК cables use typical reference figures.
-- Radio horizon and Fresnel zone: ITU-R P.526 and P.530; diffraction loss: the general-path method of ITU-R P.526-16 §4.5 (delta-Bullington with the spherical-Earth loss); shortening factor: the ARRL Lab formula for a thin cylindrical conductor.
+- Radio horizon and Fresnel zone: ITU-R P.526 and P.530; diffraction loss: the general-path method of ITU-R P.526-16 §4.5 (delta-Bullington with the spherical-Earth loss); shortening factor: the formula for a bare wire or tube from the ARRL Antenna Book (24th edition, chapter 2).
 - Terrain: Copernicus GLO-90 digital surface model (90 m grid), see [Terrain data](#terrain-data).
 - Wiring: pin numbers are read from each build's `variant.h` in the Meshtastic firmware, and Raspberry Pi pins from `bin/config.d/*.yaml`; the commit is recorded in `pages/meshtastic-wiring/src/2-pins.js`.
 

@@ -149,6 +149,21 @@ t('distance, azimuths, locators and ground heights', () => {
   eq(r.loc, [toLocator(50, 30), toLocator(50, 30.7)]);
   eq(r.ground, [123, 123]);
 });
+// Review fix: entering trees at an end must not switch the near-antenna ground on all at once.
+{
+  const A = { lat: 50, lon: 30 }, B = { lat: 50, lon: 30 + 20 / (111.32 * Math.cos(50 * Math.PI / 180)) };
+  const bank = (lat, lon) => { const km = (lon - 30) * 111.32 * Math.cos(50 * Math.PI / 180); return km >= 0.03 && km <= 0.12 ? 109 : 100; };
+  const run = ca => profile({ a: A, b: B, ha: 5, hb: 5, ca, f: 433, k: 4 / 3 }, bank);
+  t('half a metre of trees beside the mast does not turn a bank there into a block', () => {
+    const r0 = run(0), r1 = run(0.5);
+    eq(r1.verdict, r0.verdict); ok(Math.abs(r1.loss - r0.loss) < 3, `${r0.loss} → ${r1.loss}`);
+  });
+  t('an antenna below a 20 m canopy is still blocked by it', () => {
+    const r = profile({ a: A, b: B, ha: 10, hb: 30, ca: 20, f: 433, k: 4 / 3 }, () => 120);
+    eq(r.verdict, 'blocked'); eq(r.worst.near, 'A');
+    eq(run(0).worst.near, '');
+  });
+}
 t('elevation angles: equal masts look slightly down at both ends', () => { const r = profile({ a: PA, b: PB, ha: 10, hb: 10, f: 868, k: 4 / 3 }, flat(0)); ok(r.elev[0] < 0 && r.elev[1] < 0 && Math.abs(r.elev[0] - r.elev[1]) < 1e-9); });
 t('elevation angle up to a hill top', () => { const r = profile({ a: PA, b: PB, ha: 10, hb: 10, f: 868, k: 4 / 3 }, (lat, lon) => lon > 30.69 ? 600 : 100); ok(r.elev[0] > 0.3 && r.elev[0] < 0.5 && r.elev[1] < -0.6 && r.elev[1] > -0.9, r.elev); });  // hand calculation: +0.40° and −0.74°
 // The height over the distance is a slope (a tangent), not an angle: a 500 m mast 111 m from a 0.5 m one looks down at 77°, not 257°.

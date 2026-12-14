@@ -119,9 +119,15 @@ function profile(p, heightAt) {
   });
   // The verdict leaves out the ground right beside each antenna (its own DEM cell): 1 % of the path,
   // but never more than 150 m, so a ridge a kilometre or two from a mast on a long path still counts.
-  // At an end with trees or roofs entered nothing is left out: the antenna stands below them, and they block it.
-  const edge = Math.min(0.01 * D, 0.15), edgeA = ca > 0 ? 0 : edge, edgeB = cb > 0 ? 0 : edge;
-  const inside = (s, i) => i > 0 && i < n && s.d >= edgeA && s.d <= D - edgeB;
+  // At an end with trees or roofs entered that ground counts, since the antenna stands below them and they block it,
+  // but no higher than the surface at the antenna itself: a bank beside the mast counts no more than without trees.
+  const edge = Math.min(0.01 * D, 0.15), nearA = s => s.d < edge, nearB = s => s.d > D - edge;
+  for (const [i, s] of base.entries()) {
+    if (i === 0 || i === n) continue;
+    if (ca > 0 && nearA(s)) s.g = Math.min(s.g, surface[0]);
+    if (cb > 0 && nearB(s)) s.g = Math.min(s.g, surface[1]);
+  }
+  const inside = (s, i) => i > 0 && i < n && (ca > 0 || !nearA(s)) && (cb > 0 || !nearB(s));
   const lineAt = (s, ha, hb) => ha + (hb - ha) * s.d / D;
   const minClr = (ha, hb) => base.reduce((m, s, i) => inside(s, i) ? Math.min(m, (lineAt(s, ha, hb) - s.g - s.bulge) / s.r1) : m, Infinity);
   const samples = base.map(s => {
@@ -132,7 +138,7 @@ function profile(p, heightAt) {
   for (const [i, s] of samples.entries()) {
     if (!inside(s, i)) continue;
     if (s.line - s.g - s.bulge < 0) blocked = true;
-    if (!worst || s.clr < worst.clr) worst = { d: s.d, clr: s.clr, over: s.g + s.bulge - s.line };
+    if (!worst || s.clr < worst.clr) worst = { d: s.d, clr: s.clr, over: s.g + s.bulge - s.line, near: ca > 0 && nearA(s) ? 'A' : cb > 0 && nearB(s) ? 'B' : '' };
   }
   const verdict = blocked ? 'blocked' : worst.clr < 0.6 ? 'partial' : 'clear';
   // The diffraction loss is taken over the same ground as the verdict: the two ends and the samples inside.
@@ -151,7 +157,7 @@ function profile(p, heightAt) {
   const elev = [deg(Math.atan((HB - HA) / Dm - tilt)), deg(Math.atan((HA - HB) / Dm - tilt))];
   return {
     D, step, samples, verdict, loss, raiseA: raise('a'), raiseB: raise('b'), elev, HA, HB,
-    worst: { d: worst.d, clr: worst.clr, over: worst.over },
+    worst: { d: worst.d, clr: worst.clr, over: worst.over, near: worst.near },
     az: [bearing(p.a, p.b), bearing(p.b, p.a)],
     ground: [pts[0], pts[n]], surface,
     loc: [toLocator(p.a.lat, p.a.lon), toLocator(p.b.lat, p.b.lon)],
