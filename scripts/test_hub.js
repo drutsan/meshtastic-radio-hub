@@ -1,15 +1,83 @@
-// shell/hub.js: which language a visitor gets, the switch, T() and fmt().
+// shell/hub.js: which language a visitor gets, the switch, T() and fmt(), the skip link, shell labels and printing.
+// Run: sh scripts/test_hub.sh (passes the shell strings from build.py as the first argument).
 var window = globalThis;
 var store = {};
 var localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
 var MutationObserver = class { observe() {} };
-var document = { documentElement: {}, body: { dataset: {} }, title: '', querySelector: () => null, querySelectorAll: () => [] };
 var navigator;
-const boot = (language, saved) => { navigator = { language }; store = saved ? { 'rh-lang': saved } : {}; load('shell/hub.js'); return window.RH; };
+var location = { hash: '' };
+var WIN = {};
+function addEventListener(type, fn) { (WIN[type] ||= []).push(fn); }
+const fireWindow = type => (WIN[type] || []).forEach(fn => fn({ type }));
+const HUB = JSON.parse(read(arguments[0]));
+const SRC = read('shell/hub.js').replace('/*HUB_DATA*/null', () => JSON.stringify(HUB));
+
+// A small fake DOM: elements with attributes, a parent, listeners, focus, and selectors made of
+// tag, #id, .class and [attr] parts joined by spaces (descendant), as far as hub.js uses them.
+class El {
+  constructor(tag, attrs = {}, kids = []) {
+    this.tagName = tag.toUpperCase(); this.attrs = { ...attrs }; this.kids = kids; this.on = {}; this.textContent = '';
+    kids.forEach(k => { k.parent = this; });
+  }
+  get dataset() {
+    const d = {};
+    for (const [k, v] of Object.entries(this.attrs)) if (k.startsWith('data-')) d[k.slice(5).replace(/-(\w)/g, (_, c) => c.toUpperCase())] = v;
+    return d;
+  }
+  getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
+  setAttribute(k, v) { this.attrs[k] = String(v); }
+  hasAttribute(k) { return k in this.attrs; }
+  addEventListener(type, fn) { (this.on[type] ||= []).push(fn); }
+  click() {
+    const ev = { type: 'click', target: this, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+    for (let el = this; el; el = el.parent) (el.on.click || []).forEach(fn => fn(ev));
+    if (!ev.defaultPrevented && this.attrs.href && this.attrs.href.startsWith('#')) location.hash = this.attrs.href;
+    return ev;
+  }
+  focus() { document.activeElement = this; }
+  scrollIntoView() { this.scrolled = true; }
+}
+function compound(el, c) {
+  const m = c.match(/^([a-z]+)?((?:[#.][\w-]+|\[[\w-]+\])*)$/i);
+  if (!m) throw new Error('the fake DOM does not know the selector ' + c);
+  if (m[1] && el.tagName !== m[1].toUpperCase()) return false;
+  return (m[2].match(/[#.][\w-]+|\[[\w-]+\]/g) || []).every(p =>
+    p[0] === '#' ? el.attrs.id === p.slice(1) : p[0] === '.' ? (el.attrs.class || '').split(/\s+/).includes(p.slice(1)) : p.slice(1, -1) in el.attrs);
+}
+function matches(el, sel) {
+  return sel.split(',').some(s => {
+    const parts = s.trim().split(/\s+/);
+    if (!compound(el, parts[parts.length - 1])) return false;
+    let i = parts.length - 2;
+    for (let p = el.parent; p && i >= 0; p = p.parent) if (compound(p, parts[i])) i--;
+    return i < 0;
+  });
+}
+const all = el => [el, ...el.kids.flatMap(all)];
+var document, fresh = false;
+function page(...kids) {
+  fresh = true;
+  const body = new El('body', { 'data-title': 'hub.title' }, kids);
+  const html = new El('html', { lang: 'en' }, [body]);
+  const list = () => all(html).filter(e => e !== html);
+  document = {
+    documentElement: html, body, title: '', activeElement: body,
+    querySelectorAll: sel => (sel.includes(':') ? [] : list().filter(e => matches(e, sel))),
+    querySelector: sel => document.querySelectorAll(sel)[0] || null,
+  };
+}
+const boot = (language, saved) => {
+  navigator = { language }; store = saved ? { 'rh-lang': saved } : {}; WIN = {}; location = { hash: '' };
+  if (!fresh) page();
+  fresh = false;
+  (0, eval)(SRC);
+  return window.RH;
+};
 
 let fails = 0;
 const t = (name, fn) => { try { fn(); } catch (e) { fails++; print('FAIL ' + name + ': ' + e.message); } };
 const eq = (a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(JSON.stringify(a) + ' != ' + JSON.stringify(b)); };
+const ok = (v, msg) => { if (!v) throw new Error(msg || 'expected true'); };
 
 t('Ukrainian browsers get Ukrainian', () => { eq(boot('uk-UA').lang, 'uk'); eq(boot('uk').lang, 'uk'); });
 t('Russian, Belarusian and Kazakh browsers get Russian', () => { eq(boot('ru-RU').lang, 'ru'); eq(boot('be-BY').lang, 'ru'); eq(boot('kk-KZ').lang, 'ru'); });
@@ -20,6 +88,50 @@ t('the switch takes Ukrainian and remembers it', () => { const RH = boot('en-US'
 t('T picks the Ukrainian text', () => eq(boot('uk-UA').T({ en: 'a', ru: 'б', uk: 'в' }), 'в'));
 t('T falls back to English, not Russian, when a text has no Ukrainian', () => eq(boot('uk-UA').T({ en: 'a', ru: 'б' }), 'a'));
 t('numbers use a decimal comma in Ukrainian', () => { const s = boot('uk-UA').fmt(1234.5, 1); if (!/,5$/.test(s) || /\./.test(s)) throw new Error(s); });
+
+// <html lang> names the language on screen, so screen readers pick the right voice.
+t('the page language follows the visitor', () => {
+  for (const [nav, want] of [['uk-UA', 'uk'], ['ru-RU', 'ru'], ['be-BY', 'ru'], ['en-US', 'en']]) {
+    page(); const html = document.documentElement; boot(nav); eq([nav, html.lang], [nav, want]);
+  }
+});
+t('the page language follows the switch', () => {
+  page(); const html = document.documentElement; const RH = boot('en-US');
+  RH.setLang('ru'); eq(html.lang, 'ru'); RH.setLang('uk'); eq(html.lang, 'uk'); RH.setLang('en'); eq(html.lang, 'en');
+});
+
+// Skip link: the tools keep their settings in location.hash, so jumping to #main would reset them.
+t('the skip link moves focus to the main region and keeps the hash', () => {
+  const skip = new El('a', { class: 'skip', href: '#main' }), main = new El('main', { id: 'main', tabindex: '-1' });
+  page(skip, main); const doc = document; boot('en-US');
+  location.hash = '#d=12&tx=20';
+  const ev = skip.click();
+  ok(ev.defaultPrevented, 'the link still navigates to #main');
+  eq(location.hash, '#d=12&tx=20');
+  ok(doc.activeElement === main, 'focus is on ' + doc.activeElement.tagName);
+  ok(main.scrolled, 'the main region is not scrolled into view');
+});
+
+// Landmark and field names of the shell follow the language switch.
+t('shell labels follow the language', () => {
+  const nav = new El('nav', { 'aria-label': 'Primary', 'data-sl': 'shell.primary' });
+  const hub = new El('nav', { 'aria-label': 'Radio hub', 'data-sl': 'hub.name' });
+  page(nav, hub); const RH = boot('uk-UA');
+  const S = HUB.shell.primary;
+  ok(S && S.uk && S.uk !== S.en, 'shell.primary has no Ukrainian of its own');
+  eq(nav.getAttribute('aria-label'), S.uk); eq(hub.getAttribute('aria-label'), HUB.hub.name.uk);
+  RH.setLang('ru'); eq(nav.getAttribute('aria-label'), S.ru); eq(hub.getAttribute('aria-label'), HUB.hub.name.ru);
+  RH.setLang('en'); eq(nav.getAttribute('aria-label'), 'Primary'); eq(hub.getAttribute('aria-label'), 'Radio hub');
+});
+
+// Printing: settings folded away in a form are printed with the rest, then folded again.
+t('printing unfolds the folded parts of a form and folds them back after', () => {
+  const shut = new El('details'), open = new El('details'), other = new El('details');
+  shut.open = false; open.open = true; other.open = false;
+  page(new El('form', { id: 'form' }, [shut, open]), other); boot('en-US');
+  fireWindow('beforeprint'); eq([shut.open, open.open, other.open], [true, true, false]);
+  fireWindow('afterprint'); eq([shut.open, open.open, other.open], [false, true, false]);
+});
 
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
