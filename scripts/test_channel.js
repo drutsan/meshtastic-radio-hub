@@ -42,6 +42,7 @@ function linkOf({ channels = [], lora = null }) {
     msg(1, sub(() => {
       if (c.psk) { field(2, 2); varint(c.psk.length); bytes.push(...c.psk); }
       if (c.name) { const n = new TextEncoder().encode(c.name); field(3, 2); varint(n.length); bytes.push(...n); }
+      if (c.aead) { field(8, 0); varint(1); }
     }));
   }
   if (lora) {
@@ -153,6 +154,69 @@ t('decoder: a name over 11 bytes is flagged and hashed as a node would store it'
   ok(html('#lout').includes('0x' + h.toString(16).padStart(2, '0')), html('#lout'));
   const want = radioPlan({ fw: '28', region: 'EU_433', usePreset: true, preset: 'LONG_FAST', channelNum: 0, name: 'Украї' });
   ok(html('#lout').includes(String(want.freq)), html('#lout'));
+});
+
+// 4. The firmware's own checks on a link's settings (RadioInterface.cpp, Channels.cpp)
+const cmp = () => html('#cmp');
+t('EU_868 + ShortTurbo runs the region default, LongFast on 869.525', () => {
+  go('#r=EU_868');
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 8, region: 3 } }), linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 3 } }));
+  ok(/Same frequency and modem/.test(cmp()), cmp());
+  ok(/869\.525/.test(html('#lout')) && /ShortTurbo/.test(html('#lout')), html('#lout'));
+  ok(/Shared channels: <b>LongFast<\/b>/.test(cmp()), cmp());
+});
+t('firmware 2.7 also falls back to LongFast: 500 kHz does not fit EU_868', () => {
+  go('#fw=27&r=EU_868');
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 8, region: 3 } }), linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 3 } }));
+  ok(/Same frequency and modem/.test(cmp()), cmp());
+  go('#fw=27&r=EU_868&p=SHORT_TURBO');
+  near(plan().freq, 869.525, 0.0005);
+  ok(/LongFast/.test(html('#fnotes')) && !/does not fit in this region/.test(html('#fnotes')), html('#fnotes'));
+});
+t('EU_868 + LiteFast moves the node to EU_866', () => {
+  go('#r=EU_868');
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 10, region: 3 } }), linkOf({ channels: [{ psk: [1] }], lora: { preset: 10, region: 29 } }));
+  ok(/Same frequency and modem/.test(cmp()), cmp());
+  ok(/EU_866/.test(html('#lout')), html('#lout'));
+  eq(radioPlan({ fw: '28', region: 'EU_868', usePreset: true, preset: 'LITE_FAST', channelNum: 0, name: '' }).r.code, 'EU_866');
+  eq(radioPlan({ fw: '28', region: 'EU_866', usePreset: true, preset: 'LONG_FAST', channelNum: 0, name: '' }).r.code, 'EU_868');
+  eq(radioPlan({ fw: '28', region: 'US', usePreset: true, preset: 'LITE_FAST', channelNum: 0, name: '' }).preset, 'LONG_FAST');
+});
+t('2.7 does not know the 2.8 presets: LongFast settings, hashed as "Invalid"', () => {
+  const p = radioPlan({ fw: '27', region: 'US', usePreset: true, preset: 'LITE_FAST', channelNum: 0, name: '' });
+  eq(p.params, { bw: 250, sf: 11, cr: 5 });
+  eq(p.name, 'Invalid');
+});
+t('a channel named "Default" is the default channel', () => {
+  go('#r=US');
+  decode(linkOf({ channels: [{ psk: [1], name: 'Default' }], lora: { preset: 0, region: 1 } }), linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 1 } }));
+  ok(/Same frequency and modem/.test(cmp()), cmp());
+  ok(/slot 20 of 104/.test(html('#lout')), html('#lout'));
+  ok(/Shared channels: <b>LongFast<\/b>/.test(cmp()), cmp());
+  go('#r=US&n=Default');
+  eq(plan().slot, 20);
+  ok(/Default/.test(html('#fnotes')), html('#fnotes'));
+});
+t('a secondary channel with no key uses the primary key', () => {
+  go('#r=EU_868');
+  const own = Array.from({ length: 16 }, (_, i) => i * 7 + 3);
+  decode(linkOf({ channels: [{ psk: own }, { name: 'Hike' }], lora: { preset: 0, region: 3 } }), linkOf({ channels: [{ psk: own }, { psk: own, name: 'Hike' }], lora: { preset: 0, region: 3 } }));
+  ok(/<b>Hike<\/b>/.test(cmp().split('Shared channels')[1] || ''), cmp());
+  ok(!/No encryption/.test(html('#lout')), html('#lout'));
+  ok(/primary/i.test(html('#lout').split('Hike')[1] || ''), html('#lout'));
+  ok(!/can be read by anyone/.test(html('#lout')), html('#lout'));
+});
+t('AEAD counts only on 2.8 and only with a key', () => {
+  go('#r=EU_868');
+  decode(linkOf({ channels: [{ psk: [1], aead: true }], lora: { preset: 0, region: 3 } }));
+  const k = keyInfo(Uint8Array.from([1]));
+  ok(html('#lout').includes('0x' + channelHash('LongFast', k, true).toString(16).padStart(2, '0')), html('#lout'));
+  go('#fw=27&r=EU_868');
+  decode(linkOf({ channels: [{ psk: [1], aead: true }], lora: { preset: 0, region: 3 } }));
+  ok(html('#lout').includes('0x' + channelHash('LongFast', k, false).toString(16).padStart(2, '0')), html('#lout'));
+  go('#r=EU_868');
+  decode(linkOf({ channels: [{ psk: [0], aead: true }], lora: { preset: 0, region: 3 } }));
+  ok(html('#lout').includes('0x' + channelHash('LongFast', keyInfo(Uint8Array.from([0])), false).toString(16).padStart(2, '0')), html('#lout'));
 });
 
 print(fails ? fails + ' failed' : 'all passed');

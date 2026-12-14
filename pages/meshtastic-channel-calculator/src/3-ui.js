@@ -73,6 +73,25 @@ function cfg(extra = {}) {
   return c;
 }
 
+// What the firmware changes on its own before it tunes (radioPlan swapFrom, fallback, unknown27, defaultBlanked)
+function firmwareNotes(plan, wanted) {
+  const out = [], code = plan.r.code, eff = plan.preset ? PRESETS[plan.preset].name : '';
+  const req = k => k && PRESETS[k] ? PRESETS[k].name : '';
+  if (plan.swapFrom) out.push(callout('warn', T(L(`<b>${req(wanted)} is not a ${plan.swapFrom} preset.</b> Firmware 2.8 moves the node to ${code}, which has it: ${mhz(plan.r.a)}–${mhz(plan.r.b)}.`, `<b>${req(wanted)} нет среди пресетов ${plan.swapFrom}.</b> Прошивка 2.8 переводит узел в ${code}, где он есть: ${mhz(plan.r.a)}–${mhz(plan.r.b)}.`, `<b>${req(wanted)} немає серед пресетів ${plan.swapFrom}.</b> Прошивка 2.8 переводить вузол у ${code}, де він є: ${mhz(plan.r.a)}–${mhz(plan.r.b)}.`))));
+  const fb = plan.fallback;
+  if (fb && fb.why === 'region') out.push(callout('warn', T(L(`<b>${req(fb.from)} is not available in ${code}.</b> Firmware 2.8 replaces it with the region's default preset, ${eff}.`, `<b>${req(fb.from)} недоступен в ${code}.</b> Прошивка 2.8 заменяет его пресетом региона по умолчанию, ${eff}.`, `<b>${req(fb.from)} недоступний у ${code}.</b> Прошивка 2.8 замінює його пресетом регіону за замовчуванням, ${eff}.`))));
+  if (fb && fb.why === 'span') {
+    const band = kHz((plan.r.b - plan.r.a) * 1000), bw = kHz(fb.bw);
+    out.push(callout('warn', T(fb.from === 'CUSTOM'
+      ? L(`<b>${bw} is wider than the whole ${code} band (${band}).</b> Firmware 2.7 switches the node to the LongFast preset.`, `<b>Полоса ${bw} шире всего диапазона ${code} (${band}).</b> Прошивка 2.7 переключает узел на пресет LongFast.`, `<b>Смуга ${bw} ширша за весь діапазон ${code} (${band}).</b> Прошивка 2.7 перемикає вузол на пресет LongFast.`)
+      : L(`<b>${req(fb.from)} needs ${bw}, more than the whole ${code} band (${band}).</b> Firmware 2.7 falls back to LongFast.`, `<b>${req(fb.from)} нужна полоса ${bw}, а весь диапазон ${code} — ${band}.</b> Прошивка 2.7 переходит на LongFast.`, `<b>${req(fb.from)} потрібна смуга ${bw}, а весь діапазон ${code} — ${band}.</b> Прошивка 2.7 переходить на LongFast.`))));
+  }
+  if (plan.unknown27) out.push(callout('bad', T(L(`<b>Firmware 2.7 does not know ${req(wanted)}</b>, which came in 2.8, so a 2.7 node runs LongFast settings instead.`, `<b>Прошивка 2.7 не знает ${req(wanted)}</b>: он появился в 2.8. Узел на 2.7 вместо него работает с настройками LongFast.`, `<b>Прошивка 2.7 не знає ${req(wanted)}</b>: він з’явився у 2.8. Вузол на 2.7 замість нього працює з налаштуваннями LongFast.`))
+    + (plan.how === 'preset' ? ' ' + T(L('With no channel name it hashes the name “Invalid” to pick the slot.', 'Без имени канала он выбирает слот по хэшу имени «Invalid».', 'Без назви каналу він вибирає слот за хешем назви «Invalid».')) : '')));
+  if (plan.defaultBlanked) out.push(callout('', T(L(`<b>“Default” counts as no name.</b> The firmware blanks a channel named “Default”, so this is the default channel and its slot comes from the preset name “${esc(plan.name)}”.`, `<b>«Default» считается пустым именем.</b> Прошивка стирает имя канала «Default», так что это канал по умолчанию и слот выбирается по имени пресета «${esc(plan.name)}».`, `<b>«Default» вважається порожньою назвою.</b> Прошивка стирає назву каналу «Default», тож це канал за замовчуванням і слот вибирається за назвою пресету «${esc(plan.name)}».`))));
+  return out;
+}
+
 function buildForm() {
   const reg = validRegion();
   const groups = [
@@ -172,7 +191,7 @@ function render() {
       <div class="strip-scale"><span>${fmt(reg.a, 3)}</span><span class="strip-key"><i class="k-on"></i>${esc(T(L('your slot', 'ваш слот', 'ваш слот')))}${def.slot !== plan.slot ? ` <i class="k-def"></i>${esc(T(L('default channel', 'канал по умолчанию', 'канал за замовчуванням')))}` : ''}</span><span>${fmt(reg.b, 3)} ${T(MHZ)}</span></div>`;
   } else $('#strip').innerHTML = '';
 
-  const fn = [];
+  const fn = firmwareNotes(plan, S.p);
   if (!plan.count) fn.push(callout('bad', T(L('This bandwidth does not fit in this region’s band.', 'Эта полоса не помещается в диапазон региона.', 'Ця смуга не вміщається в діапазон регіону.'))));
   if (plan.pinnedBad) fn.push(callout('bad', T(L(`Slot ${S.s} does not exist here: this modem has ${plan.count} slots in ${reg.code}. Firmware 2.8 rejects the setting and keeps the slot from the name.`, `Слота ${S.s} здесь нет: для этого модема в ${reg.code} всего ${plan.count} слотов. Прошивка 2.8 отклонит настройку и оставит слот по имени.`, `Слота ${S.s} тут немає: для цього модема в ${reg.code} лише ${plan.count} слотів. Прошивка 2.8 відхилить налаштування й залишить слот за назвою.`))));
   if (plan.overridden) fn.push(callout('', T(L(`The override frequency replaces the slot: the node transmits on exactly ${mhz(plan.freq)}.`, `Своя частота заменяет слот: узел работает ровно на ${mhz(plan.freq)}.`, `Власна частота замінює слот: вузол працює точно на ${mhz(plan.freq)}.`))));
@@ -255,7 +274,7 @@ function renderTable(reg, data, tooLong) {
     const p = radioPlan(cfg({ usePreset: true, preset: k }));
     const at = airtime(pl, p.params, !!reg.wide);
     const cells = [
-      `<b>${PRESETS[k].name}</b>${k === reg.def ? ` <span class="badge">${esc(T(L('default', 'по умолч.', 'за замовч.')))}</span>` : ''}`,
+      `<b>${PRESETS[k].name}</b>${k === reg.def ? ` <span class="badge">${esc(T(L('default', 'по умолч.', 'за замовч.')))}</span>` : ''}${p.preset && p.preset !== k ? ` <span class="fine">${esc(T(L(`runs as ${PRESETS[p.preset].name}`, `работает как ${PRESETS[p.preset].name}`, `працює як ${PRESETS[p.preset].name}`)))}</span>` : ''}`,
       modemText(p.params), `${fmt(bitrate(p.params), 0)} ${T(L('bit/s', 'бит/с', 'біт/с'))}`, ms(at.ms), String(p.count || '—'),
       p.count ? mhz(p.freq) : '—',
       ...(reg.duty < 100 ? [fmt(Math.floor(3600 * reg.duty / 100 / (at.ms / 1000)), 0)] : []),
@@ -301,7 +320,8 @@ function describeLink(set, label) {
       plan = radioPlan(c);
       presetName = plan.presetName;
       rows.push([L('Region', 'Регион', 'Регіон'), c.unset ? `<span class="badge warn">UNSET</span> ${esc(T(L(`not in the link; ${c.region} from the form is used below`, `не задан в ссылке; ниже взят ${c.region} из формы`, `не задано в посиланні; нижче взято ${c.region} з форми`)))}` : `${c.region} · ${esc(T(REGION[c.region].label))}`]);
-      rows.push([L('Modem', 'Модем', 'Модем'), `${c.usePreset ? `${PRESETS[c.preset].name} · ` : `${T(L('custom', 'свои', 'власні'))} · `}${modemText(plan.params)}`]);
+      rows.push([L('Modem', 'Модем', 'Модем'), `${plan.preset ? `${plan.unknown27 ? 'LongFast' : PRESETS[plan.preset].name} · ` : `${T(L('custom', 'свои', 'власні'))} · `}${modemText(plan.params)}`]);
+      if (plan.r.code !== c.region || plan.fallback || plan.unknown27) rows.push([L('In the link', 'В ссылке', 'У посиланні'), `${c.region} · ${c.usePreset ? PRESETS[c.preset].name : T(L('custom', 'свои', 'власні'))}`]);
       rows.push([L('Frequency', 'Частота', 'Частота'), plan.count ? `<b>${mhz(plan.freq)}</b> · ${T(L(`slot ${plan.slot} of ${plan.count}`, `слот ${plan.slot} из ${plan.count}`, `слот ${plan.slot} з ${plan.count}`))}` : '—']);
     }
     if (l.hopLimit) rows.push([L('Hop limit', 'Лимит хопов', 'Ліміт хопів'), String(l.hopLimit)]);
@@ -315,18 +335,24 @@ function describeLink(set, label) {
     if (l.okToMqtt) rows.push([L('OK to MQTT', 'Разрешение MQTT', 'Дозвіл MQTT'), T(L('lets others upload its packets to MQTT', 'разрешает выгружать свои пакеты в MQTT', 'дозволяє вивантажувати свої пакети в MQTT'))]);
     if (l.ignoreIncoming) rows.push([L('Ignored nodes', 'Игнорируемые узлы', 'Ігноровані вузли'), String(l.ignoreIncoming)]);
     parts.push(`<dl class="stats">${rows.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${v}</dd></div>`).join('')}</dl>`);
+    if (plan) parts.push(...firmwareNotes(plan, c.preset));
   } else parts.push(callout('', T(L('This link carries no radio settings, so a node that opens it keeps its own region, preset and frequency.', 'В ссылке нет настроек радио, поэтому узел, открывший её, оставит свой регион, пресет и частоту.', 'У посиланні немає налаштувань радіо, тому вузол, який його відкриє, залишить свій регіон, пресет і частоту.'))));
   const heads = [L('Channel', 'Канал', 'Канал'), L('Name', 'Имя', 'Назва'), L('Key', 'Ключ', 'Ключ'), L('Hash', 'Хэш', 'Хеш'), L('MQTT', 'MQTT', 'MQTT'), L('Position', 'Координаты', 'Координати')];
+  // Channels::getKey: a secondary with no key uses the primary's; fixupChannel blanks "Default" and drops AEAD without a key
+  const primaryKey = set.channels.length ? keyInfo(set.channels[0].psk) : null;
   const chans = set.channels.map((c, i) => {
-    const key = keyInfo(c.psk);
+    const borrowed = i > 0 && c.psk.length === 0;
+    const key = borrowed ? primaryKey : keyInfo(c.psk);
     const fit = fitName(c.name);
-    const name = fit.name || presetName;
-    const h = channelHash(name, key, c.aead);
+    const stored = fit.name === 'Default' ? '' : fit.name;
+    const name = stored || presetName;
+    const aead = S.fw === '28' && c.aead && key.bytes.length > 0;
+    const h = channelHash(name, key, aead);
     const keyLabel = key.kind === 'simple' ? KEY_TEXT.simple(key.idx) : KEY_TEXT[key.kind];
     const cells = [
       i === 0 ? T(L('primary', 'основной', 'основний')) : T(L(`secondary ${i}`, `доп. ${i}`, `дод. ${i}`)),
-      c.name ? `<b>${esc(fit.name)}</b>${fit.cut ? ` <span class="badge bad">${esc(T(L(`${fit.bytes} bytes`, `${fit.bytes} байт`, `${fit.bytes} байтів`)))}</span>` : ''}` : `<b>${esc(presetName)}</b> <span class="fine">${esc(T(L('(default name)', '(имя по умолчанию)', '(назва за замовчуванням)')))}</span>`,
-      `${esc(T(keyLabel))}${key.padded ? ' · ' + esc(T(L('short key, padded with zeros', 'короткий ключ, дополнен нулями', 'короткий ключ, доповнений нулями'))) : ''}${c.aead ? ' · AEAD' : ''}`,
+      stored ? `<b>${esc(fit.name)}</b>${fit.cut ? ` <span class="badge bad">${esc(T(L(`${fit.bytes} bytes`, `${fit.bytes} байт`, `${fit.bytes} байтів`)))}</span>` : ''}` : `<b>${esc(presetName)}</b> <span class="fine">${esc(T(c.name ? L('(named “Default”, which counts as the default name)', '(имя «Default» считается именем по умолчанию)', '(назва «Default» вважається назвою за замовчуванням)') : L('(default name)', '(имя по умолчанию)', '(назва за замовчуванням)')))}</span>`,
+      `${esc(T(keyLabel))}${borrowed ? ' · ' + esc(T(L("the primary channel's key", 'ключ основного канала', 'ключ основного каналу'))) : ''}${key.padded ? ' · ' + esc(T(L('short key, padded with zeros', 'короткий ключ, дополнен нулями', 'короткий ключ, доповнений нулями'))) : ''}${aead ? ' · AEAD' : ''}`,
       `<span class="mono">0x${h.toString(16).padStart(2, '0')}</span>`,
       [c.uplink && T(L('up', 'вверх', 'вгору')), c.downlink && T(L('down', 'вниз', 'вниз'))].filter(Boolean).join(', ') || '—',
       precisionText(c.precision) + (c.muted ? ' · ' + T(L('muted', 'без звука', 'без звуку')) : ''),
@@ -338,7 +364,7 @@ function describeLink(set, label) {
     if (fit.cut) parts.push(callout('bad', T(L(`<b>“${esc(c.name)}” is ${fit.bytes} bytes.</b> A node keeps at most ${NAME_BYTES} bytes of a channel name (Cyrillic letters take 2 each), so it cannot store this one as it is. The hash and frequency here are for the part that fits, “${esc(fit.name)}”.`, `<b>«${esc(c.name)}» занимает ${fit.bytes} байт.</b> Узел хранит не больше ${NAME_BYTES} байт имени канала (буква кириллицы — 2 байта), так что это имя целиком не сохранит. Хэш и частота здесь — для части, которая помещается: «${esc(fit.name)}».`, `<b>«${esc(c.name)}» займає ${fit.bytes} байтів.</b> Вузол зберігає не більше ${NAME_BYTES} байтів назви каналу (літера кирилиці — 2 байти), тож цю назву повністю не збереже. Хеш і частота тут — для частини, що вміщається: «${esc(fit.name)}».`))));
   }
   if (chans.length) parts.push(`<div class="scroll"><table class="data stack"><thead><tr>${heads.map(x => `<th>${esc(T(x))}</th>`).join('')}</tr></thead><tbody>${chans.map(c => c.html).join('')}</tbody></table></div>`);
-  if (set.channels.some(c => keyInfo(c.psk).kind !== 'aes128' && keyInfo(c.psk).kind !== 'aes256'))
+  if (chans.some(c => c.key.kind !== 'aes128' && c.key.kind !== 'aes256'))
     parts.push(`<p class="hint">${esc(T(L('Channels with a public or no key can be read by anyone with the same channel name and preset.', 'Каналы с общим ключом или без ключа может читать любой, у кого то же имя канала и пресет.', 'Канали зі спільним ключем або без ключа може читати будь-хто, у кого та сама назва каналу й пресет.')))}</p>`);
   return { html: parts.join(''), plan, chans };
 }
@@ -412,7 +438,7 @@ $('#form').addEventListener('change', e => {
 $('#form').addEventListener('submit', e => e.preventDefault());
 addEventListener('hashchange', () => { readHash(); buildForm(); render(); });
 $('#reset').addEventListener('click', () => {
-  Object.assign(S, DEFAULTS);
+  Object.assign(S, DEFAULTS); nameCut = null;
   msgEdited = false; $('#adv').open = false; buildForm(); render();
 });
 ['#la', '#lb'].forEach(s => $(s).addEventListener('input', renderLinks));

@@ -125,28 +125,49 @@ function fitName(str) {
 // cfg: { fw: '28'|'27', region, usePreset, preset, bw, sf, cr, channelNum, overrideFreq, offset, name }
 // With a preset, cr is the coding_rate setting (0 = none): applyModemConfig still applies a value of 5–8,
 // in 2.8 only above the preset's own rate, in 2.7 whenever it differs.
+// The firmware's own corrections come first and are reported back:
+// 2.8 checkOrClampConfigLora: a preset the region does not list moves an EU_868/EU_866/EU_N_868 node to the sibling
+//   that lists it (swapFrom), otherwise the region's default preset replaces it (fallback, why 'region').
+// 2.7 applyModemConfig: a preset it does not know runs LongFast settings under the name "Invalid" (unknown27), and a
+//   bandwidth wider than the band, preset or custom, falls back to the LongFast preset (fallback, why 'span').
+// Channels::fixupChannel blanks a channel named "Default" (defaultBlanked).
 const f32 = Math.fround;
+const EU_TRIO = ['EU_868', 'EU_866', 'EU_N_868'];
 function radioPlan(cfg) {
-  const r = REGION[cfg.region];
+  let r = REGION[cfg.region];
   const v27 = cfg.fw === '27';
+  let usePreset = cfg.usePreset, preset = cfg.preset, swapFrom = null, fallback = null;
+  if (usePreset && !v27 && !PROFILES[r.prof][0].includes(preset)) {
+    const sib = EU_TRIO.includes(r.code) && EU_TRIO.map(c => REGION[c]).find(x => x !== r && PROFILES[x.prof][0].includes(preset));
+    if (sib) { swapFrom = r.code; r = sib; }
+    else { fallback = { from: preset, why: 'region' }; preset = r.def; }
+  }
+  let unknown27 = v27 && usePreset && !!PRESETS[preset].since;
   const [, spacing, padding] = v27 ? [null, 0, 0] : PROFILES[r.prof];
-  let params = cfg.usePreset ? presetParams(cfg.preset, r) : { bw: cfg.bw, sf: cfg.sf, cr: cfg.cr };
+  let params = !usePreset ? { bw: cfg.bw, sf: cfg.sf, cr: cfg.cr } : presetParams(unknown27 ? 'LONG_FAST' : preset, r);
+  const span = f32(f32(r.b) - f32(r.a));
+  if (v27 && span < params.bw / 1000) {
+    fallback = { from: usePreset ? preset : 'CUSTOM', why: 'span', bw: params.bw };
+    usePreset = true; preset = 'LONG_FAST'; unknown27 = false;
+    params = presetParams(preset, r);
+  }
   let crIgnored = false;
-  if (cfg.usePreset && cfg.cr >= 5 && cfg.cr <= 8 && cfg.cr !== params.cr) {
+  if (usePreset && cfg.cr >= 5 && cfg.cr <= 8 && cfg.cr !== params.cr) {
     if (v27 || cfg.cr > params.cr) params = { ...params, cr: cfg.cr };
     else crIgnored = true;
   }
   let bwClamped = false;
-  const span = f32(f32(r.b) - f32(r.a));
   const edges = f32(spacing + padding * 2);
-  if (!v27 && !cfg.usePreset && span < edges + params.bw / 1000) {
+  if (!v27 && !usePreset && span < edges + params.bw / 1000) {
     params = { ...params, bw: presetParams(r.def, r).bw };
     bwClamped = true;
   }
   const width = f32(edges + f32(params.bw / 1000));
   const count = v27 ? Math.floor(f32(span / width)) : Math.round(f32(f32(span + spacing) / width));
-  const presetName = cfg.usePreset ? PRESETS[cfg.preset].name : 'Custom';
-  const typed = fitName(cfg.name || '').name;
+  const presetName = !usePreset ? 'Custom' : unknown27 ? 'Invalid' : PRESETS[preset].name;
+  const fitted = fitName(cfg.name || '').name;
+  const defaultBlanked = fitted === 'Default';
+  const typed = defaultBlanked ? '' : fitted;
   const name = typed || presetName;
   let slot, how;
   const pinnedBad = !v27 && cfg.channelNum > count;
@@ -161,7 +182,7 @@ function radioPlan(cfg) {
   const freq = (cfg.overrideFreq > 0 ? cfg.overrideFreq : centre) + (cfg.offset || 0);
   // Upper edge of the top slot's occupied bandwidth past the band end, in MHz (round() can add a slot that sticks out)
   const overhang = count ? Math.max(0, r.a + padding + (count - 1) * width + params.bw / 1000 - r.b) : 0;
-  return { r, params, crIgnored, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, overhang };
+  return { r, preset: usePreset ? preset : null, swapFrom, fallback, unknown27, defaultBlanked, params, crIgnored, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, overhang };
 }
 
 // Time on air: RadioInterface::computeTimeOnAirMsec (explicit header, CRC on, LDRO above 16 ms symbols).
