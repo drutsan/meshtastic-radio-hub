@@ -103,5 +103,24 @@ t('a built-in battery big enough is not flagged', () => {
   plan('EU_868', 'solar', 'kit'); ok(!/callout warn/.test(html('#powres')), 'no built-in battery');
 });
 
+// ---- 4: flashing ----
+// Display names in the web flasher's device list (api.meshtastic.org/resource/deviceHardware, 14 Dec 2026).
+const FLASHER = ['Seeed Card Tracker T1000-E', 'LILYGO T-Echo', 'RAK WisMesh Pocket V3', 'Heltec MeshPocket', 'LILYGO T-Deck', 'LILYGO T-LoRa Pager',
+  'RAK WisMesh Repeater', 'Seeed SenseCAP Solar Node', 'Station G2', 'Station G3', 'Heltec V3', 'Heltec V4', 'Heltec V4 R8', 'Heltec Wireless Tracker V1.1',
+  'Heltec Wireless Tracker V2', 'Heltec Mesh Node T114', 'LILYGO T-Beam Supreme', 'LILYGO T-LoRa T3-S3', 'RAK WisBlock 4631', 'Seeed Xiao NRF52840 Kit',
+  'Seeed Wio Tracker L1', 'NRF52 Pro-micro DIY'];
+t('every flasher name is the one the web flasher shows', () => {
+  for (const b of BOARDS) if (!b.pio) for (const n of b.flash.replace(/ \([^)]*\)/g, '').split(' or ')) ok(FLASHER.includes(n), `${b.id}: ${n}`);
+});
+const flashStep = id => T(steps(BOARDS.find(b => b.id === id), REGIONS.find(x => x[0] === 'EU_868')).find(([h]) => /Flash Meshtastic/.test(T(h)))[1]);
+t('T1000-E: no reset button, hold its button for 3 s while it starts, bootloader 2.5 or later', () => {
+  const s = flashStep('t1000e');
+  ok(!/double-press reset/i.test(s), s);
+  ok(/hold/i.test(s) && /\b3 s/.test(s) && /2\.5 or later/.test(s) && /Seeed Card Tracker T1000-E/.test(s), s);
+});
+t('Pro Micro: short RST to GND twice', () => { const s = flashStep('promicro'); ok(/RST/.test(s) && /GND/.test(s) && !/double-press reset/i.test(s), s); });
+t('other nRF52840 boards keep the double-press', () => { for (const id of ['techo', 'meshpocket', 't114', 'rak4631', 'xiao', 'wiol1']) ok(/double-press reset/i.test(flashStep(id)), id); });
+t('ESP32 boards get no bootloader text', () => ok(!/reset|bootloader/i.test(flashStep('heltecv3')), flashStep('heltecv3')));
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
