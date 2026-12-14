@@ -82,7 +82,7 @@ function switchPlan(c) {
     for (const [sig, v] of [['TXEN', tx], ['RXEN', rx]]) if (isPin(v))
       ws.push({ sig, mac: 'SX126X_' + sig, from: lab(v), pin: v, to: '—', kind: 'ctl', optional: true,
         why: L('Not needed: this module switches between receive and transmit inside. Leave this pin free.', 'Не нужен: модуль сам переключает приём и передачу. Оставьте этот вывод свободным.') });
-    if (!dio2) issues.push({ level: 'warn', text: L('This build does not let DIO2 drive the RF switch. Most modules with an internal switch rely on DIO2; check the module\'s datasheet before you build.', 'Эта сборка не отдаёт DIO2 управление ВЧ-ключом. Большинство модулей со встроенным ключом рассчитывают на DIO2; проверьте даташит модуля.') });
+    if (!dio2) issues.push({ level: 'bad', text: L('This module switches to transmit with DIO2, and this build does not let DIO2 drive the RF switch, so it will not transmit. Pick a build that sets SX126X_DIO2_AS_RF_SWITCH, or a module with TXEN and RXEN pins such as an E22.', 'Этот модуль переключается на передачу через DIO2, а эта сборка не отдаёт DIO2 управление радиопереключателем, поэтому передавать он не будет. Выберите сборку с SX126X_DIO2_AS_RF_SWITCH или модуль с выводами TXEN и RXEN, например E22.') });
     return { wires: ws, issues };
   }
 
@@ -146,6 +146,9 @@ function wires(buildId, moduleId, extras) {
   return [...powerWires(c), ...radioWires(c), ...switchPlan(c).wires, ...ex];
 }
 
+// The E22-900M33S needs its chip capped at 8 dBm; builds that do not cap it need this flag.
+const M33S_FLAG = '-D EBYTE_E22_900M33S';
+const needsM33Flag = (buildId, moduleId) => !!MODULES[moduleId].max8 && !BUILDS[buildId].caps8 && !BUILDS[buildId].pi;
 const LEVEL_ORDER = { bad: 0, warn: 1, info: 2 };
 function checks(buildId, moduleId, extras = new Set()) {
   const c = ctx(buildId, moduleId), { b, mod, mcu, P } = c, out = [];
@@ -169,7 +172,7 @@ function checks(buildId, moduleId, extras = new Set()) {
   if (mod.max8) {
     if (b.caps8) out.push({ level: 'info', text: L('This build already limits the chip to 8 dBm, so the module puts out its rated 33 dBm.', 'Эта сборка уже ограничивает чип 8 дБм, и модуль выдаёт свои 33 дБм.') });
     else if (b.pi) out.push({ level: 'warn', text: L('Set SX126X_MAX_POWER: 8 under Lora: in the config (uncomment it if the line is there). The module adds about 25 dB, so 8 dBm from the chip gives its rated 33 dBm.', 'Задайте SX126X_MAX_POWER: 8 в разделе Lora: конфига (раскомментируйте строку, если она есть). Модуль добавляет около 25 дБ, так что 8 дБм с чипа дают его 33 дБм.') });
-    else out.push({ level: 'warn', text: L('In the app set LoRa → TX power to 8 dBm. The module adds about 25 dB, so 8 dBm from the chip gives its rated 33 dBm; higher settings overdrive the amplifier.', 'В приложении установите LoRa → мощность передачи 8 дБм. Модуль добавляет около 25 дБ, так что 8 дБм с чипа дают его 33 дБм; больше — перегрузка усилителя.') });
+    else out.push({ level: 'bad', text: L('This build does not cap the chip for the M33S: from its first transmission it drives up to 22 dBm into an amplifier made for about 8 dBm, which can damage it. Build the firmware with -D EBYTE_E22_900M33S (the command above does it): that caps the chip at 8 dBm and sets the 25 dB gain. A TX power setting in the app is not enough on its own, because the node transmits as soon as you pick the region.', 'Эта сборка не ограничивает чип для M33S: с первой же передачи он подаёт до 22 дБм на усилитель, рассчитанный примерно на 8 дБм, и может его повредить. Соберите прошивку с -D EBYTE_E22_900M33S (команда выше это делает): так чип ограничен 8 дБм и задано усиление 25 дБ. Одной настройки мощности в приложении мало: узел начинает передавать сразу после выбора региона.') });
   }
   if (mod.hi) {
     out.push({ level: 'info', text: L('Put a 100 µF capacitor across VCC and GND right at the module: transmit draws large current pulses.', 'Поставьте конденсатор 100 мкФ между VCC и GND прямо у модуля: при передаче идут большие броски тока.') });

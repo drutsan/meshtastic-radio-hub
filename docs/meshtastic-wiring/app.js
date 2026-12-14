@@ -239,10 +239,11 @@ const BUILDS = {
     notes: [L('Made for the LILYGO T-Energy-S3 with an E22; any ESP32-S3 DevKit with these GPIOs free works the same.', 'Сделана для LILYGO T-Energy-S3 с E22; подойдёт любая ESP32-S3 DevKit, у которой эти GPIO свободны.')] },
   lilka: { group: 'esp32s3', env: 'lilka', mcu: 'lilka', name: L('Lilka console + module', 'Консоль Лілка + модуль'), modules: SX126X_ALL },
   diy_v1: { group: 'esp32', env: 'meshtastic-diy-v1', mcu: 'esp32', name: L('ESP32 DevKit + module (DIY V1 build)', 'ESP32 DevKit + модуль (сборка DIY V1)'),
-    modules: [...E22S, 'e220_900m22s', 'ra01sh', 'htra62', 'ra02', 'rfm95'],
+    // No Ra-01SH / HT-RA62: they switch to transmit with DIO2, and the DIY builds do not drive DIO2.
+    modules: [...E22S, 'e220_900m22s', 'ra02', 'rfm95'],
     extNote: L('DIY V1 drives TXEN only; its source says defining RXEN broke switching on the E22-900M30S. For a new build use DIY V1.1, which drives TXEN on GPIO 13 and RXEN on GPIO 14.', 'DIY V1 управляет только TXEN; в её исходниках сказано, что объявление RXEN ломало переключение на E22-900M30S. Для новой сборки берите DIY V1.1: там TXEN на GPIO 13 и RXEN на GPIO 14.') },
   diy_v1_1: { group: 'esp32', env: 'meshtastic-diy-v1_1', mcu: 'esp32', name: L('ESP32 DevKit + module (DIY V1.1 build)', 'ESP32 DevKit + модуль (сборка DIY V1.1)'),
-    modules: [...E22S, 'e220_900m22s', 'ra01sh', 'htra62', 'ra02', 'rfm95'] },
+    modules: [...E22S, 'e220_900m22s', 'ra02', 'rfm95'] },
   pico: { group: 'rp2', env: 'pico', mcu: 'pico', name: L('Raspberry Pi Pico + SX1262', 'Raspberry Pi Pico + SX1262'), modules: PICO_MODS },
   picow: { group: 'rp2', env: 'picow', mcu: 'pico', name: L('Raspberry Pi Pico W + SX1262', 'Raspberry Pi Pico W + SX1262'), modules: PICO_MODS },
   pico2: { group: 'rp2', env: 'pico2', mcu: 'pico', name: L('Raspberry Pi Pico 2 + SX1262', 'Raspberry Pi Pico 2 + SX1262'), modules: PICO_MODS },
@@ -345,7 +346,7 @@ function switchPlan(c) {
     for (const [sig, v] of [['TXEN', tx], ['RXEN', rx]]) if (isPin(v))
       ws.push({ sig, mac: 'SX126X_' + sig, from: lab(v), pin: v, to: '—', kind: 'ctl', optional: true,
         why: L('Not needed: this module switches between receive and transmit inside. Leave this pin free.', 'Не нужен: модуль сам переключает приём и передачу. Оставьте этот вывод свободным.') });
-    if (!dio2) issues.push({ level: 'warn', text: L('This build does not let DIO2 drive the RF switch. Most modules with an internal switch rely on DIO2; check the module\'s datasheet before you build.', 'Эта сборка не отдаёт DIO2 управление ВЧ-ключом. Большинство модулей со встроенным ключом рассчитывают на DIO2; проверьте даташит модуля.') });
+    if (!dio2) issues.push({ level: 'bad', text: L('This module switches to transmit with DIO2, and this build does not let DIO2 drive the RF switch, so it will not transmit. Pick a build that sets SX126X_DIO2_AS_RF_SWITCH, or a module with TXEN and RXEN pins such as an E22.', 'Этот модуль переключается на передачу через DIO2, а эта сборка не отдаёт DIO2 управление радиопереключателем, поэтому передавать он не будет. Выберите сборку с SX126X_DIO2_AS_RF_SWITCH или модуль с выводами TXEN и RXEN, например E22.') });
     return { wires: ws, issues };
   }
 
@@ -409,6 +410,9 @@ function wires(buildId, moduleId, extras) {
   return [...powerWires(c), ...radioWires(c), ...switchPlan(c).wires, ...ex];
 }
 
+// The E22-900M33S needs its chip capped at 8 dBm; builds that do not cap it need this flag.
+const M33S_FLAG = '-D EBYTE_E22_900M33S';
+const needsM33Flag = (buildId, moduleId) => !!MODULES[moduleId].max8 && !BUILDS[buildId].caps8 && !BUILDS[buildId].pi;
 const LEVEL_ORDER = { bad: 0, warn: 1, info: 2 };
 function checks(buildId, moduleId, extras = new Set()) {
   const c = ctx(buildId, moduleId), { b, mod, mcu, P } = c, out = [];
@@ -432,7 +436,7 @@ function checks(buildId, moduleId, extras = new Set()) {
   if (mod.max8) {
     if (b.caps8) out.push({ level: 'info', text: L('This build already limits the chip to 8 dBm, so the module puts out its rated 33 dBm.', 'Эта сборка уже ограничивает чип 8 дБм, и модуль выдаёт свои 33 дБм.') });
     else if (b.pi) out.push({ level: 'warn', text: L('Set SX126X_MAX_POWER: 8 under Lora: in the config (uncomment it if the line is there). The module adds about 25 dB, so 8 dBm from the chip gives its rated 33 dBm.', 'Задайте SX126X_MAX_POWER: 8 в разделе Lora: конфига (раскомментируйте строку, если она есть). Модуль добавляет около 25 дБ, так что 8 дБм с чипа дают его 33 дБм.') });
-    else out.push({ level: 'warn', text: L('In the app set LoRa → TX power to 8 dBm. The module adds about 25 dB, so 8 dBm from the chip gives its rated 33 dBm; higher settings overdrive the amplifier.', 'В приложении установите LoRa → мощность передачи 8 дБм. Модуль добавляет около 25 дБ, так что 8 дБм с чипа дают его 33 дБм; больше — перегрузка усилителя.') });
+    else out.push({ level: 'bad', text: L('This build does not cap the chip for the M33S: from its first transmission it drives up to 22 dBm into an amplifier made for about 8 dBm, which can damage it. Build the firmware with -D EBYTE_E22_900M33S (the command above does it): that caps the chip at 8 dBm and sets the 25 dB gain. A TX power setting in the app is not enough on its own, because the node transmits as soon as you pick the region.', 'Эта сборка не ограничивает чип для M33S: с первой же передачи он подаёт до 22 дБм на усилитель, рассчитанный примерно на 8 дБм, и может его повредить. Соберите прошивку с -D EBYTE_E22_900M33S (команда выше это делает): так чип ограничен 8 дБм и задано усиление 25 дБ. Одной настройки мощности в приложении мало: узел начинает передавать сразу после выбора региона.') });
   }
   if (mod.hi) {
     out.push({ level: 'info', text: L('Put a 100 µF capacitor across VCC and GND right at the module: transmit draws large current pulses.', 'Поставьте конденсатор 100 мкФ между VCC и GND прямо у модуля: при передаче идут большие броски тока.') });
@@ -951,12 +955,33 @@ function parseHash(h) {
 const toHash = s => `#b=${s.b}&m=${s.m}${s.x.size ? '&x=' + [...s.x].join(',') : ''}`;
 
 // One line on how to get the firmware for a build.
-function firmwareLine(buildId) {
+// pioCommand: the upload command, with the M33S cap added where the build lacks it.
+const pioCommand = (buildId, moduleId) => `${moduleId && needsM33Flag(buildId, moduleId) ? `PLATFORMIO_BUILD_FLAGS="${M33S_FLAG}" ` : ''}pio run -e ${BUILDS[buildId].env} -t upload`;
+function firmwareLine(buildId, moduleId) {
   const b = BUILDS[buildId];
   if (b.pi) return L(`meshtasticd config: ${b.pi}`, `Конфиг meshtasticd: ${b.pi}`);
   const e = ENVS[b.env];
-  if (e.flasher) return L(`Web flasher: ${e.display || b.env}`, `Веб-флешер: ${e.display || b.env}`);
-  return L(`Build with PlatformIO: pio run -e ${b.env} -t upload`, `Сборка в PlatformIO: pio run -e ${b.env} -t upload`);
+  if (e.flasher && !(moduleId && needsM33Flag(buildId, moduleId))) return L(`Web flasher: ${e.display || b.env}`, `Веб-флешер: ${e.display || b.env}`);
+  return L(`Build with PlatformIO: ${pioCommand(buildId, moduleId)}`, `Сборка в PlatformIO: ${pioCommand(buildId, moduleId)}`);
+}
+
+function piConfigText(b, mod) {
+  let txt = PICONF[b.pi].text;
+  const edits = [];
+  if (mod.chip !== 'SX1262') { txt = txt.replace(/Module:\s*sx1262/, `Module: ${mod.chip.toLowerCase()}`); edits.push('module'); }
+  if (mod.max8 && !/^\s*SX126X_MAX_POWER:/m.test(txt)) {
+    txt = /#\s*SX126X_MAX_POWER:\s*8/.test(txt) ? txt.replace(/#\s*(SX126X_MAX_POWER:\s*8)/, '$1') : txt.replace(/(\n(\s+)Module:[^\n]*)/, `$1\n$2SX126X_MAX_POWER: 8`);
+    edits.push('power');
+  }
+  return { txt, edited: edits.length > 0 };
+}
+// The shell steps for a Pi build: copy the config, edit it when the module needs that, and only then restart.
+function piSteps(buildId, moduleId) {
+  const b = BUILDS[buildId], { txt, edited } = piConfigText(b, MODULES[moduleId]);
+  const restart = 'sudo systemctl restart meshtasticd';
+  const copy = `sudo raspi-config nonint do_spi 0\nsudo cp /etc/meshtasticd/available.d/${b.pi} /etc/meshtasticd/config.d/`;
+  if (!edited) return { edited, txt, copy: `${copy}\n${restart}` };
+  return { edited, txt, copy, edit: `sudo nano /etc/meshtasticd/config.d/${b.pi}`, lora: txt.slice(txt.search(/(^|\n)Lora:/)).trim(), restart };
 }
 
 const wireLine = w => w.kind === 'jumper'
@@ -968,7 +993,7 @@ function wireText(buildId, moduleId, extras) {
   const mark = { bad: '[!!]', warn: '[!]', info: '[i]' };
   return [
     `Meshtastic · ${T(b.name)} + ${mod.name}`,
-    T(firmwareLine(buildId)),
+    T(firmwareLine(buildId, moduleId)),
     '',
     ...wires(buildId, moduleId, extras).map((w, i) => `${i + 1}. ${wireLine(w)}`),
     '',
@@ -981,7 +1006,7 @@ const UI = {
   q1: L('Board and firmware build', 'Плата и сборка прошивки'),
   q1h: L('Each build is a firmware target with fixed pins. Pick the one that matches your board.', 'Каждая сборка — это цель прошивки с заданными выводами. Выберите ту, что подходит к вашей плате.'),
   q2: L('Radio module', 'Радиомодуль'),
-  q2h: L('Only modules this build can drive are listed.', 'В списке только модули, с которыми эта сборка работает.'),
+  q2h: L('Modules this build can drive. Some need an extra step: the checks next to the wiring say which.', 'Модули, с которыми эта сборка работает. Некоторым нужен дополнительный шаг — о нём говорят проверки рядом с распайкой.'),
   q3: L('Also connect', 'Что ещё подключить'),
   picH: L('How to solder it: top view', 'Как паять: вид сверху'),
   picSub: L('Both parts seen from the top, as you hold them while soldering. Each wire starts at the board pin it is labelled with and ends on the module pad it names.', 'Обе детали — вид сверху, как вы держите их при пайке. Каждый провод начинается у вывода платы, подписанного на нём, и идёт к площадке модуля, номер которой указан.'),
@@ -1036,9 +1061,11 @@ const UI = {
   fw: {
     flash: L(n => `Open <a href="https://flasher.meshtastic.org/">flasher.meshtastic.org</a>, pick <b>${n}</b> and flash it. Then set the region in the app.`, n => `Откройте <a href="https://flasher.meshtastic.org/">flasher.meshtastic.org</a>, выберите <b>${n}</b> и прошейте. Затем выставьте регион в приложении.`),
     pio: L('This build is not in the web flasher. Build and upload it with PlatformIO from the firmware source:', 'Этой сборки нет в веб-флешере. Соберите и залейте её через PlatformIO из исходников прошивки:'),
+    pioM33: L('The web flasher\'s firmware for this build does not cap the chip for the M33S, so build it yourself with PlatformIO; the command below adds the cap:', 'Прошивка из веб-флешера для этой сборки не ограничивает чип для M33S, поэтому соберите её сами в PlatformIO; команда ниже добавляет ограничение:'),
     variant: L('Pin map of this build', 'Карта выводов этой сборки'),
     pi1: L('Install meshtasticd (see the official docs), then turn on SPI and the radio config:', 'Установите meshtasticd (по официальной документации), затем включите SPI и конфиг радио:'),
-    piEdit: L('Then edit the copied file so its Lora section reads:', 'Затем поправьте скопированный файл, чтобы раздел Lora был таким:'),
+    piEdit: L('Then open the copied file and change its Lora section to read:', 'Затем откройте скопированный файл и поправьте раздел Lora, чтобы он был таким:'),
+    piRestart: L('Save the file and restart meshtasticd so it reads the change:', 'Сохраните файл и перезапустите meshtasticd, чтобы он прочитал изменения:'),
     piFile: L('The config file as shipped:', 'Файл конфига в поставке:'),
   },
 };
@@ -1118,28 +1145,18 @@ function header(ws, kind) {
 }
 
 // ---- firmware and sources ----
-function piConfigText(b, mod) {
-  let txt = PICONF[b.pi].text;
-  const edits = [];
-  if (mod.chip !== 'SX1262') { txt = txt.replace(/Module:\s*sx1262/, `Module: ${mod.chip.toLowerCase()}`); edits.push('module'); }
-  if (mod.max8 && !/^\s*SX126X_MAX_POWER:/m.test(txt)) {
-    txt = /#\s*SX126X_MAX_POWER:\s*8/.test(txt) ? txt.replace(/#\s*(SX126X_MAX_POWER:\s*8)/, '$1') : txt.replace(/(\n(\s+)Module:[^\n]*)/, `$1\n$2SX126X_MAX_POWER: 8`);
-    edits.push('power');
-  }
-  return { txt, edited: edits.length > 0 };
-}
 function firmware() {
   const b = BUILDS[S.b], mod = MODULES[S.m];
   if (b.pi) {
-    const { txt, edited } = piConfigText(b, mod);
-    const lora = txt.slice(txt.search(/(^|\n)Lora:/)).trim();
-    $('#fw').innerHTML = `<p>${esc(T(UI.fw.pi1))}</p><pre>sudo raspi-config nonint do_spi 0\nsudo cp /etc/meshtasticd/available.d/${esc(b.pi)} /etc/meshtasticd/config.d/\nsudo systemctl restart meshtasticd</pre>`
-      + (edited ? `<p>${esc(T(UI.fw.piEdit))}</p><pre>${esc(lora)}</pre>` : `<p>${esc(T(UI.fw.piFile))}</p><pre>${esc(txt.trim())}</pre>`);
+    const st = piSteps(S.b, S.m);
+    $('#fw').innerHTML = `<p>${esc(T(UI.fw.pi1))}</p><pre>${esc(st.copy)}</pre>` + (st.edited
+      ? `<p>${esc(T(UI.fw.piEdit))}</p><pre>${esc(st.edit)}</pre><pre>${esc(st.lora)}</pre><p>${esc(T(UI.fw.piRestart))}</p><pre>${esc(st.restart)}</pre>`
+      : `<p>${esc(T(UI.fw.piFile))}</p><pre>${esc(st.txt.trim())}</pre>`);
     return;
   }
   const e = ENVS[b.env], url = `${FW_REPO}/blob/${FW.commit}/${e.variant}`;
-  const how = e.flasher ? `<p>${T(UI.fw.flash)(esc(e.display || b.env))}</p>`
-    : `<p>${esc(T(UI.fw.pio))}</p><pre>git clone --recursive https://github.com/meshtastic/firmware.git\ncd firmware\npio run -e ${esc(b.env)} -t upload</pre>`;
+  const how = e.flasher && !needsM33Flag(S.b, S.m) ? `<p>${T(UI.fw.flash)(esc(e.display || b.env))}</p>`
+    : `<p>${esc(T(e.flasher ? UI.fw.pioM33 : UI.fw.pio))}</p><pre>git clone --recursive https://github.com/meshtastic/firmware.git\ncd firmware\n${esc(pioCommand(S.b, S.m))}</pre>`;
   $('#fw').innerHTML = how + `<p class="note">${esc(T(UI.fw.variant))}: <a href="${esc(url)}"><code>${esc(e.variant)}</code></a> · <code>${esc(b.env)}</code></p>`;
 }
 function sources(ws) {
@@ -1191,7 +1208,7 @@ function render() {
   $('#kicker').textContent = `${T(GROUPS.find(g => g[0] === b.group)[1])} · ${b.env || b.pi}`;
   $('#title').textContent = `${T(b.name).split(' + ')[0]} + ${mod.name}`;
   $('#lede').textContent = T(UI.lede)(mod.name, !cs.some(c => c.level === 'bad'));
-  const facts = [[UI.f_fw, T(firmwareLine(S.b))], [UI.f_radio, units(`${mod.chip} · ${mod.band} · ${mod.dbm} dBm`)], [UI.f_board, mcu.name],
+  const facts = [[UI.f_fw, T(firmwareLine(S.b, S.m))], [UI.f_radio, units(`${mod.chip} · ${mod.band} · ${mod.dbm} dBm`)], [UI.f_board, mcu.name],
     [UI.f_wires, mod.sw === 'hat' ? T(UI.hatNone) : T(UI.wiresN)(solder.length, jumper)]];
   $('#facts').innerHTML = facts.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${esc(v)}</dd></div>`).join('');
   $('#checks').innerHTML = [...cs, ...(mcu.notes || []).map(n => ({ level: 'info', text: n }))].map(c =>

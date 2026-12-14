@@ -3,7 +3,7 @@ const UI = {
   q1: L('Board and firmware build', 'Плата и сборка прошивки'),
   q1h: L('Each build is a firmware target with fixed pins. Pick the one that matches your board.', 'Каждая сборка — это цель прошивки с заданными выводами. Выберите ту, что подходит к вашей плате.'),
   q2: L('Radio module', 'Радиомодуль'),
-  q2h: L('Only modules this build can drive are listed.', 'В списке только модули, с которыми эта сборка работает.'),
+  q2h: L('Modules this build can drive. Some need an extra step: the checks next to the wiring say which.', 'Модули, с которыми эта сборка работает. Некоторым нужен дополнительный шаг — о нём говорят проверки рядом с распайкой.'),
   q3: L('Also connect', 'Что ещё подключить'),
   picH: L('How to solder it: top view', 'Как паять: вид сверху'),
   picSub: L('Both parts seen from the top, as you hold them while soldering. Each wire starts at the board pin it is labelled with and ends on the module pad it names.', 'Обе детали — вид сверху, как вы держите их при пайке. Каждый провод начинается у вывода платы, подписанного на нём, и идёт к площадке модуля, номер которой указан.'),
@@ -58,9 +58,11 @@ const UI = {
   fw: {
     flash: L(n => `Open <a href="https://flasher.meshtastic.org/">flasher.meshtastic.org</a>, pick <b>${n}</b> and flash it. Then set the region in the app.`, n => `Откройте <a href="https://flasher.meshtastic.org/">flasher.meshtastic.org</a>, выберите <b>${n}</b> и прошейте. Затем выставьте регион в приложении.`),
     pio: L('This build is not in the web flasher. Build and upload it with PlatformIO from the firmware source:', 'Этой сборки нет в веб-флешере. Соберите и залейте её через PlatformIO из исходников прошивки:'),
+    pioM33: L('The web flasher\'s firmware for this build does not cap the chip for the M33S, so build it yourself with PlatformIO; the command below adds the cap:', 'Прошивка из веб-флешера для этой сборки не ограничивает чип для M33S, поэтому соберите её сами в PlatformIO; команда ниже добавляет ограничение:'),
     variant: L('Pin map of this build', 'Карта выводов этой сборки'),
     pi1: L('Install meshtasticd (see the official docs), then turn on SPI and the radio config:', 'Установите meshtasticd (по официальной документации), затем включите SPI и конфиг радио:'),
-    piEdit: L('Then edit the copied file so its Lora section reads:', 'Затем поправьте скопированный файл, чтобы раздел Lora был таким:'),
+    piEdit: L('Then open the copied file and change its Lora section to read:', 'Затем откройте скопированный файл и поправьте раздел Lora, чтобы он был таким:'),
+    piRestart: L('Save the file and restart meshtasticd so it reads the change:', 'Сохраните файл и перезапустите meshtasticd, чтобы он прочитал изменения:'),
     piFile: L('The config file as shipped:', 'Файл конфига в поставке:'),
   },
 };
@@ -140,28 +142,18 @@ function header(ws, kind) {
 }
 
 // ---- firmware and sources ----
-function piConfigText(b, mod) {
-  let txt = PICONF[b.pi].text;
-  const edits = [];
-  if (mod.chip !== 'SX1262') { txt = txt.replace(/Module:\s*sx1262/, `Module: ${mod.chip.toLowerCase()}`); edits.push('module'); }
-  if (mod.max8 && !/^\s*SX126X_MAX_POWER:/m.test(txt)) {
-    txt = /#\s*SX126X_MAX_POWER:\s*8/.test(txt) ? txt.replace(/#\s*(SX126X_MAX_POWER:\s*8)/, '$1') : txt.replace(/(\n(\s+)Module:[^\n]*)/, `$1\n$2SX126X_MAX_POWER: 8`);
-    edits.push('power');
-  }
-  return { txt, edited: edits.length > 0 };
-}
 function firmware() {
   const b = BUILDS[S.b], mod = MODULES[S.m];
   if (b.pi) {
-    const { txt, edited } = piConfigText(b, mod);
-    const lora = txt.slice(txt.search(/(^|\n)Lora:/)).trim();
-    $('#fw').innerHTML = `<p>${esc(T(UI.fw.pi1))}</p><pre>sudo raspi-config nonint do_spi 0\nsudo cp /etc/meshtasticd/available.d/${esc(b.pi)} /etc/meshtasticd/config.d/\nsudo systemctl restart meshtasticd</pre>`
-      + (edited ? `<p>${esc(T(UI.fw.piEdit))}</p><pre>${esc(lora)}</pre>` : `<p>${esc(T(UI.fw.piFile))}</p><pre>${esc(txt.trim())}</pre>`);
+    const st = piSteps(S.b, S.m);
+    $('#fw').innerHTML = `<p>${esc(T(UI.fw.pi1))}</p><pre>${esc(st.copy)}</pre>` + (st.edited
+      ? `<p>${esc(T(UI.fw.piEdit))}</p><pre>${esc(st.edit)}</pre><pre>${esc(st.lora)}</pre><p>${esc(T(UI.fw.piRestart))}</p><pre>${esc(st.restart)}</pre>`
+      : `<p>${esc(T(UI.fw.piFile))}</p><pre>${esc(st.txt.trim())}</pre>`);
     return;
   }
   const e = ENVS[b.env], url = `${FW_REPO}/blob/${FW.commit}/${e.variant}`;
-  const how = e.flasher ? `<p>${T(UI.fw.flash)(esc(e.display || b.env))}</p>`
-    : `<p>${esc(T(UI.fw.pio))}</p><pre>git clone --recursive https://github.com/meshtastic/firmware.git\ncd firmware\npio run -e ${esc(b.env)} -t upload</pre>`;
+  const how = e.flasher && !needsM33Flag(S.b, S.m) ? `<p>${T(UI.fw.flash)(esc(e.display || b.env))}</p>`
+    : `<p>${esc(T(e.flasher ? UI.fw.pioM33 : UI.fw.pio))}</p><pre>git clone --recursive https://github.com/meshtastic/firmware.git\ncd firmware\n${esc(pioCommand(S.b, S.m))}</pre>`;
   $('#fw').innerHTML = how + `<p class="note">${esc(T(UI.fw.variant))}: <a href="${esc(url)}"><code>${esc(e.variant)}</code></a> · <code>${esc(b.env)}</code></p>`;
 }
 function sources(ws) {
@@ -213,7 +205,7 @@ function render() {
   $('#kicker').textContent = `${T(GROUPS.find(g => g[0] === b.group)[1])} · ${b.env || b.pi}`;
   $('#title').textContent = `${T(b.name).split(' + ')[0]} + ${mod.name}`;
   $('#lede').textContent = T(UI.lede)(mod.name, !cs.some(c => c.level === 'bad'));
-  const facts = [[UI.f_fw, T(firmwareLine(S.b))], [UI.f_radio, units(`${mod.chip} · ${mod.band} · ${mod.dbm} dBm`)], [UI.f_board, mcu.name],
+  const facts = [[UI.f_fw, T(firmwareLine(S.b, S.m))], [UI.f_radio, units(`${mod.chip} · ${mod.band} · ${mod.dbm} dBm`)], [UI.f_board, mcu.name],
     [UI.f_wires, mod.sw === 'hat' ? T(UI.hatNone) : T(UI.wiresN)(solder.length, jumper)]];
   $('#facts').innerHTML = facts.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${esc(v)}</dd></div>`).join('');
   $('#checks').innerHTML = [...cs, ...(mcu.notes || []).map(n => ({ level: 'info', text: n }))].map(c =>

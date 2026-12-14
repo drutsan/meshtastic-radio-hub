@@ -18,12 +18,33 @@ function parseHash(h) {
 const toHash = s => `#b=${s.b}&m=${s.m}${s.x.size ? '&x=' + [...s.x].join(',') : ''}`;
 
 // One line on how to get the firmware for a build.
-function firmwareLine(buildId) {
+// pioCommand: the upload command, with the M33S cap added where the build lacks it.
+const pioCommand = (buildId, moduleId) => `${moduleId && needsM33Flag(buildId, moduleId) ? `PLATFORMIO_BUILD_FLAGS="${M33S_FLAG}" ` : ''}pio run -e ${BUILDS[buildId].env} -t upload`;
+function firmwareLine(buildId, moduleId) {
   const b = BUILDS[buildId];
   if (b.pi) return L(`meshtasticd config: ${b.pi}`, `Конфиг meshtasticd: ${b.pi}`);
   const e = ENVS[b.env];
-  if (e.flasher) return L(`Web flasher: ${e.display || b.env}`, `Веб-флешер: ${e.display || b.env}`);
-  return L(`Build with PlatformIO: pio run -e ${b.env} -t upload`, `Сборка в PlatformIO: pio run -e ${b.env} -t upload`);
+  if (e.flasher && !(moduleId && needsM33Flag(buildId, moduleId))) return L(`Web flasher: ${e.display || b.env}`, `Веб-флешер: ${e.display || b.env}`);
+  return L(`Build with PlatformIO: ${pioCommand(buildId, moduleId)}`, `Сборка в PlatformIO: ${pioCommand(buildId, moduleId)}`);
+}
+
+function piConfigText(b, mod) {
+  let txt = PICONF[b.pi].text;
+  const edits = [];
+  if (mod.chip !== 'SX1262') { txt = txt.replace(/Module:\s*sx1262/, `Module: ${mod.chip.toLowerCase()}`); edits.push('module'); }
+  if (mod.max8 && !/^\s*SX126X_MAX_POWER:/m.test(txt)) {
+    txt = /#\s*SX126X_MAX_POWER:\s*8/.test(txt) ? txt.replace(/#\s*(SX126X_MAX_POWER:\s*8)/, '$1') : txt.replace(/(\n(\s+)Module:[^\n]*)/, `$1\n$2SX126X_MAX_POWER: 8`);
+    edits.push('power');
+  }
+  return { txt, edited: edits.length > 0 };
+}
+// The shell steps for a Pi build: copy the config, edit it when the module needs that, and only then restart.
+function piSteps(buildId, moduleId) {
+  const b = BUILDS[buildId], { txt, edited } = piConfigText(b, MODULES[moduleId]);
+  const restart = 'sudo systemctl restart meshtasticd';
+  const copy = `sudo raspi-config nonint do_spi 0\nsudo cp /etc/meshtasticd/available.d/${b.pi} /etc/meshtasticd/config.d/`;
+  if (!edited) return { edited, txt, copy: `${copy}\n${restart}` };
+  return { edited, txt, copy, edit: `sudo nano /etc/meshtasticd/config.d/${b.pi}`, lora: txt.slice(txt.search(/(^|\n)Lora:/)).trim(), restart };
 }
 
 const wireLine = w => w.kind === 'jumper'
@@ -35,7 +56,7 @@ function wireText(buildId, moduleId, extras) {
   const mark = { bad: '[!!]', warn: '[!]', info: '[i]' };
   return [
     `Meshtastic · ${T(b.name)} + ${mod.name}`,
-    T(firmwareLine(buildId)),
+    T(firmwareLine(buildId, moduleId)),
     '',
     ...wires(buildId, moduleId, extras).map((w, i) => `${i + 1}. ${wireLine(w)}`),
     '',

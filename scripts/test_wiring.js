@@ -122,6 +122,27 @@ t('Lilka has no 5 V on its header: a 1 W module takes 3V3 with a warning', () =>
   eq([vcc.src, vcc.from], ['v3', '3V3 · pin 2 or 11']);
   ok(checks('lilka', 'e22_400m30s').some(c => c.level === 'warn' && /no 5 V/.test(c.text.en)), 'warning');
 });
+t('M33S on a build without the 8 dBm cap: a "will not work" check and a build flag', () => {
+  for (const id of ['promicro', 'ebyte_s3', 'tenergy', 'lilka', 'diy_v1', 'diy_v1_1'])
+    ok(checks(id, 'e22_900m33s').some(c => c.level === 'bad' && /EBYTE_E22_900M33S/.test(c.text.en)), id);
+  ok(/PLATFORMIO_BUILD_FLAGS="-D EBYTE_E22_900M33S" pio run -e EBYTE_ESP32-S3 -t upload/.test(T(firmwareLine('ebyte_s3', 'e22_900m33s'))), 'command');
+  ok(!/PLATFORMIO_BUILD_FLAGS/.test(T(firmwareLine('ebyte_s3', 'e22_900m30s'))), 'not for the M30S');
+  ok(!checks('xiao_e22_33s', 'e22_900m33s').some(c => c.level === 'bad'), 'capped build');
+});
+t('modules that switch to transmit with DIO2 are listed only on builds that drive DIO2', () => {
+  const bad = [];
+  for (const [id, b] of Object.entries(BUILDS)) for (const m of b.modules) {
+    const mod = MODULES[m];
+    if (mod.fam === 'sx126x' && mod.sw === 'int' && !buildPins(b).SX126X_DIO2_AS_RF_SWITCH) bad.push(`${id} ${m}`);
+  }
+  eq(bad, []);
+});
+t('Raspberry Pi: meshtasticd restarts after the config edit, not before', () => {
+  const st = piSteps('pi_meshadv', 'e22_900m33s');
+  ok(st.edited && !/restart/.test(st.copy) && /SX126X_MAX_POWER: 8/.test(st.lora), 'edit before restart');
+  eq(st.restart, 'sudo systemctl restart meshtasticd');
+  ok(/restart meshtasticd$/.test(piSteps('pi_meshadv', 'e22_900m30s').copy), 'no edit: restart right after the copy');
+});
 // ---- board picture ----
 {
   const combos = [];

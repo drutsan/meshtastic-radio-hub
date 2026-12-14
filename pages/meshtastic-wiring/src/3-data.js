@@ -160,10 +160,11 @@ const BUILDS = {
     notes: [L('Made for the LILYGO T-Energy-S3 with an E22; any ESP32-S3 DevKit with these GPIOs free works the same.', 'Сделана для LILYGO T-Energy-S3 с E22; подойдёт любая ESP32-S3 DevKit, у которой эти GPIO свободны.')] },
   lilka: { group: 'esp32s3', env: 'lilka', mcu: 'lilka', name: L('Lilka console + module', 'Консоль Лілка + модуль'), modules: SX126X_ALL },
   diy_v1: { group: 'esp32', env: 'meshtastic-diy-v1', mcu: 'esp32', name: L('ESP32 DevKit + module (DIY V1 build)', 'ESP32 DevKit + модуль (сборка DIY V1)'),
-    modules: [...E22S, 'e220_900m22s', 'ra01sh', 'htra62', 'ra02', 'rfm95'],
+    // No Ra-01SH / HT-RA62: they switch to transmit with DIO2, and the DIY builds do not drive DIO2.
+    modules: [...E22S, 'e220_900m22s', 'ra02', 'rfm95'],
     extNote: L('DIY V1 drives TXEN only; its source says defining RXEN broke switching on the E22-900M30S. For a new build use DIY V1.1, which drives TXEN on GPIO 13 and RXEN on GPIO 14.', 'DIY V1 управляет только TXEN; в её исходниках сказано, что объявление RXEN ломало переключение на E22-900M30S. Для новой сборки берите DIY V1.1: там TXEN на GPIO 13 и RXEN на GPIO 14.') },
   diy_v1_1: { group: 'esp32', env: 'meshtastic-diy-v1_1', mcu: 'esp32', name: L('ESP32 DevKit + module (DIY V1.1 build)', 'ESP32 DevKit + модуль (сборка DIY V1.1)'),
-    modules: [...E22S, 'e220_900m22s', 'ra01sh', 'htra62', 'ra02', 'rfm95'] },
+    modules: [...E22S, 'e220_900m22s', 'ra02', 'rfm95'] },
   pico: { group: 'rp2', env: 'pico', mcu: 'pico', name: L('Raspberry Pi Pico + SX1262', 'Raspberry Pi Pico + SX1262'), modules: PICO_MODS },
   picow: { group: 'rp2', env: 'picow', mcu: 'pico', name: L('Raspberry Pi Pico W + SX1262', 'Raspberry Pi Pico W + SX1262'), modules: PICO_MODS },
   pico2: { group: 'rp2', env: 'pico2', mcu: 'pico', name: L('Raspberry Pi Pico 2 + SX1262', 'Raspberry Pi Pico 2 + SX1262'), modules: PICO_MODS },
