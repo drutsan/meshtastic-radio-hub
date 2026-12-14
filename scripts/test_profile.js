@@ -125,7 +125,7 @@ t('a 60 m ridge 14 km from A: not clear, worst point at the ridge', () => {
   ok(Math.abs(r.worst.d - gcDistance(PA, R0)) < 0.3, r.worst.d);
   ok(r.loss > 0);
 });
-t('clear path has no knife-edge loss', () => eq(profile({ a: PA, b: PB, ha: 90, hb: 90, f: 868, k: 4 / 3 }, flat(100)).loss, 0));
+t('clear path has no diffraction loss', () => eq(profile({ a: PA, b: PB, ha: 90, hb: 90, f: 868, k: 4 / 3 }, flat(100)).loss, 0));
 t('raise at A clears 60 % of the zone', () => {
   const p = { a: PA, b: PB, ha: 10, hb: 30, f: 868, k: 4 / 3 };
   const r = profile(p, flat(100));

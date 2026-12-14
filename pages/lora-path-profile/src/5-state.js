@@ -40,7 +40,7 @@ function stateHash(S) {
 const regionFreq = code => radioPlan({ fw: '28', region: code, usePreset: true, preset: REGION[code].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' }).freq;
 const freqOf = S => S.f || regionFreq(S.r);
 
-// The link budget's hash for this path, with the knife-edge estimate as terrain loss (tl, dB).
+// The link budget's hash for this path, with the diffraction loss as terrain loss (tl, dB).
 function linkBudgetHash(S, result) {
   const p = new URLSearchParams();
   p.set('r', S.r);

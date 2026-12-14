@@ -58,6 +58,19 @@ t('distance ticks on a 200 m path are all different', () => {
   const d = [...html('#profile').matchAll(/<text class="tick"[^>]*text-anchor="middle"[^>]*>([^<]*)</g)].map(m => m[1]);
   ok(d.length >= 3 && new Set(d).size === d.length, JSON.stringify(d));
 });
+t('a long lowland path shows the P.526 diffraction loss and hands it to the link budget', () => {
+  go('#a=49.5,34.0&b=49.5,34.83&ha=10&hb=10');
+  const st = html('#stats'), loss = +(/Diffraction loss[^]*?<dd>([\d.]+) dB/.exec(st) || [])[1];
+  ok(loss > 45 && loss < 60, st.slice(0, 400));
+  ok(/diffraction loss/i.test(html('#verdict')) && /P\.526/.test(html('#verdict')), html('#verdict'));
+  ok(new RegExp('tl=' + loss.toFixed(1) + '$').test(RH.$('#lb').href), RH.$('#lb').href);
+  for (const s of ['#verdict', '#stats']) ok(!/knife/i.test(html(s)), s + ': ' + html(s));
+});
+t('the about text describes the general-path method, not a single knife edge', () => {
+  for (const l of ['en', 'ru', 'uk']) ok(/P\.526-16/.test(D.ab1[l]) && /Bullington|Буллинг|Буллінг/.test(D.ab1[l]) && !/single knife-edge|одиночн/.test(D.ab1[l]), l + ': ' + D.ab1[l]);
+  const body = read('pages/lora-path-profile/body.html');
+  ok(/Bullington/.test(body) && !/single knife-edge/.test(body), 'body.html still describes a single knife edge');
+});
 t('short Yandex links get the short-link explanation', () => {
   go('#a=' + encodeURIComponent('https://yandex.ru/maps/-/CDqvVZ2l') + '&b=48.9226,24.7108');
   ok(/[Ss]hort map links/.test(html('#aNote')), html('#aNote'));
