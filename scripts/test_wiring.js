@@ -65,10 +65,10 @@ if (typeof wires === 'function') {
       for (const w of ws) if (!w.optional && w.kind !== 'jumper') ok(w.from, id + ' ' + m + ' ' + w.sig);
     }
   });
-  t('WIZnet build wires E22P RFEN to GP3 and bridges DIO2', () => {
+  t('WIZnet build wires E22P EN to GP3 and bridges T/R CTRL to DIO2', () => {
     const ws = wires('w5500_pico2', 'e22p_868m30s', new Set());
-    eq(find(ws, 'RFEN').from, 'GP3 · pin 5');
-    eq(ws.filter(w => w.kind === 'jumper').map(w => [w.from, w.to]), [['TXEN', 'DIO2']]);
+    eq(find(ws, 'EN').from, 'GP3 · pin 5');
+    eq(ws.filter(w => w.kind === 'jumper').map(w => [w.from, w.to]), [['T/R CTRL', 'DIO2']]);
   });
   t('XIAO M33S build already caps the chip power', () => {
     const cs = checks('xiao_e22_33s', 'e22_900m33s').filter(c => /8 dBm/.test(c.text.en));
@@ -114,6 +114,70 @@ if (typeof parseHash === 'function') {
   t('plain-text wire list names every wire', () => {
     const txt = wireText('promicro', 'e22_900m30s', new Set());
     ok(/P1\.13/.test(txt) && /TXEN/.test(txt) && /DIO2/.test(txt), txt);
+  });
+}
+
+t('Lilka has no 5 V on its header: a 1 W module takes 3V3 with a warning', () => {
+  const vcc = find(wires('lilka', 'e22_400m30s', new Set()), 'VCC');
+  eq([vcc.src, vcc.from], ['v3', '3V3 · pin 2 or 11']);
+  ok(checks('lilka', 'e22_400m30s').some(c => c.level === 'warn' && /no 5 V/.test(c.text.en)), 'warning');
+});
+// ---- board picture ----
+{
+  const combos = [];
+  for (const [id, b] of Object.entries(BUILDS)) for (const m of b.modules) if (MODULES[m].sw !== 'hat') {
+    combos.push([id, m, new Set()]);
+    const av = availableExtras(id); if (av.length) combos.push([id, m, new Set(av)]);
+  }
+  const drawn = ws => ws.filter(w => w.kind !== 'jumper' && !(w.optional && w.to === '—'));
+  t('every board in a build has a picture, or is listed as not drawn', () => {
+    for (const b of Object.values(BUILDS)) ok(ART_BOARDS[b.mcu] || NO_ART.has(b.mcu), b.mcu);
+  });
+  t('every module in a build has a picture', () => {
+    for (const b of Object.values(BUILDS)) for (const m of b.modules) ok(MODULES[m].sw === 'hat' || ART_MODULES[MOD_ART[m]], m);
+  });
+  t('every wire starts on a pin of the board picture', () => {
+    for (const [id, m, x] of combos) {
+      const art = ART_BOARDS[BUILDS[id].mcu]; if (!art) continue;
+      for (const w of drawn(wires(id, m, x))) ok(startPins(art, w).length, `${id} ${m} ${w.sig} (${w.pin ?? w.src ?? w.kind})`);
+    }
+  });
+  t('every wire ends on a pad of the module or part picture', () => {
+    for (const [id, m, x] of combos) for (const w of drawn(wires(id, m, x))) ok(endPad(m, w), `${id} ${m} ${w.sig} -> ${w.to}`);
+  });
+  t('pictures route every wire without two wires lying on top of each other', () => {
+    for (const [id, m, x] of combos) {
+      if (!ART_BOARDS[BUILDS[id].mcu]) continue;
+      const L = pictureLayout(id, m, x);
+      ok(L, `${id} ${m}: no layout`);
+      eq([`${id} ${m} ${[...x]}`, L.overlaps], [`${id} ${m} ${[...x]}`, 0]);
+      eq(L.routes.length, drawn(wires(id, m, x)).length);
+    }
+  });
+  t('no wire runs straight through a pin it does not belong to', () => {
+    const bad = combos.filter(([id]) => ART_BOARDS[BUILDS[id].mcu]).map(([id, m, x]) => [id, m, [...x].join('+'), pictureLayout(id, m, x).hits]).filter(r => r[3]);
+    eq(bad, []);
+  });
+  t('ESP32-S3 + E22: NSS starts at GPIO 5 and ends on pad 19', () => {
+    const L = pictureLayout('tenergy', 'e22_400m30s', new Set());
+    const r = L.routes.find(r => r.w.sig === 'NSS');
+    eq([r.start.key, r.end.num], [5, 19]);
+  });
+  t('E22: power goes to pad 10, bridged to pad 9, ground to pad 11', () => {
+    const L = pictureLayout('promicro', 'e22_900m30s', new Set());
+    eq([L.routes.find(r => r.w.kind === 'power').end.num, L.routes.find(r => r.w.kind === 'gnd').end.num, L.bridges], [10, 11, [[9, 10]]]);
+  });
+  t('E22 with DIO2 switching: the picture links pads 7 and 8', () => eq(pictureLayout('promicro', 'e22_900m30s', new Set()).jumpers, [[7, 8]]));
+  t('E22P: the EN wire ends on pad 6', () => eq(pictureLayout('w5500_pico2', 'e22p_868m30s', new Set()).routes.find(r => r.w.sig === 'EN').end.num, 6));
+  t('E80: IRQ goes to DIO9 on pad 22', () => eq(pictureLayout('promicro', 'e80', new Set()).routes.find(r => r.w.sig === 'DIO9').end.num, 22));
+  t('Raspberry Pi: NSS starts at header pin 40 (GPIO 21)', () => eq(pictureLayout('pi_meshadv', 'e22_900m30s', new Set()).routes.find(r => r.w.sig === 'NSS').start.key, 40));
+  t('Pico: GP3 is physical pin 5 on the picture', () => {
+    const art = ART_BOARDS.pico, p = boardPins(art).find(p => p.key === 3);
+    eq(art.num(p), 5);
+  });
+  t('the HAT has no picture', () => eq(pictureLayout('pico', 'ws_pico_hat', new Set()), null));
+  t('picture SVG renders for every combination', () => {
+    for (const [id, m, x] of combos) { const s = pictureSVG(id, m, x); ok(s === null || /^<svg /.test(s), id + ' ' + m); }
   });
 }
 

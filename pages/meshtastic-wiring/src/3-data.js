@@ -13,6 +13,9 @@ const PICO_PHYS = { 0: 1, 1: 2, 2: 4, 3: 5, 4: 6, 5: 7, 6: 9, 7: 10, 8: 11, 9: 1
 const XIAO_RP2040 = { 26: 0, 27: 1, 28: 2, 29: 3, 6: 4, 7: 5, 0: 6, 1: 7, 2: 8, 4: 9, 3: 10 };
 const XIAO_RP2350 = { 26: 0, 27: 1, 28: 2, 5: 3, 6: 4, 7: 5, 0: 6, 1: 7, 2: 8, 4: 9, 3: 10 };
 
+// Lilka v2 extension header J2: GPIO -> pin (single row of 12; pins 1, 12 GND and 2, 11 3V3).
+const LILKA_PIN = { 44: 3, 43: 4, 48: 5, 47: 6, 21: 7, 14: 8, 13: 9, 12: 10 };
+
 const nrfP = n => `P${n >> 5}.${String(n & 31).padStart(2, '0')}`;
 const gpio = n => `GPIO ${n}`;
 const xiaoD = map => n => (n in map ? `D${map[n]}` : null);
@@ -43,8 +46,8 @@ const MCUS = {
     ],
   },
   lilka: {
-    name: 'Lilka (ESP32-S3)', label: gpio,
-    pwr: { batt: null, v5: '5V', v3: '3V3', gnd: 'GND' },
+    name: 'Lilka (ESP32-S3)', label: n => (n in LILKA_PIN ? `GPIO ${n} · pin ${LILKA_PIN[n]}` : null),
+    pwr: { batt: null, v5: null, v3: '3V3 · pin 2 or 11', gnd: 'GND · pin 1 or 12' },
     notes: [L('Lilka is a Ukrainian open-source DIY game console; the module wires to its extension header.', 'Лілка — украинская открытая самодельная игровая консоль; модуль подключается к её разъёму расширения.')],
   },
   esp32: {
@@ -104,7 +107,7 @@ const MODULES = {
   e80: { name: 'Ebyte E80-900M2213S', chip: 'LR1121', fam: 'lr11x0', band: 'sub-GHz + 2.4 GHz', dbm: 22, tcxo: true, sw: 'int', hi: false,
     notes: [L('LR1121: the default LR1121 module of this build. Another LR1121 module needs its own build flag (see the variant\'s readme).', 'LR1121: модуль LR1121 по умолчанию для этой сборки. Другому модулю LR1121 нужен свой флаг сборки (см. readme варианта).')] },
   e22p_868m30s: { name: 'Ebyte E22P-868M30S', chip: 'SX1262', fam: 'sx126x', band: '868 MHz', dbm: 30, tcxo: true, sw: 'rfen', hi: true, pads: M30S_PADS,
-    notes: [L('E22P: the newer E22. Its RXEN pad became RFEN, which must stay high in both receive and transmit, and DIO2 is not linked to TXEN inside.', 'E22P — новая версия E22. Площадка RXEN стала RFEN, и она должна быть в высоком уровне и на приём, и на передачу; DIO2 с TXEN внутри не соединён.')] },
+    notes: [L('E22P: the newer E22. Pad 6 is EN (RF enable), which must stay high in both receive and transmit; pad 7 T/R CTRL picks transmit or receive and is not linked to DIO2 inside. Supply 3.3–5.25 V (Ebyte E22P datasheet v1.3).', 'E22P — новая версия E22. Вывод 6 — это EN (включение радиотракта), он должен быть в высоком уровне и на приём, и на передачу; вывод 7 T/R CTRL выбирает передачу или приём и внутри с DIO2 не соединён. Питание 3,3–5,25 В (даташит Ebyte E22P v1.3).')] },
   ws_pico_hat: { name: 'Waveshare Pico-LoRa-SX1262 (HAT)', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: true, sw: 'hat', hi: false },
 };
 
@@ -166,7 +169,7 @@ const BUILDS = {
   pico2: { group: 'rp2', env: 'pico2', mcu: 'pico', name: L('Raspberry Pi Pico 2 + SX1262', 'Raspberry Pi Pico 2 + SX1262'), modules: PICO_MODS },
   pico2w: { group: 'rp2', env: 'pico2w', mcu: 'pico', name: L('Raspberry Pi Pico 2 W + SX1262', 'Raspberry Pi Pico 2 W + SX1262'), modules: PICO_MODS },
   pico2_eth: { group: 'rp2', env: 'pico2_w5500_e22', mcu: 'pico', name: L('Pico 2 + W5500 Ethernet + E22 / E22P', 'Pico 2 + Ethernet W5500 + E22 / E22P'), modules: ['e22_900m30s', 'e22p_868m30s'], always: ['eth'] },
-  w5500_pico2: { group: 'rp2', env: 'wiznet_5500_evb_pico2_e22p', mcu: 'pico', name: L('WIZnet W5500-EVB-Pico2 + E22 / E22P', 'WIZnet W5500-EVB-Pico2 + E22 / E22P'), modules: ['e22p_868m30s', 'e22_900m30s'],
+  w5500_pico2: { group: 'rp2', env: 'wiznet_5500_evb_pico2_e22p', mcu: 'pico', board: 'WIZnet W5500-EVB-Pico2', name: L('WIZnet W5500-EVB-Pico2 + E22 / E22P', 'WIZnet W5500-EVB-Pico2 + E22 / E22P'), modules: ['e22p_868m30s', 'e22_900m30s'],
     notes: [L('Ethernet is built into this board; only the radio needs wiring.', 'Ethernet уже есть на плате; паять нужно только радио.')] },
   xiao_rp2040: { group: 'rp2', env: 'seeed_xiao_rp2040', mcu: 'xiao_rp2040', name: L('XIAO RP2040 + SX1262', 'XIAO RP2040 + SX1262'), modules: ['wio_sx1262', 'e22_900m30s', 'e22_900m22s'] },
   xiao_rp2350: { group: 'rp2', env: 'seeed_xiao_rp2350', mcu: 'xiao_rp2350', name: L('XIAO RP2350 + SX1262', 'XIAO RP2350 + SX1262'), modules: ['wio_sx1262', 'e22_900m30s', 'e22_900m22s'] },

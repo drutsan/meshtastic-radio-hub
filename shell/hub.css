@@ -487,6 +487,32 @@ td .thin { color: var(--warn); font-weight: 650; }
 .hdr text.pn.on { fill: #fff; }
 .hdr text.lab { font-size: 11.5px; fill: var(--ink-2); }
 .hdr text.lab.on { fill: var(--ink); font-weight: 700; }
+/* Wiring page: top-view picture */
+.pic { margin-top: .25rem; }
+.pic svg { display: block; width: 100%; min-width: 46rem; height: auto; }
+.pic path { stroke-linejoin: round; stroke-linecap: round; }
+.pic text { font: 12px var(--sans); }
+.pic text.pt { font-size: 15px; font-weight: 700; fill: var(--ink); }
+.pic text.pm { font-size: 11px; fill: #4b5058; }
+.pic text.pd { font-size: 11px; fill: #c7cbd1; }
+.pic text.pe { font-size: 12px; font-weight: 700; fill: #fff; }
+.pic text.pe.dim { font-weight: 400; fill: #b0bec5; }
+.pic text.pl { font-size: 12.5px; fill: var(--ink); }
+.pic text.pl.dim { fill: #8a8f96; }
+.pic tspan.pn { font-weight: 700; }
+.pic tspan.pb, .pic text.pb { font-weight: 700; }
+.pic text.pnum { font-size: 9px; font-weight: 700; }
+.pic text.pbl { font-size: 11px; fill: #c7cbd1; }
+.pic text.pbl.on { fill: #fff; font-weight: 700; }
+.pic text.pbl.in { font-size: 9.5px; }
+.pic .halo text { paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+.pic text.pp { font-size: 11.5px; font-weight: 700; font-family: var(--mono); }
+.key i.pk-solid { background: var(--ink); }
+.key i.pk-dash { background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 10px); }
+.key i.pk-bridge { height: .5rem; background: #d32f2f; opacity: .85; border-radius: 4px; }
+.key i.pk-link { background: #ef6c00; }
+.key i.pk-cap { width: .9rem; height: .7rem; background: none; border-left: 2px solid #37474f; border-right: 2px solid #37474f; border-radius: 0; }
+.pic-note { margin: .75rem 0 0; font-size: .8125rem; }
 #tbl td:first-child { width: 3rem; }
 #tbl input { width: 1.15rem; height: 1.15rem; accent-color: var(--p); }
 #tbl tr.opt td { color: var(--ink-2); }
@@ -498,6 +524,7 @@ td .thin { color: var(--warn); font-weight: 650; }
 #checks .callout { margin-top: .75rem; }
 @media print {
   #form, #copy, #fallback, #hatsband { display: none !important; }
+  .pic svg { min-width: 0; }
   .tool.even { display: block; }
   .wd svg { min-width: 0; }
   #tbl tr:has(input:checked) td { background: none; }

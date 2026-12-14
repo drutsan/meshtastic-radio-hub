@@ -5,6 +5,16 @@ const UI = {
   q2: L('Radio module', 'Радиомодуль'),
   q2h: L('Only modules this build can drive are listed.', 'В списке только модули, с которыми эта сборка работает.'),
   q3: L('Also connect', 'Что ещё подключить'),
+  picH: L('How to solder it: top view', 'Как паять: вид сверху'),
+  picSub: L('Both parts seen from the top, as you hold them while soldering. Each wire starts at the board pin it is labelled with and ends on the module pad it names.', 'Обе детали — вид сверху, как вы держите их при пайке. Каждый провод начинается у вывода платы, подписанного на нём, и идёт к площадке модуля, номер которой указан.'),
+  picKey: { solid: L('wire over the top of the board', 'провод поверх платы'), dash: L('wire under the board', 'провод под платой'),
+    bridge: L('solder the two pads together', 'соединить две площадки припоем'), link: L('short wire between two pads on the module', 'короткий провод между двумя площадками модуля'),
+    cap: L('capacitor across these pads (100–470 µF)', 'конденсатор на эти площадки (100–470 мкФ)'), dont: L('× leave unsoldered', '× не паять'),
+    opt: L('? only if your part has this pin', '? только если у вашей детали есть такой вывод'), under: L('▫ pad on the underside of the board', '▫ площадка на нижней стороне платы') },
+  picNote: L('Not to scale: every pin is drawn one step apart. The order of the pins and the side they are on are real. Check the labels printed on your own board: clones sometimes move pins.', 'Не в масштабе: все выводы нарисованы с одинаковым шагом. Порядок выводов и сторона, на которой они стоят, — настоящие. Сверяйтесь с надписями на своей плате: у клонов выводы иногда переставлены.'),
+  picPads: L('Module pads: ', 'Площадки модуля: '),
+  picExtras: L('The extra parts show a common pin order; yours may differ, so go by the names printed on them.', 'У дополнительных модулей показан распространённый порядок выводов; у вашего он может отличаться — ориентируйтесь на подписи на самом модуле.'),
+  picNone: L('There is no top-view picture for this board yet: use the diagram and the wire table below.', 'Для этой платы рисунка сверху пока нет: пользуйтесь схемой и таблицей проводов ниже.'),
   diagH: L('Diagram', 'Схема'),
   print: L('Print', 'Распечатать'),
   hdrSub: L('Seen from above, with the board\'s USB or SD card end at the top. Coloured pins are the ones you use.', 'Вид сверху, торец платы с USB или SD-картой вверху. Цветом отмечены выводы, которые вы используете.'),
@@ -55,7 +65,6 @@ const UI = {
   },
 };
 
-const units = s => RH.lang === 'ru' ? s.replace(/GHz/g, 'ГГц').replace(/MHz/g, 'МГц').replace(/dBm/g, 'дБм') : s;
 const S = parseHash(location.hash);
 const groupOf = id => BUILDS[id].group;
 let fam = groupOf(S.b);
@@ -181,6 +190,21 @@ function hats() {
   }).join('') + '</tbody>';
 }
 
+function picture() {
+  const mod = MODULES[S.m];
+  $('#picband').hidden = mod.sw === 'hat';
+  if (mod.sw === 'hat') return;
+  const svg = pictureSVG(S.b, S.m, S.x), Lo = svg && pictureLayout(S.b, S.m, S.x);
+  if (!svg) { $('#pic').innerHTML = `<p class="hint">${esc(T(UI.picNone))}</p>`; $('#picKey').innerHTML = ''; $('#picNote').textContent = ''; return; }
+  $('#pic').innerHTML = svg;
+  const K = UI.picKey, has = {
+    solid: true, dash: Lo.routes.some(r => r.dashed), bridge: Lo.bridges.length > 0, link: Lo.jumpers.length > 0, cap: !!Lo.cap,
+    dont: (Lo.a.dont || []).length > 0, opt: Lo.routes.some(r => r.w.optional), under: Lo.routes.some(r => r.start.p.under) };
+  const sw = { solid: '<i class="pk-solid"></i>', dash: '<i class="pk-dash"></i>', bridge: '<i class="pk-bridge"></i>', link: '<i class="pk-link"></i>', cap: '<i class="pk-cap"></i>', dont: '', opt: '', under: '' };
+  $('#picKey').innerHTML = Object.keys(K).filter(k => has[k]).map(k => `<span>${sw[k]}${esc(T(K[k]))}</span>`).join('');
+  $('#picNote').textContent = `${T(UI.picNote)} ${Lo.art.note ? T(Lo.art.note) + ' ' : ''}${Lo.extraIds.length ? T(UI.picExtras) + ' ' : ''}${T(UI.picPads)}${Lo.a.src}.`;
+}
+
 function render() {
   const b = BUILDS[S.b], mod = MODULES[S.m], mcu = MCUS[b.mcu];
   const ws = wires(S.b, S.m, S.x), cs = checks(S.b, S.m, S.x);
@@ -194,6 +218,7 @@ function render() {
   $('#facts').innerHTML = facts.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${esc(v)}</dd></div>`).join('');
   $('#checks').innerHTML = [...cs, ...(mcu.notes || []).map(n => ({ level: 'info', text: n }))].map(c =>
     `<div class="callout${c.level === 'info' ? '' : ' ' + c.level}"><b class="lead">${esc(T(UI.lead[c.level]))}</b>${esc(T(c.text))}</div>`).join('');
+  picture();
   diagram(ws);
   const hk = b.mcu === 'rpi' ? 'rpi' : b.mcu === 'pico' ? 'pico' : null;
   $('#hdrband').hidden = !hk;

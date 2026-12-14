@@ -74,8 +74,9 @@ function switchPlan(c) {
   if (mod.fam !== 'sx126x' || mod.sw === 'hat') return { wires: ws, issues };
   const tx = P.SX126X_TXEN, rx = P.SX126X_RXEN, ant = P.SX126X_ANT_SW, dio2 = P.SX126X_DIO2_AS_RF_SWITCH === true;
   const pad = s => mod.pads && mod.pads[s];
-  const jumper = () => ws.push({ sig: 'TXEN', mac: 'SX126X_DIO2_AS_RF_SWITCH', from: 'TXEN', to: 'DIO2', kind: 'jumper',
-    why: L('Link TXEN to DIO2 on the module itself: the radio chip raises DIO2 while it transmits.', 'Соедините TXEN с DIO2 прямо на модуле: радиочип поднимает DIO2 на время передачи.') });
+  const txName = mod.sw === 'rfen' ? 'T/R CTRL' : 'TXEN';
+  const jumper = () => ws.push({ sig: 'TXEN', mac: 'SX126X_DIO2_AS_RF_SWITCH', from: txName, to: 'DIO2', kind: 'jumper',
+    why: L(`Link ${txName} to DIO2 on the module itself: the radio chip raises DIO2 while it transmits.`, `Соедините ${txName} с DIO2 прямо на модуле: радиочип поднимает DIO2 на время передачи.`) });
 
   if (mod.sw === 'int') {
     for (const [sig, v] of [['TXEN', tx], ['RXEN', rx]]) if (isPin(v))
@@ -99,9 +100,9 @@ function switchPlan(c) {
 
   // Receive side.
   if (mod.sw === 'rfen') {
-    if (isPin(ant)) ws.push({ sig: 'RFEN', mac: 'SX126X_ANT_SW', from: lab(ant), pin: ant, to: 'RFEN', pad: pad('RXEN'), kind: 'ctl',
-      why: L('Held high all the time: RFEN must stay on in both receive and transmit.', 'Всё время в высоком уровне: RFEN должен быть включён и на приём, и на передачу.') });
-    else issues.push({ level: 'bad', text: L('The E22P needs RFEN held high all the time; this build switches RXEN off during transmit, so the module will not transmit.', 'E22P нужен RFEN, постоянно поднятый в высокий уровень; эта сборка выключает RXEN на время передачи, и модуль не будет передавать.') });
+    if (isPin(ant)) ws.push({ sig: 'EN', mac: 'SX126X_ANT_SW', from: lab(ant), pin: ant, to: 'EN', pad: pad('RXEN'), kind: 'ctl',
+      why: L('RF enable, held high all the time: EN must stay on in both receive and transmit.', 'Включение радиотракта, всё время в высоком уровне: EN должен быть включён и на приём, и на передачу.') });
+    else issues.push({ level: 'bad', text: L('The E22P needs EN (pad 6) held high all the time; this build switches RXEN off during transmit, so the module will not transmit.', 'E22P нужен EN (вывод 6), постоянно поднятый в высокий уровень; эта сборка выключает RXEN на время передачи, и модуль не будет передавать.') });
   } else if (isPin(rx)) {
     ws.push({ sig: 'RXEN', mac: 'SX126X_RXEN', from: lab(rx), pin: rx, to: mod.sw === 'wio' ? 'RF_SW' : 'RXEN', pad: pad('RXEN'), kind: 'ctl',
       why: L('High while receiving: turns on the receive amplifier.', 'Высокий уровень на время приёма: включает приёмный усилитель.') });
@@ -173,6 +174,7 @@ function checks(buildId, moduleId, extras = new Set()) {
   if (mod.hi) {
     out.push({ level: 'info', text: L('Put a 100 µF capacitor across VCC and GND right at the module: transmit draws large current pulses.', 'Поставьте конденсатор 100 мкФ между VCC и GND прямо у модуля: при передаче идут большие броски тока.') });
     const src = ws.find(w => w.sig === 'VCC').src;
+    if (src === 'v3') out.push({ level: 'warn', text: L('This board has no 5 V or battery pin to spare, so the 1 W module runs from 3.3 V: it works at reduced power, and only if the board\'s 3.3 V regulator keeps up with the transmit current. For full power feed the module\'s VCC from its own 5 V supply and join the grounds.', 'На этой плате нет свободного вывода 5 В или аккумулятора, поэтому модуль на 1 Вт питается от 3,3 В: он работает на пониженной мощности и только если стабилизатор 3,3 В платы выдерживает ток передачи. Для полной мощности подайте на VCC модуля отдельные 5 В и соедините земли.') });
     if (src === 'batt') out.push({ level: 'info', text: L('From a 4.2 V Li-ion cell the module tops out around 26–27 dBm; full power needs 5–5.5 V.', 'От Li-ion 4,2 В модуль выдаёт около 26–27 дБм; полная мощность — при 5–5,5 В.') });
   }
   if (/^410/.test(mod.band)) out.push({ level: 'info', text: L('433 MHz module: pick a 433 MHz region in the app, for example EU_433 or UA_433.', 'Модуль на 433 МГц: выберите в приложении регион 433 МГц, например EU_433 или UA_433.') });
