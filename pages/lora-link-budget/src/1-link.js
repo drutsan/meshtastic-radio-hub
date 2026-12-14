@@ -80,6 +80,14 @@ const regDefault = code => radioPlan({ fw: '28', region: code, usePreset: true, 
 const defRegion = DEFAULT_REGION;
 const DEFAULTS = { r: defRegion, p: '', f: 0, chip: 'sx126x', sens: -130, tx: 22, ham: false, ga: 2, gb: 2, ha: 2, hb: 10, ca: '', cb: '', la: 0, lb: 0, na: 0, nb: 0, d: 5, tl: null };
 const S = { ...DEFAULTS };
+// Number fields and their limits; a value outside them, typed or in the URL, is kept here and not used
+const NUMS = { f: [137, 1000], sens: [-160, -80], tx: [0, 36], ga: [-10, 20], gb: [-10, 20], ha: [0.5, 500], hb: [0.5, 500], la: [0, 200], lb: [0, 200], na: [0, 10], nb: [0, 10], d: [0.05, 500] };
+const badNums = {};
+function setNum(k, v) {
+  const t = String(v).trim(), x = +t, [lo, hi] = NUMS[k];
+  if (t === '' || !isFinite(x) || x < lo || x > hi) { badNums[k] = t; return false; }
+  delete badNums[k]; S[k] = (k === 'na' || k === 'nb') ? Math.round(x) : x; return true;
+}
 function fixDefaults() {
   const r = REGION[S.r];
   if (!regionPresets(r, '28').includes(S.p)) S.p = r.def;
@@ -92,13 +100,13 @@ function readHash() {
   if (PRESETS[q.get('p')]) S.p = q.get('p');
   if (CHIPS[q.get('chip')]) S.chip = q.get('chip');
   for (const k of ['ca', 'cb']) if (q.has(k) && (q.get(k) === '' || COAX.some(c => c.name === q.get(k)))) S[k] = q.get(k);
-  const lim = { f: [137, 1000], sens: [-160, -80], tx: [0, 36], ga: [-10, 20], gb: [-10, 20], ha: [0.5, 500], hb: [0.5, 500], la: [0, 200], lb: [0, 200], na: [0, 10], nb: [0, 10], d: [0.05, 500] };
-  for (const [k, [lo, hi]] of Object.entries(lim)) { const v = +q.get(k); if (q.has(k) && q.get(k) !== '' && isFinite(v) && v >= lo && v <= hi) S[k] = v; }
+  for (const k in badNums) delete badNums[k];
+  for (const k of Object.keys(NUMS)) if (q.has(k) && q.get(k) !== '') setNum(k, q.get(k));
   S.ham = q.get('ham') === '1';
   // Terrain loss handed over by the path profile (dB); it only holds for the distance, heights and frequency it came with.
   const tl = q.get('tl');
-  if (tl !== null && tl !== '' && isFinite(+tl) && +tl >= 0 && +tl <= 60) S.tl = +tl;
-  if (!q.has('tx')) S.tx = Math.min(REGION[S.r].pow, 22);
+  if (tl !== null && tl !== '' && isFinite(+tl) && +tl >= 0 && +tl <= 60 && !['d', 'ha', 'hb', 'f'].some(k => k in badNums)) S.tl = +tl;
+  if (!q.has('tx') || 'tx' in badNums) S.tx = Math.min(REGION[S.r].pow, 22);
   fixDefaults();
 }
 readHash();
@@ -215,7 +223,23 @@ function render() {
   renderPath();
   renderCmp();
   renderCoax();
+  markFields();
   save();
+}
+
+// Fields holding a value outside their limits, and a warning over the results while one of them counts
+const NUM_LABELS = { f: [D.freq], sens: [D.sensIn], tx: [D.tx], ga: [D.sideA, D.gain], gb: [D.sideB, D.gain], ha: [D.sideA, D.height], hb: [D.sideB, D.height], la: [D.sideA, D.len], lb: [D.sideB, D.len], na: [D.sideA, D.conn], nb: [D.sideB, D.conn], d: [D.dist] };
+function markFields() {
+  const shown = v => fmt(v, Number.isInteger(v) ? 0 : Math.min(3, (String(v).split('.')[1] || '').length));
+  for (const k of Object.keys(NUMS)) {
+    const on = k in badNums, [lo, hi] = NUMS[k];
+    $('#' + k).ariaInvalid = on ? 'true' : 'false';
+    $(`#${k}Err`).textContent = on ? T(L(`Not used: enter a number from ${shown(lo)} to ${shown(hi)}.`, `Не принято: введите число от ${shown(lo)} до ${shown(hi)}.`, `Не прийнято: введіть число від ${shown(lo)} до ${shown(hi)}.`)) : '';
+    $(`#${k}Err`).hidden = !on;
+  }
+  const used = Object.keys(badNums).filter(k => k !== 'sens' || S.chip === 'custom');
+  const list = used.map(k => `${esc(NUM_LABELS[k].map(x => T(x)).join(' · '))} = ${shown(S[k])}`).join(', ');
+  $('#stale').innerHTML = used.length ? callout('bad', T(L(`<b>The result is not for the value you typed.</b> It still uses ${list}. Correct the marked field to update it.`, `<b>Результат посчитан не для введённого значения.</b> В нём по-прежнему ${list}. Исправьте отмеченное поле, чтобы его обновить.`, `<b>Результат пораховано не для введеного значення.</b> У ньому досі ${list}. Виправте позначене поле, щоб його оновити.`))) : '';
 }
 
 function pathInfo() {
@@ -305,6 +329,7 @@ function buildForm() {
   const cab = sel => `<option value=""${sel === '' ? ' selected' : ''}>${esc(T(L('none', 'нет', 'немає')))}</option>` + COAX.map(c => `<option${c.name === sel ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
   $('#ca').innerHTML = cab(S.ca); $('#cb').innerHTML = cab(S.cb);
   for (const k of ['f', 'sens', 'tx', 'ga', 'gb', 'ha', 'hb', 'la', 'lb', 'na', 'nb', 'd']) $('#' + k).value = S[k];
+  for (const k in badNums) $('#' + k).value = badNums[k];
   $('#ham').checked = S.ham;
 }
 
@@ -318,20 +343,16 @@ function save() {
   history.replaceState(null, '', '#' + p.toString());
 }
 
-const NUMS = { f: [137, 1000], sens: [-160, -80], tx: [0, 36], ga: [-10, 20], gb: [-10, 20], ha: [0.5, 500], hb: [0.5, 500], la: [0, 200], lb: [0, 200], na: [0, 10], nb: [0, 10], d: [0.05, 500] };
 $('#form').addEventListener('submit', e => e.preventDefault());
 $('#form').addEventListener('input', e => {
-  const t = e.target, lim = NUMS[t.id];
-  if (!lim) return;
-  const v = +t.value;
-  if (t.value === '' || !isFinite(v) || v < lim[0] || v > lim[1]) return;
-  S[t.id] = (t.id === 'na' || t.id === 'nb') ? Math.round(v) : v;
-  if (['d', 'ha', 'hb', 'f'].includes(t.id)) S.tl = null;
+  const t = e.target;
+  if (!NUMS[t.id]) return;
+  if (setNum(t.id, t.value) && ['d', 'ha', 'hb', 'f'].includes(t.id)) S.tl = null;
   render();
 });
 $('#form').addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'region') { S.r = t.value; S.p = ''; S.f = 0; S.tl = null; if (!S.ham) S.tx = Math.min(REGION[S.r].pow, S.tx); fixDefaults(); buildForm(); }
+  if (t.id === 'region') { S.r = t.value; S.p = ''; S.f = 0; S.tl = null; if (!S.ham) S.tx = Math.min(REGION[S.r].pow, S.tx); delete badNums.f; fixDefaults(); buildForm(); }
   else if (t.id === 'preset') S.p = t.value;
   else if (t.id === 'chip') S.chip = t.value;
   else if (t.id === 'ham') S.ham = t.checked;
@@ -339,7 +360,7 @@ $('#form').addEventListener('change', e => {
   else return;
   render();
 });
-$('#reset').addEventListener('click', () => { Object.assign(S, DEFAULTS); S.tx = Math.min(REGION[S.r].pow, 22); fixDefaults(); buildForm(); render(); });
+$('#reset').addEventListener('click', () => { Object.assign(S, DEFAULTS); for (const k in badNums) delete badNums[k]; S.tx = Math.min(REGION[S.r].pow, 22); fixDefaults(); buildForm(); render(); });
 addEventListener('hashchange', () => { readHash(); buildForm(); render(); });
 RH.onLang(() => { RH.applyDict(D); buildForm(); render(); });
 

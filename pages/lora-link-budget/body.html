@@ -4,34 +4,35 @@
     <label class="field"><span data-i="region">Region</span><select id="region"></select></label>
     <div class="row">
       <label class="field"><span data-i="preset">Preset</span><select id="preset"></select></label>
-      <label class="field"><span data-i="freq">Frequency, MHz</span><input id="f" type="number" min="137" max="1000" step="0.001" inputmode="decimal"></label>
+      <label class="field"><span data-i="freq">Frequency, MHz</span><input id="f" type="number" min="137" max="1000" step="0.001" inputmode="decimal" aria-describedby="fErr"><small id="fErr" hidden></small></label>
     </div>
     <label class="field"><span data-i="chip">Radio chip</span><select id="chip"></select><small id="sensNote"></small></label>
-    <label class="field" id="customSens" hidden><span data-i="sensIn">Receiver sensitivity, dBm</span><input id="sens" type="number" min="-160" max="-80" step="0.5" inputmode="decimal"></label>
-    <label class="field"><span data-i="tx">Transmit power, dBm</span><input id="tx" type="number" min="0" max="36" step="1" inputmode="numeric"><small id="txNote"></small></label>
+    <label class="field" id="customSens" hidden><span data-i="sensIn">Receiver sensitivity, dBm</span><input id="sens" type="number" min="-160" max="-80" step="0.5" inputmode="decimal" aria-describedby="sensErr"><small id="sensErr" hidden></small></label>
+    <label class="field"><span data-i="tx">Transmit power, dBm</span><input id="tx" type="number" min="0" max="36" step="1" inputmode="numeric" aria-describedby="txErr txNote"><small id="txErr" hidden></small><small id="txNote"></small></label>
     <label class="check"><input type="checkbox" id="ham"><span data-i="ham">Licensed (ham) operator: no region power cap</span></label>
     <fieldset class="side"><legend data-i="sideA">Node A</legend>
       <div class="row">
-        <label class="field"><span data-i="gain">Antenna gain, dBi</span><input id="ga" type="number" min="-10" max="20" step="0.5" inputmode="decimal"></label>
-        <label class="field"><span data-i="height">Height above ground, m</span><input id="ha" type="number" min="0.5" max="500" step="0.5" inputmode="decimal"></label>
+        <label class="field"><span data-i="gain">Antenna gain, dBi</span><input id="ga" type="number" min="-10" max="20" step="0.5" inputmode="decimal" aria-describedby="gaErr"><small id="gaErr" hidden></small></label>
+        <label class="field"><span data-i="height">Height above ground, m</span><input id="ha" type="number" min="0.5" max="500" step="0.5" inputmode="decimal" aria-describedby="haErr"><small id="haErr" hidden></small></label>
         <label class="field"><span data-i="cable">Cable</span><select id="ca"></select></label>
-        <label class="field"><span data-i="len">Cable length, m</span><input id="la" type="number" min="0" max="200" step="0.5" inputmode="decimal"></label>
-        <label class="field"><span data-i="conn">Connector pairs</span><input id="na" type="number" min="0" max="10" step="1" inputmode="numeric"></label>
+        <label class="field"><span data-i="len">Cable length, m</span><input id="la" type="number" min="0" max="200" step="0.5" inputmode="decimal" aria-describedby="laErr"><small id="laErr" hidden></small></label>
+        <label class="field"><span data-i="conn">Connector pairs</span><input id="na" type="number" min="0" max="10" step="1" inputmode="numeric" aria-describedby="naErr"><small id="naErr" hidden></small></label>
       </div>
     </fieldset>
     <fieldset class="side"><legend data-i="sideB">Node B</legend>
       <div class="row">
-        <label class="field"><span data-i="gain">Antenna gain, dBi</span><input id="gb" type="number" min="-10" max="20" step="0.5" inputmode="decimal"></label>
-        <label class="field"><span data-i="height">Height above ground, m</span><input id="hb" type="number" min="0.5" max="500" step="0.5" inputmode="decimal"></label>
+        <label class="field"><span data-i="gain">Antenna gain, dBi</span><input id="gb" type="number" min="-10" max="20" step="0.5" inputmode="decimal" aria-describedby="gbErr"><small id="gbErr" hidden></small></label>
+        <label class="field"><span data-i="height">Height above ground, m</span><input id="hb" type="number" min="0.5" max="500" step="0.5" inputmode="decimal" aria-describedby="hbErr"><small id="hbErr" hidden></small></label>
         <label class="field"><span data-i="cable">Cable</span><select id="cb"></select></label>
-        <label class="field"><span data-i="len">Cable length, m</span><input id="lb" type="number" min="0" max="200" step="0.5" inputmode="decimal"></label>
-        <label class="field"><span data-i="conn">Connector pairs</span><input id="nb" type="number" min="0" max="10" step="1" inputmode="numeric"></label>
+        <label class="field"><span data-i="len">Cable length, m</span><input id="lb" type="number" min="0" max="200" step="0.5" inputmode="decimal" aria-describedby="lbErr"><small id="lbErr" hidden></small></label>
+        <label class="field"><span data-i="conn">Connector pairs</span><input id="nb" type="number" min="0" max="10" step="1" inputmode="numeric" aria-describedby="nbErr"><small id="nbErr" hidden></small></label>
       </div>
     </fieldset>
-    <label class="field"><span data-i="dist">Distance between them, km</span><input id="d" type="number" min="0.05" max="500" step="0.1" inputmode="decimal"></label>
+    <label class="field"><span data-i="dist">Distance between them, km</span><input id="d" type="number" min="0.05" max="500" step="0.1" inputmode="decimal" aria-describedby="dErr"><small id="dErr" hidden></small></label>
     <div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="reset" data-i="reset">Reset to defaults</button></div>
   </form>
   <div>
+    <div id="stale" aria-live="polite"></div>
     <section class="panel" aria-live="polite">
       <p class="eyebrow" id="marginH">Margin</p>
       <p class="big" id="margin"></p>

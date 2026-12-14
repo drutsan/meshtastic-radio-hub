@@ -1,4 +1,4 @@
-// Headless tests for the link budget: terrain loss hand-off (tl), transmit power cap, chip limits. Run: sh scripts/test_link.sh (JavaScriptCore).
+// Headless tests for the link budget: terrain loss hand-off (tl), transmit power cap, chip limits, field limits. Run: sh scripts/test_link.sh (JavaScriptCore).
 let fails = 0;
 function t(name, fn) {
   try { fn(); print('ok   ' + name); } catch (e) { fails++; print('FAIL ' + name + ': ' + e.message); }
@@ -135,6 +135,34 @@ t('LR2021 sensitivity from its datasheet, with boosted gain', () => {
   near(sensitivity('lr2021', 250, 11), -136.5);
   near(sensitivity('lr2021', 125, 12), -142.5);
   near(sensitivity('lr2021', 62.5, 8), -133);
+});
+
+// Out-of-range numbers: mark the field, give the limits, say the result is not for the typed value
+const invalid = id => String(RH.$('#' + id).ariaInvalid) === 'true';
+t('600 km is marked, not used, and the result says so', () => {
+  go('#r=UA_433&d=60');
+  const el = RH.$('#d'); el.id = 'd'; el.value = '600'; formInput(el);
+  eq(S.d, 60);
+  ok(invalid('d'), 'd not marked');
+  ok(/500/.test(text('#dErr')), text('#dErr'));
+  ok(/not for the value you typed/.test(html('#stale')) && /60/.test(html('#stale')), html('#stale'));
+  el.value = '50'; formInput(el);
+  eq(S.d, 50); ok(!invalid('d')); eq(html('#stale'), ''); eq(text('#dErr'), '');
+});
+t('an empty or too-high transmit power is marked too', () => {
+  go('#r=UA_433&tx=10');
+  const el = RH.$('#tx'); el.id = 'tx'; el.value = '40'; formInput(el);
+  eq(S.tx, 10); ok(invalid('tx'));
+  el.value = ''; formInput(el); ok(invalid('tx'));
+  el.value = '5'; formInput(el); ok(!invalid('tx')); eq(S.tx, 5);
+});
+t('an out-of-range value in the URL is marked, and drops the terrain loss it came with', () => {
+  go('#r=UA_433&d=600&tl=7');
+  eq(S.d, 5); eq(S.tl, null);
+  ok(invalid('d')); eq(String(RH.$('#d').value), '600');
+  ok(/not for the value you typed/.test(html('#stale')), html('#stale'));
+  go('#r=UA_433&d=60');
+  ok(!invalid('d')); eq(html('#stale'), '');
 });
 
 print(fails ? fails + ' failed' : 'all passed');
