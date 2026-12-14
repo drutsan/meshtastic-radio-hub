@@ -69,6 +69,13 @@ class Footer(unittest.TestCase):
         for slug in ('lora-link-budget', None):
             self.assertNotIn('WorldDEM', build.footer('https://example.org', '../', 'github', slug))
 
+    def test_the_english_only_notice_says_it_is_english(self):
+        # The page itself may be in Ukrainian or Russian; the notice is quoted verbatim in English.
+        foot = Tags(build.footer('https://example.org', '../', 'github', 'lora-path-profile'))
+        notice = [t for t in foot.tags if 'WorldDEM' in t['text'] and t['tag'] == 'p']
+        self.assertTrue(notice)
+        self.assertEqual(notice[-1]['attrs'].get('lang'), 'en')
+
 
 class Pages(unittest.TestCase):
     """The GitHub Pages build, written to a temporary folder."""
@@ -96,6 +103,16 @@ class Pages(unittest.TestCase):
             self.assertEqual(len(main), 1, slug)
             self.assertEqual(main[0]['attrs'].get('id'), 'main', slug)
             self.assertEqual(main[0]['attrs'].get('tabindex'), '-1', slug)
+
+    def test_language_buttons_are_named_by_their_visible_text(self):
+        # WCAG 2.5.3: "click UA" has to work in voice control, so the name starts with the visible text.
+        for slug, page in self.pages.items():
+            buttons = [t for t in Tags(page).tags if t['tag'] == 'button' and 'data-lang' in t['attrs']]
+            self.assertEqual([b['text'] for b in buttons], ['EN', 'UA', 'RU'], slug)
+            for b in buttons:
+                name = b['attrs'].get('aria-label', b['text'])
+                self.assertTrue(name.startswith(b['text'] + ', '), f'{slug}: {name!r}')
+                self.assertEqual(b['attrs'].get('lang'), b['attrs']['data-lang'], slug)
 
     def test_every_page_names_itself(self):
         # Page-specific CSS (such as the wiring page's print rules) hooks on body[data-page].

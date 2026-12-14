@@ -1,4 +1,4 @@
-// shell/hub.js: which language a visitor gets, the switch, T() and fmt(), the skip link and printing.
+// shell/hub.js: which language a visitor gets, the switch, T() and fmt(), the skip link, shell labels and printing.
 // Run: sh scripts/test_hub.sh (passes the shell strings from build.py as the first argument).
 var window = globalThis;
 var store = {};
@@ -89,6 +89,17 @@ t('T picks the Ukrainian text', () => eq(boot('uk-UA').T({ en: 'a', ru: 'б', uk
 t('T falls back to English, not Russian, when a text has no Ukrainian', () => eq(boot('uk-UA').T({ en: 'a', ru: 'б' }), 'a'));
 t('numbers use a decimal comma in Ukrainian', () => { const s = boot('uk-UA').fmt(1234.5, 1); if (!/,5$/.test(s) || /\./.test(s)) throw new Error(s); });
 
+// <html lang> names the language on screen, so screen readers pick the right voice.
+t('the page language follows the visitor', () => {
+  for (const [nav, want] of [['uk-UA', 'uk'], ['ru-RU', 'ru'], ['be-BY', 'ru'], ['en-US', 'en']]) {
+    page(); const html = document.documentElement; boot(nav); eq([nav, html.lang], [nav, want]);
+  }
+});
+t('the page language follows the switch', () => {
+  page(); const html = document.documentElement; const RH = boot('en-US');
+  RH.setLang('ru'); eq(html.lang, 'ru'); RH.setLang('uk'); eq(html.lang, 'uk'); RH.setLang('en'); eq(html.lang, 'en');
+});
+
 // Skip link: the tools keep their settings in location.hash, so jumping to #main would reset them.
 t('the skip link moves focus to the main region and keeps the hash', () => {
   const skip = new El('a', { class: 'skip', href: '#main' }), main = new El('main', { id: 'main', tabindex: '-1' });
@@ -99,6 +110,18 @@ t('the skip link moves focus to the main region and keeps the hash', () => {
   eq(location.hash, '#d=12&tx=20');
   ok(doc.activeElement === main, 'focus is on ' + doc.activeElement.tagName);
   ok(main.scrolled, 'the main region is not scrolled into view');
+});
+
+// Landmark and field names of the shell follow the language switch.
+t('shell labels follow the language', () => {
+  const nav = new El('nav', { 'aria-label': 'Primary', 'data-sl': 'shell.primary' });
+  const hub = new El('nav', { 'aria-label': 'Radio hub', 'data-sl': 'hub.name' });
+  page(nav, hub); const RH = boot('uk-UA');
+  const S = HUB.shell.primary;
+  ok(S && S.uk && S.uk !== S.en, 'shell.primary has no Ukrainian of its own');
+  eq(nav.getAttribute('aria-label'), S.uk); eq(hub.getAttribute('aria-label'), HUB.hub.name.uk);
+  RH.setLang('ru'); eq(nav.getAttribute('aria-label'), S.ru); eq(hub.getAttribute('aria-label'), HUB.hub.name.ru);
+  RH.setLang('en'); eq(nav.getAttribute('aria-label'), 'Primary'); eq(hub.getAttribute('aria-label'), 'Radio hub');
 });
 
 // Printing: settings folded away in a form are printed with the rest, then folded again.

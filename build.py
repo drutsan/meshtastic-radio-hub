@@ -29,6 +29,9 @@ SHELL = {
     'recover': {'en': 'Recover download', 'ru': 'Восстановить загрузку', 'uk': 'Відновити завантаження'},
     'support': {'en': 'Support', 'ru': 'Поддержка', 'uk': 'Підтримка'},
     'menu': {'en': 'Menu', 'ru': 'Меню', 'uk': 'Меню'},
+    'home': {'en': 'Perunlight: home', 'ru': 'Perunlight: главная', 'uk': 'Perunlight: головна'},
+    'primary': {'en': 'Primary', 'ru': 'Основное меню', 'uk': 'Основне меню'},
+    'crumbs': {'en': 'Breadcrumb', 'ru': 'Навигационная цепочка', 'uk': 'Навігаційний ланцюжок'},
     'footIntro': {'en': 'Free browser tools for Meshtastic and LoRa radio. Calculations run on your device; nothing is sent anywhere.', 'ru': 'Бесплатные браузерные инструменты для Meshtastic и LoRa. Всё считается на вашем устройстве, ничего никуда не отправляется.', 'uk': 'Безкоштовні браузерні інструменти для Meshtastic і LoRa. Усе рахується на вашому пристрої, нічого нікуди не надсилається.'},
     'source': {'en': 'Source code (MIT)', 'ru': 'Исходный код (MIT)', 'uk': 'Вихідний код (MIT)'},
     'privacy': {'en': 'Privacy', 'ru': 'Конфиденциальность', 'uk': 'Конфіденційність'},
@@ -55,6 +58,11 @@ def en(x):
 
 def s(key, value, tag='span', attrs=''):
     return f'<{tag}{attrs} data-s="{key}">{E(en(value))}</{tag}>'
+
+
+def label(key, value):
+    """aria-label in English that shell/hub.js switches to the visitor's language."""
+    return f'aria-label="{E(en(value))}" data-sl="{key}"'
 
 
 def hub_data():
@@ -128,8 +136,8 @@ def header(site, rel, current):
     return f'''<body data-title="{'hub.title' if current == '' else 'tools.' + current + '.title'}" data-page="{current or 'index'}">
 <a class="skip" href="#main" data-s="shell.skip">Skip to content</a>
 <div class="topbar"><div class="wrap"><p><strong data-s="shell.top1">{E(en(SHELL['top1']))}</strong> <span data-s="shell.top2">{E(en(SHELL['top2']))}</span></p></div></div>
-<header class="site-head"><div class="wrap head-row"><a class="mark" href="{site}/" aria-label="Perunlight: home">{MARK_SVG}<span>Perunlight</span></a><nav class="nav" aria-label="Primary"><ul>{items}</ul></nav><details class="menu"><summary><svg viewBox="0 0 20 20" aria-hidden="true"><path class="menu-open" d="M3 6h14M3 10h14M3 14h14"/><path class="menu-close" d="m5 5 10 10M15 5 5 15"/></svg><span data-s="shell.menu">Menu</span></summary><nav class="menu-panel" aria-label="Primary"><ul>{items}</ul></nav></details></div></header>
-<nav class="hub-bar" aria-label="Radio hub"><div class="wrap hub-row"><ul>{''.join(hub_items)}</ul><div class="lang" role="group" aria-label="Language / Мова / Язык"><button id="l-en" type="button" data-lang="en" aria-pressed="true">EN</button><button id="l-uk" type="button" data-lang="uk" lang="uk" aria-label="Українська" aria-pressed="false">UA</button><button id="l-ru" type="button" data-lang="ru" lang="ru" aria-label="Русский" aria-pressed="false">RU</button></div></div></nav>'''
+<header class="site-head"><div class="wrap head-row"><a class="mark" href="{site}/" {label('shell.home', SHELL['home'])}>{MARK_SVG}<span>Perunlight</span></a><nav class="nav" {label('shell.primary', SHELL['primary'])}><ul>{items}</ul></nav><details class="menu"><summary><svg viewBox="0 0 20 20" aria-hidden="true"><path class="menu-open" d="M3 6h14M3 10h14M3 14h14"/><path class="menu-close" d="m5 5 10 10M15 5 5 15"/></svg><span data-s="shell.menu">Menu</span></summary><nav class="menu-panel" {label('shell.primary', SHELL['primary'])}><ul>{items}</ul></nav></details></div></header>
+<nav class="hub-bar" {label('hub.name', DATA['hub']['name'])}><div class="wrap hub-row"><ul>{''.join(hub_items)}</ul><div class="lang" role="group" aria-label="Language / Мова / Язык"><button id="l-en" type="button" data-lang="en" lang="en" aria-label="EN, English" aria-pressed="true">EN</button><button id="l-uk" type="button" data-lang="uk" lang="uk" aria-label="UA, Українська" aria-pressed="false">UA</button><button id="l-ru" type="button" data-lang="ru" lang="ru" aria-label="RU, Русский" aria-pressed="false">RU</button></div></div></nav>'''
 
 
 def hero(site, slug):
@@ -144,7 +152,7 @@ def hero(site, slug):
                   f'<li aria-current="page" data-s="tools.{slug}.name">{E(en(t["name"]))}</li>')
         k, name, lede, kicker = f'tools.{slug}', t['name'], t['lede'], t['kicker']
     return f'''<section class="doc-hero"><div class="wrap">
-<nav class="crumbs" aria-label="Breadcrumb"><ol>{crumbs}</ol></nav>
+<nav class="crumbs" {label('shell.crumbs', SHELL['crumbs'])}><ol>{crumbs}</ol></nav>
 <p class="eyebrow" data-s="{k}.kicker">{E(en(kicker))}</p>
 <h1 data-s="{k}.name">{E(en(name))}</h1>
 <p class="lede" data-s="{k}.lede">{E(en(lede))}</p>
@@ -177,9 +185,9 @@ def footer(site, rel, target, slug=None):
     # A tool whose data licence asks for a notice (the path profile's Copernicus terrain) gets it in its footer, verbatim.
     notice = next((t.get('notice') for t in TOOLS if t['slug'] == slug), None)
     if notice:
-        base += f'<p class="fine">{E(notice)}</p>'
+        base += f'<p class="fine" lang="en">{E(notice)}</p>'
     return f'''<footer class="site-foot"><div class="wrap foot-grid"><div class="foot-intro"><a class="mark" href="{site}/">{MARK_SVG}<span>Perunlight</span></a><p data-s="shell.footIntro">{E(en(SHELL['footIntro']))}</p></div>
-<nav class="foot-nav" aria-label="Radio hub"><h2 class="foot-h" data-s="hub.name">{E(en(DATA['hub']['name']))}</h2><ul>{tools}<li><a href="{DATA['repo']}" data-s="shell.source">{E(en(SHELL['source']))}</a></li></ul></nav>
+<nav class="foot-nav" {label('hub.name', DATA['hub']['name'])}><h2 class="foot-h" data-s="hub.name">{E(en(DATA['hub']['name']))}</h2><ul>{tools}<li><a href="{DATA['repo']}" data-s="shell.source">{E(en(SHELL['source']))}</a></li></ul></nav>
 <nav class="foot-nav" aria-label="Perunlight"><h2 class="foot-h">Perunlight</h2><ul>{info_html}</ul></nav></div>
 <div class="wrap foot-base"><p data-s="shell.tm">{E(en(SHELL['tm']))}</p>{base}</div></footer>'''
 

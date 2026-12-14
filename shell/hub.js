@@ -23,6 +23,7 @@
   function applyShell() {
     document.documentElement.lang = lang;
     $$('[data-s]').forEach(e => { const v = lookup(e.dataset.s); if (v) e.textContent = T(v); });
+    $$('[data-sl]').forEach(e => { const v = lookup(e.dataset.sl); if (v) e.setAttribute('aria-label', T(v)); });
     $$('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     const t = document.body.dataset.title;
     if (t) { const v = lookup(t); if (v) document.title = `${T(v)} | Perunlight`; }
