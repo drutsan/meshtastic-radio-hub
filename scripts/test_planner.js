@@ -11,6 +11,39 @@ const html = sel => String(RH.$(sel).innerHTML);
 const plan = (r, u, b, m = []) => { Object.assign(S, { r, u, b, m, pick: null }); render(); };
 
 // ---- 1: no "Best fit" for a bad match ----
+// Review fixes
+t('the join step gives the no-slot LongFast frequency of the chosen region', () => {
+  plan('UA_433', 'pocket', 'ready'); ok(/434\.375/.test(html('#steps')) && !/433\.875/.test(html('#steps')), html('#steps'));
+  plan('EU_433', 'pocket', 'ready'); ok(/433\.875/.test(html('#steps')), html('#steps'));
+});
+t('Russian and Ukrainian pages have no English "or" between flasher names and name the log tool in their language', () => {
+  for (const [l, or, doc] of [['ru', 'или', 'Разбор лога загрузки'], ['uk', 'або', 'Розбір журналу завантаження']]) {
+    lang = l;
+    plan('EU_868', 'base', 'diy'); S.pick = 'heltecv4'; render();
+    ok(/Heltec V4/.test(text('#verdict')), text('#verdict'));
+    ok(new RegExp('</code> ' + or + ' <code>').test(html('#steps')) && !/ or /.test(html('#steps')), l + ': ' + html('#steps'));
+    ok(html('#steps').includes(doc) && !/Boot log doctor/.test(html('#steps')), l + ': ' + html('#steps'));
+    ok(T(UI.doc).includes(doc), T(UI.doc));
+  }
+  lang = 'en'; render();
+});
+t('the planner speaks Russian and Ukrainian in its result', () => {
+  for (const [l, word] of [['ru', 'Прошейте'], ['uk', 'Прошийте']]) { lang = l; plan('EU_868', 'pocket', 'ready'); ok(html('#steps').includes(word), l + ': ' + html('#steps')); }
+  lang = 'en'; render();
+});
+t('an empty, zero or out-of-range power field is marked and not used', () => {
+  plan('EU_868', 'solar', 'kit');
+  const keep = { ma: S.ma, sun: S.sun, days: S.days }, before = html('#powres');
+  for (const [id, v] of [['sun', '0.05'], ['ma', '0'], ['days', '']]) {
+    const el = RH.$('#' + id); el.value = v; fire('input', '#' + id, { target: el });
+    ok(/#|0\.1|1/.test(text('#' + id + 'Err')) && RH.$('#' + id + 'Err').hidden === false, id + ': ' + text('#' + id + 'Err'));
+  }
+  eq(html('#powres'), before);
+  const el = RH.$('#sun'); el.value = '2'; fire('input', '#sun', { target: el });
+  eq(RH.$('#sunErr').hidden, true); eq(S.sun, 2);
+  Object.assign(S, keep); 
+  render();
+});
 t('the UA_433 label agrees with the national network\'s QR code', () => {
   const row = REGIONS.find(r => r[0] === 'UA_433');
   for (const l of ['en', 'ru', 'uk']) ok(!/(uses|работает на|працює на) EU_433/.test(row[6][l]) && /QR/.test(row[6][l]), l + ': ' + row[6][l]);
@@ -97,9 +130,17 @@ t('the sizing links PVGIS to look up your own sun hours', () => {
   plan('EU_868', 'solar', 'kit');
   ok(/href="https:\/\/re\.jrc\.ec\.europa\.eu\/pvg_tools\/[a-z]{2}\/"/.test(html('#sunNote')), html('#sunNote'));
 });
-t('a built-in battery smaller than the sizing is flagged', () => {
+t('a carried node with a built-in battery gets its runtime per charge, not the solar sizing', () => {
   plan('EU_433', 'tracker', 'ready'); eq(text('#verdict'), 'LILYGO T-Echo');
-  ok(/callout warn/.test(html('#powres')) && /850/.test(html('#powres')) && /1[,. ]?500/.test(html('#powres')), html('#powres'));
+  ok(!/callout warn/.test(html('#powres')) && /850 mAh/.test(html('#powres')) && /3 days/.test(html('#powres')), html('#powres'));
+  ok(!/panel|sun/i.test(html('#powres')), html('#powres'));
+  eq([RH.$('#sunF').hidden, RH.$('#daysF').hidden, RH.$('#sunNote').hidden], [true, true, true]);
+});
+t('a solar node keeps the battery and panel sizing, and a built-in battery too small for it is flagged', () => {
+  plan('EU_868', 'solar', 'kit'); ok(/Solar panel/.test(html('#powres')), html('#powres'));
+  eq([RH.$('#sunF').hidden, RH.$('#daysF').hidden], [false, false]);
+  S.pick = 'techo'; render();
+  ok(text('#verdict') !== 'LILYGO T-Echo' || (/callout warn/.test(html('#powres')) && /850/.test(html('#powres'))), html('#powres'));
 });
 t('a built-in battery big enough is not flagged', () => {
   plan('EU_868', 'tracker', 'ready'); S.pick = 'pocketv3'; render(); eq(text('#verdict'), 'RAK WisMesh Pocket V3');
@@ -114,7 +155,7 @@ const FLASHER = ['Seeed Card Tracker T1000-E', 'LILYGO T-Echo', 'RAK WisMesh Poc
   'Heltec Wireless Tracker V2', 'Heltec Mesh Node T114', 'LILYGO T-Beam Supreme', 'LILYGO T-LoRa T3-S3', 'RAK WisBlock 4631', 'Seeed Xiao NRF52840 Kit',
   'Seeed Wio Tracker L1', 'NRF52 Pro-micro DIY'];
 t('every flasher name is the one the web flasher shows', () => {
-  for (const b of BOARDS) if (!b.pio) for (const n of b.flash.replace(/ \([^)]*\)/g, '').split(' or ')) ok(FLASHER.includes(n), `${b.id}: ${n}`);
+  for (const b of BOARDS) if (!b.pio) for (const n of [].concat(b.flash)) ok(FLASHER.includes(n), `${b.id}: ${n}`);
 });
 const flashStep = id => T(steps(BOARDS.find(b => b.id === id), REGIONS.find(x => x[0] === 'EU_868')).find(([h]) => /Flash Meshtastic/.test(T(h)))[1]);
 t('T1000-E: no reset button, hold its button for 3 s while it starts, bootloader 2.5 or later', () => {

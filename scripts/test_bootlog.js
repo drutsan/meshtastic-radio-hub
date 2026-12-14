@@ -96,6 +96,15 @@ t('a second boot on nRF52 or RP2040 (S:B: only) is not a fault', () => {
   eq(P.starts.length, 2);
   ok(faults(F).length === 0, list(F));
 });
+t('firmware 2.5 and 2.6 print S:B:%d,%s, and the version is still read', () => {
+  // src/main.cpp:327 in v2.5.23 and v2.6.9: LOG_INFO("S:B:%d,%s", HW_VENDOR, optstr(APP_VERSION))
+  const { P } = D('INFO  | ??:??:?? 0 S:B:43,2.6.9.f223b8a');
+  eq([P.fx.fw, P.fx.env, P.starts.length], ['2.6.9.f223b8a', undefined, 1]);
+});
+t('a log with old Mac line ends (CR only) is split into lines', () => {
+  const { P } = D('INFO  | ??:??:?? 0 S:B:43,2.8.3.65961e2,heltec-v3,meshtastic/firmware\rINFO  | ??:??:?? 0 SX126x init result 0\rINFO  | ??:??:?? 0 SX1262 init success');
+  eq(P.lines.length, 3); eq(P.fx.env, 'heltec-v3');
+});
 t('three boots are a fault, on nRF52 and RP2040 too', () => {
   const pico = 'INFO  | ??:??:?? 0 S:B:47,2.7.26.54e0d8d,pico,meshtastic/firmware';
   const { F } = D(log(pico, pico, pico));
