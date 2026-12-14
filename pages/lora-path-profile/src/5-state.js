@@ -52,7 +52,7 @@ function linkBudgetHash(S, result) {
   p.set('ha', S.ha);
   p.set('hb', S.hb);
   p.set('d', result.D.toFixed(2));
-  p.set('tl', Math.min(60, Math.max(0, result.loss)).toFixed(1));
+  p.set('tl', Math.min(150, Math.max(0, result.loss)).toFixed(1)); // the link budget takes 0–150 dB
   return p.toString();
 }
 

@@ -168,7 +168,8 @@ t('unparsable point text is left out of the hash', () => ok(!/(^|&)a=/.test(stat
 t('k values', () => eq(['4/3', '1', '2/3'].map(k => kOf({ k })), [4 / 3, 1, 2 / 3]));
 t('UA_433 default frequency comes from the region', () => ok(Math.abs(freqOf(readState('#r=UA_433')) - 433) < 2));
 t('hand-off hash for the link budget', () => eq(linkBudgetHash(readState('#r=UA_433&ha=12&hb=25'), { D: 48.123, loss: 7.04 }), 'r=UA_433&f=' + freqOf(readState('#r=UA_433')).toFixed(3) + '&ha=12&hb=25&d=48.12&tl=7.0'));
-t('hand-off clamps the loss', () => ok(/tl=60\.0$/.test(linkBudgetHash(readState(''), { D: 1, loss: 75 }))));
+t('hand-off keeps a large diffraction loss', () => ok(/tl=75\.0$/.test(linkBudgetHash(readState(''), { D: 1, loss: 75 }))));
+t('hand-off clamps the loss at what the link budget takes', () => ok(/tl=150\.0$/.test(linkBudgetHash(readState(''), { D: 1, loss: 175 }))));
 t('cells split between built-in and upload', () => eq(cellsToLoad(['N49E024', 'N52E013']), { builtin: BUILTIN_CELLS.has('N49E024') ? ['N49E024'] : [], upload: BUILTIN_CELLS.has('N49E024') ? ['N52E013'] : ['N49E024', 'N52E013'] }));
 t('sea cells need neither', () => { if (SEA_CELLS.size) { const c = [...SEA_CELLS][0]; eq(cellsToLoad([c]), { builtin: [], upload: [] }); } });
 

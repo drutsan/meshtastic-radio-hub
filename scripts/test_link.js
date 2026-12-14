@@ -14,7 +14,8 @@ t('without tl the page is unchanged: horizon warning for low antennas far apart'
 t('with tl the flat-ground warnings give way to the terrain note', () => { go('#r=UA_433&ha=2&hb=2&d=40&tl=7.0'); ok(/path profile/i.test(html('#pnotes'))); ok(!/radio horizon/i.test(html('#pnotes'))); ok(!/too low for the distance/i.test(html('#verdict'))); });
 t('tl adds to the path loss', () => { go('#r=UA_433&d=10'); const a = calc().pl; go('#r=UA_433&d=10&tl=7.5'); ok(Math.abs(calc().pl - a - 7.5) < 1e-9); ok(/Terrain, from the path profile/.test(html('#bstats'))); });
 t('tl = 0 still counts as checked', () => { go('#r=UA_433&ha=2&hb=2&d=40&tl=0'); ok(/path profile/i.test(html('#pnotes'))); });
-t('tl out of range is ignored', () => { go('#r=UA_433&tl=99'); eq(S.tl, null); go('#r=UA_433&tl=-1'); eq(S.tl, null); go('#r=UA_433&tl='); eq(S.tl, null); });
+t('a large diffraction loss from the path profile is kept', () => { go('#r=UA_433&d=60&tl=66.4'); eq(S.tl, 66.4); ok(/diffraction loss/.test(html('#pnotes')), html('#pnotes')); ok(!/knife-edge/.test(html('#pnotes'))); });
+t('tl out of range is ignored', () => { go('#r=UA_433&tl=151'); eq(S.tl, null); go('#r=UA_433&tl=-1'); eq(S.tl, null); go('#r=UA_433&tl='); eq(S.tl, null); });
 t('editing the distance drops tl', () => { go('#r=UA_433&d=40&tl=7'); const el = RH.$('#d'); el.id = 'd'; el.value = '41'; formInput(el); eq(S.tl, null); ok(!/tl=/.test(location.hash)); });
 t('editing a height drops tl', () => { go('#r=UA_433&d=40&tl=7'); const el = RH.$('#hb'); el.id = 'hb'; el.value = '12'; formInput(el); eq(S.tl, null); });
 t('editing the frequency or the region drops tl', () => {

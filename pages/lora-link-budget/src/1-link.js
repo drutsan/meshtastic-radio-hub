@@ -105,7 +105,7 @@ function readHash() {
   S.ham = q.get('ham') === '1';
   // Terrain loss handed over by the path profile (dB); it only holds for the distance, heights and frequency it came with.
   const tl = q.get('tl');
-  if (tl !== null && tl !== '' && isFinite(+tl) && +tl >= 0 && +tl <= 60 && !['d', 'ha', 'hb', 'f'].some(k => k in badNums)) S.tl = +tl;
+  if (tl !== null && tl !== '' && isFinite(+tl) && +tl >= 0 && +tl <= 150 && !['d', 'ha', 'hb', 'f'].some(k => k in badNums)) S.tl = +tl;
   if (!q.has('tx') || 'tx' in badNums) S.tx = Math.min(REGION[S.r].pow, 22);
   fixDefaults();
 }
@@ -287,7 +287,7 @@ function renderPath() {
   if (S.tl !== null) {
     const link = `<a href="../lora-path-profile/">${esc(T(L('path profile', 'профиле трассы', 'профілі траси')))}</a>`;
     $('#pnotes').innerHTML = S.tl > 0
-      ? callout('warn', T(L(`<b>Terrain checked in the ${link}.</b> Its knife-edge estimate, ${dB(S.tl)}, is in the path loss above. Change the distance, a height or the frequency here and it no longer applies.`, `<b>Рельеф проверен в ${link}.</b> Оценка потерь на препятствии, ${dB(S.tl)}, уже входит в потери на трассе выше. Если изменить здесь расстояние, высоту или частоту, она перестаёт действовать.`, `<b>Рельєф перевірено в ${link}.</b> Оцінка втрат на перешкоді, ${dB(S.tl)}, уже входить у втрати на трасі вище. Якщо змінити тут відстань, висоту чи частоту, вона перестає діяти.`)))
+      ? callout('warn', T(L(`<b>Terrain checked in the ${link}.</b> Its diffraction loss over that terrain, ${dB(S.tl)}, is in the path loss above. Change the distance, a height or the frequency here and it no longer applies.`, `<b>Рельеф проверен в ${link}.</b> Дифракционные потери на этом рельефе, ${dB(S.tl)}, уже входят в потери на трассе выше. Если изменить здесь расстояние, высоту или частоту, они перестают действовать.`, `<b>Рельєф перевірено в ${link}.</b> Дифракційні втрати на цьому рельєфі, ${dB(S.tl)}, уже входять у втрати на трасі вище. Якщо змінити тут відстань, висоту чи частоту, вони перестають діяти.`)))
       : callout('ok', T(L(`<b>Terrain checked in the ${link}.</b> No obstacle loss over the real ground for these heights, so the flat-ground warnings do not apply.`, `<b>Рельеф проверен в ${link}.</b> Для этих высот препятствия на реальном рельефе не добавляют потерь, так что предупреждения для ровной земли не нужны.`, `<b>Рельєф перевірено в ${link}.</b> Для цих висот перешкоди на реальному рельєфі не додають втрат, тож попередження для рівної землі не потрібні.`)));
     return;
   }

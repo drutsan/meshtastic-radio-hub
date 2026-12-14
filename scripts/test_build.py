@@ -138,6 +138,11 @@ class Fields(unittest.TestCase):
         rules = [decl for sel, decl in re.findall(r'([^{}]+)\{([^{}]*)\}', CSS) if '[aria-invalid="true"]' in sel]
         self.assertTrue(any('var(--brand)' in d or 'var(--bad)' in d for d in rules), rules)
 
+    def test_the_note_under_an_invalid_field_is_in_the_error_colour(self):
+        # The link budget and the channel calculator write the limits into <small id="<field>Err">.
+        rules = [decl for sel, decl in re.findall(r'([^{}]+)\{([^{}]*)\}', CSS) if '[id$="Err"]' in sel]
+        self.assertTrue(any('var(--bad)' in d for d in rules), rules)
+
 
 class HubBar(unittest.TestCase):
     def test_tool_list_wraps_instead_of_hiding_tools(self):
