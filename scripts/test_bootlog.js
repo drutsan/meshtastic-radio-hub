@@ -205,6 +205,39 @@ t('other findings do not hide the missing probe lines', () => {
   ok(find(F, /low supply voltage/) && find(F, /No radio start-up lines/), list(F));
 });
 
+// ---- 6. the 2.7.x oscillator lines ----
+// v2.7.26 src/mesh/SX126xInterface.cpp:80-82: "SX126X_DIO3_TCXO_VOLTAGE not defined, not using DIO3 as TCXO reference voltage",
+// "SX126X_DIO3_TCXO_VOLTAGE defined, using DIO3 as TCXO reference voltage at %f V"; :103 "SX126x init result %d";
+// RadioInterface.cpp "No SX1262 radio", "No SX1268 radio", "SX1262 init success"; main.cpp:1036 records NO_RADIO.
+const SX1268_27 = log(
+  'DEBUG | ??:??:?? 1 SX126xInterface(cs=10, irq=4, rst=5, busy=6)',
+  'DEBUG | ??:??:?? 1 SX126X_DIO3_TCXO_VOLTAGE defined, using DIO3 as TCXO reference voltage at 1.800000 V',
+  'INFO  | ??:??:?? 1 SX126x init result -2',
+  'WARN  | ??:??:?? 1 No SX1262 radio',
+  'DEBUG | ??:??:?? 1 SX126xInterface(cs=10, irq=4, rst=5, busy=6)',
+  'DEBUG | ??:??:?? 1 SX126X_DIO3_TCXO_VOLTAGE not defined, not using DIO3 as TCXO reference voltage',
+  'INFO  | ??:??:?? 1 SX126x init result -707',
+  'WARN  | ??:??:?? 1 No SX1268 radio',
+  'ERROR | ??:??:?? 1 NOTE! Record critical error 3 at src/main.cpp:1036');
+t('2.7.x DIO3 lines give each probe its oscillator', () => {
+  const { P, F } = D(SX1268_27);
+  eq(P.at.map(a => a.osc), ['TCXO', 'XTAL']);
+  const f = find(F, /SX1268 was started without its TCXO/); ok(f, list(F));
+  ok(f.ev.includes(5), 'the "not defined" line is evidence');
+  ok(/SX1262 probe set the TCXO voltage/.test(f.means.en), f.means.en);
+});
+t('an SX1268 probe that did use the TCXO is not issue #12657', () => {
+  const { F } = D(SX1268_27.replace('SX126X_DIO3_TCXO_VOLTAGE not defined, not using DIO3 as TCXO reference voltage',
+    'SX126X_DIO3_TCXO_VOLTAGE defined, using DIO3 as TCXO reference voltage at 1.800000 V'));
+  ok(!find(F, /SX1268 was started without its TCXO/), list(F));
+  ok(find(F, /oscillator setting/), list(F));
+});
+t('a 2.7.x success line takes the oscillator too', () => {
+  const { P } = D(log('DEBUG | ??:??:?? 1 SX126X_DIO3_TCXO_VOLTAGE defined, using DIO3 as TCXO reference voltage at 1.800000 V',
+    'INFO  | ??:??:?? 1 SX126x init result 0', 'INFO  | ??:??:?? 1 SX1262 init success'));
+  eq(P.fx.radio, 'SX1262 · TCXO');
+});
+
 // ---- 7. serial monitor timestamps ----
 // Arduino IDE "12:00:00.123 -> "; PlatformIO's time filter "%H:%M:%S.%f"[:-3] + " > " (platformio/device/monitor/filters/time.py).
 t('timestamp prefixes do not hide the rst: and Backtrace: lines', () => {
@@ -215,6 +248,31 @@ t('timestamp prefixes do not hide the rst: and Backtrace: lines', () => {
     ok(find(F, /crashed/), pre + list(F));
   }
   eq(parse('12:00:00.123 -> INFO  | ??:??:?? 0 SX126x init result 0').lines[0], 'INFO  | ??:??:?? 0 SX126x init result 0');
+});
+
+// ---- 8. the 2.5.10-and-older wording ----
+// v2.5.6 src/main.cpp:938, :986 "Failed to find SX1262 radio\n", "Failed to find SX1268 radio\n" (2.5.11 changed it to "No ... radio");
+// :953 "Failed to find SX1262 radio with TCXO using DIO3 reference voltage at %f V\n"; src/mesh/NodeDB.cpp:1212
+// "NOTE! Recording critical error %d at %s:%lu\n"; SX126xInterface.cpp:71-73 the DIO3 lines as in 2.7.x.
+t('"Failed to find SX1262 radio" is the same failure as "No SX1262 radio"', () => {
+  const { P, F } = D(log(
+    'INFO  | ??:??:?? 0 SX126x init result -2',
+    'WARN  | ??:??:?? 0 Failed to find SX1262 radio',
+    'INFO  | ??:??:?? 0 SX126x init result -2',
+    'WARN  | ??:??:?? 0 Failed to find SX1268 radio',
+    'ERROR | ??:??:?? 0 NOTE! Recording critical error 3 at src/main.cpp:1122'));
+  eq(P.at.map(a => a.name + ' ' + a.done), ['SX1262 false', 'SX1268 false']);
+  ok(find(F, /Nothing on the SPI bus/), list(F));
+  eq(D('WARN  | ??:??:?? 0 Failed to find SX1262 radio with TCXO using DIO3 reference voltage at 1.800000 V').P.at.map(a => a.name + ' ' + a.osc), ['SX1262 TCXO']);
+});
+t('2.5.10 and older applied the TCXO on the SX1268 path: no issue #12657 there', () => {
+  const { F } = D(log(
+    'INFO  | ??:??:?? 0 SX126x init result -2',
+    'WARN  | ??:??:?? 0 Failed to find SX1262 radio',
+    'INFO  | ??:??:?? 0 SX126x init result -707',
+    'WARN  | ??:??:?? 0 Failed to find SX1268 radio'));
+  ok(!find(F, /SX1268 was started without its TCXO/), list(F));
+  ok(find(F, /oscillator setting/), list(F));
 });
 
 // ---- the shipped samples keep their verdicts ----

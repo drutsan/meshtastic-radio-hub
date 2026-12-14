@@ -189,7 +189,7 @@ const STAMP = /^\s*(?:\[(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d(?:[.,]\d+)?\]|(?:
 function parse(text) {
   const lines = text.split(/\r?\n/).map(s => s.replace(COLOUR, '').replace(STAMP, ''));
   const P = {lines, at: [], crit: [], fx: {}, boots: [], rom: [], starts: [], reboot: [], unset: [], crash: [], down: [], no24: [], xosc: [], tcxoRetry: []};
-  let tcxoSeen = false, cur = null, start = null, rec = null, m;
+  let tcxoSeen = false, cur = null, start = null, rec = null, dio3 = null, m;
   const newStart = i => (rec = null, start = {i, lines: []}, P.starts.push(start), start);
   lines.forEach((s, i) => {
     if ((m = s.match(/S:B:(\d+),([^,\s]+),([^,\s]+)/))) { P.fx.fw = m[2]; P.fx.env = m[3]; P.fx.fwLine = i; }
@@ -212,6 +212,10 @@ function parse(text) {
     if ((m = s.match(/Final Tx power: (-?\d+) dBm/))) P.fx.power = +m[1];
     if ((m = s.match(/SPI\.begin\(([^)]*)\)/))) { P.fx.spi = m[1]; P.fx.spiLine = i; }
     if (/TCXO start-up delay|Keep TCXO on in standby/.test(s)) tcxoSeen = true;
+    // 2.7.x and 2.5.x name the oscillator before each SX126x probe (v2.7.26 src/mesh/SX126xInterface.cpp:80-82, v2.5.6 :71-73):
+    // "SX126X_DIO3_TCXO_VOLTAGE not defined, not using DIO3 as TCXO reference voltage",
+    // "SX126X_DIO3_TCXO_VOLTAGE defined, using DIO3 as TCXO reference voltage at %f V".
+    if ((m = s.match(/SX126X_DIO3_TCXO_VOLTAGE (not )?defined, (?:not )?using DIO3 as TCXO/))) dio3 = {osc: m[1] ? 'XTAL' : 'TCXO', i};
     // A chip that rejects its settings after start-up is re-initialised in place: "%s rejected modem params, chip state lost?
     // Full re-init", then "%s recovered after re-init" or "%s unrecoverable %s%d, radio down until reboot" (develop
     // src/mesh/SX126xInterface.cpp:361-366; RF95Interface.cpp:313-318, LR11x0Interface.cpp:500-505, SX128xInterface.cpp:216-221).
@@ -223,8 +227,9 @@ function parse(text) {
     else if (m) {
       if (cur && cur.done == null && cur.code === 0) cur.osc = cur.osc || (tcxoSeen ? 'TCXO' : '');
       cur = {fam: m[1], code: +m[2], lines: [i], tcxo: tcxoSeen};
+      if (dio3) { cur.osc = dio3.osc; cur.dio3 = true; cur.lines.unshift(dio3.i); }
       P.at.push(cur);
-      tcxoSeen = false;
+      tcxoSeen = false; dio3 = null;
     }
     // At start-up the same reinitChip() logs "%s re-init failed %s%d" (radioLibErr = "RadioLib err=") when a setting after begin()
     // fails, before "No … radio" (develop src/mesh/SX126xInterface.cpp:263, RF95Interface.cpp:221, SX128xInterface.cpp:144):
@@ -236,12 +241,15 @@ function parse(text) {
     if ((m = s.match(/Frequency set to ([\d.]+)/)) && cur) cur.freq = +m[1];
     if ((m = s.match(/Bandwidth set to ([\d.]+)/)) && cur) cur.bw = +m[1];
     if ((m = s.match(/Power output set to (-?\d+)/)) && cur) cur.pwr = +m[1];
-    if ((m = s.match(/\bNo (\w+) radio(?: with (TCXO|XTAL))?/)) && CHIPS.test(m[1])) {
-      if (cur && cur.done == null) { cur.name = m[1]; cur.done = false; cur.osc = m[2] || ''; cur.lines.push(i); }
-      else P.at.push(cur = {name: m[1], done: false, osc: m[2] || '', lines: [i]});
+    // "No %s radio" since 2.5.11; 2.5.10 and older say "Failed to find SX1262 radio" (v2.5.6 src/main.cpp:938, :986), with
+    // " with TCXO using DIO3 reference voltage at %f V" (2.5.6) or " with TCXO, Vref %f V" (2.5.7) on the TCXO_OPTIONAL path.
+    if ((m = s.match(/\b(No|Failed to find) (\w+) radio(?: with (TCXO|XTAL))?/)) && CHIPS.test(m[2])) {
+      const old = m[1] !== 'No';
+      if (cur && cur.done == null) { cur.name = m[2]; cur.done = false; cur.osc = m[3] || cur.osc || ''; cur.old = old; cur.lines.push(i); }
+      else P.at.push(cur = {name: m[2], done: false, osc: m[3] || '', old, lines: [i]});
     }
     if ((m = s.match(/\b(\w+) init success(?:, (TCXO|XTAL), Vref ([\d.]+)V)?/)) && CHIPS.test(m[1])) {
-      const osc = m[2] || (cur && cur.tcxo ? 'TCXO' : '');
+      const osc = m[2] || (cur && cur.done == null && cur.osc) || (cur && cur.tcxo ? 'TCXO' : '');
       if (cur && cur.done == null) { cur.name = m[1]; cur.done = true; cur.osc = osc; cur.lines.push(i); }
       else P.at.push(cur = {name: m[1], done: true, osc, lines: [i]});
     }
@@ -263,28 +271,36 @@ function diagnose(P) {
   const F = [], at = P.at, ok = at.find(a => a.done);
   const name = a => a.name || a.fam || '?';
   const hadNF = idx => at.slice(0, idx).some(a => a.code === -2);
+  // 2.7.x logs the oscillator of each probe: an earlier probe with the TCXO and this one without it is issue #12657 itself.
+  const tcxoNote = (a, idx) => {
+    const p = a.dio3 && a.osc === 'XTAL' && at.slice(0, idx).find(x => x.dio3 && x.osc === 'TCXO');
+    return p ? L(` Your log shows it: the ${name(p)} probe set the TCXO voltage, the ${a.name} probe did not.`, ` Ваш лог это подтверждает: проба ${name(p)} подала напряжение TCXO, а проба ${a.name} — нет.`, ` Ваш журнал це підтверджує: спроба ${name(p)} подала напругу TCXO, а спроба ${a.name} — ні.`) : L('', '', '');
+  };
   const covered = new Set();
   const regionAdvice = L('Pick the region that is legal where you are and matches your module’s band: 433 MHz modules need a 433 region (EU_433, UA_433…), 868/915 MHz modules an 868 or 915 one.', 'Выберите регион, который разрешён у вас и подходит под диапазон модуля: модулям на 433 МГц нужен регион 433 (EU_433, UA_433…), модулям на 868/915 МГц — 868 или 915.', 'Оберіть регіон, який дозволений у вас і відповідає діапазону модуля: модулям на 433 МГц потрібен регіон 433 (EU_433, UA_433…), модулям на 868/915 МГц — 868 або 915.');
 
   at.forEach((a, idx) => {
     if (a.code !== -707 || covered.has(-707)) return;
-    if (a.name === 'SX1268' && !a.osc && hadNF(idx)) {
+    // 2.5.10 and older still applied the TCXO on the SX1268 and LLCC68 paths (the regression came in 2.5.21).
+    if (a.name === 'SX1268' && a.osc !== 'TCXO' && !a.old && hadNF(idx)) {
       covered.add(-707); covered.add(-2);
+      const n = tcxoNote(a, idx);
       F.push({sev: 'fault', big: num(-707),
         title: L('The SX1268 was started without its TCXO', 'SX1268 запущен без своего TCXO', 'SX1268 запущено без свого TCXO'),
-        means: L('Your chip identifies itself as SX1268, so the SX1262 probe returns −2 and the firmware falls back to its SX1268 path. Since firmware 2.5.21 that path does not apply the DIO3 TCXO voltage. The chip then waits for a crystal it does not have and returns −707. EBYTE E22-400M30S modules are known to hit this; chips that still identify as SX1261 hide it.',
-                 'Чип называет себя SX1268, поэтому проба SX1262 даёт −2, и прошивка переходит к ветке SX1268. Начиная с версии 2.5.21 эта ветка не подаёт напряжение TCXO через DIO3. Чип ждёт кварц, которого на модуле нет, и возвращает −707. Так точно ломаются модули EBYTE E22-400M30S; чипы, которые представляются как SX1261, проблему скрывают.',
-                 'Чип називає себе SX1268, тому спроба SX1262 дає −2, і прошивка переходить до гілки SX1268. Починаючи з версії 2.5.21 ця гілка не подає напругу TCXO через DIO3. Чип чекає на кварц, якого на модулі немає, і повертає −707. Відомо, що так ламаються модулі EBYTE E22-400M30S; чипи, які представляються як SX1261, проблему приховують.'),
+        means: L('Your chip identifies itself as SX1268, so the SX1262 probe returns −2 and the firmware falls back to its SX1268 path. Since firmware 2.5.21 that path does not apply the DIO3 TCXO voltage. The chip then waits for a crystal it does not have and returns −707. EBYTE E22-400M30S modules are known to hit this; chips that still identify as SX1261 hide it.' + n.en,
+                 'Чип называет себя SX1268, поэтому проба SX1262 даёт −2, и прошивка переходит к ветке SX1268. Начиная с версии 2.5.21 эта ветка не подаёт напряжение TCXO через DIO3. Чип ждёт кварц, которого на модуле нет, и возвращает −707. Так точно ломаются модули EBYTE E22-400M30S; чипы, которые представляются как SX1261, проблему скрывают.' + n.ru,
+                 'Чип називає себе SX1268, тому спроба SX1262 дає −2, і прошивка переходить до гілки SX1268. Починаючи з версії 2.5.21 ця гілка не подає напругу TCXO через DIO3. Чип чекає на кварц, якого на модулі немає, і повертає −707. Відомо, що так ламаються модулі EBYTE E22-400M30S; чипи, які представляються як SX1261, проблему приховують.' + n.uk),
         todo: [L('Use a build that includes the fix proposed in meshtastic/firmware PR #12658, or apply its change (a few lines in src/mesh/RadioInterface.cpp) and build yourself.', 'Используйте сборку с исправлением из PR #12658 в meshtastic/firmware или внесите его изменение (несколько строк в src/mesh/RadioInterface.cpp) и соберите сами.', 'Використайте збірку з виправленням із PR #12658 у meshtastic/firmware або внесіть його зміну (кілька рядків у src/mesh/RadioInterface.cpp) і зберіть самі.'),
                L('If you build yourself, adding -D TCXO_OPTIONAL to build_flags also works: the firmware then tries the SX1268 with the TCXO first.', 'Если собираете сами, поможет и флаг -D TCXO_OPTIONAL в build_flags: тогда прошивка сначала пробует SX1268 с TCXO.', 'Якщо збираєте самі, допоможе й прапорець -D TCXO_OPTIONAL у build_flags: тоді прошивка спершу пробує SX1268 із TCXO.'),
                L('Nothing in the app changes this: the TCXO voltage is set at build time.', 'Из приложения это не исправить: напряжение TCXO задаётся при сборке.', 'У застосунку цього не виправити: напруга TCXO задається під час збирання.')],
         ev: at.slice(0, idx + 1).flatMap(x => x.lines),
         links: [[ISSUE, L('Issue #12657', 'Issue #12657', 'Issue #12657')], [PR, L('Fix: PR #12658', 'Исправление: PR #12658', 'Виправлення: PR #12658')]]});
-    } else if (a.name === 'LLCC68' && !a.osc && hadNF(idx)) {
+    } else if (a.name === 'LLCC68' && a.osc !== 'TCXO' && !a.old && hadNF(idx)) {
       covered.add(-707); covered.add(-2);
+      const n = tcxoNote(a, idx);
       F.push({sev: 'fault', big: num(-707),
         title: L('The LLCC68 was probably started without its TCXO', 'LLCC68, вероятно, запущен без TCXO', 'LLCC68, імовірно, запущено без TCXO'),
-        means: L('Same pattern as the known SX1268 problem: the firmware’s LLCC68 path never applies the TCXO voltage either. This case has not been confirmed on hardware yet.', 'Та же картина, что и в известной проблеме SX1268: ветка LLCC68 в прошивке тоже не подаёт напряжение TCXO. На железе этот случай пока не подтверждён.', 'Та сама картина, що й у відомій проблемі SX1268: гілка LLCC68 у прошивці теж не подає напругу TCXO. На залізі цей випадок поки не підтверджено.'),
+        means: L('Same pattern as the known SX1268 problem: the firmware’s LLCC68 path never applies the TCXO voltage either. This case has not been confirmed on hardware yet.' + n.en, 'Та же картина, что и в известной проблеме SX1268: ветка LLCC68 в прошивке тоже не подаёт напряжение TCXO. На железе этот случай пока не подтверждён.' + n.ru, 'Та сама картина, що й у відомій проблемі SX1268: гілка LLCC68 у прошивці теж не подає напругу TCXO. На залізі цей випадок поки не підтверджено.' + n.uk),
         todo: [L('Post this log on issue #12657: it shows the fix should cover the LLCC68 path too.', 'Выложите этот лог в issue #12657: он покажет, что исправление нужно и для ветки LLCC68.', 'Викладіть цей журнал в issue #12657: він покаже, що виправлення потрібне й для гілки LLCC68.'),
                L('Check that your module really has a TCXO and which voltage it needs (usually 1.8 V).', 'Проверьте, что на модуле действительно TCXO и какое напряжение ему нужно (обычно 1,8 В).', 'Перевірте, чи на модулі справді TCXO і яка напруга йому потрібна (зазвичай 1,8 В).')],
         ev: at.slice(0, idx + 1).flatMap(x => x.lines), links: [[ISSUE, L('Issue #12657', 'Issue #12657', 'Issue #12657')]]});
