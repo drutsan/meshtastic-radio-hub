@@ -41,6 +41,8 @@ const CHIPS = {
   lr2021: { name: L('LR2021, boosted receive gain', 'LR2021, усиленный приём', 'LR2021, посилене приймання'), short: 'LR2021', sf0: 5, full: {
     62.5: [-124.5, -126.5, -129, -132, -135, -137.5, -140.5, -143], 125: [-122, -125, -127.5, -130.5, -133, -136, -138.5, -141.5],
     250: [-119, -122, -124.5, -127.5, -130, -133, -135.5, -138.5], 500: [-116, -119, -122, -124.5, -127.5, -130, -133, -135.5] }, off: -1,
+    // LR2021::setBandwidth in RadioLib 5878f99, the version the firmware pins (platformio.ini). RadioLib master also takes
+    // 7.8–20.8 kHz, so the Tiny presets will run on the LR2021 once the firmware moves on: update this list then.
     bws: [31.25, 41.67, 62.5, 83.33, 101.56, 125, 203.125, 250, 406.25, 500, 812.5, 1000], sf: [5, 12], mhz: [150, 960] },
   custom: { name: L('Other: type the sensitivity', 'Другой: ввести чувствительность', 'Інший: ввести чутливість') },
 };
@@ -93,6 +95,10 @@ function fixDefaults() {
   if (!regionPresets(r, '28').includes(S.p)) S.p = r.def;
   if (!S.f) S.f = +regDefault(S.r).freq.toFixed(3);
 }
+// The chip's own ceiling after the region's (limitPower in RF95Interface and SX126x/LR11x0/LR20x0Interface): 20 dBm on
+// SX127x, 22 on the others. A board with an amplifier sets the chip lower and reaches more; its power has to be typed.
+const chipMax = chip => (chip === 'sx127x' ? 20 : 22);
+const txDefault = r => Math.min(REGION[r].pow, 22);
 function readHash() {
   const q = new URLSearchParams(location.hash.slice(1));
   Object.assign(S, DEFAULTS);
@@ -106,7 +112,7 @@ function readHash() {
   // Terrain loss handed over by the path profile (dB); it only holds for the distance, heights and frequency it came with.
   const tl = q.get('tl');
   if (tl !== null && tl !== '' && isFinite(+tl) && +tl >= 0 && +tl <= 150 && !['d', 'ha', 'hb', 'f'].some(k => k in badNums)) S.tl = +tl;
-  if (!q.has('tx') || 'tx' in badNums) S.tx = Math.min(REGION[S.r].pow, 22);
+  if (!q.has('tx') || 'tx' in badNums) S.tx = txDefault(S.r);
   fixDefaults();
 }
 readHash();
@@ -130,7 +136,7 @@ function calc(presetKey = S.p) {
   const sens = S.chip === 'custom' ? S.sens : sensitivity(S.chip, pp.bw, pp.sf);
   // RadioInterface: 0, or more than the region's limit without licensed mode, becomes the limit
   const capped = S.tx > reg.pow && !S.ham;
-  const tx = !S.tx || capped ? reg.pow : S.tx;
+  const tx = !S.tx ? Math.min(reg.pow, chipMax(S.chip)) : capped ? reg.pow : S.tx;
   const lossA = sideLoss(S.ca, S.la, S.na), lossB = sideLoss(S.cb, S.lb, S.nb);
   const eirp = tx + S.ga - lossA;
   const budget = eirp + S.gb - lossB - sens;
@@ -159,6 +165,7 @@ function render() {
   $('#customSens').hidden = S.chip !== 'custom';
   $('#txNote').textContent = T(c.capped
     ? L(`The firmware caps ${reg.code} at ${reg.pow} dBm, so the node sends ${reg.pow} dBm, not ${fmt(S.tx, S.tx % 1 ? 1 : 0)}. Only licensed (ham) mode lifts the cap.`, `Прошивка ограничивает ${reg.code} до ${reg.pow} дБм, поэтому узел передаёт ${reg.pow} дБм, а не ${fmt(S.tx, S.tx % 1 ? 1 : 0)}. Снять предел можно только в режиме радиолюбителя.`, `Прошивка обмежує ${reg.code} до ${reg.pow} дБм, тому вузол передає ${reg.pow} дБм, а не ${fmt(S.tx, S.tx % 1 ? 1 : 0)}. Зняти обмеження можна лише в режимі радіоаматора.`)
+    : !S.tx && reg.pow > chipMax(S.chip) ? L(`0 means the region maximum, ${reg.pow} dBm in ${reg.code}, but the chip stops at ${chipMax(S.chip)} dBm, so a board without an amplifier sends ${chipMax(S.chip)} dBm. For a board with an amplifier, type its power.`, `0 означает максимум региона, в ${reg.code} это ${reg.pow} дБм, но чип выдаёт не больше ${chipMax(S.chip)} дБм, так что плата без усилителя передаёт ${chipMax(S.chip)} дБм. Для платы с усилителем введите её мощность.`, `0 означає максимум регіону, у ${reg.code} це ${reg.pow} дБм, але чип видає не більше ${chipMax(S.chip)} дБм, тож плата без підсилювача передає ${chipMax(S.chip)} дБм. Для плати з підсилювачем введіть її потужність.`)
     : !S.tx ? L(`0 means the region maximum: the node sends ${reg.pow} dBm in ${reg.code}.`, `0 означает максимум региона: в ${reg.code} узел передаёт ${reg.pow} дБм.`, `0 означає максимум регіону: у ${reg.code} вузол передає ${reg.pow} дБм.`)
     : S.ham && S.tx > reg.pow ? L(`Licensed mode lifts the firmware cap of ${reg.pow} dBm in ${reg.code}. The board's own maximum still applies.`, `Режим радиолюбителя снимает предел прошивки в ${reg.code}, ${reg.pow} дБм. Собственный максимум платы остаётся.`, `Режим радіоаматора знімає обмеження прошивки в ${reg.code}, ${reg.pow} дБм. Власний максимум плати лишається.`)
     : L(`Firmware cap in ${reg.code}: ${reg.pow} dBm. Most SX1262 boards top out at 22 dBm; boards with an extra amplifier go higher.`, `Предел прошивки в ${reg.code}: ${reg.pow} дБм. Большинство плат на SX1262 выдают максимум 22 дБм; платы с дополнительным усилителем — больше.`, `Обмеження прошивки в ${reg.code}: ${reg.pow} дБм. Більшість плат на SX1262 видають максимум 22 дБм; плати з додатковим підсилювачем — більше.`));
@@ -352,7 +359,13 @@ $('#form').addEventListener('input', e => {
 });
 $('#form').addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'region') { S.r = t.value; S.p = ''; S.f = 0; S.tl = null; if (!S.ham) S.tx = Math.min(REGION[S.r].pow, S.tx); delete badNums.f; fixDefaults(); buildForm(); }
+  if (t.id === 'region') {
+    // A power still at the old region's default moves to the new one's; a power typed by hand stays, under the new cap.
+    const atDefault = S.tx === txDefault(S.r);
+    S.r = t.value; S.p = ''; S.f = 0; S.tl = null;
+    if (atDefault) S.tx = txDefault(S.r); else if (!S.ham) S.tx = Math.min(REGION[S.r].pow, S.tx);
+    delete badNums.f; fixDefaults(); buildForm();
+  }
   else if (t.id === 'preset') S.p = t.value;
   else if (t.id === 'chip') S.chip = t.value;
   else if (t.id === 'ham') S.ham = t.checked;
@@ -360,7 +373,7 @@ $('#form').addEventListener('change', e => {
   else return;
   render();
 });
-$('#reset').addEventListener('click', () => { Object.assign(S, DEFAULTS); for (const k in badNums) delete badNums[k]; S.tx = Math.min(REGION[S.r].pow, 22); fixDefaults(); buildForm(); render(); });
+$('#reset').addEventListener('click', () => { Object.assign(S, DEFAULTS); for (const k in badNums) delete badNums[k]; S.tx = txDefault(S.r); fixDefaults(); buildForm(); render(); });
 addEventListener('hashchange', () => { readHash(); buildForm(); render(); });
 RH.onLang(() => { RH.applyDict(D); buildForm(); render(); });
 

@@ -11,6 +11,10 @@ const html = sel => String(RH.$(sel).innerHTML);
 const plan = (r, u, b, m = []) => { Object.assign(S, { r, u, b, m, pick: null }); render(); };
 
 // ---- 1: no "Best fit" for a bad match ----
+t('the UA_433 label agrees with the national network\'s QR code', () => {
+  const row = REGIONS.find(r => r[0] === 'UA_433');
+  for (const l of ['en', 'ru', 'uk']) ok(!/(uses|работает на|працює на) EU_433/.test(row[6][l]) && /QR/.test(row[6][l]), l + ': ' + row[6][l]);
+});
 t('UA_433 solar repeater, ready device: no best fit', () => {
   plan('UA_433', 'solar', 'ready');
   ok(!/T-Echo/.test(text('#verdict')), text('#verdict'));

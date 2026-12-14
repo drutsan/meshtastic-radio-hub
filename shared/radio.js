@@ -40,7 +40,7 @@ const REGIONS = [
   R('EU_868', 3, 869.4, 869.65, 10, 27, 'EU868', 'LONG_FAST', 0, L('EU, UK and most of Europe; Ukraine\'s former UA_868 nodes', 'ЕС, Великобритания и большая часть Европы; бывшие узлы UA_868 в Украине', 'ЄС, Велика Британія й більша частина Європи; колишні вузли UA_868 в Україні')),
   R('EU_433', 2, 433, 434, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine (the national network, 433.125 MHz) and Europe, 433 MHz', 'Украина (общая сеть, 433,125 МГц) и Европа, 433 МГц', 'Україна (загальна мережа, 433,125 МГц) і Європа, 433 МГц')),
   R('RU', 9, 868.7, 869.2, 100, 20, 'STD', 'LONG_FAST', 0, L('Russia', 'Россия', 'Росія')),
-  R('UA_433', 14, 433, 434.7, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine, 433 MHz band plan (the national network uses EU_433)', 'Украина, частотный план 433 МГц (общая сеть работает на EU_433)', 'Україна, частотний план 433 МГц (загальна мережа працює на EU_433)')),
+  R('UA_433', 14, 433, 434.7, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine, 433 MHz band plan (the national network’s QR code sets it; slot 1 is 433.125 MHz, as in EU_433)', 'Украина, частотный план 433 МГц (его ставит QR-код общей сети; слот 1 — 433,125 МГц, как в EU_433)', 'Україна, частотний план 433 МГц (його ставить QR-код загальної мережі; слот 1 — 433,125 МГц, як в EU_433)')),
   R('KZ_863', 24, 863, 868, 100, 30, 'STD', 'LONG_FAST', 0, L('Kazakhstan, 863 MHz', 'Казахстан, 863 МГц', 'Казахстан, діапазон 863 МГц')),
   R('KZ_433', 23, 433.075, 434.775, 100, 10, 'STD', 'LONG_FAST', 0, L('Kazakhstan, 433 MHz', 'Казахстан, 433 МГц', 'Казахстан, діапазон 433 МГц')),
   R('US', 1, 902, 928, 100, 30, 'STD', 'LONG_FAST', 0, L('USA, Canada, Mexico', 'США, Канада, Мексика', 'США, Канада та Мексика')),
@@ -142,7 +142,8 @@ function radioPlan(cfg) {
     if (sib) { swapFrom = r.code; r = sib; }
     else { fallback = { from: preset, why: 'region' }; preset = r.def; }
   }
-  let unknown27 = v27 && usePreset && !!PRESETS[preset].since;
+  let unknown27 = v27 && usePreset && (!!PRESETS[preset].since || !!cfg.unknownPreset);
+  if (cfg.unknownPreset && !v27 && !fallback) fallback = { from: null, why: 'unknown', code: cfg.unknownPreset };
   const [, spacing, padding] = v27 ? [null, 0, 0] : PROFILES[r.prof];
   let params = !usePreset ? { bw: cfg.bw, sf: cfg.sf, cr: cfg.cr } : presetParams(unknown27 ? 'LONG_FAST' : preset, r);
   const span = f32(f32(r.b) - f32(r.a));
@@ -182,7 +183,7 @@ function radioPlan(cfg) {
   const freq = (cfg.overrideFreq > 0 ? cfg.overrideFreq : centre) + (cfg.offset || 0);
   // Upper edge of the top slot's occupied bandwidth past the band end, in MHz (round() can add a slot that sticks out)
   const overhang = count ? Math.max(0, r.a + padding + (count - 1) * width + params.bw / 1000 - r.b) : 0;
-  return { r, preset: usePreset ? preset : null, swapFrom, fallback, unknown27, defaultBlanked, params, crIgnored, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, overhang };
+  return { r, preset: usePreset ? preset : null, unknownPreset: cfg.unknownPreset || null, swapFrom, fallback, unknown27, defaultBlanked, params, crIgnored, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, overhang };
 }
 
 // Time on air: RadioInterface::computeTimeOnAirMsec (explicit header, CRC on, LDRO above 16 ms symbols).
@@ -192,8 +193,11 @@ function airtime(plBytes, { bw, sf, cr }, wide = false) {
   const preamble = wide ? 12 : 16;
   const tSym = (2 ** sf) / (bw * 1000);
   const ldro = wide ? sf > 10 : tSym > 16e-3;
-  const tPre = (preamble + 4.25) * tSym;
-  const nPay = 8 + Math.max(Math.ceil((8 * plBytes - 4 * sf + 28 + 16) / (4 * (sf - 2 * (ldro ? 1 : 0)))) * cr, 0);
+  // SF5 and SF6 add 2 more symbols to the preamble and leave the 8 bits out of the payload (Semtech SX126x/SX128x
+  // datasheets, RadioLib getNumSymbols); 16 is the CRC, 20 the explicit header.
+  const low = sf < 7;
+  const tPre = (preamble + (low ? 6.25 : 4.25)) * tSym;
+  const nPay = 8 + Math.max(Math.ceil((8 * plBytes - 4 * sf + (low ? 20 : 28) + 16) / (4 * (sf - 2 * (ldro ? 1 : 0)))) * cr, 0);
   return { ms: (tPre + nPay * tSym) * 1000, tSym: tSym * 1000, pre: tPre * 1000, nPay, ldro, preamble };
 }
 const bitrate = ({ bw, sf, cr }) => sf * (4 / cr) * (bw * 1000) / (2 ** sf);

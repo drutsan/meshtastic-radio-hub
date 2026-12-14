@@ -73,9 +73,23 @@ t('licensed (ham) mode lifts the cap', () => {
   const el = RH.$('#ham'); el.id = 'ham'; el.checked = true; formChange(el);
   eq(S.ham, true); eq(calc().tx, 22);
 });
-t('0 dBm means the region maximum, as in the firmware', () => {
-  go('#r=EU_868&tx=0'); eq(calc().tx, 27);
-  ok(/0/.test(text('#txNote')) && /27/.test(text('#txNote')), text('#txNote'));
+t('0 dBm means the region maximum, then the limit of the chip, as in the firmware', () => {
+  go('#r=EU_868&tx=0'); eq(calc().tx, 22);
+  ok(/27/.test(text('#txNote')) && /22/.test(text('#txNote')) && /amplifier/.test(text('#txNote')), text('#txNote'));
+  go('#r=EU_868&tx=0&chip=sx127x'); eq(calc().tx, 20);
+  go('#r=EU_433&tx=0'); eq(calc().tx, 10); ok(!/amplifier/.test(text('#txNote')), text('#txNote'));
+});
+t('switching region from the default power gives the new region its default power', () => {
+  go('');
+  eq(S.tx, 10);
+  const r = RH.$('#region'); r.id = 'region'; r.value = 'EU_868'; formChange(r);
+  eq(S.tx, 22); eq(calc().tx, 22);
+  r.value = 'EU_433'; formChange(r); eq(S.tx, 10);
+});
+t('a power typed by hand is kept on a region switch, capped by the new region', () => {
+  go('#r=EU_868&tx=14');
+  const r = RH.$('#region'); r.id = 'region'; r.value = 'EU_433'; formChange(r); eq(S.tx, 10);
+  go('#r=US&tx=27'); r.value = 'EU_868'; formChange(r); eq(S.tx, 27);
 });
 t('the EIRP shown uses the power the node really sends', () => {
   go('#r=UA_433&tx=22&ga=5&ca=RG58&la=10&na=1');

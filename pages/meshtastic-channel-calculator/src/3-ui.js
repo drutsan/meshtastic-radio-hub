@@ -85,8 +85,27 @@ function cfg(extra = {}) {
   const custom = S.p === 'CUSTOM';
   const c = { fw: S.fw, region: S.r, usePreset: !custom, preset: custom ? r.def : S.p, bw: S.bw, sf: S.sf, cr: S.cr, channelNum: S.s, overrideFreq: S.o, offset: S.f, name: S.n, ...extra };
   // With a preset, cr is the coding_rate setting the firmware still reads (0 = the preset's own)
-  if (c.usePreset && !('cr' in extra)) c.cr = S.pcr;
+  if (c.usePreset && !('cr' in extra)) c.cr = custom ? 0 : S.pcr;
   return c;
+}
+
+// Ukraine's national network: LongFast with Frequency slot 1 pinned, 433.125 MHz. A frequency within a tenth of the
+// bandwidth counts as on it, so a crystal correction (offset) is not an alarm; the right frequency with another preset is.
+function uaNetNote(plan, c) {
+  if (!UA_NET.regions.includes(plan.r.code)) return '';
+  const site = `<a href="${UA_NET.url}">meshtastic.kyiv.ua</a>`;
+  const onFreq = plan.count && Math.abs(plan.freq - UA_NET.freq) < plan.params.bw / 10000;
+  const lf = c.usePreset && plan.preset === UA_NET.preset && !plan.unknown27;
+  if (onFreq && lf) return '';
+  if (onFreq) {
+    const name = plan.unknown27 ? 'Invalid' : plan.preset ? PRESETS[plan.preset].name : T(L('custom settings', 'свои настройки', 'власні налаштування'));
+    return callout('warn', T(L(`<b>Ukraine's national network uses LongFast on ${mhz(UA_NET.freq)}.</b> These settings are on that frequency but with ${name}, so the two do not hear each other: choose LongFast, or scan the code at ${site}.`,
+      `<b>Общая сеть Украины работает с LongFast на ${mhz(UA_NET.freq)}.</b> Эти настройки на той же частоте, но с ${name}, так что друг друга они не слышат: выберите LongFast или отсканируйте код на ${site}.`,
+      `<b>Загальна мережа України працює з LongFast на ${mhz(UA_NET.freq)}.</b> Ці налаштування на тій самій частоті, але з ${name}, тож одне одного вони не чують: виберіть LongFast або відскануйте код на ${site}.`)));
+  }
+  return callout('warn', T(L(`<b>Ukraine's national network is on ${mhz(UA_NET.freq)}.</b> Its QR code (${site}) sets LongFast and pins Frequency slot 1. These settings put your node on ${plan.count ? mhz(plan.freq) : 'no slot'}, so it will not hear that network: choose LongFast and set Frequency slot = 1 in the LoRa settings, or scan the code.`,
+      `<b>Общая сеть Украины работает на ${mhz(UA_NET.freq)}.</b> Её QR-код (${site}) задаёт LongFast и закрепляет частотный слот 1. С этими настройками ваш узел ${plan.count ? `на ${mhz(plan.freq)}` : 'без слота'} и эту сеть не услышит: выберите LongFast и укажите в настройках LoRa «Частотный слот» = 1 или отсканируйте код.`,
+      `<b>Загальна мережа України працює на ${mhz(UA_NET.freq)}.</b> Її QR-код (${site}) задає LongFast і закріплює частотний слот 1. З цими налаштуваннями ваш вузол ${plan.count ? `на ${mhz(plan.freq)}` : 'без слота'} і цієї мережі не почує: виберіть LongFast і вкажіть у налаштуваннях LoRa «Частотний слот» = 1 або відскануйте код.`)));
 }
 
 // What the firmware changes on its own before it tunes (radioPlan swapFrom, fallback, unknown27, defaultBlanked)
@@ -95,6 +114,7 @@ function firmwareNotes(plan, wanted) {
   const req = k => k && PRESETS[k] ? PRESETS[k].name : '';
   if (plan.swapFrom) out.push(callout('warn', T(L(`<b>${plan.swapFrom} has no ${req(wanted)} preset.</b> Firmware 2.8 moves the node to ${code}, which has it: ${fmt(plan.r.a, 3)}–${mhz(plan.r.b)}.`, `<b>В ${plan.swapFrom} нет пресета ${req(wanted)}.</b> Прошивка 2.8 переводит узел в ${code}, где он есть: ${fmt(plan.r.a, 3)}–${mhz(plan.r.b)}.`, `<b>У ${plan.swapFrom} немає пресету ${req(wanted)}.</b> Прошивка 2.8 переводить вузол у ${code}, де він є: ${fmt(plan.r.a, 3)}–${mhz(plan.r.b)}.`))));
   const fb = plan.fallback;
+  if (fb && fb.why === 'unknown') out.push(callout('warn', T(L(`<b>Preset #${esc(fb.code)} is unknown or retired.</b> Firmware 2.8 runs the region's default preset, ${eff}.`, `<b>Пресет #${esc(fb.code)} неизвестен или устарел.</b> Прошивка 2.8 запускает пресет региона по умолчанию, ${eff}.`, `<b>Пресет #${esc(fb.code)} невідомий або застарілий.</b> Прошивка 2.8 запускає пресет регіону за замовчуванням, ${eff}.`))));
   if (fb && fb.why === 'region') out.push(callout('warn', T(L(`<b>${req(fb.from)} is not available in ${code}.</b> Firmware 2.8 replaces it with the region's default preset, ${eff}.`, `<b>${req(fb.from)} недоступен в ${code}.</b> Прошивка 2.8 заменяет его пресетом региона по умолчанию, ${eff}.`, `<b>${req(fb.from)} недоступний у ${code}.</b> Прошивка 2.8 замінює його пресетом регіону за замовчуванням, ${eff}.`))));
   if (fb && fb.why === 'span') {
     const band = kHz((plan.r.b - plan.r.a) * 1000), bw = kHz(fb.bw);
@@ -102,9 +122,15 @@ function firmwareNotes(plan, wanted) {
       ? L(`<b>${bw} is wider than the whole ${code} band (${band}).</b> Firmware 2.7 switches the node to the LongFast preset.`, `<b>Полоса ${bw} шире всего диапазона ${code} (${band}).</b> Прошивка 2.7 переключает узел на пресет LongFast.`, `<b>Смуга ${bw} ширша за весь діапазон ${code} (${band}).</b> Прошивка 2.7 перемикає вузол на пресет LongFast.`)
       : L(`<b>${req(fb.from)} needs ${bw}, more than the whole ${code} band (${band}).</b> Firmware 2.7 falls back to LongFast.`, `<b>Для ${req(fb.from)} нужна полоса ${bw}, а весь диапазон ${code} — ${band}.</b> Прошивка 2.7 переходит на LongFast.`, `<b>Для ${req(fb.from)} потрібна смуга ${bw}, а весь діапазон ${code} — ${band}.</b> Прошивка 2.7 переходить на LongFast.`))));
   }
-  if (plan.unknown27) out.push(callout('bad', T(L(`<b>Firmware 2.7 does not know ${req(wanted)}.</b> It came in 2.8, so a 2.7 node runs LongFast settings instead.`, `<b>Прошивка 2.7 не знает ${req(wanted)}.</b> Он появился в 2.8, поэтому узел на 2.7 работает с настройками LongFast.`, `<b>Прошивка 2.7 не знає ${req(wanted)}.</b> Він з’явився у 2.8, тому вузол на 2.7 працює з налаштуваннями LongFast.`))
+  if (plan.unknown27 && plan.unknownPreset) out.push(callout('bad', T(L(`<b>Firmware 2.7 does not know preset #${esc(plan.unknownPreset)}.</b> A 2.7 node runs LongFast settings under the name “Invalid”.`, `<b>Прошивка 2.7 не знает пресет #${esc(plan.unknownPreset)}.</b> Узел на 2.7 работает с настройками LongFast под именем «Invalid».`, `<b>Прошивка 2.7 не знає пресет #${esc(plan.unknownPreset)}.</b> Вузол на 2.7 працює з налаштуваннями LongFast під назвою «Invalid».`))));
+  else if (plan.unknown27) out.push(callout('bad', T(L(`<b>Firmware 2.7 does not know ${req(wanted)}.</b> It came in 2.8, so a 2.7 node runs LongFast settings instead.`, `<b>Прошивка 2.7 не знает ${req(wanted)}.</b> Он появился в 2.8, поэтому узел на 2.7 работает с настройками LongFast.`, `<b>Прошивка 2.7 не знає ${req(wanted)}.</b> Він з’явився у 2.8, тому вузол на 2.7 працює з налаштуваннями LongFast.`))
     + (plan.how === 'preset' ? ' ' + T(L('With no channel name it hashes the name “Invalid” to pick the slot.', 'Без имени канала он выбирает слот по хэшу имени «Invalid».', 'Без назви каналу він вибирає слот за хешем назви «Invalid».')) : '')));
-  if (plan.defaultBlanked) out.push(callout('', T(L(`<b>“Default” counts as no name.</b> The firmware blanks a channel named “Default”, so this is the default channel and its slot comes from the preset name “${esc(plan.name)}”.`, `<b>«Default» считается пустым именем.</b> Прошивка стирает имя канала «Default», так что это канал по умолчанию и слот выбирается по имени пресета «${esc(plan.name)}».`, `<b>«Default» вважається порожньою назвою.</b> Прошивка стирає назву каналу «Default», тож це канал за замовчуванням і слот вибирається за назвою пресету «${esc(plan.name)}».`))));
+  if (plan.defaultBlanked) {
+    const slotWhy = plan.how === 'preset' ? L(` Its slot comes from the preset name “${esc(plan.name)}”.`, ` Слот выбирается по имени пресета «${esc(plan.name)}».`, ` Слот вибирається за назвою пресету «${esc(plan.name)}».`)
+      : plan.how === 'pinned' ? L(` Its slot, ${plan.slot}, is pinned in the LoRa settings.`, ` Его слот, ${plan.slot}, закреплён в настройках LoRa.`, ` Його слот, ${plan.slot}, закріплено в налаштуваннях LoRa.`)
+      : plan.how === 'region' ? L(` ${code} fixes its slot at ${plan.slot}.`, ` В ${code} слот всегда ${plan.slot}.`, ` У ${code} слот завжди ${plan.slot}.`) : L('', '', '');
+    out.push(callout('', T(L(`<b>“Default” counts as no name.</b> The firmware blanks a channel named “Default”, so this is the default channel.`, `<b>«Default» считается пустым именем.</b> Прошивка стирает имя канала «Default», так что это канал по умолчанию.`, `<b>«Default» вважається порожньою назвою.</b> Прошивка стирає назву каналу «Default», тож це канал за замовчуванням.`)) + T(slotWhy)));
+  }
   return out;
 }
 
@@ -172,8 +198,8 @@ function render() {
     const own = presetParams(S.p, reg).cr, name = PRESETS[S.p].name, set = S.pcr;
     $('#pcrNote').textContent = T(!set ? L("Change it only if you set Coding rate in the LoRa settings: the firmware still applies it with a preset.", 'Меняйте, только если задали «Скорость кодирования» в настройках LoRa: прошивка применяет её и с пресетом.', 'Змінюйте, лише якщо задали «Швидкість кодування» в налаштуваннях LoRa: прошивка застосовує її і з пресетом.')
       : set === own ? L(`The preset's own rate.`, 'Это скорость самого пресета.', 'Це швидкість самого пресету.')
-      : plan.crIgnored ? L(`Firmware 2.8 only raises the coding rate, so ${name} stays at 4/${own}. Firmware 2.7 would send at 4/${set}.`, `Прошивка 2.8 только повышает скорость кодирования, поэтому ${name} остаётся на 4/${own}. Прошивка 2.7 передавала бы на 4/${set}.`, `Прошивка 2.8 лише підвищує швидкість кодування, тому ${name} лишається на 4/${own}. Прошивка 2.7 передавала б на 4/${set}.`)
-      : S.fw === '27' && set < own ? L(`Firmware 2.7 takes any rate you set: 4/${set} instead of the preset's 4/${own}. Firmware 2.8 would ignore it.`, `Прошивка 2.7 берёт любую заданную скорость: 4/${set} вместо 4/${own} пресета. Прошивка 2.8 её бы проигнорировала.`, `Прошивка 2.7 бере будь-яку задану швидкість: 4/${set} замість 4/${own} пресету. Прошивка 2.8 її б проігнорувала.`)
+      : plan.crIgnored ? L(`Firmware 2.8 only raises the coding rate, so ${name} stays at 4/${own}. Firmware 2.7.18 and later would send at 4/${set}.`, `Прошивка 2.8 только повышает скорость кодирования, поэтому ${name} остаётся на 4/${own}. Прошивка 2.7.18 и новее передавала бы на 4/${set}.`, `Прошивка 2.8 лише підвищує швидкість кодування, тому ${name} лишається на 4/${own}. Прошивка 2.7.18 і новіша передавала б на 4/${set}.`)
+      : S.fw === '27' && set < own ? L(`Firmware 2.7.18 and later take any rate you set: 4/${set} instead of the preset's 4/${own}. Earlier 2.7 releases and firmware 2.8 would ignore it.`, `Прошивка 2.7.18 и новее берёт любую заданную скорость: 4/${set} вместо 4/${own} пресета. Ранние выпуски 2.7 и прошивка 2.8 её бы проигнорировали.`, `Прошивка 2.7.18 і новіша бере будь-яку задану швидкість: 4/${set} замість 4/${own} пресету. Ранні випуски 2.7 і прошивка 2.8 її б проігнорували.`)
       : L(`The firmware sends at 4/${set} instead of the preset's 4/${own}: longer on air, a little more robust. The rate travels in each packet header, so other nodes still hear it.`, `Прошивка передаёт на 4/${set} вместо 4/${own} пресета: дольше в эфире, чуть устойчивее. Скорость указана в заголовке каждого пакета, так что другие узлы его слышат.`, `Прошивка передає на 4/${set} замість 4/${own} пресету: довше в ефірі, трохи стійкіше. Швидкість указано в заголовку кожного пакета, тож інші вузли його чують.`));
   }
 
@@ -219,14 +245,7 @@ function render() {
   }
   if (plan.count === 1 && !plan.overridden) fn.push(callout('', T(L('This modem has a single slot here, so every channel name uses the same frequency. Channels are told apart only by name and key.', 'Здесь у этого модема один слот, поэтому любое имя канала даёт ту же частоту. Каналы различаются только именем и ключом.', 'Тут у цього модема один слот, тому будь-яка назва каналу дає ту саму частоту. Канали розрізняються лише назвою та ключем.'))));
   if (plan.overhang > 0.0005 && plan.slot === plan.count && !plan.overridden) fn.push(callout('warn', T(L(`This is the top slot: its signal reaches ${fmt(plan.overhang * 1000, 0)} kHz past the band edge at ${mhz(reg.b)}. Check your local rules.`, `Это верхний слот: сигнал выходит на ${fmt(plan.overhang * 1000, 0)} кГц за край полосы ${mhz(reg.b)}. Сверьтесь с местными правилами.`, `Це верхній слот: сигнал виходить на ${fmt(plan.overhang * 1000, 0)} кГц за край смуги ${mhz(reg.b)}. Звіртеся з місцевими правилами.`))));
-  // Ukraine's national network pins slot 1; LongFast with no pinned slot sits elsewhere in the same band
-  const c = cfg();
-  if (UA_NET.regions.includes(reg.code) && !(c.usePreset && c.preset === UA_NET.preset && plan.count && Math.abs(plan.freq - UA_NET.freq) < 0.0005)) {
-    const site = `<a href="${UA_NET.url}">meshtastic.kyiv.ua</a>`;
-    fn.push(callout('warn', T(L(`<b>Ukraine's national network is on ${mhz(UA_NET.freq)}.</b> Its QR code (${site}) sets LongFast and pins Frequency slot 1. These settings put your node on ${plan.count ? mhz(plan.freq) : 'no slot'}, so it will not hear that network: choose LongFast and set Frequency slot = 1 in the LoRa settings, or scan the code.`,
-      `<b>Общая сеть Украины работает на ${mhz(UA_NET.freq)}.</b> Её QR-код (${site}) задаёт LongFast и закрепляет частотный слот 1. С этими настройками ваш узел ${plan.count ? `на ${mhz(plan.freq)}` : 'без слота'} и эту сеть не услышит: выберите LongFast и укажите в настройках LoRa «Частотный слот» = 1 или отсканируйте код.`,
-      `<b>Загальна мережа України працює на ${mhz(UA_NET.freq)}.</b> Її QR-код (${site}) задає LongFast і закріплює частотний слот 1. З цими налаштуваннями ваш вузол ${plan.count ? `на ${mhz(plan.freq)}` : 'без слота'} і цієї мережі не почує: виберіть LongFast і вкажіть у налаштуваннях LoRa «Частотний слот» = 1 або відскануйте код.`))));
-  }
+  fn.push(uaNetNote(plan, cfg()));
   // Firmware 2.7 vs 2.8 slot count
   if (!plan.overridden && !reg.since && !reg.only27 && S.p !== 'CUSTOM' && !PRESETS[S.p].since) {
     const other = radioPlan(cfg({ fw: S.fw === '28' ? '27' : '28' }));
@@ -347,17 +366,17 @@ function describeLink(set, label) {
     const rows = [];
     const why = { new: L('needs firmware 2.8 or later', 'нужна прошивка 2.8 или новее', 'потрібна прошивка 2.8 або новіша'), gone: L('removed in firmware 2.8: such nodes move to EU_868', 'удалён в прошивке 2.8: такие узлы переходят на EU_868', 'вилучений у прошивці 2.8: такі вузли переходять на EU_868'), unknown: L('not known to this page', 'неизвестен этой странице', 'невідомий цій сторінці') };
     if (c.error === 'region') rows.push([L('Region', 'Регион', 'Регіон'), `${esc(c.code)} · ${esc(T(why[c.why]))}`]);
-    else if (c.error === 'preset') rows.push([L('Preset', 'Пресет', 'Пресет'), `#${esc(c.code)} · ${esc(T(L('unknown or retired', 'неизвестный или устаревший', 'невідомий або застарілий')))}`]);
     else {
       plan = radioPlan(c);
       presetName = plan.presetName;
       rows.push([L('Region', 'Регион', 'Регіон'), c.unset ? `<span class="badge warn">UNSET</span> ${esc(T(L(`not in the link; ${c.region} from the form is used below`, `не задан в ссылке; ниже взят ${c.region} из формы`, `не задано в посиланні; нижче взято ${c.region} з форми`)))}` : `${plan.r.code} · ${esc(T(plan.r.label))}`]);
       rows.push([L('Modem', 'Модем', 'Модем'), `${plan.preset ? `${plan.unknown27 ? 'LongFast' : PRESETS[plan.preset].name} · ` : `${T(L('custom', 'свои', 'власні'))} · `}${modemText(plan.params)}`]);
-      if (plan.r.code !== c.region || plan.fallback || plan.unknown27) rows.push([L('In the link', 'В ссылке', 'У посиланні'), `${c.region} · ${c.usePreset ? PRESETS[c.preset].name : T(L('custom', 'свои', 'власні'))}`]);
+      if (plan.r.code !== c.region || plan.fallback || plan.unknown27) rows.push([L('In the link', 'В ссылке', 'У посиланні'), `${c.region} · ${c.unknownPreset ? `${T(L('preset', 'пресет', 'пресет'))} #${esc(c.unknownPreset)} · ${esc(T(L('unknown or retired', 'неизвестный или устаревший', 'невідомий або застарілий')))}` : c.usePreset ? PRESETS[c.preset].name : T(L('custom', 'свои', 'власні'))}`]);
       rows.push([L('Frequency', 'Частота', 'Частота'), plan.count ? `<b>${mhz(plan.freq)}</b> · ${T(L(`slot ${plan.slot} of ${plan.count}`, `слот ${plan.slot} из ${plan.count}`, `слот ${plan.slot} з ${plan.count}`))}` : '—']);
     }
     if (l.hopLimit) rows.push([L('Hop limit', 'Лимит хопов', 'Ліміт хопів'), String(l.hopLimit)]);
-    rows.push([L('TX power', 'Мощность', 'Потужність'), l.txPower ? `${l.txPower} ${T(L('dBm', 'дБм', 'дБм'))}` : T(L('region maximum', 'максимум региона', 'максимум регіону'))]);
+    const capR = plan && plan.r.pow && l.txPower > plan.r.pow ? plan.r : null;   // RadioInterface: above the region limit, the limit (unless licensed)
+    rows.push([L('TX power', 'Мощность', 'Потужність'), l.txPower ? `${l.txPower} ${T(L('dBm', 'дБм', 'дБм'))}${capR ? ` <span class="badge warn">${esc(T(L(`sends ${capR.pow}: the ${capR.code} limit`, `передаёт ${capR.pow}: предел ${capR.code}`, `передає ${capR.pow}: межа ${capR.code}`)))}</span>` : ''}` : T(L('region maximum', 'максимум региона', 'максимум регіону'))]);
     if (!l.txEnabled) rows.push([L('Transmit', 'Передача', 'Передача'), `<span class="badge bad">${esc(T(L('off', 'выключена', 'вимкнена')))}</span>`]);
     if (l.channelNum) rows.push([L('Pinned slot', 'Закреплённый слот', 'Закріплений слот'), String(l.channelNum)]);
     if (l.overrideFreq) rows.push([L('Override frequency', 'Своя частота', 'Власна частота'), mhz(l.overrideFreq)]);
@@ -367,7 +386,7 @@ function describeLink(set, label) {
     if (l.okToMqtt) rows.push([L('OK to MQTT', 'Разрешение MQTT', 'Дозвіл MQTT'), T(L('lets others upload its packets to MQTT', 'разрешает выгружать свои пакеты в MQTT', 'дозволяє вивантажувати свої пакети в MQTT'))]);
     if (l.ignoreIncoming) rows.push([L('Ignored nodes', 'Игнорируемые узлы', 'Ігноровані вузли'), String(l.ignoreIncoming)]);
     parts.push(`<dl class="stats">${rows.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${v}</dd></div>`).join('')}</dl>`);
-    if (plan) parts.push(...firmwareNotes(plan, c.preset));
+    if (plan) parts.push(...firmwareNotes(plan, c.preset), uaNetNote(plan, c));
   } else parts.push(callout('', T(L('This link carries no radio settings, so a node that opens it keeps its own region, preset and frequency.', 'В ссылке нет настроек радио, поэтому узел, открывший её, оставит свой регион, пресет и частоту.', 'У посиланні немає налаштувань радіо, тому вузол, який його відкриє, залишить свій регіон, пресет і частоту.'))));
   const heads = [L('Channel', 'Канал', 'Канал'), L('Name', 'Имя', 'Назва'), L('Key', 'Ключ', 'Ключ'), L('Hash', 'Хэш', 'Хеш'), L('MQTT', 'MQTT', 'MQTT'), L('Position', 'Координаты', 'Координати')];
   // Channels::getKey: a secondary with no key uses the primary's; fixupChannel blanks "Default" and drops AEAD without a key
@@ -393,7 +412,7 @@ function describeLink(set, label) {
   });
   for (const c of set.channels) {
     const fit = fitName(c.name);
-    if (fit.cut) parts.push(callout('bad', T(L(`<b>“${esc(c.name)}” is ${fit.bytes} bytes.</b> A node keeps at most ${NAME_BYTES} bytes of a channel name (Cyrillic letters take 2 each), so it cannot store this one as it is. The hash and frequency here are for the part that fits, “${esc(fit.name)}”.`, `<b>«${esc(c.name)}» занимает ${fit.bytes} байт.</b> Узел хранит не больше ${NAME_BYTES} байт имени канала (буква кириллицы — 2 байта), так что это имя целиком не сохранит. Хэш и частота здесь — для части, которая помещается: «${esc(fit.name)}».`, `<b>«${esc(c.name)}» займає ${fit.bytes} байтів.</b> Вузол зберігає не більше ${NAME_BYTES} байтів назви каналу (літера кирилиці — 2 байти), тож цю назву повністю не збереже. Хеш і частота тут — для частини, що вміщається: «${esc(fit.name)}».`))));
+    if (fit.cut) parts.push(callout('bad', T(L(`<b>“${esc(c.name)}” is ${fit.bytes} bytes.</b> A node keeps at most ${NAME_BYTES} bytes of a channel name (Cyrillic letters take 2 each), so it cannot take this one: its decoder refuses a longer name, and an app may cut it before sending. Cut to “${esc(fit.name)}”, it would have the hash and frequency shown here.`, `<b>«${esc(c.name)}» занимает ${fit.bytes} байт.</b> Узел хранит не больше ${NAME_BYTES} байт имени канала (буква кириллицы — 2 байта), так что такое имя он не примет: декодер отвергает длинное имя, а приложение может обрезать его перед отправкой. Обрезанное до «${esc(fit.name)}», оно получит хэш и частоту, показанные здесь.`, `<b>«${esc(c.name)}» займає ${fit.bytes} байтів.</b> Вузол зберігає не більше ${NAME_BYTES} байтів назви каналу (літера кирилиці — 2 байти), тож такої назви він не прийме: декодер відкидає довгу назву, а застосунок може обрізати її перед надсиланням. Обрізана до «${esc(fit.name)}», вона матиме хеш і частоту, показані тут.`))));
   }
   if (chans.length) parts.push(`<div class="scroll"><table class="data stack"><thead><tr>${heads.map(x => `<th>${esc(T(x))}</th>`).join('')}</tr></thead><tbody>${chans.map(c => c.html).join('')}</tbody></table></div>`);
   if (chans.some(c => c.key.kind !== 'aes128' && c.key.kind !== 'aes256'))

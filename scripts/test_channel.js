@@ -52,6 +52,7 @@ function linkOf({ channels = [], lora = null }) {
       if (lora.cr) { field(5, 0); varint(lora.cr); }
       field(7, 0); varint(lora.region);
       if (lora.txPower) { field(10, 0); varint(lora.txPower); }
+      if (lora.channelNum) { field(11, 0); varint(lora.channelNum); }
       field(9, 0); varint(1);
     }));
   }
@@ -112,6 +113,63 @@ t('2.4 GHz LongFast: 50 bytes take 212 ms on the SX1280', () => {
   eq(plan().params, { bw: 812.5, sf: 11, cr: 5 });
   near(airtime(50, plan().params, true).ms, 212.4);
   ok(/on/.test(html('#astats')), html('#astats'));
+});
+// Review fixes, channel calculator
+const fnotes = () => html('#fnotes');
+t('a small crystal offset on the national network slot is not a false alarm', () => {
+  go('#r=EU_433&p=LONG_FAST&s=1&f=0.002');
+  ok(!/national network is on/.test(fnotes()), fnotes());
+});
+t('the national network slot with another preset names the preset, not the frequency', () => {
+  go('#r=EU_433&p=MEDIUM_FAST&s=1');
+  ok(/MediumFast/.test(fnotes()) && /LongFast/.test(fnotes()) && !/433\.125 MHz, so it will not hear/.test(fnotes()), fnotes());
+});
+t('a coding rate set for a preset does not change the preset table on Custom', () => {
+  go('#r=EU_868&p=LONG_FAST&pcr=8'); ok(/4\/8/.test(html('#tbl')));
+  go('#r=EU_868&p=CUSTOM&pcr=8');
+  ok(/SF11 · 4\/5/.test(html('#tbl')), html('#tbl').slice(0, 400));
+});
+t('“Default” with a pinned slot does not say the slot comes from the preset name', () => {
+  go('#r=EU_433&p=LONG_FAST&s=1&n=Default');
+  ok(/counts as no name/.test(fnotes()) && !/comes from the preset name/.test(fnotes()) && /pinned/.test(fnotes()), fnotes());
+  go('#r=EU_433&p=LONG_FAST&n=Default');
+  ok(/comes from the preset name/.test(fnotes()), fnotes());
+});
+t('the 2.7 coding-rate rule is labelled 2.7.18 and later', () => {
+  go('#fw=27&r=EU_868&p=LONG_SLOW&pcr=5'); ok(/2\.7\.18/.test(text('#pcrNote')), text('#pcrNote'));
+  go('#r=EU_868&p=LONG_SLOW&pcr=5'); ok(/2\.7\.18/.test(text('#pcrNote')), text('#pcrNote'));
+});
+t('a link with a preset number the firmware does not know shows what the node runs', () => {
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 2, region: 3 } }), linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 3 } }));
+  ok(/#2/.test(html('#lout')) && /default preset, LongFast/.test(html('#lout')), html('#lout'));
+  ok(!/has no radio settings/.test(html('#cmp')) && /Same frequency/.test(html('#cmp')), html('#cmp'));
+});
+t('a linked transmit power over the region limit shows what the node sends', () => {
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 2, txPower: 22, channelNum: 1 } }));
+  ok(/22 dBm/.test(html('#lout')) && /sends 10/.test(html('#lout')), html('#lout'));
+});
+t('a single link on EU_433 LongFast without slot 1 is told about the national network', () => {
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 2 } }));
+  ok(/national network is on 433\.125/.test(html('#lout')), html('#lout'));
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 14, channelNum: 1 } }));
+  ok(!/national network/.test(html('#lout').replace(/the national network’s QR code/g, '')), html('#lout'));
+});
+t('a channel name too long for the node says the node cannot take it', () => {
+  decode(linkOf({ channels: [{ psk: [1], name: 'Україна' }], lora: { preset: 0, region: 2 } }));
+  ok(/cannot take/.test(html('#lout')) && !/for the part that fits/.test(html('#lout')), html('#lout'));
+});
+t('the UA_433 label agrees with the national network\'s QR code, which sets UA_433 slot 1', () => {
+  for (const l of ['en', 'ru', 'uk']) {
+    const s = REGION.UA_433.label[l];
+    ok(!/(uses|работает на|працює на) EU_433/.test(s) && /433[.,]125/.test(s) && /QR/.test(s), l + ': ' + s);
+  }
+});
+t('SF5 and SF6 count 6.25 preamble symbols and no +8 in the payload, as the Semtech datasheets and RadioLib do', () => {
+  near(airtime(50, { bw: 250, sf: 5, cr: 5 }).ms, 17.312, 0.001);
+  near(airtime(50, { bw: 125, sf: 6, cr: 5 }).ms, 61.568, 0.001);
+  near(airtime(50, { bw: 812.5, sf: 5, cr: 5 }, true).ms, 5.1692, 0.001);
+  near(airtime(50, { bw: 812.5, sf: 6, cr: 8 }, true).ms, 13.4105, 0.001);
+  near(airtime(50, { bw: 250, sf: 7, cr: 5 }).ms, 52.864, 0.001);
 });
 t('2.4 GHz below SF11 and sub-GHz are unchanged', () => {
   go('#r=LORA_24&p=MEDIUM_SLOW');
