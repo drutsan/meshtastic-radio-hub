@@ -265,6 +265,21 @@ t('a segment count that is not a whole number is marked', () => {
 
 // Audit fixes
 const inLang = (l, fn) => { RH.lang = l; try { fn(); } finally { RH.lang = 'en'; } };
+t('Russian: a poor match says a large share of the power comes back, not most of it', () => {
+  inLang('ru', () => {
+    go(''); cable('', 5); typeOwn('sw', 4); const n = html('#swrNote');
+    ok(/Плохое согласование/.test(n), n);
+    ok(!/большая часть/.test(n) && /значительная часть мощности/.test(n), n);
+  });
+});
+t('Russian: the collinear note counts the segments grammatically for every count', () => {
+  inLang('ru', () => {
+    for (let n = 2; n <= 12; n++) {
+      go('#t=coco&n=' + n); const s = html('#notes');
+      ok(!/Все \d+ секци/.test(s) && s.includes(`Все секции, ${n} шт.,`), n + ': ' + s.slice(0, 200));
+    }
+  });
+});
 // J-pole spacing and tap: L. B. Cebik, "The J-pole, part 3", table 2: 3/8 in elements at 146 MHz, centre-to-centre
 // spacing 1, 2, 3 and 4 in, standard feed tap 1.20, 1.50, 1.95 and 2.80 in above the shorting bar.
 const INCH = 25.4;
