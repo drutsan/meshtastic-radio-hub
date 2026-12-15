@@ -137,7 +137,7 @@ t('Tiny presets (15.6 kHz) do not run on LR11xx or LR2021', () => {
 });
 t('SX1262 does not reach 144 MHz; SX1268 is a 410–810 MHz chip', () => {
   eq(chipCheck('sx126x', 15.6, 7, 145).ok, false);
-  eq(chipCheck('sx127x', 15.6, 7, 145).ok, true);
+  eq(chipCheck('sx1276', 15.6, 7, 145).ok, true);
   eq(chipCheck('sx1268', 250, 11, 869.5).ok, false);
   eq(chipCheck('sx1268', 250, 11, 433.875).ok, true);
   go('#r=ITU1_2M&ham=1&chip=sx126x');
@@ -206,10 +206,10 @@ t('a typed power above the chip limit counts a board with an amplifier, and the 
 });
 t('changing the chip moves a power still at its default, and keeps a typed one', () => {
   go('#r=EU_868');
-  const c = RH.$('#chip'); c.id = 'chip'; c.value = 'sx127x'; formChange(c);
+  const c = RH.$('#chip'); c.id = 'chip'; c.value = 'sx1276'; formChange(c);
   eq(S.tx, 20); eq(String(RH.$('#tx').value), '20');
   c.value = 'sx126x'; formChange(c); eq(S.tx, 22);
-  go('#r=EU_868&tx=14'); c.value = 'sx127x'; formChange(c); eq(S.tx, 14);
+  go('#r=EU_868&tx=14'); c.value = 'sx1276'; formChange(c); eq(S.tx, 14);
   go('#r=EU_868&chip=sx127x');
   const r = RH.$('#region'); r.id = 'region'; r.value = 'US'; formChange(r); eq(S.tx, 20);
   fire('click', '#reset'); eq(S.tx, txDefault(S.r, S.chip));
@@ -221,6 +221,31 @@ t('licensed mode: the note does not state a firmware cap', () => {
     ok(/Licensed mode/.test(text('#txNote')), h + ': ' + text('#txNote'));
   }
   go('#r=EU_433&tx=10'); ok(/Firmware cap in EU_433: 10 dBm/.test(text('#txNote')), text('#txNote'));
+});
+
+// Audit: the SX1278 (Ra-01, Ra-02) covers 137–525 MHz only; the SX1276 137–1020 (Semtech product pages)
+t('the SX1278 is its own chip and does not run on 868 MHz; the SX1276 does', () => {
+  ok(CHIPS.sx1276 && CHIPS.sx1278, Object.keys(CHIPS).join());
+  eq(chipCheck('sx1278', 250, 11, 869.525).ok, false);
+  eq(chipCheck('sx1278', 250, 11, 433.875).ok, true);
+  eq(chipCheck('sx1278', 15.6, 7, 145).ok, true);
+  eq(chipCheck('sx1276', 250, 11, 869.525).ok, true);
+  go('#r=EU_868&chip=sx1278');
+  eq(html('#margin'), '—');
+  ok(/525/.test(html('#verdict')) && /SX1276/.test(html('#verdict')), html('#verdict'));
+  ok(/SX1278/.test(html('#chip')) && /Ra-01/.test(html('#chip')), html('#chip'));
+  go('#r=EU_868&chip=sx1276');
+  ok(html('#margin') !== '—');
+});
+t('both are SX127x chips: 20 dBm at most, 17 for 18 or 19', () => {
+  go('#r=EU_868&chip=sx1276'); eq(S.tx, 20); eq(calc().tx, 20);
+  go('#r=ITU1_70CM&ham=1&chip=sx1278'); eq(S.tx, 20); eq(calc().tx, 20);
+  go('#r=ITU1_70CM&ham=1&chip=sx1278&tx=19'); eq(calc().tx, 17);
+  eq(sensitivity('sx1278', 125, 12), sensitivity('sx1276', 125, 12));
+});
+t('an old link with chip=sx127x opens on the SX1276', () => {
+  go('#r=EU_868&chip=sx127x'); eq(S.chip, 'sx1276'); eq(S.tx, 20);
+  render(); save(); ok(/chip=sx1276/.test(location.hash), location.hash);
 });
 
 // Audit: a link naming an Object.prototype member as the chip or preset falls back to the default instead of stopping the page
