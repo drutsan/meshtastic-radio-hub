@@ -41,6 +41,9 @@ const TYPES = {
 // same dipole and takes the same k.
 const kFor = (l, d) => 1 - 0.2250706 / (Math.log(Math.max(l / (2 * d), 10)) - 0.429451);
 const dMax = f => Math.min(25, Math.floor(C * 500 / f) / 10); // mm: 25 mm, or λ/20 when that is less
+// The diameter everything is computed with. A frequency change can leave the field too thick for the new frequency;
+// the field is marked then, and the page and its link both take the thickest diameter that frequency allows.
+const dia = () => Math.min(S.d, dMax(S.f));
 // The J-pole's short element and the bottom quarter of the long one are a shorted quarter-wave of air-spaced
 // two-wire line. Its currents are opposite, so it hardly radiates and the wire's k does not apply. Waves on an air
 // line run at nearly the speed of light, and the open end of the short element makes it a little longer
@@ -117,7 +120,7 @@ function take(id) { // the field's value if it is in range; otherwise null, and 
 
 function design() {
   const l = C / S.f * 1000; // wavelength, mm
-  const k = kFor(l, S.d), vf = S.vf, n = S.seg, js = JSTUB_VF;
+  const k = kFor(l, dia()), vf = S.vf, n = S.seg, js = JSTUB_VF;
   const P = (id, what, len, how) => ({ id, what, len, how });
   switch (S.t) {
     case 'gp': return { l, main: 0, parts: [
@@ -129,7 +132,7 @@ function design() {
       P('A+A', L('Tip to tip, plus a small feed gap', 'От конца до конца, плюс небольшой зазор питания', 'Від кінця до кінця, плюс невеликий зазор живлення'), 0.5 * l * k, 'λ/2 × k'),
     ] };
     case 'jpole': {
-      const s = jSpace(l, S.d), c = jTap(l, s);
+      const s = jSpace(l, dia()), c = jTap(l, s);
       return { l, main: 0, parts: [
         P('A', L('Long element', 'Длинный элемент', 'Довгий елемент'), 0.5 * l * k + 0.25 * l * js, `λ/2 × k + λ/4 × ${fmt(js, 2)}`),
         P('B', L('Short element (matching stub)', 'Короткий элемент (согласующий шлейф)', 'Короткий елемент (узгоджувальний шлейф)'), 0.25 * l * js, `λ/4 × ${fmt(js, 2)}`),
@@ -196,12 +199,12 @@ function render() {
   const rs = regionsAt(S.f);
   $('#fnote').textContent = `λ = ${mmT(d.l)}` + (rs.length ? ' · ' + T(L(`inside ${rs.join(', ')}`, `входит в ${rs.join(', ')}`, `входить у ${rs.join(', ')}`)) : ' · ' + T(L('not inside any Meshtastic region', 'не входит ни в один регион Meshtastic', 'не входить у жоден регіон Meshtastic')));
   $('#cocoOpts').hidden = S.t !== 'coco';
-  const kf = fmt(kFor(d.l, S.d), 3), fm = fmt(S.f, 3), thick = mmT(d.l / 20);
-  $('#knote').textContent = T(S.d > d.l / 20
+  const kf = fmt(kFor(d.l, dia()), 3), fm = fmt(S.f, 3), thick = mmT(dia());
+  $('#knote').textContent = T(S.d > dia()
     ? L(`k = ${kf} at ${fm} MHz, taken for ${thick}: the formula holds up to λ/20`, `k = ${kf} на частоте ${fm} МГц, взят для ${thick}: формула годится до λ/20`, `k = ${kf} на частоті ${fm} МГц, узято для ${thick}: формула придатна до λ/20`)
     : L(`k = ${kf} at ${fm} MHz`, `k = ${kf} на частоте ${fm} МГц`, `k = ${kf} на частоті ${fm} МГц`)) + oldKNote(d.l);
   $('#fnote').hidden = BAD.has('f'); $('#knote').hidden = BAD.has('d'); // they would show the old value
-  const used = [['f', `${fm} ${MHZ()}`], ['d', mmT(Math.min(S.d, d.l / 20))], ...(S.t === 'coco' ? [['vf', `VF ${fmt(S.vf, 2)}`], ['seg', T(L(`${S.seg} segments`, `число секций ${S.seg}`, `кількість секцій ${S.seg}`))]] : [])]
+  const used = [['f', `${fm} ${MHZ()}`], ['d', mmT(dia())], ...(S.t === 'coco' ? [['vf', `VF ${fmt(S.vf, 2)}`], ['seg', T(L(`${S.seg} segments`, `число секций ${S.seg}`, `кількість секцій ${S.seg}`))]] : [])]
     .filter(([id]) => BAD.has(id)).map(u => u[1]).join(', ');
   $('#stale').innerHTML = used ? callout('bad', T(L(`<b>Not for what you typed.</b> A marked field is out of range, so the cut list is still for the last good values: ${used}.`, `<b>Не для введённых значений.</b> Отмеченное поле вне диапазона, поэтому размеры пока даны для последних верных значений: ${used}.`, `<b>Не для введених значень.</b> Позначене поле поза діапазоном, тому розміри поки що для останніх правильних значень: ${used}.`))) : '';
   const m = d.parts[d.main];
@@ -214,7 +217,7 @@ function render() {
     `<tr><td data-label="${esc(T(heads[0]))}"><b>${esc(p.id)}</b></td><td data-label="${esc(T(heads[1]))}">${esc(T(p.what))}</td><td data-label="${esc(T(heads[2]))}" class="num"><b>${mmT(p.len)}</b></td><td data-label="${esc(T(heads[3]))}" class="mono">${esc(p.how)}</td></tr>`).join('')}</tbody>`;
   const q = mmT(d.l / 4);
   const jS = S.t === 'jpole' ? d.parts.find(p => p.id === 'D').len : 0, jMax = JTAP[JTAP.length - 1][0] * d.l;
-  const jWide = jS > jMax, jdm = mmT(S.d), jsm = mmT(jS), jtop = mmT(jMax); // J-pole spacing past Cebik's models
+  const jWide = jS > jMax, jdm = mmT(dia()), jsm = mmT(jS), jtop = mmT(jMax); // J-pole spacing past Cebik's models
   const notes = {
     gp: [callout('', T(L('<b>Why the radials slope down.</b> With flat radials the feed impedance is about 36 Ω; sloping them 30–45° brings it close to the 50 Ω of the radio and the cable. Radials are not critical, so they are left at a full quarter wave, a little longer than the radiator.', '<b>Почему противовесы наклонены.</b> С горизонтальными противовесами сопротивление в точке питания около 36 Ом; наклон на 30–45° приближает его к 50 Ом радио и кабеля. Противовесы некритичны, поэтому они полные λ/4, чуть длиннее штыря.', '<b>Чому противаги нахилені.</b> З горизонтальними противагами опір у точці живлення близько 36 Ом; нахил на 30–45° наближає його до 50 Ом радіо й кабелю. Противаги некритичні, тому вони повні λ/4, трохи довші за штир.')))],
     dipole: [callout('warn', T(L(`<b>Stop the cable from radiating.</b> Lead the coax away at a right angle for at least a quarter wave (${q}) and put a choke at the feed point: a few turns of the coax or a few ferrite beads. Without it the cable becomes part of the antenna and the SWR changes when you touch it.`, `<b>Не дайте кабелю излучать.</b> Отведите кабель под прямым углом хотя бы на четверть волны (${q}) и поставьте дроссель у точки питания: несколько витков кабеля или ферритовые кольца. Без этого кабель становится частью антенны, и КСВ меняется, если его тронуть.`, `<b>Не дайте кабелю випромінювати.</b> Відведіть кабель під прямим кутом хоча б на чверть хвилі (${q}) і поставте дросель біля точки живлення: кілька витків кабелю або феритові кільця. Без цього кабель стає частиною антени, і КСХ змінюється, якщо його торкнутися.`))),
@@ -309,7 +312,7 @@ function renderWhip() {
   $('#whipStale').innerHTML = BAD.has('wl') ? callout('bad', T(L(`<b>Not for what you typed.</b> The length is out of range, so the table is still for ${wmm}.`, `<b>Не для введённого значения.</b> Длина вне диапазона, поэтому таблица пока для ${wmm}.`, `<b>Не для введеного значення.</b> Довжина поза діапазоном, тому таблиця поки що для ${wmm}.`))) : '';
   const rows = kinds.map(([fr, name]) => {
     let k = 0.95; // k depends on λ, which is what we are after: a few rounds settle it
-    for (let i = 0; i < 5; i++) k = kFor(wl / (fr * k), S.d);
+    for (let i = 0; i < 5; i++) k = kFor(wl / (fr * k), dia());
     const f = fr * C * 1000 * k / wl;
     // The ±7% windows overlap (433 and 470–510, 868 and 915), so take the band with the smallest offset
     let b = null, off = Infinity;
@@ -355,7 +358,7 @@ function buildForm() {
 function save() {
   const p = new URLSearchParams();
   p.set('f', S.f); if (S.reg) p.set('r', S.reg); p.set('t', S.t);
-  if (S.d !== DEFAULTS.d) p.set('d', S.d);
+  if (dia() !== DEFAULTS.d) p.set('d', dia());
   if (S.t === 'coco') { p.set('c', S.cab); p.set('vf', S.vf); p.set('n', S.seg); }
   history.replaceState(null, '', '#' + p.toString());
 }

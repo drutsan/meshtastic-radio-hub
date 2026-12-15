@@ -280,6 +280,24 @@ t('Russian: the collinear note counts the segments grammatically for every count
     }
   });
 });
+// A link that is saved while the diameter field is marked too thick for the frequency must open to the same page.
+const page = () => html('#cut') + html('#lenBig') + html('#fig') + html('#whipOut');
+t('a link saved with a diameter too thick for the new frequency opens to the same cut list', () => {
+  go('#f=868&t=gp&d=10'); type('f', 2400); ok(isBad('d'), 'precondition: the diameter is marked');
+  const shown = page(), h = location.hash;
+  go(h); ok(page() === shown, `${h}\n${shown}\n${page()}`);
+  ok(isGood('d') && html('#stale') === '', 'the link opens without a mark');
+});
+t('the same holds at every frequency a 25 mm tube is too thick for', () => {
+  for (const ty of ['gp', 'dipole', 'jpole', 'coco']) {
+    for (let f = 600; f <= 2500; f += 17.3) {
+      go(`#f=433&t=${ty}&d=25`); type('f', +f.toFixed(1));
+      const shown = page(), h = location.hash;
+      go(h); ok(page() === shown, `${ty} ${h}`);
+    }
+  }
+  go('#f=433&t=gp&d=20'); type('f', 2400); type('f', 433); ok(S.d === 20 && /(^|[#&])d=20(&|$)/.test(location.hash), location.hash);
+});
 // J-pole spacing and tap: L. B. Cebik, "The J-pole, part 3", table 2: 3/8 in elements at 146 MHz, centre-to-centre
 // spacing 1, 2, 3 and 4 in, standard feed tap 1.20, 1.50, 1.95 and 2.80 in above the shorting bar.
 const INCH = 25.4;
