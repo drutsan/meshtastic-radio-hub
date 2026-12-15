@@ -368,5 +368,12 @@ t('choices that no board meets together in any build type or band: the page name
   ok(/What ruled boards out/.test(html('#why')) && /Try another build type/.test(html('#why')), 'a clash another build type or band solves keeps the counts: ' + html('#why'));
 });
 
+t('the copied plan starts with a header in the page language, with decimal commas in Russian and Ukrainian', () => {
+  for (const [l, head] of [['en', 'Meshtastic node plan · UA_433 (433–434.7 MHz) · Pocket node'], ['ru', 'План узла Meshtastic · UA_433 (433–434,7 МГц) · Карманный узел'], ['uk', 'План вузла Meshtastic · UA_433 (433–434,7 МГц) · Кишеньковий вузол']]) {
+    lang = l; plan('UA_433', 'pocket', 'ready'); eq(window._text().split('\n')[0], head);
+  }
+  lang = 'en';
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

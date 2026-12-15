@@ -10,5 +10,7 @@ var localStorage = { getItem: () => null, setItem() {} };
 var document = { querySelector: s => RH.$(s), querySelectorAll: () => [], documentElement: {}, activeElement: null };
 var window = globalThis, innerHeight = 800, matchMedia = () => ({ matches: false });
 RH.$('#q').value = '';
+// shell/hub.js formats numbers for the page language; the page keeps that language in its own lang.
+RH.fmt = (n, d = 0) => (typeof n === 'number' && isFinite(n)) ? n.toLocaleString({ en: 'en-US', uk: 'uk-UA', ru: 'ru-RU' }[lang], { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
 JS
 "$JSC" scripts/jsc_dom_stub.js "$T/pre.js" pages/meshtastic-node-planner/src/*.js scripts/test_planner.js

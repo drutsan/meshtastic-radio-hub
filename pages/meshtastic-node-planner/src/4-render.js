@@ -182,7 +182,8 @@ function render() {
         `<p>${esc(T(UI.pow.cells)(calc.cells))}. ${esc(T(UI.pow.life)(T(UI.pow.days)(calc.life)))}</p><p>${esc(T(UI.pow.assume))}</p>`
       : `<p>${esc(own ? T(UI.pow.charge)(b.name, b.mah.toLocaleString(lang), T(UI.pow.days)(b.mah * 0.8 / calc.ma / 24)) : T(UI.pow.life)(T(UI.pow.days)(calc.life)))}</p><p>${esc(T(UI.pow.assumeBatt))}</p>`);
   $('#powerband').hidden = !['solar', 'base', 'home'].includes(S.u) && !S.m.includes('lp') && S.u !== 'tracker';
-  window._text = () => [`Meshtastic node plan · ${r[0]} (${r[1]}–${r[2]} MHz) · ${T(USES.find(x => x[0] === S.u)[1])}`, '', `${b.name} — ${T(b.ver?.[fam] ?? FAM[fam])}`, `${T(b.pio ? UI.f_pio : UI.f_flash)}: ${b.pio ? b.flash : flashText(b)}`, '', T(UI.partsH) + ':', ...P.map(([t, d, , h], i) => `${i + 1}. ${T(t)} — ${h ? T(d).replace(/<[^>]+>/g, '') : T(d)}`), '', T(UI.stepsH) + ':', ...steps(b, r).map(([t, d], i) => `${i + 1}. ${T(t)}: ${T(d).replace(/<[^>]+>/g, '')}`), '', location.href].join('\n');
+  const mhz = x => RH.fmt(x, (String(x).split('.')[1] || '').length); // as many decimals as the region table gives
+  window._text = () => [`${T(L('Meshtastic node plan', 'План узла Meshtastic', 'План вузла Meshtastic'))} · ${r[0]} (${mhz(r[1])}–${mhz(r[2])} ${T(L('MHz', 'МГц', 'МГц'))}) · ${T(USES.find(x => x[0] === S.u)[1])}`, '', `${b.name} — ${T(b.ver?.[fam] ?? FAM[fam])}`, `${T(b.pio ? UI.f_pio : UI.f_flash)}: ${b.pio ? b.flash : flashText(b)}`, '', T(UI.partsH) + ':', ...P.map(([t, d, , h], i) => `${i + 1}. ${T(t)} — ${h ? T(d).replace(/<[^>]+>/g, '') : T(d)}`), '', T(UI.stepsH) + ':', ...steps(b, r).map(([t, d], i) => `${i + 1}. ${T(t)}: ${T(d).replace(/<[^>]+>/g, '')}`), '', location.href].join('\n');
   table(top, fit, fam, picked);
   $('#jumpT').textContent = `${T(picked ? UI.yourPick : UI.best)}: ${b.name}`;
   jump();
