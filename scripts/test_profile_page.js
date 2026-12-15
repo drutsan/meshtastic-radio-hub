@@ -247,5 +247,18 @@ t('a point just north of a cell edge takes its ground from both cells, not the e
   ok(!/N47E024/.test(html('#cells')) && /<svg/.test(html('#profile')), 'the neighbour must not be asked for as a path cell');
 });
 
+const typePoint = (id, value) => { RH.$('#' + id).value = value; fire('input', '#form', { target: { id, value } }); runTimers(400); settle(); };
+t('an unreadable point is marked invalid and its note is its description; notes are not in the labels', () => {
+  const body = read('pages/lora-path-profile/body.html');
+  ok(!/<label[^>]*>(?:(?!<\/label>)[^])*<small/.test(body), 'a note or error is still inside a label, so it is read as part of the name');
+  for (const id of ['a', 'b']) ok(new RegExp(`id="${id}"[^>]*aria-describedby="${id}Note"`).test(body), id + ' has no description');
+  ok(/id="f"[^>]*aria-describedby="fErr fNote"/.test(body), 'f');
+  go('#a=49.5,34.0&b=49.5,34.83&ha=10&hb=10');
+  typePoint('a', 'Kyiv');
+  eq2([RH.$('#a').getAttribute('aria-invalid'), RH.$('#b').getAttribute('aria-invalid')], ['true', null]);
+  typePoint('a', '49.5, 34.0');
+  eq2(RH.$('#a').getAttribute('aria-invalid'), null);
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

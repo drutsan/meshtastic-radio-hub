@@ -2,20 +2,20 @@
   <form class="panel sticky" id="form" autocomplete="off" novalidate>
     <h2 class="panel-h" data-i="setH">The path</h2>
     <fieldset class="side"><legend data-i="sideA">Point A</legend>
-      <label class="field"><span data-i="where">Coordinates, map link or locator</span><input id="a" type="text" spellcheck="false" autocapitalize="off" inputmode="text"><small id="aNote"></small></label>
-      <label class="field"><span data-i="height">Antenna height above ground, m</span><input id="ha" type="number" min="0.5" max="500" step="0.5" inputmode="decimal" aria-describedby="haErr"><small id="haErr" hidden></small></label>
-      <label class="field"><span data-i="clutter">Trees or roofs here, m</span><input id="ca" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="0" aria-describedby="caErr"><small id="caErr" hidden></small></label>
+      <div class="field"><span><label for="a" data-i="where">Coordinates, map link or locator</label></span><input id="a" aria-describedby="aNote" type="text" spellcheck="false" autocapitalize="off" inputmode="text"><small id="aNote"></small></div>
+      <div class="field"><span><label for="ha" data-i="height">Antenna height above ground, m</label></span><input id="ha" type="number" min="0.5" max="500" step="0.5" inputmode="decimal" aria-describedby="haErr"><small id="haErr" hidden></small></div>
+      <div class="field"><span><label for="ca" data-i="clutter">Trees or roofs here, m</label></span><input id="ca" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="0" aria-describedby="caErr"><small id="caErr" hidden></small></div>
     </fieldset>
     <fieldset class="side"><legend data-i="sideB">Point B</legend>
-      <label class="field"><span data-i="where">Coordinates, map link or locator</span><input id="b" type="text" spellcheck="false" autocapitalize="off" inputmode="text"><small id="bNote"></small></label>
-      <label class="field"><span data-i="height">Antenna height above ground, m</span><input id="hb" type="number" min="0.5" max="500" step="0.5" inputmode="decimal" aria-describedby="hbErr"><small id="hbErr" hidden></small></label>
-      <label class="field"><span data-i="clutter">Trees or roofs here, m</span><input id="cb" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="0" aria-describedby="cbErr"><small id="cbErr" hidden></small></label>
+      <div class="field"><span><label for="b" data-i="where">Coordinates, map link or locator</label></span><input id="b" aria-describedby="bNote" type="text" spellcheck="false" autocapitalize="off" inputmode="text"><small id="bNote"></small></div>
+      <div class="field"><span><label for="hb" data-i="height">Antenna height above ground, m</label></span><input id="hb" type="number" min="0.5" max="500" step="0.5" inputmode="decimal" aria-describedby="hbErr"><small id="hbErr" hidden></small></div>
+      <div class="field"><span><label for="cb" data-i="clutter">Trees or roofs here, m</label></span><input id="cb" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="0" aria-describedby="cbErr"><small id="cbErr" hidden></small></div>
     </fieldset>
     <p class="fine" data-i="clutterNote">The terrain includes trees and buildings: it is the top of the forest or the roofs, not the ground under them. If an antenna stands among them, enter their height: it is taken off the terrain at that point before the antenna height is added, and the trees or roofs beside the antenna then count as obstacles.</p>
     <div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="swap" data-i="swap">Swap A and B</button></div>
     <fieldset class="side">
       <label class="field"><span data-i="region">Region</span><select id="region"></select></label>
-      <label class="field"><span data-i="freq">Frequency, MHz</span><input id="f" type="number" min="137" max="1000" step="0.001" inputmode="decimal" aria-describedby="fErr fNote"><small id="fErr" hidden></small><small id="fNote"></small></label>
+      <div class="field"><span><label for="f" data-i="freq">Frequency, MHz</label></span><input id="f" type="number" min="137" max="1000" step="0.001" inputmode="decimal" aria-describedby="fErr fNote"><small id="fErr" hidden></small><small id="fNote"></small></div>
       <fieldset><legend data-i="kH">Refraction (k-factor)</legend>
         <div class="checks" id="k">
           <label><input type="radio" name="k" value="4/3"> <span data-i="k43">4/3, normal</span></label>

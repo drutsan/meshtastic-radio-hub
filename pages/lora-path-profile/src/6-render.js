@@ -167,8 +167,10 @@ function update(retry = true) {
 
 function show() {
   const na = pointNote(S.a), nb = pointNote(S.b);
-  $('#aNote').innerHTML = na.html;
-  $('#bNote').innerHTML = nb.html;
+  for (const [id, note] of [['a', na], ['b', nb]]) {
+    $('#' + id + 'Note').innerHTML = note.html;
+    if (note.p) $('#' + id).removeAttribute('aria-invalid'); else $('#' + id).setAttribute('aria-invalid', 'true');
+  }
   $('#fNote').textContent = T(L(`Default for ${S.r}: ${fmt(regionFreq(S.r), 3)} MHz. Type another frequency to override it.`, `По умолчанию для ${S.r}: ${fmt(regionFreq(S.r), 3)} МГц. Можно ввести другую частоту.`, `За замовчуванням для ${S.r}: ${fmt(regionFreq(S.r), 3)} МГц. Можна ввести іншу частоту.`));
   if (!na.p || !nb.p) { terrainPanel([]); return clearResult('—', callout('', esc(T(L('Enter both points to see the profile.', 'Введите обе точки, чтобы увидеть профиль.', 'Введіть обидві точки, щоб побачити профіль.'))))); }
   const dist = gcDistance(na.p, nb.p);
