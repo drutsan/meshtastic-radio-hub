@@ -125,9 +125,17 @@ function render() {
       $('#why').innerHTML = `<div class="empty">${better && better.s >= MIN_FIT ? `<p>${esc(T(UI.weakTry)(otherName, better.b.name))}</p><p><button class="btn" type="button" data-build="${other}">${esc(T(UI.weakShow)(otherName))}</button></p>` : `<p>${esc(T(UI.relax))}</p>`}</div>`;
     } else {
       $('#verdict').textContent = T(UI.none);
+      const c = clash();
+      // A clash no build type or band solves: name it rather than count what each board lacks
+      const need = k => T(S.m.includes(k) ? MUSTS.find(x => x[0] === k)[1] : USES.find(x => x[0] === S.u)[1]);
+      if (c && !c.length) $('#why').innerHTML = `<div class="empty"><p>${esc(T(UI.clashAll))}</p></div>`;
+      else if (c) {
+        const [a, bs] = c, one = bs.length === 1 ? bs[0] : null;
+        $('#why').innerHTML = `<div class="empty"><p>${esc(T(UI.clash)(need(a), bs.map(need)))}</p>${[a, ...bs].includes('lp') && [a, ...bs].some(k => k === 'wifi' || k === 'kbd') ? `<p>${esc(T(UI.clashLp))}</p>` : ''}<p>${esc(T(UI.untick)(need(a), one && S.m.includes(one) ? need(one) : null, !!one && !S.m.includes(one)))}</p></div>`;
+      }
       const counts = {};
       ranked.forEach(j => j.out.forEach(o => { const k = o[0]; counts[k] = (counts[k] || 0) + 1; }));
-      $('#why').innerHTML = `<div class="empty"><p>${esc(T(UI.noneWhy))}</p><ul>${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<li>${esc(UI.out[k][lang](fam))}: ${n}</li>`).join('')}</ul><p>${esc(T(UI.relax))}</p></div>`;
+      if (!c) $('#why').innerHTML = `<div class="empty"><p>${esc(T(UI.noneWhy))}</p><ul>${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<li>${esc(UI.out[k][lang](fam))}: ${n}</li>`).join('')}</ul><p>${esc(T(UI.relax))}</p></div>`;
     }
     $('#alts').innerHTML = '';
     table(null, fit, fam);

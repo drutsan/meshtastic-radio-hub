@@ -355,6 +355,18 @@ t('"Use this" jumps to the result without animation when reduced motion is asked
   matchMedia = () => ({ matches: false }); clickPick('t1000e'); eq(got && got.behavior, 'smooth');
   matchMedia = keep;
 });
+t('choices that no board meets together in any build type or band: the page names the clash and does not blame the build type', () => {
+  plan('EU_433', 'home', 'kit', ['wifi', 'lp']); eq(text('#verdict'), T(UI.none));
+  const w = html('#why');
+  ok(/“Long battery life”/.test(w) && /“Wi-Fi \(MQTT, web\)”/.test(w) && /ESP32/.test(w) && /nRF52840/.test(w), w);
+  ok(!/Try another build type/.test(w) && !/No 433 MHz version/.test(w), w);
+  plan('EU_868', 'standalone', 'ready', ['lp']);
+  ok(/“Messenger without a phone”/.test(html('#why')) && /“Long battery life”/.test(html('#why')) && /pick another use/.test(html('#why')) && !/Try another build type/.test(html('#why')), html('#why'));
+  for (const [l, q] of [['ru', /«Долго без зарядки»/], ['uk', /«Довго без заряджання»/]]) { lang = l; plan('EU_433', 'home', 'kit', ['wifi', 'lp']); ok(q.test(html('#why')), l + ': ' + html('#why')); }
+  lang = 'en';
+  plan('CN', 'pocket', 'ready'); eq(text('#verdict'), T(UI.none));
+  ok(/What ruled boards out/.test(html('#why')) && /Try another build type/.test(html('#why')), 'a clash another build type or band solves keeps the counts: ' + html('#why'));
+});
 
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

@@ -88,6 +88,10 @@ const UI = {
     lp: { en: () => 'Power-hungry (ESP32)', ru: () => 'Прожорливая (ESP32)', uk: () => 'Ненажерлива (ESP32)' },
     kbd: { en: () => 'No keyboard', ru: () => 'Нет клавиатуры', uk: () => 'Немає клавіатури' },
   },
+  clash: { en: (a, bs) => `No board in the list meets “${a}” together with ${bs.map(x => `“${x}”`).join(' or ')}, whatever the build type or band.`, ru: (a, bs) => `Ни одна плата из списка не подходит под «${a}» вместе с ${bs.map(x => `«${x}»`).join(' или ')}, при любом способе сборки и диапазоне.`, uk: (a, bs) => `Жодна плата зі списку не відповідає умові «${a}» разом з умовою ${bs.map(x => `«${x}»`).join(' чи ')}, за будь-якого способу збирання й діапазону.` },
+  clashLp: { en: 'Every board here with Wi-Fi or a keyboard uses an ESP32 processor, and the long-battery boards use an nRF52840.', ru: 'Все платы здесь с Wi-Fi или клавиатурой работают на процессоре ESP32, а экономичные — на nRF52840.', uk: 'Усі плати тут із Wi-Fi або клавіатурою працюють на процесорі ESP32, а економні — на nRF52840.' },
+  untick: { en: (a, b, use) => `Untick “${a}”${b ? ` or “${b}”` : use ? ', or pick another use' : ''}.`, ru: (a, b, use) => `Снимите галочку «${a}»${b ? ` или «${b}»` : use ? ' или выберите другое назначение' : ''}.`, uk: (a, b, use) => `Зніміть галочку «${a}»${b ? ` або «${b}»` : use ? ' або виберіть інше призначення' : ''}.` },
+  clashAll: { en: 'No board in the list meets all of these together, whatever the build type or band. Untick a must-have.', ru: 'Ни одна плата из списка не подходит под все эти условия сразу, при любом способе сборки и диапазоне. Снимите одну из галочек.', uk: 'Жодна плата зі списку не відповідає всім цим умовам водночас, за будь-якого способу збирання й діапазону. Зніміть одну з галочок.' },
   relax: { en: 'Try another build type or untick a must-have.', ru: 'Попробуйте другой способ сборки или снимите одну из галочек.', uk: 'Спробуйте інший спосіб збирання або зніміть одну з галочок.' },
   pow: {
     batt: { en: 'Battery', ru: 'Аккумулятор', uk: 'Акумулятор' },
@@ -163,6 +167,16 @@ function judge(b, bt = S.b) {
   if (b.kind === 'ready' && bt === 'ready') why.push('ready');
   if (b.gone) s -= 4;
   return { b, s, why, out };
+}
+// Must-haves (and the use's own needs: a keyboard, GPS for a tracker) that no board meets together in any build type or band.
+// null when some build type and band would fit; otherwise [the must-have in every clashing pair, the needs it clashes with], or [] when only all of them together clash.
+function clash() {
+  const fails = BOARDS.map(b => judge(b, 'diy').out.map(o => o[0]).filter(k => k !== 'band'));
+  if (fails.some(f => !f.length)) return null;
+  const keys = [...new Set(fails.flat())], pairs = [];
+  for (const a of keys) for (const c of keys) if (a < c && fails.every(f => f.includes(a) || f.includes(c))) pairs.push([a, c]);
+  const hub = pairs.length ? S.m.find(k => pairs.every(p => p.includes(k))) : null;
+  return hub ? [hub, [...new Set(pairs.flat())].filter(k => k !== hub)] : [];
 }
 const WHY = {
   lp: { en: 'nRF52840 processor: the same battery lasts several times longer than on an ESP32 board', ru: 'Процессор nRF52840: тот же аккумулятор держит в разы дольше, чем на плате с ESP32', uk: 'Процесор nRF52840: той самий акумулятор тримає в рази довше, ніж на платі з ESP32' },
