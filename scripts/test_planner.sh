@@ -3,6 +3,10 @@
 set -e
 cd "$(dirname "$0")/.."
 JSC=/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc
+# The parts list text wraps long words such as firmware paths, so a phone-width page does not scroll sideways (WCAG 1.4.10).
+for sel in '#parts span' '#parts em'; do
+  grep -F "$sel {" shell/hub.css | grep -q 'overflow-wrap: anywhere' || { echo "FAIL $sel in shell/hub.css does not wrap long words"; exit 1; }
+done
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 # Browser globals the planner uses on top of scripts/jsc_dom_stub.js.
 cat > "$T/pre.js" <<'JS'
