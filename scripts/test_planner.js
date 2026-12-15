@@ -300,6 +300,27 @@ t('MeshPocket and T-Echo name the build their newer versions need', () => {
   ok(/"LILYGO T-Echo Plus"/.test(cav('techo')), cav('techo'));
   for (const n of ['Heltec MeshPocket V2', 'LILYGO T-Echo Plus']) ok(FLASHER_MORE.includes(n), n);
 });
+const stepOf = (re) => (steps(top0(), region()).find(([h]) => re.test(T(h))) || [, ''])[1];
+const top0 = () => BOARDS.find(b => b.name === text('#verdict'));
+t('joining the national network: the QR code brings the network\'s keys; slot 1 set by hand gives only the public default channel', () => {
+  for (const r of ['EU_433', 'UA_433']) for (const [l, right, wrong] of [
+    ['en', /only puts the node on 433\.125 MHz with the public default channel/, /or keep LongFast and set Frequency slot/],
+    ['ru', /на 433,125 МГц только с публичным каналом по умолчанию/, /или оставьте LongFast/],
+    ['uk', /на 433,125 МГц лише з публічним каналом за замовчуванням/, /або залиште LongFast/]]) {
+    lang = l; plan(r, 'pocket', 'ready');
+    ok(right.test(html('#steps')) && !wrong.test(html('#steps')) && /meshtastic\.kyiv\.ua\/join/.test(html('#steps')), `${r} ${l}: ${html('#steps')}`);
+  }
+  lang = 'en';
+});
+t('the channel step: nodes hear by frequency and preset, read by channel name and key; in Ukraine at 433 MHz keep the QR code\'s channels', () => {
+  for (const [l, wrong, right] of [['en', /same region, preset and channel/, /same frequency and preset/], ['ru', /тем же регионом, пресетом и каналом/, /на той же частоте/], ['uk', /тим самим регіоном, пресетом і каналом/, /на тій самій частоті/]]) {
+    lang = l;
+    for (const r of ['EU_433', 'UA_433', 'EU_868']) { plan(r, 'pocket', 'ready'); ok(!wrong.test(html('#steps')) && right.test(html('#steps')), `${r} ${l}: ${html('#steps')}`); }
+  }
+  lang = 'en';
+  for (const r of ['EU_433', 'UA_433']) { plan(r, 'pocket', 'ready'); const k = T(stepOf(/Keep the preset/)); ok(/^LongFast and the channels the QR code set/.test(k) && !/default channel/.test(k), k); }
+  plan('EU_868', 'pocket', 'ready'); ok(/^LongFast and the default channel/.test(T(stepOf(/Keep the preset/))), T(stepOf(/Keep the preset/)));
+});
 
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
