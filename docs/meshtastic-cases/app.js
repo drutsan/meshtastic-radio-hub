@@ -1,0 +1,791 @@
+"use strict";
+{
+// Printable cases: the catalog of other people's models, and the board sizes for the case generator.
+const { T, $, $$, esc, fmt } = RH;
+const L = (en, ru, uk) => ({ en, ru, uk });
+
+// The day the catalog was read from Printables (licence, author, last update and the "makes" count:
+// how many people posted a photo of their own print).
+const CHECKED = '2026-12-14';
+
+// Licences as Printables states them on each model, in plain words.
+// sell: may you sell prints; remix: may you share a changed version; credit: must you name the author.
+const LICENSES = {
+  'CC0': { name: 'CC0', url: 'https://creativecommons.org/publicdomain/zero/1.0/', sell: true, remix: 'yes', credit: false },
+  'CC-BY': { name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', sell: true, remix: 'yes', credit: true },
+  'CC-BY-SA': { name: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/', sell: true, remix: 'same', credit: true },
+  'CC-BY-NC': { name: 'CC BY-NC 4.0', url: 'https://creativecommons.org/licenses/by-nc/4.0/', sell: false, remix: 'yes', credit: true },
+  'CC-BY-NC-SA': { name: 'CC BY-NC-SA 4.0', url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/', sell: false, remix: 'same', credit: true },
+  'CC-BY-NC-ND': { name: 'CC BY-NC-ND 4.0', url: 'https://creativecommons.org/licenses/by-nc-nd/4.0/', sell: false, remix: 'no', credit: true },
+  // Printables' own licence: printing for yourself only, no sharing the files, no selling prints.
+  'SDFL': { name: 'Printables Standard Digital File License', url: null, sell: false, remix: 'no', credit: false },
+};
+
+// Boards from the node planner that need a case. gps: the board has GPS on it, so "room for a GPS module" does not apply.
+const BOARDS = [
+  { id: 'heltecv3', name: 'Heltec V3' },
+  { id: 'heltecv4', name: 'Heltec V4' },
+  { id: 'tracker', name: 'Heltec Wireless Tracker V1.1', gps: true },
+  { id: 'trackerv2', name: 'Heltec Wireless Tracker V2', gps: true },
+  { id: 't114', name: 'Heltec Mesh Node T114' },
+  { id: 'tbeams', name: 'LILYGO T-Beam Supreme', gps: true },
+  { id: 't3s3', name: 'LILYGO T3-S3' },
+  { id: 'rak4631', name: 'RAK WisBlock RAK4631 + RAK19007' },
+  { id: 'xiao', name: 'Seeed XIAO nRF52840 + Wio-SX1262 kit' },
+  { id: 'wiol1', name: 'Seeed Wio Tracker L1', gps: true },
+  { id: 'promicro', name: 'Pro Micro nRF52840 + Ebyte E22' },
+  { id: 'ebytes3', name: 'ESP32-S3 DevKit + Ebyte E22' },
+];
+// Ready-made devices from the planner: they come in their own case.
+const READY = {
+  t1000e: 'Seeed SenseCAP T1000-E', techo: 'LILYGO T-Echo', pocketv3: 'RAK WisMesh Pocket V3', meshpocket: 'Heltec MeshPocket',
+  tdeckplus: 'LILYGO T-Deck Plus', tpager: 'LILYGO T-LoRa Pager', rak2560: 'RAK WisMesh Repeater', solarnode: 'Seeed SenseCAP Solar Node',
+  stationg2: 'Station G2', stationg3: 'Station G3',
+};
+
+// Notes shared by several models.
+const N = {
+  tonyg: L('The author\u2019s text says the models are for personal use only.', 'В тексте автора сказано: модели только для личного использования.', 'У тексті автора сказано: моделі лише для особистого використання.'),
+  step: L('Files are STEP only: open them in PrusaSlicer or Bambu Studio, or export STL from a CAD program.', 'Файлы только в STEP: откройте их в PrusaSlicer или Bambu Studio либо выгрузите STL из CAD-программы.', 'Файли лише у STEP: відкрийте їх у PrusaSlicer чи Bambu Studio або вивантажте STL із CAD-програми.'),
+  faketec: L('For the Faketec carrier board, which takes the small E22-xxxM22S module, not the 1 W E22-400M30S.', 'Для платы-носителя Faketec: она под маленький модуль E22-xxxM22S, а не под модуль на 1 Вт E22-400M30S.', 'Для плати-носія Faketec: вона під маленький модуль E22-xxxM22S, а не під модуль на 1 Вт E22-400M30S.'),
+};
+
+// The catalog. id: the Printables model number. fits: board ids. bat: batteries it has room for
+// (lipo: a flat pouch cell; 18650, 2x18650, 21700); empty when the author does not say. gps: room for a
+// GPS module. sma: an SMA antenna through the case. out: made for outdoors. hw: what else it needs.
+// terms: the author adds conditions beyond the licence (personal: personal use only; ask: ask before selling).
+const MODELS = [
+  { id: '741974', name: 'H1 - Case for Heltec V3 running Meshtastic', by: 'muzi.works', lic: 'CC-BY-NC-SA', makes: 164, upd: '2024-12-10', fits: ['heltecv3'], bat: ['lipo'], sma: true,
+    hw: L('one M3 screw into a tapped post', 'один винт M3 в нарезанную стойку', 'один гвинт M3 у нарізану стійку'), note: L('Battery up to 48 × 30 × 8 mm (extended back: 10 mm thick).', 'Аккумулятор до 48 × 30 × 8 мм (с удлинённой задней крышкой — до 10 мм толщиной).', 'Акумулятор до 48 × 30 × 8 мм (з подовженою задньою кришкою — до 10 мм завтовшки).') },
+  { id: '561389', name: 'Heltec v3 case for Meshtastic', by: 'TonyG', lic: 'CC-BY-NC-ND', makes: 144, upd: '2024-04-29', fits: ['heltecv3'], bat: ['lipo', '18650'], sma: true, terms: 'personal',
+    hw: L('four M3×20 screws and nuts', 'четыре винта M3×20 с гайками', 'чотири гвинти M3×20 з гайками'), note: L('Flat battery up to 70 × 28 × 16 mm, or an 18650 in the deeper back.', 'Плоский аккумулятор до 70 × 28 × 16 мм или 18650 в глубокой задней крышке.', 'Плаский акумулятор до 70 × 28 × 16 мм або 18650 у глибокій задній кришці.') },
+  { id: '466818', name: 'Heltec v3-mini case for Meshtastic', by: 'TonyG', lic: 'CC-BY-NC-ND', makes: 69, upd: '2024-04-29', fits: ['heltecv3'], bat: ['lipo'], sma: true, terms: 'personal',
+    hw: L('four M3×20 screws and nuts', 'четыре винта M3×20 с гайками', 'чотири гвинти M3×20 з гайками') },
+  { id: '1326866', name: 'H1+ - Enhanced H1 Case for Heltec V3/Heltec V4', by: 'vascosim', lic: 'CC-BY-NC-SA', makes: 53, upd: '2025-12-03', fits: ['heltecv3', 'heltecv4'], bat: ['lipo'], gps: true, sma: true,
+    hw: L('snaps together, one M3 screw', 'защёлкивается, один винт M3', 'защіпається, один гвинт M3'), note: L('Battery up to 65 × 35 × 10 mm (3000 mAh), room for a small GPS module.', 'Аккумулятор до 65 × 35 × 10 мм (3000 мА·ч), есть место под маленький GPS-модуль.', 'Акумулятор до 65 × 35 × 10 мм (3000 мА·год), є місце під маленький GPS-модуль.') },
+  { id: '1452339', name: 'H1+ 18650 battery with Heltec v4 / v3 compatibility', by: 'Abstract445', lic: 'CC-BY-NC-SA', makes: 11, upd: '2026-10-11', fits: ['heltecv3', 'heltecv4'], bat: ['18650'],
+    hw: L('heat-set inserts; battery contacts from an old holder or folded foil', 'вплавляемые вставки; контакты для аккумулятора из старого держателя или сложенной фольги', 'вплавні вставки; контакти для акумулятора зі старого тримача або складеної фольги') },
+  { id: '797822', name: 'Bender Battery Case for the Heltec V3 & Heltec T114', by: 'zerofox3D', lic: 'SDFL', makes: 30, upd: '2025-12-09', fits: ['heltecv3', 't114'], bat: ['18650'], sma: true,
+    hw: L('an 18650 holder, optional power switch', 'держатель 18650, по желанию выключатель', 'тримач 18650, за бажанням вимикач') },
+  { id: '920722', name: 'Heltec LoRa 32 V3 HT Pocket Case', by: 'Alley Cat', lic: 'CC-BY', makes: 48, upd: '2026-08-29', fits: ['heltecv3'], bat: ['lipo'], sma: true, terms: 'ask',
+    hw: L('M2 and M2.5 heat-set inserts', 'вплавляемые вставки M2 и M2,5', 'вплавні вставки M2 і M2,5'), note: L('Made for a 2000 mAh flat battery; a version with an SMA antenna.', 'Под плоский аккумулятор 2000 мА·ч; есть версия с антенной SMA.', 'Під плаский акумулятор 2000 мА·год; є версія з антеною SMA.') },
+  { id: '1519914', name: 'Heltec LoRa 32 V4/V3 Pocket Pager Case', by: 'Alley Cat', lic: 'CC-BY-SA', makes: 29, upd: '2026-08-29', fits: ['heltecv4', 'heltecv3'], bat: ['lipo'], gps: true, sma: true, terms: 'ask',
+    hw: L('M2 and M2.5 heat-set inserts', 'вплавляемые вставки M2 и M2,5', 'вплавні вставки M2 і M2,5'), note: L('Made for a 2000 mAh flat battery; versions with and without GPS and SMA.', 'Под плоский аккумулятор 2000 мА·ч; есть версии с GPS и SMA и без них.', 'Під плаский акумулятор 2000 мА·год; є версії з GPS і SMA та без них.') },
+  { id: '1475361', name: 'H1++ Case for Heltec v4 for 2 x 18650 battery', by: 'AWHunter', lic: 'CC-BY-NC-SA', makes: 12, upd: '2025-11-09', fits: ['heltecv4'], bat: ['2x18650'],
+    hw: L('two M3×12 screws for the clamp', 'два винта M3×12 для хомута', 'два гвинти M3×12 для хомута') },
+  { id: '1533100', name: 'Heltec V4 18650 compact case', by: 'nonsintetic', lic: 'CC-BY-SA', makes: 7, upd: '2026-07-18', fits: ['heltecv4'], bat: ['18650'], gps: true, sma: true,
+    hw: L('magnets for the end cap', 'магниты для торцевой крышки', 'магніти для торцевої кришки') },
+  { id: '1710494', name: 'Screwless heltec v4 case (soldered pin headers, optional GNSS)', by: 'forgemo', lic: 'CC-BY-NC-SA', makes: 2, upd: '2026-08-29', fits: ['heltecv4'], bat: ['lipo'], gps: true, sma: true,
+    hw: L('no screws: the lid is a press fit', 'без винтов: крышка держится на трении', 'без гвинтів: кришка тримається на терті'), note: L('For a board with soldered pin headers; 2000 or 3000 mAh flat battery.', 'Для платы с впаянными штыревыми разъёмами; плоский аккумулятор на 2000 или 3000 мА·ч.', 'Для плати з упаяними штирьовими роз’ємами; плаский акумулятор на 2000 або 3000 мА·год.') },
+  { id: '1876388', name: 'Heltec V4 MeshCore/Meshtastic Solar Tree Node', by: 'TapRackBang', lic: 'CC-BY-NC-SA', makes: 2, upd: '2026-10-15', fits: ['heltecv4'], bat: ['lipo'], sma: true, out: true,
+    hw: L('M3 heat-set inserts, three small 6 V solar panels with diodes; print in ASA', 'вплавляемые вставки M3, три маленькие солнечные панели на 6 В с диодами; печатать из ASA', 'вплавні вставки M3, три маленькі сонячні панелі на 6 В з діодами; друкувати з ASA') },
+  { id: '616628', name: 'Heltec Wireless Tracker case for Meshtastic', by: 'TonyG', lic: 'CC-BY-NC-ND', makes: 41, upd: '2024-08-23', fits: ['tracker'], bat: ['lipo', '18650'], sma: true, terms: 'personal',
+    hw: L('four M3×20 screws and nuts', 'четыре винта M3×20 с гайками', 'чотири гвинти M3×20 з гайками'), note: L('Flat battery up to 70 × 28 × 16 mm, or an 18650.', 'Плоский аккумулятор до 70 × 28 × 16 мм или 18650.', 'Плаский акумулятор до 70 × 28 × 16 мм або 18650.') },
+  { id: '968697', name: 'Heltec Wireless Tracker Case', by: 'mclark', lic: 'CC-BY-SA', makes: 3, upd: '2024-08-19', fits: ['tracker'], bat: ['lipo'],
+    hw: L('loops for a wrist strap', 'петли для ремешка', 'петлі для ремінця') },
+  { id: '1216996', name: 'Heltec Wireless Tracker Case', by: 'shaunhey', lic: 'CC-BY-SA', makes: 1, upd: '2025-03-05', fits: ['tracker'], bat: ['lipo'], sma: true,
+    hw: L('M3 screws; print the screw holes with supports', 'винты M3; отверстия под винты печатать с поддержками', 'гвинти M3; отвори під гвинти друкувати з підтримками'), note: L('Made for a 1000 mAh MakerFocus battery.', 'Под аккумулятор MakerFocus на 1000 мА·ч.', 'Під акумулятор MakerFocus на 1000 мА·год.') },
+  { id: '1936831', name: 'Heltec T096 or Wireless Tracker v2 Case', by: 'Alley Cat', lic: 'CC-BY-SA', makes: 0, upd: '2026-12-01', fits: ['trackerv2'], bat: ['lipo'], sma: true, terms: 'ask',
+    hw: L('M2 and M2.5 heat-set inserts', 'вплавляемые вставки M2 и M2,5', 'вплавні вставки M2 і M2,5') },
+  { id: '1746080', name: 'Heltec Mesh Node T096 / Heltec Wireless Tracker V2 case for lipo battery', by: 'ChimeraX', lic: 'CC-BY-NC-SA', makes: 2, upd: '2026-06-06', fits: ['trackerv2'], bat: ['lipo'], sma: true, step: true,
+    hw: L('M2.5 and M3 screws', 'винты M2,5 и M3', 'гвинти M2,5 і M3'), note: L('Battery bay for an LP103454 cell, or a bigger one of 57 × 37 × 11 mm.', 'Отсек под аккумулятор LP103454 или побольше, 57 × 37 × 11 мм.', 'Відсік під акумулятор LP103454 або більший, 57 × 37 × 11 мм.') },
+  { id: '1767360', name: 'Heltec T096 / Wireless Tracker v2 21700 cell Mesh Node', by: 'Ty.P', lic: 'CC-BY-NC-SA', makes: 0, upd: '2026-06-28', fits: ['trackerv2'], bat: ['21700'], sma: true,
+    hw: L('a 21700 holder', 'держатель 21700', 'тримач 21700') },
+  { id: '982046', name: 'H2T - Case for Heltec T114 with GPS', by: 'muzi.works', lic: 'CC-BY-NC-SA', makes: 47, upd: '2024-08-22', fits: ['t114'], bat: ['lipo'], gps: true, sma: true,
+    hw: L('snaps together, one M3 screw', 'защёлкивается, один винт M3', 'защіпається, один гвинт M3'), note: L('Battery up to 60 × 31 × 8 mm.', 'Аккумулятор до 60 × 31 × 8 мм.', 'Акумулятор до 60 × 31 × 8 мм.') },
+  { id: '1237065', name: 'Heltec T114 Pocket GPS Case', by: 'Alley Cat', lic: 'CC-BY-SA', makes: 17, upd: '2026-08-29', fits: ['t114'], bat: ['lipo'], gps: true, sma: true, terms: 'ask',
+    hw: L('M2 and M2.5 heat-set inserts', 'вплавляемые вставки M2 и M2,5', 'вплавні вставки M2 і M2,5') },
+  { id: '1315526', name: 'Heltec T114 Slim Pro GPS Case', by: 'Alley Cat', lic: 'CC-BY-SA', makes: 12, upd: '2026-08-29', fits: ['t114'], bat: ['lipo'], gps: true, sma: true, terms: 'ask',
+    hw: L('M2 and M2.5 heat-set inserts, optional power switch', 'вплавляемые вставки M2 и M2,5, по желанию выключатель', 'вплавні вставки M2 і M2,5, за бажанням вимикач'), note: L('For 3000 or 4000 mAh flat batteries.', 'Под плоские аккумуляторы на 3000 или 4000 мА·ч.', 'Під пласкі акумулятори на 3000 або 4000 мА·год.') },
+  { id: '1253000', name: 'MeshNRW Heltec T114 Case - 3000mAh', by: 'MeshNRW', lic: 'CC-BY-NC', makes: 7, upd: '2025-04-03', fits: ['t114'], bat: ['lipo'], gps: true, sma: true,
+    hw: L('tight tolerances: print it accurately', 'малые допуски: нужна точная печать', 'малі допуски: потрібен точний друк') },
+  { id: '616635', name: 'T-Beam Supreme case for Meshtastic', by: 'TonyG', lic: 'CC-BY-NC-ND', makes: 24, upd: '2024-04-29', fits: ['tbeams'], bat: ['18650'], sma: true, terms: 'personal',
+    hw: L('four M3×20 and two M2×12 screws with nuts', 'четыре винта M3×20 и два M2×12 с гайками', 'чотири гвинти M3×20 і два M2×12 з гайками') },
+  { id: '959441', name: 'Lilygo T-Beam SUPREME TS2 Case by Alley Cat', by: 'Alley Cat', lic: 'CC-BY-SA', makes: 20, upd: '2026-08-29', fits: ['tbeams'], bat: ['18650'], sma: true, terms: 'ask',
+    hw: L('heat-set inserts', 'вплавляемые вставки', 'вплавні вставки') },
+  { id: '705817', name: 'Lilygo T-Beam SUPREME TS1 Case by Alley Cat', by: 'Alley Cat', lic: 'CC-BY-SA', makes: 18, upd: '2025-11-05', fits: ['tbeams'], bat: ['18650'], sma: true, terms: 'ask',
+    hw: L('M3 screws', 'винты M3', 'гвинти M3') },
+  { id: '131389', name: 'TTGO LoRa32 v2.1.1.6 and T3S3 cases for Meshtastic', by: 'TonyG', lic: 'CC-BY-NC-ND', makes: 37, upd: '2024-04-29', fits: ['t3s3'], bat: ['lipo', '18650'], terms: 'personal',
+    hw: L('four M3×18 and two M2 screws, M3 nuts', 'четыре винта M3×18 и два M2, гайки M3', 'чотири гвинти M3×18 і два M2, гайки M3') },
+  { id: '1303593', name: 'LILYGO T3-S3 v1.2 Slimline Case with Button, Clip, and space for battery', by: 'Vladi', lic: 'CC-BY-NC-SA', makes: 2, upd: '2025-05-21', fits: ['t3s3'], bat: ['lipo'],
+    hw: L('belt clip; a 102050 flat battery', 'клипса на ремень; плоский аккумулятор 102050', 'кліпса на пасок; плаский акумулятор 102050') },
+  { id: '1363530', name: 'LilyGo T3 S3 Case', by: 'peteigel', lic: 'CC-BY-SA', makes: 1, upd: '2025-07-23', fits: ['t3s3'], bat: [],
+    hw: L('M2 heat-set inserts; 3MF and FreeCAD source', 'вплавляемые вставки M2; файлы 3MF и исходник FreeCAD', 'вплавні вставки M2; файли 3MF і вихідний файл FreeCAD') },
+  { id: '1746442', name: 'Enclosure for Lilygo T3S3-LR1121', by: 'yury.dz', lic: 'CC-BY', makes: 1, upd: '2026-07-27', fits: ['t3s3'], bat: ['lipo'],
+    hw: L('a few M2 screws', 'несколько винтов M2', 'кілька гвинтів M2'), note: L('For the LR1121 version of the T3-S3 and a 603440 battery.', 'Для версии T3-S3 с LR1121 и аккумулятора 603440.', 'Для версії T3-S3 з LR1121 і акумулятора 603440.') },
+  { id: '286657', name: 'RAK19007/RAK5005 case for Meshtastic', by: 'TonyG', lic: 'CC-BY-NC-ND', makes: 23, upd: '2024-04-29', fits: ['rak4631'], bat: ['lipo', '18650'], gps: true, terms: 'personal',
+    hw: L('four M3×20 screws and nuts, four M2.5 screws for the board', 'четыре винта M3×20 с гайками, четыре M2,5 для платы', 'чотири гвинти M3×20 з гайками, чотири M2,5 для плати') },
+  { id: '455777', name: 'RAK19007-mini/RAK5005-mini case for Meshtastic', by: 'TonyG', lic: 'CC-BY-NC-ND', makes: 17, upd: '2024-04-29', fits: ['rak4631'], bat: ['lipo'], gps: true, terms: 'personal',
+    hw: L('four M3×20 screws and nuts, three M2.5 screws for the board', 'четыре винта M3×20 с гайками, три M2,5 для платы', 'чотири гвинти M3×20 з гайками, три M2,5 для плати') },
+  { id: '712598', name: 'PocketMesh R2 case for Meshtastic (RAK19007)', by: 'TonyG', lic: 'CC-BY-NC-ND', makes: 7, upd: '2024-06-21', fits: ['rak4631'], bat: ['lipo'], gps: true, terms: 'personal',
+    hw: L('a TPU gasket, M2 screws, magnets', 'уплотнитель из TPU, винты M2, магниты', 'ущільнювач із TPU, гвинти M2, магніти'), note: L('Water resistant, made for carrying.', 'Влагостойкий, для ношения с собой.', 'Вологостійкий, для носіння з собою.') },
+  { id: '928913', name: 'Meshtastic RAK19007 WisBlock Case', by: 'stokey3D', lic: 'CC-BY', makes: 5, upd: '2024-07-11', fits: ['rak4631'], bat: ['lipo'],
+    hw: L('M3 screws and an insert; print in ABS', 'винты M3 и вставка; печатать из ABS', 'гвинти M3 і вставка; друкувати з ABS'), note: L('Rugged, with room for a 10000 mAh battery.', 'Прочный, с местом под аккумулятор на 10000 мА·ч.', 'Міцний, з місцем під акумулятор на 10000 мА·год.') },
+  { id: '1461941', name: 'RAKwireless Outdoor Enclosure for WisBlock', by: 'Bernd Giesecke', lic: 'CC-BY-NC-SA', makes: 1, upd: '2026-07-08', fits: ['rak4631'], bat: [], out: true,
+    hw: L('three 2 mm self-tapping screws; print in ABS or ASA', 'три самореза 2 мм; печатать из ABS или ASA', 'три саморізи 2 мм; друкувати з ABS або ASA'), note: L('No gasket: it keeps rain out only when mounted the right way up. Optional solar panel carrier.', 'Без уплотнителя: от дождя защищает, только если повесить правильной стороной вверх. Есть крепление для солнечной панели.', 'Без ущільнювача: від дощу захищає, лише якщо повісити правильним боком догори. Є кріплення для сонячної панелі.') },
+  { id: '1441975', name: 'Meshtastic Solar Node - RAK19007', by: 'neatstranger', lic: 'CC0', makes: 3, upd: '2025-10-11', fits: ['rak4631'], bat: ['18650'], out: true,
+    hw: L('M2.5 heat-set inserts and screws, a 110 × 60 mm 5 V panel', 'вплавляемые вставки и винты M2,5, панель 110 × 60 мм на 5 В', 'вплавні вставки й гвинти M2,5, панель 110 × 60 мм на 5 В'), note: L('Panel and pole mounts; Fusion 360 and STEP source included.', 'Крепления к панели и к трубе; есть исходники Fusion 360 и STEP.', 'Кріплення до панелі й до труби; є вихідні файли Fusion 360 і STEP.') },
+  { id: '1012624', name: 'W9ETC Meshtastic Solar Node', by: 'Yang', lic: 'CC-BY-NC', makes: 0, upd: '2025-12-13', fits: ['rak4631', 'heltecv3', 't114'], bat: [], sma: true, out: true,
+    hw: L('print in PETG; N-type or SMA connectors, a waterproof USB-C pass-through', 'печатать из PETG; разъёмы N или SMA, герметичный проход USB-C', 'друкувати з PETG; роз’єми N або SMA, герметичний прохід USB-C'), note: L('A universal box for boards up to 60 × 35 mm, with pole mounts.', 'Универсальный корпус для плат до 60 × 35 мм, с креплением к трубе.', 'Універсальний корпус для плат до 60 × 35 мм, з кріпленням до труби.') },
+  { id: '301926', name: '100mm Radome for Meshtastic/TBeam/RAK WisBlock with Painter’s Pole base', by: 'TechnoVardo', lic: 'CC-BY-NC-SA', makes: 3, upd: '2022-10-28', fits: ['rak4631'], bat: [], out: true,
+    hw: L('a painter’s pole; print in PETG', 'малярная телескопическая штанга; печатать из PETG', 'малярна телескопічна штанга; друкувати з PETG'), note: L('A dome over the node and its antenna on top of a pole.', 'Колпак над узлом и антенной на верхушке штанги.', 'Ковпак над вузлом і антеною на верхівці штанги.') },
+  { id: '1346041', name: 'Meshtastic Seeed Studio XIAO nRF52 / SX1262 Case', by: 'verdi', lic: 'CC-BY-NC-SA', makes: 5, upd: '2025-07-04', fits: ['xiao'], bat: [],
+    hw: L('print in PETG with supports', 'печатать из PETG с поддержками', 'друкувати з PETG з підтримками'), note: L('A tube case for the kit.', 'Корпус-трубка для набора.', 'Корпус-трубка для набору.') },
+  { id: '1368147', name: '$10 Micro Meshtastic Node (XIAO nRF52840)', by: 'astroboy', lic: 'CC-BY', makes: 4, upd: '2025-10-27', fits: ['xiao'], bat: [], sma: true,
+    hw: L('one M3×20 screw, an 8 × 3 mm magnet', 'один винт M3×20, магнит 8 × 3 мм', 'один гвинт M3×20, магніт 8 × 3 мм'), note: L('No battery: powered from a phone or USB.', 'Без аккумулятора: питание от телефона или USB.', 'Без акумулятора: живлення від телефона або USB.') },
+  { id: '1328727', name: 'Meshtastic Seeed XIAO nRF52840 & Wio-SX1262 Kit + 18650', by: 'LadPack91', lic: 'CC-BY', makes: 1, upd: '2025-06-16', fits: ['xiao'], bat: ['18650'], sma: true, step: true,
+    hw: L('18650 spring terminals', 'пружинные контакты для 18650', 'пружинні контакти для 18650') },
+  { id: '1351183', name: 'Slim XIAO nRF52840 & Wio-SX1262 Kit Case', by: 'write-only', lic: 'CC-BY-NC-SA', makes: 3, upd: '2025-07-10', fits: ['xiao'], bat: ['lipo'], sma: true,
+    hw: L('a 60 × 50 × 7 mm flat battery', 'плоский аккумулятор 60 × 50 × 7 мм', 'плаский акумулятор 60 × 50 × 7 мм'), note: L('The Wio board’s socket headers come off and it is soldered straight to the XIAO.', 'С платы Wio снимают разъёмы-гнёзда и паяют её прямо к XIAO.', 'З плати Wio знімають роз’єми-гнізда і паяють її просто до XIAO.') },
+  { id: '1420534', name: 'Seeed Wio Tracker L1 E-ink Enclosure', by: 'zeropt', lic: 'CC-BY', makes: 18, upd: '2025-10-11', fits: ['wiol1'], bat: ['lipo'], sma: true,
+    hw: L('M2 and M3 screws, a power switch', 'винты M2 и M3, выключатель', 'гвинти M2 і M3, вимикач'), note: L('For the E-ink kit, with a 103450 battery (2000 mAh).', 'Для набора с E-ink и аккумулятора 103450 (2000 мА·ч).', 'Для набору з E-ink і акумулятора 103450 (2000 мА·год).') },
+  { id: '1512081', name: 'Case for Wio Tracker L1 + Meshnology 3000mah battery', by: 'jq910', lic: 'CC-BY-SA', makes: 17, upd: '2026-06-12', fits: ['wiol1'], bat: ['lipo'], sma: true,
+    hw: L('M2 and M3 screws, or heat-set inserts', 'винты M2 и M3 или вплавляемые вставки', 'гвинти M2 і M3 або вплавні вставки'), note: L('For the OLED version; battery up to 69 × 52 × 10 mm in the extended version.', 'Для версии с OLED; в удлинённой версии аккумулятор до 69 × 52 × 10 мм.', 'Для версії з OLED; у подовженій версії акумулятор до 69 × 52 × 10 мм.') },
+  { id: '1398351', name: 'Wio Tracker L1 Pro PLUS case', by: 'austin g', lic: 'CC-BY-SA', makes: 6, upd: '2026-02-05', fits: ['wiol1'], bat: ['lipo'],
+    hw: L('2 mm and 2.5 mm heat-set inserts', 'вплавляемые вставки 2 и 2,5 мм', 'вплавні вставки 2 і 2,5 мм'), note: L('Like the stock case, longer, with room for 3000 mAh; prints without supports.', 'Как штатный корпус, только длиннее, с местом под 3000 мА·ч; печатается без поддержек.', 'Як штатний корпус, тільки довший, з місцем під 3000 мА·год; друкується без підтримок.') },
+  { id: '1439970', name: 'MeshPack Pro Wio Tracker L1', by: 'Alley Cat', lic: 'CC-BY-SA', makes: 6, upd: '2025-11-05', fits: ['wiol1'], bat: ['lipo'], terms: 'ask',
+    hw: L('M2 screws', 'винты M2', 'гвинти M2'), note: L('Rugged, OLED and E-ink versions, battery up to 4000 mAh.', 'Прочный, версии для OLED и E-ink, аккумулятор до 4000 мА·ч.', 'Міцний, версії для OLED і E-ink, акумулятор до 4000 мА·год.') },
+  { id: '1411955', name: 'Faketec V4 Case', by: 'al31c0', lic: 'CC-BY-NC', makes: 6, upd: '2025-09-15', fits: ['promicro'], bat: ['18650'], gps: true, sma: true, 
+    hw: L('snaps together', 'защёлкивается', 'защіпається'), note: L('Room for an ATGM336H GPS module.', 'Есть место под GPS-модуль ATGM336H.', 'Є місце під GPS-модуль ATGM336H.') },
+  { id: '1442889', name: 'Faketec V4 case Meshtastic MeshPhone with GPS and Oled', by: 'PunsiPuny', lic: 'CC-BY', makes: 4, upd: '2026-02-10', fits: ['promicro'], bat: ['lipo', '18650'], gps: true, 
+    hw: L('M2 or M3 screws, a 0.96-inch OLED', 'винты M2 или M3, экран OLED 0,96 дюйма', 'гвинти M2 або M3, екран OLED 0,96 дюйма') },
+  { id: '1615506', name: 'fakeTec Case', by: 'walldodge', lic: 'CC-BY', makes: 3, upd: '2026-08-15', fits: ['promicro'], bat: ['lipo'], sma: true, 
+    hw: L('snap-in back, two 1.7×6 self-tapping screws, an IPEX to SMA pigtail', 'задняя крышка на защёлках, два самореза 1,7×6, пигтейл IPEX–SMA', 'задня кришка на защіпках, два саморізи 1,7×6, пігтейл IPEX–SMA'), note: L('For a 103450 battery.', 'Под аккумулятор 103450.', 'Під акумулятор 103450.') },
+  { id: '1493862', name: 'Meshtastic FakeTec OLED case', by: 'unhild', lic: 'CC-BY-SA', makes: 2, upd: '2026-06-24', fits: ['promicro'], bat: ['lipo'], 
+    hw: L('M2 inserts, an OLED, a buzzer and a vibration motor', 'вставки M2, экран OLED, пищалка и вибромотор', 'вставки M2, екран OLED, пищалка і вібромотор'), note: L('Made for the Faketec V5 board and a 103450 battery.', 'Сделан под плату Faketec V5 и аккумулятор 103450.', 'Зроблений під плату Faketec V5 і акумулятор 103450.') },
+];
+
+// Board sizes for the case generator: the bounding box with everything on it, in mm, and where the figure comes from.
+// Only figures a maker or a shop states; the height of the RAK board with its core is not stated, so it is a guess to measure.
+const PRESETS = {
+  heltecv3: { name: 'Heltec V3', l: 50.2, w: 25.5, h: 10.2, src: 'wiki.heltec.org', url: 'https://wiki.heltec.org/docs/devices/open-source-hardware/esp32-series/lora-32/wifi-lora-32-v3/' },
+  heltecv4: { name: 'Heltec V4', l: 51.7, w: 25.4, h: 10.7, src: L('Heltec, via CNX Software', 'Heltec, по данным CNX Software', 'Heltec, за даними CNX Software'), url: 'https://www.cnx-software.com/2025/11/27/heltec-wifi-lora-32-v4-an-esp32-s3-off-grid-lora-meshtastic-communicator-with-solar-input-gnss-and-28dbm-tx-power/' },
+  t114: { name: 'Heltec Mesh Node T114', l: 50.8, w: 22.9, h: 9.7, src: L('Heltec datasheet; the height from a shop listing', 'даташит Heltec, высота — из карточки магазина', 'даташит Heltec, висота — з картки крамниці'), url: 'https://resource.heltec.cn/download/Mesh_Node_T114/Datasheet.pdf' },
+  tracker: { name: 'Heltec Wireless Tracker V1.1', l: 65.5, w: 28.1, h: 13.5, src: L('a shop listing on hackster.io', 'карточка магазина на hackster.io', 'картка крамниці на hackster.io'), url: 'https://hackster.io/products/buy/116357' },
+  t3s3: { name: 'LILYGO T3-S3', l: 66, w: 36, h: 14, src: 'wiki.lilygo.cc', url: 'https://wiki.lilygo.cc/products/t3-series/t3-s3/' },
+  tbeams: { name: 'LILYGO T-Beam Supreme', l: 114, w: 33, h: 28, src: 'wiki.lilygo.cc', url: 'https://wiki.lilygo.cc/products/t-beam-series/t-beam-supreme/', batInside: true },
+  rak4631: { name: 'RAK19007 + RAK4631', l: 60, w: 30, h: 12, src: L('RAK datasheet for 60 × 30 mm; the height is a guess', 'даташит RAK для 60 × 30 мм, высота примерная', 'даташит RAK для 60 × 30 мм, висота приблизна'), url: 'https://docs.rakwireless.com/product-categories/wisblock/rak19007/datasheet/', guess: true },
+  xiao: { name: 'XIAO nRF52840 + Wio-SX1262 kit', l: 21, w: 17.8, h: 22, src: L('Seeed wiki, the kit put together', 'вики Seeed, набор в сборе', 'вікі Seeed, набір у зборі'), url: 'https://wiki.seeedstudio.com/xiao_nrf52840&_wio_SX1262_kit_for_meshtastic/', warn: L('Seeed’s datasheet gives other sizes for the same kit: measure yours.', 'В даташите Seeed для того же набора другие размеры: измерьте свой.', 'У даташиті Seeed для того самого набору інші розміри: виміряйте свій.') },
+  perf: { name: L('Perfboard 70 × 50 mm (DIY builds)', 'Макетная плата 70 × 50 мм (самоделки)', 'Макетна плата 70 × 50 мм (саморобки)'), l: 70, w: 50, h: 15, guess: true },
+  own: { name: L('My own sizes', 'Свои размеры', 'Власні розміри'), l: 50, w: 30, h: 12, guess: true },
+};
+// Common batteries, in mm: L × W × H. Holders for 18650 cells differ by a few mm: measure yours.
+const BATTERIES = {
+  none: { name: L('No battery', 'Без аккумулятора', 'Без акумулятора') },
+  b103450: { name: L('Flat 103450 (2000 mAh)', 'Плоский 103450 (2000 мА·ч)', 'Плаский 103450 (2000 мА·год)'), l: 50, w: 34, h: 10 },
+  b103665: { name: L('Flat 103665 (3000 mAh)', 'Плоский 103665 (3000 мА·ч)', 'Плаский 103665 (3000 мА·год)'), l: 65, w: 36, h: 10 },
+  h18650: { name: L('One 18650 in a holder', 'Один 18650 в держателе', 'Один 18650 у тримачі'), l: 78, w: 21, h: 20 },
+  h2x18650: { name: L('Two 18650 in a holder', 'Два 18650 в держателе', 'Два 18650 у тримачі'), l: 78, w: 41, h: 20 },
+  own: { name: L('My own sizes', 'Свои размеры', 'Власні розміри'), l: 50, w: 30, h: 8 },
+};
+
+// Closed triangle meshes for the case generator, and the binary STL file a slicer reads.
+// A part is a list of shells; a shell is a list of triangles [a, b, c], points [x, y, z] in mm,
+// wound counter-clockwise seen from outside, every edge shared with exactly one other triangle.
+
+const EPS = 1e-9;
+const same = (p, q) => Math.abs(p[0] - q[0]) < EPS && Math.abs(p[1] - q[1]) < EPS;
+const cross2 = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+
+// A hole through a panel: a convex outline symmetric about both axes through its centre, listed
+// counter-clockwise from its rightmost point, with the points straight right, up, left and down of the
+// centre in it (axis[0..3]). It owns a cell: its bounding box plus a margin, which must lie inside the
+// panel and clear of other holes' cells.
+function makeHole(cx, cy, hw, hh, quarter, margin) {
+  const pts = [], axis = [];
+  const sx = [1, -1, -1, 1], sy = [1, 1, -1, -1];
+  for (let q = 0; q < 4; q++) {
+    // Quadrant q runs from the axis point at angle 90°·q towards the next one.
+    const start = q % 2 === 0 ? [cx + sx[q] * hw, cy] : [cx, cy + sy[q] * hh];
+    const end = q % 2 === 0 ? [cx, cy + sy[q] * hh] : [cx + sx[q] * hw, cy];
+    axis.push(pts.length);
+    pts.push(start);
+    for (const p of quarter(q, sx[q], sy[q])) if (!same(p, start) && !same(p, end) && !same(p, pts[pts.length - 1])) pts.push(p);
+  }
+  return { cx, cy, pts, axis, cell: [cx - hw - margin, cy - hh - margin, cx + hw + margin, cy + hh + margin] };
+}
+// A round hole of radius r, as a polygon of 4·k sides about 0.8 mm long.
+function holeCircle(cx, cy, r, margin) {
+  const k = Math.max(4, Math.ceil(2 * Math.PI * r / 0.8 / 4)), n = 4 * k;
+  return makeHole(cx, cy, r, r, q => {
+    const out = [];
+    for (let i = 1; i < k; i++) { const a = 2 * Math.PI * (q * k + i) / n; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+    return out;
+  }, margin);
+}
+// A rectangle of half-sizes hw × hh with corners rounded to radius r (0 for square corners).
+function holeRound(cx, cy, hw, hh, r, margin) {
+  r = Math.max(0, Math.min(r, hw, hh));
+  const k = r > 0 ? Math.max(2, Math.ceil(Math.PI * r / 2 / 0.8)) : 0;
+  return makeHole(cx, cy, hw, hh, (q, sx, sy) => {
+    const ox = cx + sx * (hw - r), oy = cy + sy * (hh - r), a0 = q * Math.PI / 2;
+    if (!k) return [[cx + sx * hw, cy + sy * hh]];
+    const out = [];
+    for (let i = 0; i <= k; i++) { const a = a0 + (Math.PI / 2) * i / k; out.push([ox + r * Math.cos(a), oy + r * Math.sin(a)]); }
+    return out;
+  }, margin);
+}
+
+// The flat face of a panel lx × ly with holes, as 2D triangles counter-clockwise, plus its outline.
+// Grid lines run through the panel's edges and every hole cell's edges. Cells of the grid outside the
+// holes are two triangles each. A hole's cell is filled by fans: each corner of the cell to the outline
+// points in its quarter, each axis point to the grid points along its side of the cell.
+function face(lx, ly, holes) {
+  const uniq = a => [...new Set(a.map(v => +v.toFixed(9)))].sort((p, q) => p - q);
+  const xs = uniq([0, lx, ...holes.flatMap(h => [h.cell[0], h.cell[2]])]);
+  const ys = uniq([0, ly, ...holes.flatMap(h => [h.cell[1], h.cell[3]])]);
+  for (const h of holes) h.cell = h.cell.map((v, i) => (i % 2 ? ys : xs).find(g => Math.abs(g - v) < 1e-6));
+  const tris = [];
+  const add = (a, b, c) => { const s = cross2(a, b, c); if (Math.abs(s) < 1e-12) return; tris.push(s > 0 ? [a, b, c] : [a, c, b]); };
+  const owner = (x, y) => holes.find(h => x > h.cell[0] && x < h.cell[2] && y > h.cell[1] && y < h.cell[3]);
+  for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) {
+    if (owner((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2)) continue;
+    const a = [xs[i], ys[j]], b = [xs[i + 1], ys[j]], c = [xs[i + 1], ys[j + 1]], d = [xs[i], ys[j + 1]];
+    add(a, b, c); add(a, c, d);
+  }
+  for (const h of holes) {
+    const [x0, y0, x1, y1] = h.cell, P = h.pts, n = P.length;
+    const corners = [[x1, y1], [x0, y1], [x0, y0], [x1, y0]];
+    for (let q = 0; q < 4; q++) {
+      const from = h.axis[q], to = q < 3 ? h.axis[q + 1] : n;
+      for (let i = from; i < to; i++) add(corners[q], P[i], P[(i + 1) % n]);
+    }
+    // Side fans: right side from the right axis point, top from the top one, and so on.
+    const side = (pt, fixed, along, lo, hi, vertical) => {
+      const g = (vertical ? ys : xs).filter(v => v >= lo - 1e-9 && v <= hi + 1e-9);
+      for (let i = 0; i + 1 < g.length; i++) add(pt, vertical ? [fixed, g[i]] : [g[i], fixed], vertical ? [fixed, g[i + 1]] : [g[i + 1], fixed]);
+    };
+    side(P[h.axis[0]], x1, 'y', y0, y1, true);
+    side(P[h.axis[1]], y1, 'x', x0, x1, false);
+    side(P[h.axis[2]], x0, 'y', y0, y1, true);
+    side(P[h.axis[3]], y0, 'x', x0, x1, false);
+  }
+  // The outline, counter-clockwise, through every grid point on the panel's edge.
+  const outline = [...xs.map(x => [x, 0]), ...ys.slice(1).map(y => [lx, y]), ...xs.slice(0, -1).reverse().map(x => [x, ly]), ...ys.slice(1, -1).reverse().map(y => [0, y])];
+  return { tris, outline };
+}
+
+// A solid panel lx × ly × t with holes through it, lying on z = 0. map(u, v, w) places it.
+function slab(lx, ly, t, holes, map = (u, v, w) => [u, v, w]) {
+  for (const h of holes) {
+    const [x0, y0, x1, y1] = h.cell;
+    if (x0 < -1e-9 || y0 < -1e-9 || x1 > lx + 1e-9 || y1 > ly + 1e-9) throw new Error('hole outside the panel');
+    for (const g of holes) if (g !== h && x0 < g.cell[2] - 1e-9 && g.cell[0] < x1 - 1e-9 && y0 < g.cell[3] - 1e-9 && g.cell[1] < y1 - 1e-9) throw new Error('holes too close');
+  }
+  const { tris, outline } = face(lx, ly, holes);
+  const out = [];
+  const P = (p, w) => map(p[0], p[1], w);
+  for (const [a, b, c] of tris) { out.push([P(a, t), P(b, t), P(c, t)]); out.push([P(a, 0), P(c, 0), P(b, 0)]); }
+  const wall = (loop, inward) => {
+    for (let i = 0; i < loop.length; i++) {
+      const p = loop[i], q = loop[(i + 1) % loop.length];
+      const [a, b] = inward ? [q, p] : [p, q];
+      out.push([P(a, 0), P(b, 0), P(b, t)]); out.push([P(a, 0), P(b, t), P(a, t)]);
+    }
+  };
+  wall(outline, false);
+  for (const h of holes) wall(h.pts, true);
+  return orient(out);
+}
+const box = (x0, y0, z0, x1, y1, z1) => slab(x1 - x0, y1 - y0, z1 - z0, [], (u, v, w) => [x0 + u, y0 + v, z0 + w]);
+// A mapping may mirror the panel; turn the shell outward again if it did.
+function orient(tris) {
+  if (volume(tris) < 0) for (const tr of tris) [tr[1], tr[2]] = [tr[2], tr[1]];
+  return tris;
+}
+const volume = tris => tris.reduce((s, [a, b, c]) => s + (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6, 0);
+
+// Binary STL: an 80-byte header, the triangle count, then per triangle its normal, three corners and two spare bytes.
+function stl(shells) {
+  const tris = shells.flat(), buf = new ArrayBuffer(84 + 50 * tris.length), dv = new DataView(buf), b = new Uint8Array(buf);
+  const head = 'radio hub case generator; units mm';
+  for (let i = 0; i < head.length; i++) b[i] = head.charCodeAt(i);
+  dv.setUint32(80, tris.length, true);
+  let o = 84;
+  for (const [a, p, c] of tris) {
+    const u = [p[0] - a[0], p[1] - a[1], p[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], len = Math.hypot(...n) || 1;
+    for (const x of [n[0] / len, n[1] / len, n[2] / len, ...a, ...p, ...c]) { dv.setFloat32(o, x, true); o += 4; }
+    o += 2;
+  }
+  return b;
+}
+
+// The generated case: an open box printed floor down, and a lid printed plate down whose lip pushes
+// into the box. x runs along the board from the USB end, y across it, z up; all in mm.
+const SLOT = { hw: 6.5, hh: 3.5 };     // USB-C slot 13 × 7 mm: room for the moulding of a cable's plug
+const SMA = { r: 3.25, z: 6.5, room: 12, nut: 8 / Math.sqrt(3) }; // Ø6.5 mm for an SMA jack; its 8 mm nut, corner to centre
+const DIV = 1.6;                       // the wall between board and battery
+const LIP = { t: 1.6, h: 3 };          // the lid's lip: wall thickness and height
+
+// p: l, w, h (board), bat (null or l, w, h), cl (play around parts), wall, floor, tape (foam tape under the
+// parts), top (room above parts),
+// usb { on, off (across, from the board's middle), z (centre above the floor) }, sma, win (null or x, y, w, h
+// from the board's USB end and lower edge), fit (play per side between lip and walls).
+function caseModel(p) {
+  const errors = [];
+  const bat = p.bat, F = p.floor, W = p.wall;
+  const boardW = p.w + 2 * p.cl;
+  const inner = {
+    l: Math.max(p.l, bat ? bat.l : 0) + 2 * p.cl + (p.sma ? SMA.room : 0),
+    w: boardW + (bat ? DIV + bat.w + 2 * p.cl : 0),
+    h: (p.tape || 0) + Math.max(p.h, bat ? bat.h : 0) + p.top,
+  };
+  // An SMA jack's nut sits against the far wall, under the lip: grow a low box until it fits.
+  if (p.sma) inner.h = Math.max(inner.h, Math.ceil((SMA.z + SMA.nut + 0.5) * 10) / 10);
+  const H = F + inner.h + LIP.h;
+  const outer = { l: inner.l + 2 * W, w: inner.w + 2 * W, h: H };
+  const mid = W + p.cl + p.w / 2;
+  const at = { lip: { l: inner.l - 2 * p.fit, w: inner.w - 2 * p.fit, z0: F + inner.h } };
+
+  // Holes in an end wall: the panel runs across the box (u = y − W) and up from the floor (v = z − F).
+  const wallHole = (name, hole, u, v, hw, hh) => {
+    const m = 0.5;
+    if (v - hh - m < 0) errors.push(L(`The ${name.en} runs into the floor: raise it.`, `${name.ru} упирается в дно: сместите выше.`, `${name.uk} впирається в дно: підніміть його.`));
+    else if (v + hh + m > inner.h) errors.push(L(`The ${name.en} runs up into the lid’s lip (${fmt(inner.h, 1)} mm above the floor): lower it or add room above the board.`, `${name.ru} заходит под ободок крышки (${fmt(inner.h, 1)} мм над дном): сместите ниже или добавьте место над платой.`, `${name.uk} заходить під обідок кришки (${fmt(inner.h, 1)} мм над дном): опустіть його або додайте місце над платою.`));
+    else if (u - hw - m < 0 || u + hw + m > inner.w) errors.push(L(`The ${name.en} runs into a side wall: move it across.`, `${name.ru} упирается в боковую стенку: сместите поперёк.`, `${name.uk} впирається в бічну стінку: зсуньте його впоперек.`));
+    else return [hole(u, v, m)];
+    return [];
+  };
+  const usbName = L('USB slot', 'Прорезь под USB', 'Проріз під USB'), smaName = L('SMA hole', 'Отверстие под SMA', 'Отвір під SMA');
+  let usbHoles = [], smaHoles = [];
+  if (p.usb && p.usb.on) {
+    at.usb = { y: mid + p.usb.off, z: F + p.usb.z };
+    usbHoles = wallHole(usbName, (u, v, m) => holeRound(u, v, SLOT.hw, SLOT.hh, SLOT.hh, m), at.usb.y - W, p.usb.z, SLOT.hw, SLOT.hh);
+  }
+  if (p.sma) {
+    at.sma = { y: mid, z: F + SMA.z };
+    smaHoles = wallHole(smaName, (u, v, m) => holeCircle(u, v, SMA.r, m), mid - W, SMA.z, SMA.r, SMA.r);
+  }
+  // The screen window, in the lid as printed: upside down, so across is mirrored.
+  let winHoles = [];
+  if (p.win) {
+    const x = W + p.cl + p.win.x + p.win.w / 2, y = W + p.cl + p.win.y + p.win.h / 2;
+    at.win = { x, y: outer.w - y };
+    const lo = W + p.fit + LIP.t, m = 0.5;
+    if (p.win.x + p.win.w > p.l || p.win.y + p.win.h > p.w) errors.push(L('The window reaches past the board: check its position and size.', 'Окно выходит за плату: проверьте его положение и размер.', 'Вікно виходить за плату: перевірте його положення й розмір.'));
+    else if (x - p.win.w / 2 - m < lo || x + p.win.w / 2 + m > outer.l - lo || at.win.y - p.win.h / 2 - m < lo || at.win.y + p.win.h / 2 + m > outer.w - lo)
+      errors.push(L(`The window reaches under the lid’s lip, which runs ${fmt(lo, 1)} mm in from the edge: make it smaller.`, `Окно заходит под ободок крышки, а он идёт в ${fmt(lo, 1)} мм от края: уменьшите окно.`, `Вікно заходить під обідок кришки, а він іде за ${fmt(lo, 1)} мм від краю: зменшіть вікно.`));
+    else winHoles = [holeRound(x, at.win.y, p.win.w / 2, p.win.h / 2, 1, m)];
+  }
+  const divH = Math.min(6, inner.h - 2);
+  if (bat && divH < 1) errors.push(L('There is too little room inside for the divider between the board and the battery: add room above the parts.', 'Внутри слишком мало места для перегородки между платой и аккумулятором: добавьте место над деталями.', 'Усередині замало місця для перегородки між платою й акумулятором: додайте місце над деталями.'));
+  if (errors.length) return { errors, inner, outer, at, base: [], lid: [] };
+
+  const base = [
+    box(0, 0, 0, outer.l, outer.w, F),
+    box(0, 0, F, outer.l, W, H),
+    box(0, outer.w - W, F, outer.l, outer.w, H),
+    slab(inner.w, H - F, W, usbHoles, (u, v, w) => [w, W + u, F + v]),
+    slab(inner.w, H - F, W, smaHoles, (u, v, w) => [outer.l - W + w, W + u, F + v]),
+  ];
+  if (bat) {
+    const y0 = W + boardW;
+    at.divider = { y0, y1: y0 + DIV, h: divH };
+    base.push(box(W, y0, F, outer.l - W, y0 + DIV, F + divH));
+  }
+  const lip = at.lip, ring = [lip.l / 2, lip.w / 2];
+  const lid = [
+    slab(outer.l, outer.w, F, winHoles),
+    slab(lip.l, lip.w, LIP.h, [holeRound(ring[0], ring[1], ring[0] - LIP.t, ring[1] - LIP.t, 0, LIP.t)], (u, v, w) => [W + p.fit + u, W + p.fit + v, F + w]),
+  ];
+  return { errors, inner, outer, at, base, lid, lidH: F + LIP.h };
+}
+
+// The catalog: which models fit the chosen board and kit, and what their licences let you do.
+const USES = {
+  home: { name: L('Pocket or desk', 'В кармане или на столе', 'У кишені або на столі'), note: L('Carried or kept indoors', 'С собой или в помещении', 'З собою або в приміщенні') },
+  out: { name: L('Outdoors', 'На улице', 'Надворі'), note: L('Mast, roof, tree, solar', 'Мачта, крыша, дерево, солнце', 'Щогла, дах, дерево, сонце') },
+};
+const BAT_FILTER = {
+  '': L('Any, or none', 'Любой или без него', 'Будь-який або без нього'),
+  lipo: L('Flat LiPo pouch', 'Плоский LiPo', 'Плаский LiPo'),
+  18650: L('One 18650 cell', 'Один элемент 18650', 'Один елемент 18650'),
+  '2x18650': L('Two 18650 cells', 'Два элемента 18650', 'Два елементи 18650'),
+  21700: L('One 21700 cell', 'Один элемент 21700', 'Один елемент 21700'),
+};
+// Integer-like keys come first in a JS object, so the menu takes its order from here.
+const BAT_ORDER = ['', 'lipo', '18650', '2x18650', '21700'];
+const BAT_BADGE = { lipo: L('flat LiPo', 'плоский LiPo', 'плаский LiPo'), 18650: '18650', '2x18650': L('two 18650', 'два 18650', 'два 18650'), 21700: '21700' };
+
+function pick(f) {
+  return MODELS.filter(m => m.fits.includes(f.b)
+    && (!f.bat || m.bat.includes(f.bat))
+    && (!f.sell || (LICENSES[m.lic].sell && !m.terms))
+    && !!f.out === !!m.out
+    && (!f.gps || m.gps)
+    && (!f.sma || m.sma))
+    .sort((a, b) => b.makes - a.makes || a.name.localeCompare(b.name));
+}
+
+// The licence in plain words, one short sentence for each thing a person may want to do.
+function licWords(m) {
+  const l = LICENSES[m.lic], out = [L('You may print it for yourself.', 'Печатать для себя можно.', 'Друкувати для себе можна.')];
+  if (m.terms === 'ask' && l.sell) out.push(L('You may sell prints only after you contact the author: the author’s text asks for it.', 'Продавать отпечатки можно, только сначала связавшись с автором: так сказано в тексте автора.', 'Продавати надруковані копії можна, лише спершу зв’язавшись з автором: так сказано в тексті автора.'));
+  else if (l.sell) out.push(L('You may sell prints.', 'Продавать отпечатки можно.', 'Продавати надруковані копії можна.'));
+  else out.push(L('You may not sell prints.', 'Продавать отпечатки нельзя.', 'Продавати надруковані копії не можна.'));
+  if (m.lic === 'SDFL') out.push(L('You may not pass the files on.', 'Передавать файлы другим нельзя.', 'Передавати файли іншим не можна.'));
+  out.push({
+    yes: L('You may share a changed version.', 'Изменённую версию можно выкладывать.', 'Змінену версію можна викладати.'),
+    same: L('You may share a changed version under the same licence.', 'Изменённую версию можно выкладывать под той же лицензией.', 'Змінену версію можна викладати під тією самою ліцензією.'),
+    no: L('You may not share a changed version.', 'Изменённую версию выкладывать нельзя.', 'Змінену версію викладати не можна.'),
+  }[l.remix]);
+  if (l.credit) out.push(L('Name the author.', 'Указывайте автора.', 'Вказуйте автора.'));
+  return out.map(x => T(x)).join(' ');
+}
+
+function modelCard(m, board) {
+  const l = LICENSES[m.lic];
+  const tags = [];
+  for (const b of m.bat) tags.push(['', BAT_BADGE[b]]);
+  if (m.gps && !board.gps) tags.push(['', L('room for GPS', 'место под GPS', 'місце під GPS')]);
+  if (m.sma) tags.push(['', L('SMA antenna', 'антенна SMA', 'антена SMA')]);
+  if (m.out) tags.push(['', L('outdoor', 'для улицы', 'для вулиці')]);
+  if (LICENSES[m.lic].sell && !m.terms) tags.push(['ok', L('prints may be sold', 'отпечатки можно продавать', 'надруковані копії можна продавати')]);
+  const others = m.fits.filter(b => b !== board.id).map(b => BOARDS.find(x => x.id === b).name);
+  const licName = l.url ? `<a href="${l.url}" rel="license noopener" target="_blank">${esc(l.name)}</a>` : esc(l.name);
+  return `<article class="link-card">
+<h3><a href="https://www.printables.com/model/${m.id}" rel="noopener" target="_blank">${esc(m.name)}</a></h3>
+<p class="fine">${esc(T(L(`by ${m.by}`, `автор: ${m.by}`, `автор: ${m.by}`)))} · ${esc(T(L(`Posted prints: ${m.makes}`, `Выложенных отпечатков: ${m.makes}`, `Фото надрукованих копій: ${m.makes}`)))} · ${esc(T(L(`updated ${m.upd}`, `обновлено ${m.upd}`, `оновлено ${m.upd}`)))}</p>
+${tags.length ? `<p>${tags.map(([c, t]) => `<span class="badge${c ? ' ' + c : ''}">${esc(T(t))}</span>`).join(' ')}</p>` : ''}
+${others.length ? `<p class="fine">${esc(T(L('Also fits: ', 'Подходит и для: ', 'Пасує й для: ')))}${esc(others.join(', '))}</p>` : ''}
+<p>${esc(T(L('Notes: ', 'Особенности: ', 'Особливості: ')))}${esc(T(m.hw))}.${m.note ? ' ' + esc(T(m.note)) : ''}${m.step ? ' ' + esc(T(N.step)) : ''}</p>
+<p class="fine">${licName}: ${esc(licWords(m))}</p>
+${m.terms === 'personal' ? `<p class="callout warn">${esc(T(N.tonyg))}</p>` : ''}
+</article>`;
+}
+
+function renderList() {
+  const id = S.b, board = BOARDS.find(x => x.id === id);
+  if (READY[id]) {
+    $('#list').innerHTML = `<p class="callout ok">${esc(T(L(`The ${READY[id]} comes in its own case. Search Printables for its name for mounts, belt clips and covers made for it.`, `${READY[id]} продаётся в своём корпусе. Крепления, клипсы и накладки для него ищите на Printables по названию.`, `${READY[id]} продається у власному корпусі. Кріплення, кліпси й накладки для нього шукайте на Printables за назвою.`)))}</p>`;
+    return;
+  }
+  const all = MODELS.filter(m => m.fits.includes(id));
+  if (!all.length) {
+    $('#list').innerHTML = `<p class="callout warn">${esc(T(L('The catalog has no cases for this build: its parts sit on a board of your own, so no two are the same.', 'Для этой сборки в каталоге корпусов нет: её детали стоят на вашей собственной плате, и двух одинаковых не бывает.', 'Для цієї збірки в каталозі корпусів немає: її деталі стоять на вашій власній платі, і двох однакових не буває.')))} <a href="#gen" data-go="gen">${esc(T(L('Make a box to its sizes below.', 'Сделайте коробку под её размеры ниже.', 'Зробіть коробку під її розміри нижче.')))}</a></p>`;
+    return;
+  }
+  const f = { b: id, bat: S.bat, sell: S.sell, out: S.out, gps: S.gps && !board.gps, sma: S.sma };
+  const r = pick(f);
+  let h = board.id === 'promicro' ? `<p class="callout warn">${esc(T(N.faketec))}</p>` : '';
+  if (!r.length) {
+    const drop = [];
+    if (S.bat && pick({ ...f, bat: '' }).length) drop.push(L('the battery type', 'тип аккумулятора', 'тип акумулятора'));
+    if (f.gps && pick({ ...f, gps: false }).length) drop.push(L('room for GPS', 'место под GPS', 'місце під GPS'));
+    if (S.sma && pick({ ...f, sma: false }).length) drop.push(L('the SMA antenna', 'антенна SMA', 'антена SMA'));
+    if (S.sell && pick({ ...f, sell: false }).length) drop.push(L('selling prints', 'продажа отпечатков', 'продаж надрукованих копій'));
+    if (pick({ ...f, out: !f.out }).length) drop.push(L('where it will live', 'где будет стоять', 'де стоятиме'));
+    const dl = drop.map(x => T(x)).join(', ');
+    h += `<p class="callout warn">${esc(T(dl
+      ? L(`No model in the catalog has all of this. Drop one of: ${dl}.`, `Ни одна модель каталога не подходит под всё сразу. Уберите одно из условий: ${dl}.`, `Жодна модель каталогу не підходить під усе одразу. Приберіть одну з умов: ${dl}.`)
+      : L('No model in the catalog has all of this. Drop some of the conditions.', 'Ни одна модель каталога не подходит под всё сразу. Уберите часть условий.', 'Жодна модель каталогу не підходить під усе одразу. Приберіть частину умов.')))} <a href="#gen" data-go="gen">${esc(T(L('Or make a box to your sizes below.', 'Или сделайте коробку под свои размеры ниже.', 'Або зробіть коробку під свої розміри нижче.')))}</a></p>`;
+  } else {
+    h += `<p class="hint">${esc(T(L(`${r.length} of ${all.length} for this board, the most printed first. Read on Printables on ${CHECKED}.`, `${r.length} из ${all.length} для этой платы, сначала самые печатаемые. Данные Printables на ${CHECKED}.`, `${r.length} з ${all.length} для цієї плати, спершу ті, що друкують найчастіше. Дані Printables на ${CHECKED}.`)))}</p>`;
+    h += r.map(m => modelCard(m, board)).join('');
+  }
+  $('#list').innerHTML = h;
+}
+
+// The page: state in the link, the catalog's form, the generator's form, drawing and downloads.
+const D = {
+  setH: L('Your node', 'Ваш узел', 'Ваш вузол'),
+  boardL: L('Board', 'Плата', 'Плата'),
+  useL: L('Where it will live', 'Где будет стоять', 'Де стоятиме'),
+  batL: L('Battery', 'Аккумулятор', 'Акумулятор'),
+  gpsL: L('Room for a GPS module', 'Место под GPS-модуль', 'Місце під GPS-модуль'),
+  smaL: L('SMA antenna through the case', 'Антенна SMA через корпус', 'Антена SMA крізь корпус'),
+  sellL: L('Only models whose prints I may sell', 'Только модели, отпечатки которых можно продавать', 'Лише моделі, надруковані копії яких можна продавати'),
+  resH: L('Cases to print', 'Корпуса для печати', 'Корпуси для друку'),
+  genH: L('Make a simple case to your own sizes', 'Простой корпус под свои размеры', 'Простий корпус під власні розміри'),
+  genHint: L('A plain box with a push-on lid, built here in your browser as two STL files for a slicer. Nothing is sent anywhere. Measure your board with calipers: the sizes in the list are the maker’s and are only a start.', 'Простая коробка с крышкой на трении. Страница строит её прямо в браузере, двумя STL-файлами для слайсера, и никуда их не отправляет. Измерьте плату штангенциркулем: размеры из списка взяты у производителя и годятся только для начала.', 'Проста коробка з кришкою на терті. Сторінка будує її просто в браузері, двома STL-файлами для слайсера, і нікуди їх не надсилає. Виміряйте плату штангенциркулем: розміри зі списку взято у виробника, і вони годяться лише для початку.'),
+  gpL: L('Sizes of', 'Размеры', 'Розміри'),
+  glL: L('Board length, mm', 'Длина платы, мм', 'Довжина плати, мм'),
+  gwL: L('Width, mm', 'Ширина, мм', 'Ширина, мм'),
+  ghL: L('Height with parts, mm', 'Высота с деталями, мм', 'Висота з деталями, мм'),
+  gbL: L('Battery beside the board', 'Аккумулятор рядом с платой', 'Акумулятор поруч із платою'),
+  gblL: L('Battery length, mm', 'Длина аккумулятора, мм', 'Довжина акумулятора, мм'),
+  gbwL: L('Width, mm', 'Ширина, мм', 'Ширина, мм'),
+  gbhL: L('Height, mm', 'Высота, мм', 'Висота, мм'),
+  guL: L('USB-C slot in the end wall', 'Прорезь USB-C в торцевой стенке', 'Проріз USB-C у торцевій стінці'),
+  guzL: L('Slot centre above the floor, mm', 'Центр прорези над дном, мм', 'Центр прорізу над дном, мм'),
+  guzHint: L('With the board on its foam tape: measure to the middle of the USB socket.', 'Плата лежит на вспененном скотче: меряйте до середины гнезда USB.', 'Плата лежить на спіненому скотчі: міряйте до середини гнізда USB.'),
+  guxL: L('Off the board’s middle, mm', 'Смещение от середины платы, мм', 'Зсув від середини плати, мм'),
+  guxHint: L('Up in the drawing is plus.', 'Вверх на рисунке — плюс.', 'Догори на рисунку — плюс.'),
+  gsL: L('SMA antenna hole in the far wall (adds 12 mm inside for the jack)', 'Отверстие под антенну SMA в дальней стенке (внутри +12 мм под разъём)', 'Отвір під антену SMA в дальній стінці (усередині +12 мм під роз’єм)'),
+  gwnL: L('Window in the lid for the screen', 'Окно в крышке для экрана', 'Вікно в кришці для екрана'),
+  gwxL: L('From the USB end, mm', 'От торца с USB, мм', 'Від торця з USB, мм'),
+  gwyL: L('From the lower edge, mm', 'От нижнего края, мм', 'Від нижнього краю, мм'),
+  gwwL: L('Window length, mm', 'Длина окна, мм', 'Довжина вікна, мм'),
+  gwhL: L('Window width, mm', 'Ширина окна, мм', 'Ширина вікна, мм'),
+  gmore: L('Walls and play', 'Стенки и зазоры', 'Стінки й зазори'),
+  gwallL: L('Wall, mm', 'Стенка, мм', 'Стінка, мм'),
+  gflL: L('Floor and lid, mm', 'Дно и крышка, мм', 'Дно й кришка, мм'),
+  gclL: L('Play around parts, mm', 'Зазор вокруг деталей, мм', 'Зазор навколо деталей, мм'),
+  gtapeL: L('Foam tape under the parts, mm', 'Вспененный скотч под деталями, мм', 'Спінений скотч під деталями, мм'),
+  gtopL: L('Room above the parts, mm', 'Место над деталями, мм', 'Місце над деталями, мм'),
+  gfitL: L('Lid play per side, mm', 'Зазор крышки на сторону, мм', 'Зазор кришки на бік, мм'),
+  dlBase: L('Download the box (STL)', 'Скачать коробку (STL)', 'Завантажити коробку (STL)'),
+  dlLid: L('Download the lid (STL)', 'Скачать крышку (STL)', 'Завантажити кришку (STL)'),
+  greset: L('Back to the board’s sizes', 'Вернуть размеры платы', 'Повернути розміри плати'),
+  outH: L('Outdoors: a printed case is not waterproof', 'На улице: печатный корпус не защищён от воды', 'Надворі: друкований корпус не захищений від води'),
+  out1: L('Print outdoor parts in PETG or ASA. PLA softens in summer sun and turns brittle.', 'Детали для улицы печатайте из PETG или ASA. PLA размягчается на летнем солнце и становится хрупким.', 'Деталі для вулиці друкуйте з PETG або ASA. PLA розм’якшується на літньому сонці й стає крихким.'),
+  out2: L('Layer lines and joints let water in. Without a rubber gasket and sealed cable glands no printed case is IP65, whatever its page says.', 'Вода проходит по слоям печати и стыкам. Без резинового уплотнителя и герметичных кабельных вводов печатный корпус не будет IP65, что бы ни было написано на его странице.', 'Вода проходить шарами друку та стиками. Без гумового ущільнювача й герметичних кабельних вводів друкований корпус не буде IP65, що б не було написано на його сторінці.'),
+  out3: L('For a node on a mast, a bought IP65 or IP67 junction box with a cable gland is cheaper than a failed print. Print only the insert that holds the board and battery inside it.', 'Для узла на мачте купленная распределительная коробка IP65 или IP67 с кабельным вводом обойдётся дешевле испорченной печати. Напечатайте только вкладыш, который держит в ней плату и аккумулятор.', 'Для вузла на щоглі куплена розподільна коробка IP65 або IP67 з кабельним вводом коштуватиме менше, ніж зіпсований друк. Надрукуйте лише вкладиш, що тримає в ній плату й акумулятор.'),
+  out4: L('Mount the box with its openings facing down, and drill a 2 mm hole at the lowest point so condensation can drain.', 'Ставьте коробку отверстиями вниз и просверлите в самой нижней точке отверстие 2 мм, чтобы стекал конденсат.', 'Ставте коробку отворами донизу й просвердліть у найнижчій точці отвір 2 мм, щоб стікав конденсат.'),
+  out5: L('A lithium cell in a closed box in the sun gets far hotter than the air. Shade it, and check the charging temperature limits of the cell and the charger.', 'Литиевый элемент в закрытой коробке на солнце нагревается намного сильнее воздуха. Притените его и проверьте, при какой температуре элемент и зарядное устройство разрешают зарядку.', 'Літієвий елемент у закритій коробці на сонці нагрівається значно сильніше за повітря. Затініть його й перевірте, за якої температури елемент і зарядний пристрій дозволяють заряджання.'),
+  ab1h: L('Where the models come from', 'Откуда модели', 'Звідки моделі'),
+  ab1: L(`The list holds models from Printables made for the boards in the node planner, as they stood on ${CHECKED}. Each one links to its page, where the files, print settings and the author’s notes are. “Posted prints” counts people who uploaded a photo of their own print: a rough sign that a model works. Nothing here is a copy of anyone’s files.`, `В списке модели с Printables для плат из планировщика узла, данные на ${CHECKED}. Каждая ссылка ведёт на страницу модели: там файлы, настройки печати и заметки автора. «Выложенных отпечатков» — сколько людей загрузили фото своего отпечатка: грубый признак того, что модель удачная. Чужих файлов здесь нет, только ссылки.`, `У списку моделі з Printables для плат із планувальника вузла, дані на ${CHECKED}. Кожне посилання веде на сторінку моделі: там файли, налаштування друку й нотатки автора. «Фото надрукованих копій» — скільки людей завантажили фото своєї надрукованої копії: груба ознака того, що модель вдала. Чужих файлів тут немає, лише посилання.`),
+  ab2h: L('Licences in plain words', 'Лицензии простыми словами', 'Ліцензії простими словами'),
+  ab2: L('Every model can be printed for yourself. Creative Commons licences with NC forbid selling prints, ND forbids sharing changed versions, SA asks that changed versions keep the same licence, and BY asks you to name the author. The Printables Standard Digital File License allows personal use only. Some authors add their own terms in the description, and the list flags those. The model’s own page decides: read it before you sell anything.', 'Любую модель можно напечатать для себя. Лицензии Creative Commons с NC запрещают продавать отпечатки, ND запрещает выкладывать изменённые версии, SA требует выкладывать их под той же лицензией, BY требует указывать автора. Стандартная лицензия Printables (Standard Digital File License) разрешает только личное использование. Некоторые авторы добавляют в описание свои условия, список их отмечает. Решает страница самой модели: прочтите её, прежде чем что-то продавать.', 'Будь-яку модель можна надрукувати для себе. Ліцензії Creative Commons з NC забороняють продавати надруковані копії, ND забороняє викладати змінені версії, SA вимагає викладати їх під тією самою ліцензією, BY вимагає вказувати автора. Стандартна ліцензія Printables (Standard Digital File License) дозволяє лише особисте використання. Деякі автори додають в опис власні умови, список їх позначає. Вирішує сторінка самої моделі: прочитайте її, перш ніж щось продавати.'),
+  ab3h: L('How the generated case is built', 'Как устроен корпус из генератора', 'Як влаштовано корпус із генератора'),
+  ab3: L('The box is a floor, four walls and, with a battery, a low divider between the battery and the board, so wires can pass over it. Inside it is the board plus the play on each side; the lid’s lip goes in above the parts. The USB-C slot is 13 × 7 mm, for the moulding of a cable’s plug, and the SMA hole is 6.5 mm across, for a jack with an 8 mm nut. Each STL file holds a few closed solids that touch; slicers join them.', 'Коробка — это дно, четыре стенки и, если есть аккумулятор, низкая перегородка между ним и платой: провода проходят над ней. Внутри — плата плюс зазор с каждой стороны; ободок крышки входит выше деталей. Прорезь USB-C 13 × 7 мм — под пластиковый корпус штекера кабеля, отверстие SMA 6,5 мм — под разъём с гайкой 8 мм. Каждый STL-файл — несколько замкнутых тел, которые касаются друг друга; слайсер их объединяет.', 'Коробка — це дно, чотири стінки й, якщо є акумулятор, низька перегородка між ним і платою: дроти проходять над нею. Усередині — плата плюс зазор з кожного боку; обідок кришки заходить вище за деталі. Проріз USB-C 13 × 7 мм — під пластиковий корпус штекера кабелю, отвір SMA 6,5 мм — під роз’єм із гайкою 8 мм. Кожен STL-файл — кілька замкнених тіл, що торкаються одне одного; слайсер їх об’єднує.'),
+  ab4h: L('Before you print', 'Перед печатью', 'Перед друком'),
+  ab4: L('Nobody has printed this exact case yet: it is untested until you print it. Print the box first and check the board, the battery and the USB plug before you print the lid. Printers differ, so if the lid is loose or tight, change its play and print the lid again. Hold the board and battery with double-sided foam tape, and never let a lithium cell rest against hot parts or sharp pins.', 'Именно этот корпус ещё никто не печатал: он не проверен, пока вы его не напечатаете. Сначала напечатайте коробку и примерьте плату, аккумулятор и штекер USB, потом печатайте крышку. Принтеры разные: если крышка болтается или туго входит, поменяйте зазор и перепечатайте крышку. Плату и аккумулятор держите на двустороннем вспененном скотче и не давайте литиевому элементу лежать на горячих деталях или острых выводах.', 'Саме цей корпус ще ніхто не друкував: він не перевірений, доки ви його не надрукуєте. Спершу надрукуйте коробку й приміряйте плату, акумулятор і штекер USB, потім друкуйте кришку. Принтери різні: якщо кришка теліпається або туго заходить, змініть зазор і передрукуйте кришку. Плату й акумулятор тримайте на двобічному спіненому скотчі й не давайте літієвому елементу лежати на гарячих деталях або гострих виводах.'),
+};
+
+// Generator fields: allowed range of each number, and the yes/no ones.
+const GNUM = { gl: [10, 200], gw: [10, 200], gh: [2, 60], gbl: [10, 200], gbw: [5, 200], gbh: [2, 60], guz: [0, 60], gux: [-50, 50], gwx: [0, 200], gwy: [0, 200], gww: [5, 200], gwh: [5, 200], gwall: [1.2, 5], gfl: [1.2, 5], gcl: [0, 3], gtape: [0, 5], gtop: [0, 20], gfit: [0, 1] };
+const GBOOL = ['gu', 'gs', 'gwn'];
+const GNAME = {
+  gl: L('Board length', 'Длина платы', 'Довжина плати'), gw: L('Board width', 'Ширина платы', 'Ширина плати'), gh: L('Board height', 'Высота платы', 'Висота плати'),
+  gbl: L('Battery length', 'Длина аккумулятора', 'Довжина акумулятора'), gbw: L('Battery width', 'Ширина аккумулятора', 'Ширина акумулятора'), gbh: L('Battery height', 'Высота аккумулятора', 'Висота акумулятора'),
+  guz: L('USB slot height', 'Высота прорези USB', 'Висота прорізу USB'), gux: L('USB slot offset', 'Смещение прорези USB', 'Зсув прорізу USB'),
+  gwx: L('Window position along', 'Положение окна вдоль', 'Положення вікна вздовж'), gwy: L('Window position across', 'Положение окна поперёк', 'Положення вікна впоперек'),
+  gww: L('Window length', 'Длина окна', 'Довжина вікна'), gwh: L('Window width', 'Ширина окна', 'Ширина вікна'),
+  gwall: L('Wall', 'Стенка', 'Стінка'), gfl: L('Floor and lid', 'Дно и крышка', 'Дно й кришка'), gcl: L('Play around parts', 'Зазор вокруг деталей', 'Зазор навколо деталей'), gtape: L('Foam tape under the parts', 'Вспененный скотч под деталями', 'Спінений скотч під деталями'),
+  gtop: L('Room above the parts', 'Место над деталями', 'Місце над деталями'), gfit: L('Lid play', 'Зазор крышки', 'Зазор кришки'),
+};
+const DIMS = ['gp', 'gl', 'gw', 'gh', 'guz', 'gux', 'gwx', 'gwy', 'gww', 'gwh'];
+const GKEYS = ['gp', 'gb', ...Object.keys(GNUM), ...GBOOL];
+
+const S = { b: 'heltecv3', out: false, bat: '', gps: false, sma: false, sell: false, g: {} };
+const own = (o, k) => k != null && Object.prototype.hasOwnProperty.call(o, k);
+const presetFor = b => (own(PRESETS, b) ? b : b === 'promicro' || b === 'ebytes3' ? 'perf' : 'own');
+const r2 = n => Math.round(n * 100) / 100;
+
+function readHash() {
+  const q = new URLSearchParams(location.hash.slice(1)), b = q.get('b');
+  S.b = BOARDS.some(x => x.id === b) || own(READY, b) ? b : 'heltecv3';
+  S.out = q.get('use') === 'out';
+  S.bat = own(BAT_FILTER, q.get('bat')) ? q.get('bat') : '';
+  for (const k of ['gps', 'sma', 'sell']) S[k] = q.get(k) === '1';
+  S.g = {};
+  for (const k of GKEYS) if (q.has(k)) S.g[k] = q.get(k);
+}
+function save() {
+  const q = new URLSearchParams();
+  q.set('b', S.b);
+  if (S.out) q.set('use', 'out');
+  if (S.bat) q.set('bat', S.bat);
+  for (const k of ['gps', 'sma', 'sell']) if (S[k]) q.set(k, '1');
+  for (const k of GKEYS) if (S.g[k] != null) q.set(k, S.g[k]);
+  history.replaceState(null, '', '#' + q);
+}
+
+// The generator's values: what the link sets, else the board's sizes and plain defaults.
+function genVals() {
+  const g = S.g, gp = own(PRESETS, g.gp) ? g.gp : presetFor(S.b), pr = PRESETS[gp];
+  const gb = own(BATTERIES, g.gb) ? g.gb : pr.batInside ? 'none' : ({ lipo: 'b103450', 18650: 'h18650', '2x18650': 'h2x18650' }[S.bat] || 'none');
+  const bt = BATTERIES[gb], v = { gp, gb, bad: [] };
+  const num = (k, def) => {
+    const raw = g[k];
+    if (raw == null || String(raw).trim() === '') return (v[k] = def);
+    const n = parseFloat(raw), [lo, hi] = GNUM[k];
+    if (!(isFinite(n) && n >= lo && n <= hi)) v.bad.push(k);
+    return (v[k] = isFinite(n) ? n : def);
+  };
+  num('gl', pr.l); num('gw', pr.w); num('gh', pr.h);
+  num('gbl', bt.l || 50); num('gbw', bt.w || 34); num('gbh', bt.h || 10);
+  num('gtape', 1);
+  num('guz', r2(v.gtape + v.gh / 2)); num('gux', 0);
+  num('gww', r2(Math.max(5, Math.min(26, v.gl - 4)))); num('gwh', r2(Math.max(5, Math.min(14, v.gw - 4))));
+  num('gwx', r2(Math.max(0, (v.gl - v.gww) / 2))); num('gwy', r2(Math.max(0, (v.gw - v.gwh) / 2)));
+  num('gwall', 2); num('gfl', 2); num('gcl', 0.5); num('gtop', 1); num('gfit', 0.2);
+  const dflt = { gu: true, gs: S.sma, gwn: false };
+  for (const k of GBOOL) v[k] = own(g, k) ? g[k] === '1' : dflt[k];
+  return v;
+}
+const params = v => ({
+  l: v.gl, w: v.gw, h: v.gh, bat: v.gb === 'none' ? null : { l: v.gbl, w: v.gbw, h: v.gbh }, cl: v.gcl, wall: v.gwall, floor: v.gfl, tape: v.gtape, top: v.gtop,
+  usb: { on: v.gu, off: v.gux, z: v.guz }, sma: v.gs, win: v.gwn ? { x: v.gwx, y: v.gwy, w: v.gww, h: v.gwh } : null, fit: v.gfit,
+});
+
+function buildForm() {
+  const opt = (id, name) => `<option value="${id}"${id === S.b ? ' selected' : ''}>${esc(T(name))}</option>`;
+  $('#b').innerHTML = `<optgroup label="${esc(T(L('Boards that need a case', 'Платы, которым нужен корпус', 'Плати, яким потрібен корпус')))}">${BOARDS.map(b => opt(b.id, b.name)).join('')}</optgroup><optgroup label="${esc(T(L('Ready-made devices', 'Готовые устройства', 'Готові пристрої')))}">${Object.entries(READY).map(([id, n]) => opt(id, n)).join('')}</optgroup>`;
+  $('#b').value = S.b;
+  $('#use').innerHTML = Object.entries(USES).map(([k, u]) => `<button type="button" class="opt" role="radio" data-u="${k}" aria-checked="${(k === 'out') === S.out}"><b>${esc(T(u.name))}</b><small>${esc(T(u.note))}</small></button>`).join('');
+  $('#bat').innerHTML = BAT_ORDER.map(k => `<option value="${k}">${esc(T(BAT_FILTER[k]))}</option>`).join('');
+  $('#bat').value = S.bat;
+  for (const k of ['gps', 'sma', 'sell']) $('#' + k).checked = S[k];
+  const board = BOARDS.find(x => x.id === S.b);
+  $('#gpsBox').hidden = !board || !!board.gps;
+  $('#gp').innerHTML = Object.entries(PRESETS).map(([k, p]) => `<option value="${k}">${esc(T(p.name))}</option>`).join('');
+  $('#gb').innerHTML = Object.entries(BATTERIES).map(([k, b]) => `<option value="${k}">${esc(T(b.name))}</option>`).join('');
+  fillGen();
+}
+// Put the generator's values in its fields; a field being typed in is left alone by the input handler.
+// Fields still at their defaults follow the values they come from (the slot height follows the board's).
+function followGen(typing) {
+  const v = genVals();
+  for (const k of Object.keys(GNUM)) if (k !== typing && S.g[k] == null) $('#' + k).value = String(v[k]);
+}
+function fillGen() {
+  const v = genVals();
+  $('#gp').value = v.gp; $('#gb').value = v.gb;
+  for (const k of Object.keys(GNUM)) $('#' + k).value = S.g[k] != null ? S.g[k] : String(v[k]);
+  for (const k of GBOOL) $('#' + k).checked = v[k];
+}
+
+function render() { renderList(); renderGen(); }
+
+function renderGen() {
+  const v = genVals(), pr = PRESETS[v.gp];
+  $('#gpSrc').innerHTML = pr.batInside ? `${esc(T(L('Sizes from ', 'Размеры: ', 'Розміри: ')))}<a href="${pr.url}" rel="noopener" target="_blank">${esc(T(pr.src))}</a>. ${esc(T(L('They include its 18650 holder, so no battery goes beside it.', 'В них входит держатель 18650, поэтому аккумулятор рядом не нужен.', 'У них входить тримач 18650, тому акумулятор поруч не потрібен.')))}`
+    : pr.src ? `${esc(T(L('Sizes from ', 'Размеры: ', 'Розміри: ')))}${pr.url ? `<a href="${pr.url}" rel="noopener" target="_blank">${esc(T(pr.src))}</a>` : esc(T(pr.src))}.${pr.guess ? ' ' + esc(T(L('Measure the height yourself.', 'Высоту измерьте сами.', 'Висоту виміряйте самі.'))) : ''}${pr.warn ? ' ' + esc(T(pr.warn)) : ''}`
+    : esc(T(L('Type your board’s sizes, measured with calipers.', 'Впишите размеры своей платы, измеренные штангенциркулем.', 'Впишіть розміри своєї плати, виміряні штангенциркулем.')));
+  $('#gbDims').hidden = v.gb === 'none';
+  $('#guDims').hidden = !v.gu;
+  $('#gwDims').hidden = !v.gwn;
+  for (const k of Object.keys(GNUM)) {
+    const e = $('#' + k);
+    if (v.bad.includes(k)) { e.setAttribute('aria-invalid', 'true'); e.setAttribute('aria-describedby', 'genErr'); }
+    else { e.removeAttribute('aria-invalid'); e.removeAttribute('aria-describedby'); }
+  }
+  const n = x => fmt(x, Number.isInteger(x) ? 0 : 1).replace(/^-/, '\u2212'), range = k => `${n(GNUM[k][0])}\u2013${n(GNUM[k][1])}`;
+  let errs = v.bad.map(k => L(`${GNAME[k].en}: ${range(k)} mm.`, `${GNAME[k].ru}: ${range(k)} мм.`, `${GNAME[k].uk}: ${range(k)} мм.`));
+  const m = errs.length ? null : caseModel(params(v));
+  if (m) errs = m.errors;
+  const err = $('#genErr');
+  err.innerHTML = errs.map(e => esc(T(e))).join('<br>');
+  err.hidden = !errs.length;
+  $('#dlBase').disabled = $('#dlLid').disabled = !!errs.length;
+  if (errs.length) { $('#genFig').innerHTML = ''; $('#genOut').innerHTML = ''; $('#genNotes').innerHTML = ''; return; }
+  const o = m.outer, i = m.inner, mm = T(L('mm', 'мм', 'мм'));
+  const grams = (volume(m.base.flat()) + volume(m.lid.flat())) / 1000 * 1.27;
+  const st = [
+    [L('Box, outside', 'Коробка снаружи', 'Коробка ззовні'), `${fmt(o.l, 1)} × ${fmt(o.w, 1)} × ${fmt(o.h, 1)} ${mm}`],
+    [L('Height with the lid on', 'Высота с крышкой', 'Висота з кришкою'), `${fmt(o.h + v.gfl, 1)} ${mm}`],
+    [L('Room inside', 'Место внутри', 'Місце всередині'), `${fmt(i.l, 1)} × ${fmt(i.w, 1)} × ${fmt(i.h, 1)} ${mm}`],
+    [L('Plastic, printed solid', 'Пластика при сплошной печати', 'Пластику за суцільного друку'), `${T(L('about', 'около', 'близько'))} ${fmt(grams, 0)} ${T(L('g of PETG', 'г PETG', 'г PETG'))}`],
+  ];
+  $('#genOut').innerHTML = st.map(([k, x]) => `<div><dt>${esc(T(k))}</dt><dd>${esc(x)}</dd></div>`).join('');
+  const notes = [];
+  if (o.l > 200 || o.w > 200) notes.push(L('It is more than 200 mm long or wide: check that it fits your printer’s bed.', 'Длина или ширина больше 200 мм: проверьте, поместится ли на стол принтера.', 'Довжина чи ширина понад 200 мм: перевірте, чи поміститься на стіл принтера.'));
+  notes.push(L('Untested until you print it: print the box first and try the board, the battery and the USB plug in it before you print the lid.', 'Не проверено, пока не напечатаете: сначала напечатайте коробку и примерьте в ней плату, аккумулятор и штекер USB, потом печатайте крышку.', 'Не перевірено, доки не надрукуєте: спершу надрукуйте коробку й приміряйте в ній плату, акумулятор і штекер USB, потім друкуйте кришку.'));
+  notes.push(L('Print the box floor down and the lid plate down. Neither needs supports.', 'Коробку печатайте дном вниз, крышку — плоской стороной вниз. Поддержки не нужны.', 'Коробку друкуйте дном донизу, кришку — пласким боком донизу. Підтримки не потрібні.'));
+  notes.push(L('Hold the board and the battery with double-sided foam tape. The lid holds by friction: if it is loose, print it again with less play; if tight, with more.', 'Плату и аккумулятор держите на двустороннем вспененном скотче. Крышка держится на трении: если болтается, перепечатайте её с меньшим зазором, если туго — с большим.', 'Плату й акумулятор тримайте на двобічному спіненому скотчі. Кришка тримається на терті: якщо теліпається, передрукуйте її з меншим зазором, якщо туго — з більшим.'));
+  if (v.gb !== 'none') notes.push(L('Use a cell with a protection circuit, and lead its wires over the divider, clear of the lid’s lip, so closing the lid cannot pinch them.', 'Берите элемент со схемой защиты, а провода ведите над перегородкой, в стороне от ободка крышки, чтобы крышка их не пережала.', 'Беріть елемент зі схемою захисту, а дроти ведіть над перегородкою, осторонь обідка кришки, щоб кришка їх не перетиснула.'));
+  if (v.gs) notes.push(L('The SMA jack’s nut tightens from inside: fit the jack before the board goes in.', 'Гайка разъёма SMA затягивается изнутри: поставьте разъём до того, как положите плату.', 'Гайка роз’єму SMA затягується зсередини: поставте роз’єм до того, як покладете плату.'));
+  $('#genNotes').innerHTML = notes.map(n => `<li>${esc(T(n))}</li>`).join('');
+  $('#genFig').innerHTML = drawCase(m, v);
+}
+
+// Top view with the lid off, and the USB end seen from outside.
+function drawCase(m, v) {
+  const o = m.outer, W = v.gwall, k = Math.min(540 / o.l, 240 / o.w), px = 44, py = 34;
+  const X = x => px + x * k, Y = y => py + (o.w - y) * k;
+  const rect = (x0, y0, x1, y1, c) => `<rect class="${c}" x="${X(x0).toFixed(1)}" y="${Y(y1).toFixed(1)}" width="${((x1 - x0) * k).toFixed(1)}" height="${((y1 - y0) * k).toFixed(1)}"/>`;
+  const text = (x, y, s, c = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}"${c ? ` class="${c}"` : ''}>${esc(s)}</text>`;
+  const boardY0 = W + v.gcl, g = [];
+  g.push(text(px, py - 14, T(L('Top view, lid off', 'Вид сверху без крышки', 'Вигляд згори без кришки')), 'cap'));
+  g.push(rect(0, 0, o.l, o.w, 'wall'), rect(W, W, o.l - W, o.w - W, 'in'));
+  g.push(rect(W + v.gcl, boardY0, W + v.gcl + v.gl, boardY0 + v.gw, 'board'));
+  g.push(text(X(W + v.gcl + v.gl / 2), Y(boardY0 + v.gw / 2) + 5, T(L('board', 'плата', 'плата')), 'mid'));
+  if (m.at.divider) {
+    const d = m.at.divider;
+    g.push(rect(W, d.y0, o.l - W, d.y1, 'wall'));
+    g.push(rect(W + v.gcl, d.y1 + v.gcl, W + v.gcl + v.gbl, d.y1 + v.gcl + v.gbw, 'bat'));
+    g.push(text(X(W + v.gcl + v.gbl / 2), Y(d.y1 + v.gcl + v.gbw / 2) + 5, T(L('battery', 'аккумулятор', 'акумулятор')), 'mid'));
+  }
+  if (v.gwn) g.push(rect(W + v.gcl + v.gwx, boardY0 + v.gwy, W + v.gcl + v.gwx + v.gww, boardY0 + v.gwy + v.gwh, 'win'));
+  if (m.at.usb) { g.push(rect(-0.6, m.at.usb.y - SLOT.hw, W + 0.6, m.at.usb.y + SLOT.hw, 'port')); g.push(text(px - 6, Y(m.at.usb.y) + 5, 'USB', 'end')); }
+  if (m.at.sma) { g.push(rect(o.l - W - 0.6, m.at.sma.y - SMA.r, o.l + 0.6, m.at.sma.y + SMA.r, 'port')); g.push(text(X(o.l) + 6, Y(m.at.sma.y) + 5, 'SMA')); }
+  // The USB end from outside: the viewer's right is the box's lower edge.
+  const top = py + o.w * k + 58, lid = v.gfl, H = o.h + lid, ke = Math.min(k, 240 / H, 540 / o.w);
+  const EX = y => px + (o.w - y) * ke, EZ = z => top + (H - z) * ke;
+  const erect = (y0, z0, y1, z1, c) => `<rect class="${c}" x="${EX(y1).toFixed(1)}" y="${EZ(z1).toFixed(1)}" width="${((y1 - y0) * ke).toFixed(1)}" height="${((z1 - z0) * ke).toFixed(1)}"/>`;
+  g.push(text(px, top - 14, T(L('USB end, seen from outside, lid on', 'Торец с USB снаружи, крышка надета', 'Торець з USB ззовні, кришку надіто')), 'cap'));
+  g.push(erect(0, 0, o.w, o.h, 'wall'), erect(0, o.h, o.w, H, 'lid'));
+  g.push(`<line class="lip" x1="${EX(o.w - W).toFixed(1)}" x2="${EX(W).toFixed(1)}" y1="${EZ(m.at.lip.z0).toFixed(1)}" y2="${EZ(m.at.lip.z0).toFixed(1)}"/>`);
+  if (m.at.usb) {
+    const u = m.at.usb;
+    g.push(`<rect class="hole" x="${EX(u.y + SLOT.hw).toFixed(1)}" y="${EZ(u.z + SLOT.hh).toFixed(1)}" width="${(2 * SLOT.hw * ke).toFixed(1)}" height="${(2 * SLOT.hh * ke).toFixed(1)}" rx="${(SLOT.hh * ke).toFixed(1)}"/>`);
+  }
+  const hgt = top + H * ke + 16;
+  const label = T(L(`Case drawing: ${fmt(o.l, 1)} by ${fmt(o.w, 1)} mm, ${fmt(H, 1)} mm tall with the lid`, `Чертёж корпуса: ${fmt(o.l, 1)} на ${fmt(o.w, 1)} мм, высота с крышкой ${fmt(H, 1)} мм`, `Креслення корпусу: ${fmt(o.l, 1)} на ${fmt(o.w, 1)} мм, висота з кришкою ${fmt(H, 1)} мм`));
+  const vw = (px * 2 + Math.max(o.l * k, o.w * ke, 300)).toFixed(0), vh = hgt.toFixed(0);
+  return `<svg viewBox="0 0 ${vw} ${vh}" width="${vw}" height="${vh}" role="img" aria-label="${esc(label)}">${g.join('')}</svg>`;
+}
+
+function download(which) {
+  const v = genVals();
+  if (v.bad.length) return;
+  const m = caseModel(params(v));
+  if (m.errors.length) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([stl(which === 'base' ? m.base : m.lid)], { type: 'model/stl' }));
+  a.download = `case-${v.gp}-${which}.stl`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+const onForm = e => {
+  const t = e.target;
+  if (t.id === 'b' && t.value !== S.b) { S.b = t.value; for (const k of DIMS) delete S.g[k]; buildForm(); }
+  else if (t.id === 'bat') S.bat = t.value;
+  else if (['gps', 'sma', 'sell'].includes(t.id)) S[t.id] = t.checked;
+  else return;
+  fillGen(); save(); render();
+};
+$('#form').addEventListener('input', onForm);
+$('#form').addEventListener('change', onForm);
+$('#use').addEventListener('click', e => {
+  const b = e.target.closest('[data-u]');
+  if (!b) return;
+  S.out = b.dataset.u === 'out';
+  $$('#use .opt').forEach(o => o.setAttribute('aria-checked', String(o === b)));
+  save(); renderList();
+});
+$('#use').addEventListener('keydown', e => {
+  if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) return;
+  const opts = $$('#use .opt'), i = opts.indexOf(document.activeElement);
+  if (i < 0) return;
+  e.preventDefault();
+  const n = opts[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : opts.length - 1)) % opts.length];
+  n.focus(); n.click();
+});
+const onGen = e => {
+  const t = e.target, id = t.id;
+  if (id === 'gp') { if (t.value === S.g.gp) return; for (const k of DIMS) delete S.g[k]; S.g.gp = t.value; fillGen(); }
+  else if (id === 'gb') { if (t.value === S.g.gb) return; for (const k of ['gbl', 'gbw', 'gbh']) delete S.g[k]; S.g.gb = t.value; fillGen(); }
+  else if (GBOOL.includes(id)) S.g[id] = t.checked ? '1' : '0';
+  else if (own(GNUM, id)) { S.g[id] = t.value; followGen(id); }
+  else return;
+  save(); renderGen();
+};
+$('#genForm').addEventListener('input', onGen);
+$('#genForm').addEventListener('change', onGen);
+$('#dlBase').addEventListener('click', () => download('base'));
+$('#dlLid').addEventListener('click', () => download('lid'));
+$('#greset').addEventListener('click', () => { for (const k of DIMS) delete S.g[k]; fillGen(); save(); renderGen(); });
+$('#list').addEventListener('click', e => {
+  const a = e.target.closest('[data-go]');
+  if (!a) return;
+  e.preventDefault();
+  const t = $('#' + a.dataset.go);
+  t.scrollIntoView({ block: 'start' });
+  t.focus({ preventScroll: true });
+});
+addEventListener('hashchange', () => { readHash(); buildForm(); render(); });
+RH.onLang(() => { RH.applyDict(D); buildForm(); render(); });
+
+readHash();
+RH.applyDict(D);
+buildForm();
+render();
+
+}

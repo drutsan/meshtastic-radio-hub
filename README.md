@@ -14,6 +14,7 @@ Pages open in the visitor's browser language (Ukrainian for `uk`, Russian for `r
 | [Path profile](https://drutsan.github.io/meshtastic-radio-hub/lora-path-profile/) | The real terrain between two points with the Earth bulge and the first Fresnel zone: clear, partly blocked or blocked, the diffraction loss (ITU-R P.526 general-path method) and the antenna raise that clears it. Terrain for Ukraine is built in; other areas take Copernicus or SRTM tiles you add. The result opens in the link budget. |
 | [Antenna calculator](https://drutsan.github.io/meshtastic-radio-hub/lora-antenna-calculator/) | Cut lengths for a ground plane, dipole, J-pole and coaxial collinear from the conductor diameter, SWR to mismatch loss (also at the antenna when read through a cable), and which band a whip is for. |
 | [DIY wiring](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-wiring/) | Every wire for 19 DIY builds (nRF52840, ESP32, ESP32-S3, RP2040/RP2350, Raspberry Pi) with 16 radio modules: the E22 TXEN–DIO2 link, the power rail, known pitfalls, and the 28 ready Raspberry Pi radios. |
+| [Printable cases](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-cases/) | 49 checked Printables models for 11 boards, filtered by battery, GPS, SMA antenna and licence (each licence in plain words), and a generator that writes STL files for a plain box with a push-on lid to your own sizes. |
 | [Boot log doctor](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-boot-log-doctor/) | Paste a serial boot log and see why the LoRa radio did or did not start. |
 
 ## Where the numbers come from
@@ -24,6 +25,8 @@ Pages open in the visitor's browser language (Ukrainian for `uk`, Russian for `r
 - Radio horizon and Fresnel zone: ITU-R P.526 and P.530; diffraction loss: the general-path method of ITU-R P.526-16 §4.5 (delta-Bullington with the spherical-Earth loss); shortening factor: the formula for a bare wire or tube from the ARRL Antenna Book (24th edition, chapter 2).
 - Terrain: Copernicus GLO-90 digital surface model (90 m grid), see [Terrain data](#terrain-data).
 - Wiring: pin numbers are read from each build's `variant.h` in the Meshtastic firmware, and Raspberry Pi pins from `bin/config.d/*.yaml`; the commit is recorded in `pages/meshtastic-wiring/src/2-pins.js`.
+
+- Cases: models, licences and print counts are read from Printables on the date set in `pages/meshtastic-cases/src/1-data.js`; board sizes come from the makers' pages, each linked on the page.
 
 Each page lists its own sources. Results are starting points: check them against your hardware and your local rules.
 

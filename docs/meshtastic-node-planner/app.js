@@ -413,7 +413,10 @@ function bom(b, fam, calc) {
   if (need('gps') && b.gps === 'opt') P.push([L('GPS module', 'GPS-модуль', 'GPS-модуль'), b.gpsAdd, null]);
   if (need('screen') && b.screen === 'opt') P.push([L('Screen', 'Экран', 'Екран'), b.screenAdd, null]);
   if (outdoor && !b.rugged) P.push([L('Weatherproof box, IP65 or better', 'Герметичный корпус, IP65 или выше', 'Герметичний корпус, IP65 або вище'), L('Cable glands, a breathable vent against condensation, a clamp for the mast.', 'Кабельные вводы, дышащий клапан от конденсата, хомут на мачту.', 'Кабельні вводи, дихальний клапан від конденсату, хомут на щоглу.'), null]);
-  if (portable && b.kind !== 'ready') P.push([L('Case', 'Корпус', 'Корпус'), L(`Printed or bought for this board: search "${b.name}" on Printables or in the maker's shop.`, `Напечатанный или купленный под эту плату: ищите «${b.name}» на Printables или в магазине производителя.`, `Надрукований або куплений під цю плату: шукайте «${b.name}» на Printables або в магазині виробника.`), null]);
+  if (portable && b.kind !== 'ready') {
+    const href = `../meshtastic-cases/#b=${b.id}`; // the fourth field marks a part whose text holds a link
+    P.push([L('Case', 'Корпус', 'Корпус'), L(`Printed for this board: the <a href="${href}">cases page</a> lists models that fit it, with their licences, and makes a plain box to your sizes.`, `Напечатанный под эту плату: на <a href="${href}">странице корпусов</a> — подходящие модели с их лицензиями и простая коробка под ваши размеры.`, `Надрукований під цю плату: на <a href="${href}">сторінці корпусів</a> — моделі, що пасують, з їхніми ліцензіями, і проста коробка під ваші розміри.`), null, true]);
+  }
   if (b.kind === 'diy') P.push([L('Wire, header pins, soldering iron', 'Провода, штыревые разъёмы, паяльник', 'Проводи, штирові роз’єми, паяльник'), b.wiring, null]);
   if (b.cable) P.push([L('Cable', 'Кабель', 'Кабель'), b.cable, null]); else P.push([L('USB-C data cable', 'Кабель USB-C с передачей данных', 'Кабель USB-C з передаванням даних'), L('For flashing and charging.', 'Для прошивки и зарядки.', 'Для прошивки й заряджання.'), L('Some cables only charge; with one of those the flasher sees no device.', 'Некоторые кабели только заряжают; с таким флешер не увидит устройство.', 'Деякі кабелі лише заряджають; із таким флешер не побачить пристрій.')]);
   return P;
@@ -531,7 +534,7 @@ function render() {
   $('#alts').innerHTML = altList.length ? `<h3>${esc(T(UI.altH))}</h3>` + altList.map(j => `<div class="alt"><div><b>${esc(j.b.name)}</b><p>${esc(T(j.b.note))}</p></div><button class="btn" type="button" data-pick="${esc(j.b.id)}">${esc(T(j === fit[0] && picked ? UI.backTop : UI.use))}</button></div>`).join('') : '';
   const calc = power(b);
   const P = bom(b, fam, calc);
-  $('#parts').innerHTML = P.map(([t, d, w]) => `<li><b>${esc(T(t))}</b><span>${esc(T(d))}</span>${w ? `<em>${esc(T(w))}</em>` : ''}</li>`).join('');
+  $('#parts').innerHTML = P.map(([t, d, w, h]) => `<li><b>${esc(T(t))}</b><span>${h ? T(d) : esc(T(d))}</span>${w ? `<em>${esc(T(w))}</em>` : ''}</li>`).join('');
   $('#steps').innerHTML = steps(b, r).map(([t, d]) => `<li><b>${esc(T(t))}</b><span>${T(d)}</span></li>`).join('');
   for (const [id, v] of [['#ma', calc.ma], ['#sun', S.sun], ['#days', S.days]]) if (document.activeElement !== $(id)) { $(id).value = v; markPow(id.slice(1), ''); }
   $('#maNote').textContent = S.ma == null ? T(b.lp ? UI.pow.lowNote : UI.pow.hiNote)(calc.ma) : '';
@@ -548,7 +551,7 @@ function render() {
         `<p>${esc(T(UI.pow.cells)(calc.cells))}. ${esc(T(UI.pow.life)(T(UI.pow.days)(calc.life)))}</p><p>${esc(T(UI.pow.assume))}</p>`
       : `<p>${esc(own ? T(UI.pow.charge)(b.name, b.mah.toLocaleString(lang), T(UI.pow.days)(b.mah * 0.8 / calc.ma / 24)) : T(UI.pow.life)(T(UI.pow.days)(calc.life)))}</p><p>${esc(T(UI.pow.assumeBatt))}</p>`);
   $('#powerband').hidden = !['solar', 'base', 'home'].includes(S.u) && !S.m.includes('lp') && S.u !== 'tracker';
-  window._text = () => [`Meshtastic node plan · ${r[0]} (${r[1]}–${r[2]} MHz) · ${T(USES.find(x => x[0] === S.u)[1])}`, '', `${b.name} — ${T(b.ver?.[fam] ?? FAM[fam])}`, `${T(b.pio ? UI.f_pio : UI.f_flash)}: ${b.pio ? b.flash : flashText(b)}`, '', T(UI.partsH) + ':', ...P.map(([t, d], i) => `${i + 1}. ${T(t)} — ${T(d)}`), '', T(UI.stepsH) + ':', ...steps(b, r).map(([t, d], i) => `${i + 1}. ${T(t)}: ${T(d).replace(/<[^>]+>/g, '')}`), '', location.href].join('\n');
+  window._text = () => [`Meshtastic node plan · ${r[0]} (${r[1]}–${r[2]} MHz) · ${T(USES.find(x => x[0] === S.u)[1])}`, '', `${b.name} — ${T(b.ver?.[fam] ?? FAM[fam])}`, `${T(b.pio ? UI.f_pio : UI.f_flash)}: ${b.pio ? b.flash : flashText(b)}`, '', T(UI.partsH) + ':', ...P.map(([t, d, , h], i) => `${i + 1}. ${T(t)} — ${h ? T(d).replace(/<[^>]+>/g, '') : T(d)}`), '', T(UI.stepsH) + ':', ...steps(b, r).map(([t, d], i) => `${i + 1}. ${T(t)}: ${T(d).replace(/<[^>]+>/g, '')}`), '', location.href].join('\n');
   table(top, fit, fam);
   $('#jumpT').textContent = `${T(UI.best)}: ${b.name}`;
   jump();

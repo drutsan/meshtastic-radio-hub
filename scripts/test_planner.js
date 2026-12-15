@@ -218,5 +218,16 @@ t('pairing: a board with an optional screen gives both PIN cases', () => {
   for (const l of ['ru', 'uk']) ok(/123456/.test(pair[1][l]), pair[1][l]);
 });
 
+t('a portable dev board links its case item to the cases page with the board chosen, and copies it as plain text', () => {
+  plan('EU_868', 'pocket', 'kit'); S.pick = 't114'; render();
+  ok(html('#parts').includes('<a href="../meshtastic-cases/#b=t114">'), html('#parts'));
+  const copied = window._text();
+  ok(/Case — /.test(copied) && !/<a /.test(copied), copied);
+});
+t('a ready-made device gets no case item', () => {
+  plan('EU_868', 'pocket', 'ready'); S.pick = 'techo'; render();
+  ok(!html('#parts').includes('meshtastic-cases'), html('#parts'));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
