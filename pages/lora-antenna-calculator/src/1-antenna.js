@@ -183,7 +183,7 @@ function figure(d) {
   return `<svg viewBox="0 0 320 300" role="img" aria-label="${esc(T(TYPES[S.t].name))}">${g}</svg>`;
 }
 
-function regionsAt(f) { return regionsFor('28').filter(r => f >= r.a && f <= r.b).map(r => r.code); }
+function regionsAt(f) { return regionsAll().filter(r => f >= r.a && f <= r.b).map(r => r.code); }
 
 // What became of an old link's k: the diameter that gives it, or the nearest one the field takes
 function oldKNote(l) {
@@ -345,7 +345,7 @@ function buildForm() {
   $('#f').value = S.f;
   $('#region').innerHTML = `<option value="">${esc(T(L('— my own frequency —', '— своя частота —', '— власна частота —')))}</option>` + regionsAll().map(r =>
     `<option value="${r.code}"${r.code === S.reg ? ' selected' : ''}>${r.code} — ${fmt(defaultFreq(r.code), 3)} ${MHZ()}${r.tag ? ` · ${esc(T(r.tag))}` : ''}</option>`).join('');
-  $('#types').innerHTML = Object.entries(TYPES).map(([k, t]) => `<button type="button" class="opt" role="radio" data-t="${k}" aria-checked="${k === S.t}"><b>${esc(T(t.name))}</b><small>${esc(T(t.note))}</small></button>`).join('');
+  $('#types').innerHTML = Object.entries(TYPES).map(([k, t]) => `<button type="button" class="opt" role="radio" data-t="${k}" aria-checked="${k === S.t}" tabindex="${k === S.t ? 0 : -1}"><b>${esc(T(t.name))}</b><small>${esc(T(t.note))}</small></button>`).join('');
   $('#d').value = S.d;
   $('#cable').innerHTML = Object.entries(CABLES).map(([k, [vf, name]]) => `<option value="${esc(k)}"${k === S.cab ? ' selected' : ''}>${esc(T(name))}${vf ? ` · VF ${fmt(vf, 2)}` : ''}</option>`).join('');
   $('#vf').value = S.vf; $('#seg').value = S.seg;
@@ -387,7 +387,7 @@ $('#types').addEventListener('click', e => {
   const b = e.target.closest('[data-t]');
   if (!b) return;
   S.t = b.dataset.t;
-  $$('#types .opt').forEach(o => o.setAttribute('aria-checked', String(o === b)));
+  $$('#types .opt').forEach(o => { o.setAttribute('aria-checked', String(o === b)); o.tabIndex = o === b ? 0 : -1; });
   render();
 });
 $('#types').addEventListener('keydown', e => {

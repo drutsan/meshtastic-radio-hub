@@ -82,9 +82,11 @@ const bulge = (d1, d2) => d1 * d2 / (12.742 * 4 / 3);
 const fresnel = (d1, d2, f) => 17.32 * Math.sqrt(d1 * d2 / ((f / 1000) * (d1 + d2)));
 
 const REGS = regionsAll().filter(r => r.b < 1000);
+// UA_868 is in firmware 2.7 only, so it gets 2.7's presets; every other region gets 2.8's list.
+const presetsOf = r => regionPresets(r, r.only27 ? '27' : '28');
 const regDefault = code => radioPlan({ fw: '28', region: code, usePreset: true, preset: REGION[code].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' });
 const defRegion = DEFAULT_REGION;
-const DEFAULTS = { r: defRegion, p: '', f: 0, chip: 'sx126x', sens: -130, tx: 22, ham: false, ga: 2, gb: 2, ha: 2, hb: 10, ca: '', cb: '', la: 0, lb: 0, na: 0, nb: 0, d: 5, tl: null };
+const DEFAULTS = { r: defRegion, p: '', f: 0, chip: 'sx126x', sens: -130, tx: 22, ham: false, ga: 2, gb: 2, ha: 2, hb: 10, ca: '', cb: '', la: 0, lb: 0, na: 0, nb: 0, d: 5, tl: null, pp: '' };
 const S = { ...DEFAULTS };
 // Number fields and their limits; a value outside them, typed or in the URL, is kept here and not used
 const NUMS = { f: [137, 1000], sens: [-160, -80], tx: [0, 36], ga: [-10, 20], gb: [-10, 20], ha: [0.5, 500], hb: [0.5, 500], la: [0, 200], lb: [0, 200], na: [0, 10], nb: [0, 10], d: [0.05, 500] };
@@ -97,7 +99,7 @@ function setNum(k, v) {
 }
 function fixDefaults() {
   const r = REGION[S.r];
-  if (!regionPresets(r, '28').includes(S.p)) S.p = r.def;
+  if (!presetsOf(r).includes(S.p)) S.p = r.def;
   if (!S.f) S.f = +regDefault(S.r).freq.toFixed(3);
 }
 // The chip's own ceiling after the region's (limitPower in RF95Interface and SX126x/LR11x0/LR20x0Interface): 20 dBm on
@@ -123,6 +125,9 @@ function readHash() {
   // Terrain loss handed over by the path profile (dB); it only holds for the distance, heights and frequency it came with.
   const tl = q.get('tl');
   if (tl !== null && tl !== '' && isFinite(+tl) && +tl >= 0 && +tl <= 150 && !['d', 'ha', 'hb', 'f'].some(k => k in badNums)) S.tl = +tl;
+  // pp: the path profile's own address for that path, so the links back reopen it. Only ever put after '#'.
+  const pp = q.get('pp');
+  if (S.tl !== null && pp && pp.length <= 600) S.pp = pp;
   if (!q.has('tx') || 'tx' in badNums) S.tx = txDefault(S.r, S.chip);
   fixDefaults();
 }
@@ -321,8 +326,9 @@ function renderPath() {
     [L('Worst clearance', 'Худший просвет', 'Найгірший просвіт'), worst.r >= 1 ? T(L('full zone clear', 'зона свободна полностью', 'зона повністю вільна')) : `${fmt(Math.max(worst.r, -9.99) * 100, 0)}% ${T(L('of the zone', 'зоны', 'зони'))}`],
   ]);
   $('#pathHint').textContent = T(S.tl === null ? D.pathHint : L('Flat ground with the curve of the Earth (k = 4/3). The path profile drew this path over the real ground; this picture is only the flat-ground reference.', 'Ровная земля с учётом кривизны Земли (k = 4/3). Профиль трассы построил эту трассу по реальному рельефу; эта картинка — только сравнение с ровной землёй.', 'Рівна земля з урахуванням кривини Землі (k = 4/3). Профіль траси побудував цю трасу за реальним рельєфом; ця картинка — лише порівняння з рівною землею.'));
+  $('#terrA').href = '../lora-path-profile/' + (S.pp ? '#' + S.pp : '');
   if (S.tl !== null) {
-    const link = `<a href="../lora-path-profile/">${esc(T(L('path profile', 'профиле трассы', 'профілі траси')))}</a>`;
+    const link = `<a href="../lora-path-profile/${S.pp ? '#' + esc(S.pp) : ''}">${esc(T(L('path profile', 'профиле трассы', 'профілі траси')))}</a>`;
     $('#pnotes').innerHTML = S.tl > 0
       ? callout('warn', T(L(`<b>Terrain checked in the ${link}.</b> Its diffraction loss over that terrain, ${dB(S.tl)}, is in the path loss above. Change the distance, a height or the frequency here and it no longer applies.`, `<b>Рельеф проверен в ${link}.</b> Дифракционные потери на этом рельефе, ${dB(S.tl)}, уже входят в потери на трассе выше. Если изменить здесь расстояние, высоту или частоту, они перестают действовать.`, `<b>Рельєф перевірено в ${link}.</b> Дифракційні втрати на цьому рельєфі, ${dB(S.tl)}, уже входять у втрати на трасі вище. Якщо змінити тут відстань, висоту чи частоту, вони перестають діяти.`)))
       : callout('ok', T(L(`<b>Terrain checked in the ${link}.</b> No obstacle loss over the real ground for these heights, so the flat-ground warnings do not apply.`, `<b>Рельеф проверен в ${link}.</b> Для этих высот препятствия на реальном рельефе не добавляют потерь, так что предупреждения для ровной земли не нужны.`, `<b>Рельєф перевірено в ${link}.</b> Для цих висот перешкоди на реальному рельєфі не додають втрат, тож попередження для рівної землі не потрібні.`)));
@@ -339,7 +345,7 @@ function renderCmp() {
   const reg = REGION[S.r];
   $('#cmpH').textContent = T(L(`Presets in ${reg.code}`, `Пресеты в ${reg.code}`, `Пресети в ${reg.code}`));
   const heads = [L('Preset', 'Пресет', 'Пресет'), L('Sensitivity', 'Чувствительность', 'Чутливість'), L('Link budget', 'Энергетика', 'Енергетика'), L(`Margin at ${km(S.d)}`, `Запас на ${km(S.d)}`, `Запас на відстані ${km(S.d)}`), L('Free space, 10 dB reserve', 'Своб. простр., запас 10 дБ', 'Вільний простір, запас 10 дБ')];
-  const rows = regionPresets(reg, '28').map(k => {
+  const rows = presetsOf(reg).map(k => {
     const c = calc(k);
     const cells = !c.chk.ok ? [`<b>${PRESETS[k].name}</b>`, '—', '—', `<span class="fine">${esc(T(L('not on this chip', 'не на этом чипе', 'не на цьому чипі')))}</span>`, '—']
       : [`<b>${PRESETS[k].name}</b>`, dBm(c.sens) + (c.chk.top ? ` <span class="fine">${esc(T(L('extrapolated', 'экстраполяция', 'екстраполяція')))}</span>` : '')
@@ -364,7 +370,7 @@ function renderCoax() {
 function buildForm() {
   const reg = REGION[S.r];
   $('#region').innerHTML = REGS.map(r => `<option value="${r.code}"${r.code === S.r ? ' selected' : ''}>${r.code} — ${esc(T(r.label))}</option>`).join('');
-  $('#preset').innerHTML = regionPresets(reg, '28').map(k => `<option value="${k}"${k === S.p ? ' selected' : ''}>${PRESETS[k].name}</option>`).join('');
+  $('#preset').innerHTML = presetsOf(reg).map(k => `<option value="${k}"${k === S.p ? ' selected' : ''}>${PRESETS[k].name}</option>`).join('');
   $('#chip').innerHTML = Object.entries(CHIPS).map(([k, c]) => `<option value="${k}"${k === S.chip ? ' selected' : ''}>${esc(T(c.name))}</option>`).join('');
   const cab = sel => `<option value=""${sel === '' ? ' selected' : ''}>${esc(T(L('none', 'нет', 'немає')))}</option>` + COAX.map(c => `<option${c.name === sel ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
   $('#ca').innerHTML = cab(S.ca); $('#cb').innerHTML = cab(S.cb);
@@ -379,6 +385,7 @@ function save() {
   if (S.chip === 'custom') p.set('sens', S.sens);
   for (const k of ['ca', 'cb', 'la', 'lb', 'na', 'nb']) if (S[k]) p.set(k, S[k]);
   if (S.tl !== null) p.set('tl', S.tl);
+  if (S.tl !== null && S.pp) p.set('pp', S.pp);
   if (S.ham) p.set('ham', '1');
   history.replaceState(null, '', '#' + p.toString());
 }
@@ -387,7 +394,7 @@ $('#form').addEventListener('submit', e => e.preventDefault());
 $('#form').addEventListener('input', e => {
   const t = e.target;
   if (!NUMS[t.id]) return;
-  if (setNum(t.id, t.value) && ['d', 'ha', 'hb', 'f'].includes(t.id)) S.tl = null;
+  if (setNum(t.id, t.value) && ['d', 'ha', 'hb', 'f'].includes(t.id)) { S.tl = null; S.pp = ''; }
   render();
 });
 $('#form').addEventListener('change', e => {
@@ -395,7 +402,7 @@ $('#form').addEventListener('change', e => {
   if (t.id === 'region') {
     // A power still at the old region's default moves to the new one's; a power typed by hand stays, under the new cap.
     const atDefault = S.tx === txDefault(S.r, S.chip);
-    S.r = t.value; S.p = ''; S.f = 0; S.tl = null;
+    S.r = t.value; S.p = ''; S.f = 0; S.tl = null; S.pp = '';
     if (atDefault) S.tx = txDefault(S.r, S.chip); else if (!S.ham) S.tx = Math.min(REGION[S.r].pow, S.tx);
     delete badNums.f; fixDefaults(); buildForm();
   }

@@ -340,5 +340,13 @@ t('a J-pole spaced wider than Cebik’s models says to start the tap at C and mo
   ok(!/NaN|undefined/.test(html('#cut') + html('#notes')), html('#cut'));
 });
 
+t('a frequency in UA_868 finds that region, which only firmware 2.7 has', () => { ok(regionsAt(868.3).includes('UA_868'), regionsAt(868.3).join()); });
+
+t('the antenna type group is one Tab stop and is named by its legend', () => {
+  const h = html('#types'), stops = (h.match(/tabindex="0"/g) || []).length, rest = (h.match(/tabindex="-1"/g) || []).length;
+  ok(stops === 1 && rest === Object.keys(TYPES).length - 1 && /aria-checked="true" tabindex="0"/.test(h), h.slice(0, 300));
+  ok(/<legend[^>]*id="typeL"[^>]*>[\s\S]*id="types" role="radiogroup" aria-labelledby="typeL"/.test(readFile('pages/lora-antenna-calculator/body.html')), 'aria-labelledby');
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

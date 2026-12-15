@@ -320,5 +320,19 @@ t('p=constructor or __proto__ falls back to the region default preset', () => {
   for (const k of ['constructor', '__proto__']) { go('#r=EU_433&p=' + k); eq(S.p, REGION.EU_433.def); }
 });
 
+t('UA_868 offers only the presets firmware 2.7 has', () => { go('#r=UA_868'); const ks = [...html('#preset').matchAll(/value="([A-Z_]+)"/g)].map(m => m[1]); ok(ks.length > 3 && ks.every(k => !PRESETS[k].since), ks.join()); });
+
+t('the path profile hands over its own address as pp, and the links back reopen that path', () => {
+  go('#r=UA_433&d=12.30&ha=2&hb=10&tl=7.0&pp=' + encodeURIComponent('a=50.45,30.52&b=50.40,30.70&ha=2&hb=10'));
+  eq(S.pp, 'a=50.45,30.52&b=50.40,30.70&ha=2&hb=10');
+  ok(/href="..\/lora-path-profile\/#a=50.45,30.52(&amp;|&)b=50.40,30.70/.test(html('#pnotes')), html('#pnotes'));
+  eq(RH.$('#terrA').href, '../lora-path-profile/#a=50.45,30.52&b=50.40,30.70&ha=2&hb=10');
+  ok(new URLSearchParams(location.hash.slice(1)).get('pp') === S.pp, location.hash);
+  RH.$('#d').value = '20'; fire('input', '#form', { target: { id: 'd', value: '20' } });
+  ok(S.tl === null && !S.pp && !/pp=/.test(location.hash), location.hash);
+  eq(RH.$('#terrA').href, '../lora-path-profile/');
+  go('#r=UA_433&pp=a%3D1'); ok(!S.pp, 'pp without tl is dropped');
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

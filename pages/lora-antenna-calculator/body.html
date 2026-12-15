@@ -3,7 +3,7 @@
     <h2 class="panel-h" data-i="setH">Your antenna</h2>
     <label class="field"><span data-i="freq">Frequency, MHz</span><input id="f" type="number" min="100" max="2500" step="0.001" inputmode="decimal"><small class="callout bad" id="fErr" hidden></small><small id="fnote"></small></label>
     <label class="field"><span data-i="fromRegion">Or take the default channel of a region</span><select id="region"></select></label>
-    <fieldset><legend data-i="type">Antenna</legend><div class="opts" id="types" role="radiogroup"></div></fieldset>
+    <fieldset><legend data-i="type" id="typeL">Antenna</legend><div class="opts" id="types" role="radiogroup" aria-labelledby="typeL"></div></fieldset>
     <label class="field"><span data-i="dia">Wire or tube diameter, mm</span><input id="d" type="number" min="0.2" max="25" step="0.1" inputmode="decimal"><small class="callout bad" id="dErr" hidden></small><small id="knote"></small><small data-i="diaHint">Sets the shortening factor k: the thicker the conductor, the shorter its resonant length. k comes from the ARRL Antenna Book formula for bare wire and tube; insulated wire resonates a little shorter still. Cut a little long and trim while you watch the SWR.</small></label>
     <div id="cocoOpts" hidden>
       <label class="field"><span data-i="cable">Coax for the segments</span><select id="cable"></select></label>
