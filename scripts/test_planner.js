@@ -321,6 +321,14 @@ t('the channel step: nodes hear by frequency and preset, read by channel name an
   for (const r of ['EU_433', 'UA_433']) { plan(r, 'pocket', 'ready'); const k = T(stepOf(/Keep the preset/)); ok(/^LongFast and the channels the QR code set/.test(k) && !/default channel/.test(k), k); }
   plan('EU_868', 'pocket', 'ready'); ok(/^LongFast and the default channel/.test(T(stepOf(/Keep the preset/))), T(stepOf(/Keep the preset/)));
 });
+t('the Wi-Fi step sends people to the hosted web client (2.7 serves none on the node) and names the settings section as each app does', () => {
+  for (const [l, menu, wrong] of [['en', 'Network settings', /настройках Network/], ['ru', 'настройках «Сеть»', /настройках Network/], ['uk', 'налаштуваннях «Мережа»', /налаштуваннях Network/]]) {
+    lang = l; plan('EU_433', 'home', 'kit');
+    const w = T(stepOf(/^Wi-Fi/));
+    ok(w.includes('client.meshtastic.org') && !/open http:\/\/meshtastic\.local|на http:\/\/meshtastic\.local/.test(w) && w.includes(menu) && !wrong.test(w), l + ': ' + w);
+  }
+  lang = 'en';
+});
 
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
