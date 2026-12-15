@@ -483,5 +483,82 @@ t('critical error 7 from the radio chip keeps its own card', () => {
   ok(!find(F, /preset does not fit/), list(F));
 });
 
+// ---- 15. TCXO_OPTIONAL builds try the TCXO, then the crystal ----
+// v2.7.26 src/mesh/RadioInterface.cpp:357-373 "No SX1262 radio with TCXO, Vref %fV", "SX1262 init success, XTAL, Vref 0.0V";
+// v2.5.10 src/main.cpp:962-981 "Failed to find SX1262 radio with TCXO, Vref %f V", "SX1262 Radio init succeeded, XTAL, Vref %f V",
+// :951 "SX1262 Radio init succeeded, using SX1262 radio".
+const I = s => 'INFO  | ??:??:?? 1 ' + s, W = s => 'WARN  | ??:??:?? 1 ' + s, DB = s => 'DEBUG | ??:??:?? 1 ' + s;
+t('a TCXO_OPTIONAL build that found a crystal on its second try is fine', () => {
+  const { P, F } = D(log(I('S:B:43,2.7.15.567b8ea,nrf52_promicro_diy_tcxo,meshtastic/firmware'),
+    DB('SX126X_DIO3_TCXO_VOLTAGE defined, using DIO3 as TCXO reference voltage at 1.800000 V'), I('SX126x init result -707'),
+    W('No SX1262 radio with TCXO, Vref 1.800000V'),
+    DB('SX126X_DIO3_TCXO_VOLTAGE not defined, not using DIO3 as TCXO reference voltage'), I('SX126x init result 0'),
+    I('SX1262 init success, XTAL, Vref 0.0V')));
+  eq(faults(F).length, 0);
+  const f = find(F, /second try/); ok(f && f.sev === 'ok' && /crystal/.test(f.means.en), list(F));
+  eq(P.fx.radio, 'SX1262 · XTAL');
+});
+t('2.5.x "Radio init succeeded" is a radio that started', () => {
+  const a = D(log(I('SX126x init result 0'), I('SX1262 Radio init succeeded, using SX1262 radio')));
+  ok(find(a.F, /SX1262 radio started/), list(a.F));
+  const b = D(log(I('S:B:39,2.5.10.0fc5c9b'), I('SX126x init result -707'), W('Failed to find SX1262 radio with TCXO, Vref 1.800000 V'),
+    I('SX126x init result 0'), I('SX1262 Radio init succeeded, XTAL, Vref 1.800000 V')));
+  eq(faults(b.F).length, 0); eq(b.P.fx.radio, 'SX1262 · XTAL');
+});
+
+// ---- 16. -703 names the voltages RadioLib accepts ----
+// RadioLib 7.6.0 src/modules/SX126x/SX126x_config.cpp SX126x::setTCXO: 1.6, 1.7, 1.8, 2.2, 2.4, 2.7, 3.0, 3.3 V, else -703.
+t('-703 lists the eight TCXO voltages', () => {
+  const { F } = D(log(I('SX126x init result -703'), W('No SX1262 radio')));
+  const f = find(F, /TCXO voltage/); ok(f, list(F));
+  ok(f.todo[0].en.includes('1.6, 1.7, 1.8, 2.2, 2.4, 2.7, 3.0 or 3.3 V'), f.todo[0].en);
+  ok(f.todo[0].ru.includes('1,6; 1,7; 1,8; 2,2; 2,4; 2,7; 3,0 или 3,3 В') && f.todo[0].uk.includes('1,6; 1,7; 1,8; 2,2; 2,4; 2,7; 3,0 або 3,3 В'), f.todo[0].uk);
+  for (const l of ['en', 'ru', 'uk']) { setLang(l); renderRef(); ok(!/1[.,]6–3[.,]3/.test(String(RH.$('#rl').innerHTML)), l); }
+  setLang('en');
+});
+
+// ---- 17. STM32WL: the TCXO is fixed in its interface ----
+// v2.7.26 src/mesh/STM32WLE5JCInterface.cpp: "#if (!defined(_VARIANT_RAK3172_)) setTCXOVoltage(1.7);", then lora.begin().
+t('STM32WL -707 advice points to STM32WLE5JCInterface.cpp', () => {
+  const { F } = D(log(I('STM32WLx init result -707'), I('Frequency set to 869.525000'), W('No STM32WL radio')));
+  const f = find(F, /oscillator/); ok(f, list(F));
+  const todo = f.todo.map(x => x.en).join(' ');
+  ok(/STM32WLE5JCInterface\.cpp/.test(todo) && /1\.7 V/.test(todo), todo);
+  ok(!/SX126X_DIO3_TCXO_VOLTAGE|TCXO_OPTIONAL/.test(todo), todo);
+});
+
+// ---- 18. init result 0, then a set-up step fails ----
+// v2.7.26 src/mesh/SX126xInterface.cpp:103-136: "SX126x init result %d" (begin), then setCurrentLimit: "Current limit set result %d",
+// setDio2AsRfSwitch: "Set DIO2 as %sRF switch, result: %d", setCRC; init() returns res == RADIOLIB_ERR_NONE.
+t('a set-up step that fails after init result 0 is the probe result', () => {
+  const { P, F } = D(log(I('SX126x init result 0'), I('Frequency set to 869.525000'), DB('Current limit set to 140.000000'),
+    DB('Current limit set result -705'), W('No SX1262 radio'), 'ERROR | ??:??:?? 1 NOTE! Record critical error 3 at src/main.cpp:1036'));
+  eq(probes(P), ['SX1262 -705']);
+  const f = find(F, /held BUSY too long/); ok(f && f.ev.includes(3), list(F));
+  eq(probes(D(log(I('SX126x init result 0'), DB('Set DIO2 as RF switch, result: -706'), W('No SX1262 radio'))).P), ['SX1262 -706']);
+});
+t('init result 0 and then "No radio" without a reason still gets a finding', () => {
+  const { F } = D(log(I('SX126x init result 0'), W('No SX1262 radio'), 'ERROR | ??:??:?? 1 NOTE! Record critical error 3 at src/main.cpp:1036'));
+  const f = find(F, /answered, then its set-up failed/); ok(f && f.sev === 'fault' && f.todo.length, list(F));
+});
+
+// ---- 19. meshtasticd (Linux) ----
+// v2.7.26 src/platform/portduino/PortduinoGlue.h loraModules: "sx1262", "sx1268", "lr1121"…; RadioInterface.cpp:273
+// "Activate %s radio on SPI port %s", :289 "No %s radio", :293 "%s init success"; PortduinoGlue.cpp:817 Lora: DIO3_TCXO_VOLTAGE.
+t('meshtasticd lower-case radio names are read', () => {
+  const { P, F } = D(log(I('S:B:37,2.7.26.54e0d8d,native,meshtastic/firmware'), DB('Activate sx1262 radio on SPI port /dev/spidev0.0'),
+    DB('SX126X_DIO3_TCXO_VOLTAGE defined, using DIO3 as TCXO reference voltage at 1.800000 V'), I('SX126x init result 0'), I('sx1262 init success')));
+  eq(P.fx.radio, 'SX1262 · TCXO'); ok(find(F, /SX1262 radio started/), list(F));
+});
+t('meshtasticd -707 advice points to config.yaml', () => {
+  const { P, F } = D(log(I('S:B:37,2.7.26.54e0d8d,native,meshtastic/firmware'), DB('Activate sx1268 radio on SPI port /dev/spidev0.0'),
+    DB('SX126X_DIO3_TCXO_VOLTAGE not defined, not using DIO3 as TCXO reference voltage'), I('SX126x init result -707'), W('No sx1268 radio')));
+  eq(probes(P), ['SX1268 -707']);
+  const todo = find(F, /oscillator/).todo.map(x => x.en).join(' ');
+  ok(/config\.yaml/.test(todo) && /DIO3_TCXO_VOLTAGE/.test(todo) && !/variant\.h|TCXO_OPTIONAL/.test(todo), todo);
+  const spi = find(D(log(I('S:B:37,2.7.26.54e0d8d,native-tft,meshtastic/firmware'), I('SX126x init result -2'), W('No sx1262 radio'))).F, /Nothing on the SPI bus/);
+  ok(/config\.yaml/.test(spi.todo[0].en), spi.todo[0].en);
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

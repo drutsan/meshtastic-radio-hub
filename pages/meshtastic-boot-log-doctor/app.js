@@ -77,7 +77,8 @@ const RL = {
   '-28': ['NULL_POINTER', {en: 'Internal error: null pointer.', ru: 'Внутренняя ошибка: нулевой указатель.', uk: 'Внутрішня помилка: нульовий вказівник.'}],
   '-701': ['INVALID_CRC_CONFIGURATION', {en: 'CRC settings not accepted.', ru: 'Настройки CRC не приняты.', uk: 'Налаштування CRC не прийнято.'}],
   '-702': ['LORA_DETECTED', {en: 'Not an error: a LoRa signal was detected while checking the channel.', ru: 'Не ошибка: при проверке канала обнаружен LoRa-сигнал.', uk: 'Не помилка: під час перевірки каналу виявлено LoRa-сигнал.'}],
-  '-703': ['INVALID_TCXO_VOLTAGE', {en: 'The TCXO voltage is not one the chip supports (1.6–3.3 V).', ru: 'Такое напряжение TCXO чип не поддерживает (допустимо 1,6–3,3 В).', uk: 'Такої напруги TCXO чип не підтримує (допустимо 1,6–3,3 В).'}],
+  // RadioLib 7.6.0 SX126x::setTCXO (src/modules/SX126x/SX126x_config.cpp) takes these eight values and nothing in between.
+  '-703': ['INVALID_TCXO_VOLTAGE', {en: 'The TCXO voltage is not one the chip supports: RadioLib accepts only 1.6, 1.7, 1.8, 2.2, 2.4, 2.7, 3.0 or 3.3 V.', ru: 'Такое напряжение TCXO чип не поддерживает: RadioLib принимает только 1,6; 1,7; 1,8; 2,2; 2,4; 2,7; 3,0 или 3,3 В.', uk: 'Такої напруги TCXO чип не підтримує: RadioLib приймає лише 1,6; 1,7; 1,8; 2,2; 2,4; 2,7; 3,0 або 3,3 В.'}],
   '-704': ['INVALID_MODULATION_PARAMETERS', {en: 'Modulation parameters do not fit together.', ru: 'Параметры модуляции несовместимы.', uk: 'Параметри модуляції несумісні.'}],
   '-705': ['SPI_CMD_TIMEOUT', {en: 'The chip kept BUSY high too long: BUSY pin wrong, chip held in reset, or its oscillator did not start.', ru: 'Чип слишком долго держал BUSY: неверный пин BUSY, чип в сбросе или не запустился генератор.', uk: 'Чип надто довго тримав BUSY: неправильний пін BUSY, чип у стані скидання або не запустився генератор.'}],
   '-706': ['SPI_CMD_INVALID', {en: 'The chip received a garbled command: SPI wiring, swapped MISO and MOSI, long wires.', ru: 'Чип получил искажённую команду: проводка SPI, перепутаны MISO и MOSI, длинные провода.', uk: 'Чип отримав спотворену команду: підключення SPI, переплутані MISO і MOSI, довгі дроти.'}],
@@ -181,7 +182,9 @@ rst:0xf (BROWN_OUT_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
 INFO  | ??:??:?? 0 Booted, wake cause 0 (boot count 1), reset_reason=brownout`}
 ];
 
-const CHIPS = /^(SX1262|SX1268|LLCC68|LR1110|LR1120|LR1121|LR2021|RF95|SX1280|STM32WL)$/;
+// meshtasticd logs the module names of its config.yaml, mostly lower case: "sx1262 init success", "No sx1268 radio"
+// (v2.7.26 src/platform/portduino/PortduinoGlue.h loraModules, src/mesh/RadioInterface.cpp:289/:293).
+const CHIPS = /^(SX1262|SX1268|LLCC68|LR1110|LR1120|LR1121|LR2021|RF95|SX1280|STM32WL)$/i;
 // src/RedirectablePrint.cpp colours the level and the message ("\u001b[32m" … "\u001b[0m"). Pasted logs often lose the ESC:
 // "^[[32m" (caret notation), "␛[32m" (U+241B) or a bare "[32m". The bare form needs a digit, so thread tags like [mqtt] stay.
 const COLOUR = /(?:\x1b|\^\[|\u241b)\[[0-9;]*m|\[\d+(?:;\d+)*m/g;
@@ -195,7 +198,9 @@ function parse(text) {
   let tcxoSeen = false, cur = null, start = null, rec = null, dio3 = null, m;
   const newStart = i => (rec = null, start = {i, lines: []}, P.starts.push(start), start);
   lines.forEach((s, i) => {
-    if ((m = s.match(/S:B:(\d+),([^,\s]+)(?:,([^,\s]+))?/))) { P.fx.fw = m[2]; P.fx.env = m[3]; P.fx.fwLine = i; }
+    if ((m = s.match(/S:B:(\d+),([^,\s]+)(?:,([^,\s]+))?/))) { P.fx.fw = m[2]; P.fx.env = m[3]; P.fx.fwLine = i; if (m[1] === '37' || /^native/.test(m[3] || '')) P.native = true; }
+    // meshtasticd (Linux, HW_VENDOR 37 = PORTDUINO, envs native, native-tft…): "Activate %s radio on SPI port %s" (RadioInterface.cpp:273).
+    if (/Activate \w+ radio on SPI port/.test(s)) P.native = true;
     // One start of the node can show up to three lines, in this order: the ESP32 ROM banner "rst:0x1 (POWERON),boot:…",
     // "Booted, wake cause %d (boot count %d), reset_reason=%s" (ESP32 only, src/sleep.cpp:176 in develop, :158 in v2.7.26),
     // and "S:B:%d,%s,%s,%s" (src/main.cpp printInfo(), every platform; "S:B:%d,%s" in 2.5.x and 2.6.x).
@@ -245,6 +250,12 @@ function parse(text) {
       if (rec) rec.push(i);
       else if (cur && cur.done == null) { if (!cur.code) cur.code = +m[2]; cur.lines.push(i); }
     }
+    // "init result 0" is begin() only: init() goes on with setCurrentLimit, setDio2AsRfSwitch and setCRC, and a failure there
+    // ends the probe (v2.7.26 src/mesh/SX126xInterface.cpp:118-136: "Current limit set result %d",
+    // "Set DIO2 as %sRF switch, result: %d"; "return res == RADIOLIB_ERR_NONE").
+    if ((m = s.match(/Current limit set result (-?\d+)|Set DIO2 as (?:not )?RF switch, result: (-?\d+)/)) && !rec && cur && cur.done == null && cur.code === 0 && +(m[1] || m[2])) {
+      cur.code = +(m[1] || m[2]); cur.lines.push(i);
+    }
     if ((m = s.match(/Frequency set to ([\d.]+)/)) && cur) cur.freq = +m[1];
     if ((m = s.match(/Bandwidth set to ([\d.]+)/)) && cur) cur.bw = +m[1];
     if ((m = s.match(/Power output set to (-?\d+)/)) && cur) cur.pwr = +m[1];
@@ -252,13 +263,16 @@ function parse(text) {
     // " with TCXO using DIO3 reference voltage at %f V" (2.5.6) or " with TCXO, Vref %f V" (2.5.7) on the TCXO_OPTIONAL path.
     if ((m = s.match(/\b(No|Failed to find) (\w+) radio(?: with (TCXO|XTAL))?/)) && CHIPS.test(m[2])) {
       const old = m[1] !== 'No';
-      if (cur && cur.done == null) { cur.name = m[2]; cur.done = false; cur.osc = m[3] || cur.osc || ''; cur.old = old; cur.lines.push(i); }
-      else P.at.push(cur = {name: m[2], done: false, osc: m[3] || '', old, lines: [i], st: P.starts.length - 1});
+      const name = m[2].toUpperCase();
+      if (cur && cur.done == null) { cur.name = name; cur.done = false; cur.osc = m[3] || cur.osc || ''; cur.old = old; cur.lines.push(i); }
+      else P.at.push(cur = {name, done: false, osc: m[3] || '', old, lines: [i], st: P.starts.length - 1});
     }
-    if ((m = s.match(/\b(\w+) init success(?:, (TCXO|XTAL), Vref ([\d.]+)V)?/)) && CHIPS.test(m[1])) {
-      const osc = m[2] || (cur && cur.done == null && cur.osc) || (cur && cur.tcxo ? 'TCXO' : '');
-      if (cur && cur.done == null) { cur.name = m[1]; cur.done = true; cur.osc = osc; cur.lines.push(i); }
-      else P.at.push(cur = {name: m[1], done: true, osc, lines: [i], st: P.starts.length - 1});
+    // "%s init success" since 2.5.11; 2.5.10 and older say "SX1262 Radio init succeeded, using SX1262 radio", and on the
+    // TCXO_OPTIONAL path "SX1262 Radio init succeeded, XTAL, Vref %f V" (v2.5.10 src/main.cpp:951, :967, :981).
+    if ((m = s.match(/\b(\w+) (?:Radio )?init succe(?:ss|eded)(?:, (TCXO|XTAL), Vref ([\d.]+) ?V)?/)) && CHIPS.test(m[1])) {
+      const osc = m[2] || (cur && cur.done == null && cur.osc) || (cur && cur.tcxo ? 'TCXO' : ''), name = m[1].toUpperCase();
+      if (cur && cur.done == null) { cur.name = name; cur.done = true; cur.osc = osc; cur.lines.push(i); }
+      else P.at.push(cur = {name, done: true, osc, lines: [i], st: P.starts.length - 1});
     }
     if ((m = s.match(/[Rr]ecord critical error (\d+)/) || s.match(/critical error (\d+)/i))) P.crit.push({code: +m[1], i});
     // A preset wider than the region band, or a frequency slot past its end, is replaced and recorded as critical error 7
@@ -305,6 +319,23 @@ function diagnose(P) {
 
   at.forEach((a, idx) => {
     if (a.code !== -707 || covered.has(-707)) return;
+    // A TCXO_OPTIONAL build tries the chip with the TCXO, then with the crystal (v2.7.26 src/mesh/RadioInterface.cpp:350-392):
+    // when a later probe of the same chip starts, this -707 was only the first guess.
+    const later = a.name && at.slice(idx + 1).find(x => x.done && x.name === a.name);
+    if (later) {
+      covered.add(-707);
+      const on1 = a.osc ? L(' on ' + a.osc, ' в режиме ' + a.osc, ' у режимі ' + a.osc) : L('', '', '');
+      const osc2 = later.osc || {TCXO: 'XTAL', XTAL: 'TCXO'}[a.osc] || '';
+      const on2 = osc2 ? L(' on ' + osc2, ' в режиме ' + osc2, ' у режимі ' + osc2) : L('', '', '');
+      const kind = osc2 === 'TCXO' ? L('a TCXO', 'TCXO', 'TCXO') : osc2 === 'XTAL' ? L('a crystal (XTAL)', 'кварц (XTAL)', 'кварц (XTAL)') : L('the other kind of oscillator', 'другой тип генератора', 'інший тип генератора');
+      F.push({sev: 'ok', big: num(-707),
+        title: L('The firmware found the right oscillator on its second try', 'Прошивка подобрала генератор со второй попытки', 'Прошивка підібрала генератор з другої спроби'),
+        means: L(`The ${a.name} probe failed with −707${on1.en}, then the same chip started${on2.en}. A TCXO_OPTIONAL build tries both oscillator settings, so this is expected: the module simply has ${kind.en}.`,
+                 `Проба ${a.name} не прошла с −707${on1.ru}, затем тот же чип запустился${on2.ru}. Сборка с TCXO_OPTIONAL пробует оба варианта генератора, так что это ожидаемо: на модуле просто стоит ${kind.ru}.`,
+                 `Спроба ${a.name} не вдалася з −707${on1.uk}, потім той самий чип запустився${on2.uk}. Збірка з TCXO_OPTIONAL пробує обидва варіанти генератора, тож це очікувано: на модулі просто стоїть ${kind.uk}.`),
+        ev: [...a.lines, ...later.lines]});
+      return;
+    }
     // 2.5.10 and older still applied the TCXO on the SX1268 and LLCC68 paths (the regression came in 2.5.21).
     if (a.name === 'SX1268' && a.osc !== 'TCXO' && !a.old && hadNF(idx)) {
       covered.add(-707); covered.add(-2);
@@ -335,7 +366,15 @@ function diagnose(P) {
       F.push({sev: 'fault', big: num(-707),
         title: L('The oscillator setting does not match the module', 'Настройка генератора не совпадает с модулем', 'Налаштування генератора не відповідає модулю'),
         means: L('−707 (SPI_CMD_FAILED) at start-up means the radio’s oscillator did not start. Since firmware 2.7.18, RadioLib 7.5 retries on the crystal by itself when a TCXO does not start, so this almost always means the module has a TCXO that got no voltage or the wrong one. Older firmware also fails like this when it sets up a TCXO on a crystal module.' + (a.osc ? ' This attempt used ' + a.osc + '.' : ''), '−707 (SPI_CMD_FAILED) при запуске значит, что не запустился генератор радио. Начиная с прошивки 2.7.18 RadioLib 7.5 сама повторяет запуск на кварце, если TCXO не стартовал, поэтому почти всегда это модуль с TCXO, на который не подано напряжение или подано не то. Старые прошивки так же сбоят, если включают TCXO на модуле с кварцем.' + (a.osc ? ' Эта попытка шла в режиме ' + a.osc + '.' : ''), '−707 (SPI_CMD_FAILED) під час запуску означає, що не запустився генератор радіо. Починаючи з прошивки 2.7.18 RadioLib 7.5 сама повторює запуск на кварці, якщо TCXO не стартував, тому майже завжди це модуль із TCXO, на який не подано напругу або подано не ту. Старіші прошивки так само збоять, якщо вмикають TCXO на модулі з кварцом.' + (a.osc ? ' Ця спроба йшла в режимі ' + a.osc + '.' : '')),
-        todo: [L('Check SX126X_DIO3_TCXO_VOLTAGE in your board’s variant.h: a module with a TCXO powered from DIO3, EBYTE E22 included, needs it, mostly at 1.8 V.', 'Проверьте SX126X_DIO3_TCXO_VOLTAGE в variant.h вашей платы: для модуля с TCXO от DIO3, в том числе EBYTE E22, его нужно задать, обычно 1,8 В.', 'Перевірте SX126X_DIO3_TCXO_VOLTAGE у variant.h вашої плати: для модуля з TCXO від DIO3, зокрема EBYTE E22, його треба задати, зазвичай 1,8 В.'),
+        todo: a.fam === 'STM32WLx' || a.name === 'STM32WL' ? [
+          // v2.7.26 src/mesh/STM32WLE5JCInterface.cpp: "#if (!defined(_VARIANT_RAK3172_)) setTCXOVoltage(1.7);", no TCXO_OPTIONAL path.
+          L('The STM32WL builds set the TCXO voltage in src/mesh/STM32WLE5JCInterface.cpp itself: 1.7 V on every board except the RAK3172, which gets none. The TCXO settings of variant.h do not apply here.', 'Сборки для STM32WL задают напряжение TCXO прямо в src/mesh/STM32WLE5JCInterface.cpp: 1,7 В на всех платах, кроме RAK3172, где его нет. Настройки TCXO из variant.h здесь не действуют.', 'Збірки для STM32WL задають напругу TCXO безпосередньо в src/mesh/STM32WLE5JCInterface.cpp: 1,7 В на всіх платах, крім RAK3172, де її немає. Налаштування TCXO з variant.h тут не діють.'),
+          L('Check that your module’s oscillator matches the build you flashed: the RAK3172 build expects a crystal, the other STM32WL builds a TCXO.', 'Проверьте, что генератор вашего модуля соответствует прошитой сборке: сборка для RAK3172 рассчитана на кварц, остальные сборки для STM32WL — на TCXO.', 'Перевірте, що генератор вашого модуля відповідає прошитій збірці: збірку для RAK3172 розраховано на кварц, решту збірок для STM32WL — на TCXO.')]
+        : P.native ? [
+          // meshtasticd: Lora: DIO3_TCXO_VOLTAGE in config.yaml (v2.7.26 src/platform/portduino/PortduinoGlue.cpp:817); no TCXO_OPTIONAL.
+          L('meshtasticd reads the TCXO voltage from its config file, /etc/meshtasticd/config.yaml or a file in config.d: under Lora:, set DIO3_TCXO_VOLTAGE (true means 1.8 V) for a module with a TCXO, such as EBYTE E22, and leave it out for a crystal module.', 'meshtasticd берёт напряжение TCXO из своего файла настроек, /etc/meshtasticd/config.yaml или файла в config.d: в разделе Lora: задайте DIO3_TCXO_VOLTAGE (true — это 1,8 В) для модуля с TCXO, например EBYTE E22, и не задавайте его для модуля с кварцем.', 'meshtasticd бере напругу TCXO зі свого файлу налаштувань, /etc/meshtasticd/config.yaml або файлу в config.d: у розділі Lora: задайте DIO3_TCXO_VOLTAGE (true — це 1,8 В) для модуля з TCXO, наприклад EBYTE E22, і не задавайте його для модуля з кварцом.'),
+          L('Check that Module: and the pins in the same Lora: section match your radio board.', 'Проверьте, что Module: и выводы в том же разделе Lora: соответствуют вашей радиоплате.', 'Перевірте, що Module: і виводи в тому самому розділі Lora: відповідають вашій радіоплаті.')]
+        : [L('Check SX126X_DIO3_TCXO_VOLTAGE in your board’s variant.h: a module with a TCXO powered from DIO3, EBYTE E22 included, needs it, mostly at 1.8 V.', 'Проверьте SX126X_DIO3_TCXO_VOLTAGE в variant.h вашей платы: для модуля с TCXO от DIO3, в том числе EBYTE E22, его нужно задать, обычно 1,8 В.', 'Перевірте SX126X_DIO3_TCXO_VOLTAGE у variant.h вашої плати: для модуля з TCXO від DIO3, зокрема EBYTE E22, його треба задати, зазвичай 1,8 В.'),
                L('Not sure which your module has? Build with -D TCXO_OPTIONAL so the firmware tries both.', 'Не знаете, что стоит на модуле? Соберите с -D TCXO_OPTIONAL, и прошивка попробует оба варианта.', 'Не знаєте, що стоїть на модулі? Зберіть із -D TCXO_OPTIONAL, і прошивка спробує обидва варіанти.'),
                L('Make sure you flashed the build env made for your board.', 'Убедитесь, что прошита сборка (env) именно для вашей платы.', 'Переконайтеся, що прошито збірку (env) саме для вашої плати.')],
         ev: [...a.lines, ...P.xosc]});
@@ -348,7 +387,9 @@ function diagnose(P) {
     F.push({sev: 'fault', big: num(-2),
       title: L('Nothing on the SPI bus answered as a radio', 'По шине SPI радио не ответило', 'На шині SPI радіо не відповіло'),
       means: L('Every probe returned −2 (CHIP_NOT_FOUND): the firmware read the chip’s version string and got nothing it recognises, usually because nothing answered at all.', 'Все пробы вернули −2 (CHIP_NOT_FOUND): прошивка прочитала строку версии чипа и не узнала её — обычно потому, что не ответил никто.', 'Усі спроби повернули −2 (CHIP_NOT_FOUND): прошивка прочитала рядок версії чипа й не впізнала його — зазвичай тому, що не відповів ніхто.'),
-      todo: [L('Check that the build env matches your board: the pin map comes from it.', 'Проверьте, что сборка (env) соответствует плате: распиновка берётся из неё.', 'Перевірте, що збірка (env) відповідає платі: розпіновка береться з неї.'),
+      todo: [P.native
+        ? L('meshtasticd takes the radio module and its pins from the Lora: section of its config file (/etc/meshtasticd/config.yaml or a file in config.d): check Module:, CS, IRQ, Busy and Reset against your radio board.', 'meshtasticd берёт радиомодуль и его выводы из раздела Lora: своего файла настроек (/etc/meshtasticd/config.yaml или файла в config.d): сверьте Module:, CS, IRQ, Busy и Reset со своей радиоплатой.', 'meshtasticd бере радіомодуль і його виводи з розділу Lora: свого файлу налаштувань (/etc/meshtasticd/config.yaml або файлу в config.d): звірте Module:, CS, IRQ, Busy і Reset зі своєю радіоплатою.')
+        : L('Check that the build env matches your board: the pin map comes from it.', 'Проверьте, что сборка (env) соответствует плате: распиновка берётся из неё.', 'Перевірте, що збірка (env) відповідає платі: розпіновка береться з неї.'),
              L('Compare the pins the firmware used' + (P.fx.spi ? ' (' + P.fx.spi + ')' : '') + ' with your wiring, plus RESET and BUSY.', 'Сравните пины, которые использовала прошивка' + (P.fx.spi ? ' (' + P.fx.spi + ')' : '') + ', со своей проводкой, а также RESET и BUSY.', 'Порівняйте піни, які використала прошивка' + (P.fx.spi ? ' (' + P.fx.spi + ')' : '') + ', зі своїм підключенням, а також RESET і BUSY.'),
              L('Swapped MISO and MOSI is a common DIY mistake.', 'Перепутанные MISO и MOSI — частая ошибка в самоделках.', 'Переплутані MISO і MOSI — часта помилка в саморобках.'),
              L('Check that the module gets 3.3 V and shares ground with the board; shorten long jumper wires.', 'Проверьте, что на модуль приходит 3,3 В и земля общая с платой; укоротите длинные провода.', 'Перевірте, що на модуль надходить 3,3 В і земля спільна з платою; вкоротіть довгі дроти.')],
@@ -358,7 +399,9 @@ function diagnose(P) {
   const tips = {
     '-705': [L('The radio held BUSY too long', 'Радио слишком долго держало BUSY', 'Радіо надто довго тримало BUSY'), [L('Check the BUSY pin in your variant against the wiring.', 'Сверьте пин BUSY в variant.h с проводкой.', 'Звірте пін BUSY у variant.h із підключенням.'), L('Check the RESET pin: a chip held in reset never answers.', 'Проверьте пин RESET: чип, удерживаемый в сбросе, не отвечает.', 'Перевірте пін RESET: чип, який утримується в стані скидання, не відповідає.'), L('An oscillator that does not start gives this too: check the TCXO setting as for −707.', 'То же бывает, если не запускается генератор: проверьте настройку TCXO, как для −707.', 'Те саме буває, якщо не запускається генератор: перевірте налаштування TCXO, як для −707.')]],
     '-706': [L('The radio did not understand the SPI commands', 'Радио не поняло команды по SPI', 'Радіо не зрозуміло команд через SPI'), [L('Check SCK, MISO and MOSI; keep wires short.', 'Проверьте SCK, MISO и MOSI; провода должны быть короткими.', 'Перевірте SCK, MISO і MOSI; дроти мають бути короткими.'), L('Make sure no other device on the same bus drives MISO.', 'Убедитесь, что никакое другое устройство на шине не тянет MISO.', 'Переконайтеся, що жоден інший пристрій на шині не тягне MISO.'), L('Check that the grounds are joined.', 'Проверьте, что земли соединены.', 'Перевірте, що землі з’єднано.')]],
-    '-703': [L('The TCXO voltage in the build is not valid', 'Напряжение TCXO в сборке недопустимо', 'Напруга TCXO у збірці неприпустима'), [L('Set SX126X_DIO3_TCXO_VOLTAGE to a value the chip supports (1.6–3.3 V; usually 1.8 V).', 'Задайте SX126X_DIO3_TCXO_VOLTAGE в допустимых пределах (1,6–3,3 В; обычно 1,8 В).', 'Задайте SX126X_DIO3_TCXO_VOLTAGE у допустимих межах (1,6–3,3 В; зазвичай 1,8 В).')]],
+    '-703': [L('The TCXO voltage in the build is not valid', 'Напряжение TCXO в сборке недопустимо', 'Напруга TCXO у збірці неприпустима'), [P.native
+      ? L('Set DIO3_TCXO_VOLTAGE under Lora: in the meshtasticd config file to one of the values the chip supports: 1.6, 1.7, 1.8, 2.2, 2.4, 2.7, 3.0 or 3.3 V (usually 1.8 V).', 'Задайте DIO3_TCXO_VOLTAGE в разделе Lora: файла настроек meshtasticd одним из значений, которые поддерживает чип: 1,6; 1,7; 1,8; 2,2; 2,4; 2,7; 3,0 или 3,3 В (обычно 1,8 В).', 'Задайте DIO3_TCXO_VOLTAGE у розділі Lora: файлу налаштувань meshtasticd одним зі значень, які підтримує чип: 1,6; 1,7; 1,8; 2,2; 2,4; 2,7; 3,0 або 3,3 В (зазвичай 1,8 В).')
+      : L('Set SX126X_DIO3_TCXO_VOLTAGE to one of the values the chip supports: 1.6, 1.7, 1.8, 2.2, 2.4, 2.7, 3.0 or 3.3 V (usually 1.8 V).', 'Задайте SX126X_DIO3_TCXO_VOLTAGE одним из значений, которые поддерживает чип: 1,6; 1,7; 1,8; 2,2; 2,4; 2,7; 3,0 или 3,3 В (обычно 1,8 В).', 'Задайте SX126X_DIO3_TCXO_VOLTAGE одним зі значень, які підтримує чип: 1,6; 1,7; 1,8; 2,2; 2,4; 2,7; 3,0 або 3,3 В (зазвичай 1,8 В).')]],
     '-12': [L('The frequency is outside this chip’s range', 'Частота вне диапазона этого чипа', 'Частота поза діапазоном цього чипа'), [regionAdvice, L('Check any frequency override in the LoRa settings.', 'Проверьте ручную подстройку частоты в настройках LoRa.', 'Перевірте ручне підлаштування частоти в налаштуваннях LoRa.')]]
   };
   const seen = new Set();
@@ -373,6 +416,18 @@ function diagnose(P) {
       todo: tip ? tip[1] : [L('Search the code in the RadioLib documentation or post the log with your board details.', 'Поищите код в документации RadioLib или выложите лог с описанием платы.', 'Пошукайте код у документації RadioLib або викладіть журнал з описом плати.')],
       ev: a.lines});
   });
+
+  // The chip answered begin() but a set-up step after it failed and logged nothing (or only at a level the capture left out).
+  const half = at.find(a => a.code === 0 && a.done === false);
+  if (half) F.push({sev: 'fault', big: num(0),
+    title: L('The radio answered, then its set-up failed', 'Радио ответило, но его настройка не прошла', 'Радіо відповіло, але його налаштування не вдалося'),
+    means: L(`The ${name(half)} probe returned 0, so the chip answered over SPI, but a set-up step after that (current limit, DIO2 RF switch or CRC) failed and the firmware gave up on it. The log does not show which step.`,
+             `Проба ${name(half)} вернула 0: чип ответил по SPI, но следующий шаг настройки (ограничение тока, DIO2 как RF-переключатель или CRC) не прошёл, и прошивка от него отказалась. Какой именно шаг, по логу не видно.`,
+             `Спроба ${name(half)} повернула 0: чип відповів через SPI, але наступний крок налаштування (обмеження струму, DIO2 як RF-перемикач або CRC) не вдався, і прошивка від нього відмовилася. Який саме крок, із журналу не видно.`),
+    todo: [L('Check the BUSY and DIO1 pins against the wiring: every set-up command waits on BUSY.', 'Сверьте выводы BUSY и DIO1 с проводкой: каждая команда настройки ждёт сигнала BUSY.', 'Звірте виводи BUSY і DIO1 з підключенням: кожна команда налаштування чекає на сигнал BUSY.'),
+           L('Check that the module gets a steady 3.3 V and shares ground with the board.', 'Проверьте, что на модуль стабильно приходит 3,3 В и земля общая с платой.', 'Перевірте, що на модуль стабільно надходить 3,3 В і земля спільна з платою.'),
+           L('Make sure you flashed the build env made for your board.', 'Убедитесь, что прошита сборка (env) именно для вашей платы.', 'Переконайтеся, що прошито збірку (env) саме для вашої плати.')],
+    ev: half.lines});
 
   if (ok && at.some(a => a.code === -2) && !covered.has(-2)) {
     F.push({sev: 'ok', big: num(-2),
