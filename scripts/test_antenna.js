@@ -265,6 +265,18 @@ t('a segment count that is not a whole number is marked', () => {
 
 // Audit fixes
 const inLang = (l, fn) => { RH.lang = l; try { fn(); } finally { RH.lang = 'en'; } };
+t('a link naming an Object property as the type, cable or region falls back to the defaults', () => {
+  for (const ty of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+    go('#f=433.875&t=' + ty);
+    ok(S.t === 'gp', ty + ': ' + S.t);
+    ok(html('#notes') !== '' && html('#waves') !== '' && html('#whipOut') !== '', ty + ': a panel is empty');
+    ok(/(^|[#&])t=gp(&|$)/.test(location.hash), ty + ': ' + location.hash);
+  }
+  go('#f=433.875&r=constructor&t=coco&c=constructor');
+  ok(S.reg === '' && S.cab === DEFAULTS.cab, S.reg + ' / ' + S.cab);
+  ok(!/constructor/.test(location.hash), location.hash);
+  go('#f=433.875&r=__proto__&t=coco&c=__proto__'); ok(S.reg === '' && S.cab === DEFAULTS.cab, S.reg + ' / ' + S.cab);
+});
 t('Russian: a poor match says a large share of the power comes back, not most of it', () => {
   inLang('ru', () => {
     go(''); cable('', 5); typeOwn('sw', 4); const n = html('#swrNote');

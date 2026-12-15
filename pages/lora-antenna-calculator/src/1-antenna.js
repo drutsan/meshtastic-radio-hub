@@ -72,12 +72,13 @@ const defRegion = DEFAULT_REGION;
 const DEFAULTS = { f: +defaultFreq(defRegion).toFixed(3), reg: defRegion, t: 'gp', d: 2, cab: 'RG-58', vf: 0.66, seg: 4 };
 const S = { ...DEFAULTS };
 let oldK = null; // the shortening factor an old link carried (k=), until the diameter is edited
+const own = (o, k) => k != null && Object.prototype.hasOwnProperty.call(o, k); // not constructor, __proto__ and the like
 function readHash() {
   const q = new URLSearchParams(location.hash.slice(1));
   Object.assign(S, DEFAULTS);
   const num = (k, lo, hi) => { const v = +q.get(k); return q.has(k) && q.get(k) !== '' && isFinite(v) && v >= lo && v <= hi ? v : null; };
-  if (num('f', 100, 2500) != null) { S.f = num('f', 100, 2500); S.reg = REGION[q.get('r')] ? q.get('r') : ''; }
-  if (TYPES[q.get('t')]) S.t = q.get('t');
+  if (num('f', 100, 2500) != null) { S.f = num('f', 100, 2500); S.reg = own(REGION, q.get('r')) ? q.get('r') : ''; }
+  if (own(TYPES, q.get('t'))) S.t = q.get('t');
   oldK = null;
   if (num('d', 0.2, dMax(S.f)) != null) S.d = num('d', 0.2, dMax(S.f));
   else if (num('k', 0.85, 1) != null) { // links from before the diameter field carried k itself: kFor solved for d
@@ -85,7 +86,7 @@ function readHash() {
     const l = C / S.f * 1000, d = oldK < 1 ? l / (2 * Math.exp(0.429451 + 0.2250706 / (1 - oldK))) : 0;
     S.d = Math.min(dMax(S.f), Math.max(0.2, Math.round(d * 100) / 100));
   }
-  if (CABLES[q.get('c')]) S.cab = q.get('c');
+  if (own(CABLES, q.get('c'))) S.cab = q.get('c');
   if (num('vf', 0.5, 1) != null) S.vf = num('vf', 0.5, 1);
   if (num('n', 2, 12) != null) S.seg = Math.round(num('n', 2, 12));
 }
