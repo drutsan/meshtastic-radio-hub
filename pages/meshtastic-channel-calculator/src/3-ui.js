@@ -121,9 +121,9 @@ function uaNetNote(plan, c) {
   }
   if (onFreq) {
     const w = plan.unknown27 || plan.preset ? T(L(`with ${plan.presetName}`, `с ${plan.presetName}`, `з ${plan.presetName}`)) : T(L('with custom settings', 'со своими настройками', 'з власними налаштуваннями'));
-    return callout('warn', T(L(`<b>Ukraine's national network uses LongFast on ${mhz(UA_NET.freq)}.</b> These settings are on that frequency but ${w}, so the two do not hear each other: choose LongFast, or scan the code at ${site}.`,
-      `<b>Общая сеть Украины работает с LongFast на ${mhz(UA_NET.freq)}.</b> Эти настройки на той же частоте, но ${w}, так что друг друга они не слышат: выберите LongFast или отсканируйте код на ${site}.`,
-      `<b>Загальна мережа України працює з LongFast на ${mhz(UA_NET.freq)}.</b> Ці налаштування на тій самій частоті, але ${w}, тож одне одного вони не чують: виберіть LongFast або відскануйте код на ${site}.`)));
+    return callout('warn', T(L(`<b>Ukraine's national network uses LongFast on ${mhz(UA_NET.freq)}.</b> These settings are on that frequency but ${w}, so the two do not hear each other. Choosing LongFast lets the node hear and relay it; the QR code at ${site} sets LongFast and also adds the network's channels and keys, which it needs to read the messages.`,
+      `<b>Общая сеть Украины работает с LongFast на ${mhz(UA_NET.freq)}.</b> Эти настройки на той же частоте, но ${w}, так что друг друга они не слышат. С LongFast узел будет её слышать и ретранслировать; QR-код на ${site} ставит LongFast и добавляет каналы и ключи сети, без которых сообщения не прочитать.`,
+      `<b>Загальна мережа України працює з LongFast на ${mhz(UA_NET.freq)}.</b> Ці налаштування на тій самій частоті, але ${w}, тож одне одного вони не чують. З LongFast вузол її чутиме й ретранслюватиме; QR-код на ${site} ставить LongFast і додає канали та ключі мережі, без яких повідомлень не прочитати.`)));
   }
   // Only the steps this setup needs to reach 433.125 MHz with LongFast
   const steps = [

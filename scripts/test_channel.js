@@ -705,5 +705,11 @@ t('the Sources text in the page matches the script: 2.7 counts slots with floor(
   ok(/Firmware 2\.7\.x counts slots with floor\(\) instead of round\(\); the page follows whichever version you pick\./.test(BODY) && !/same arithmetic/.test(BODY), 'body.html ab2');
 });
 
+
+t('on the network slot with another preset, the note says the QR code also brings the network channels', () => {
+  go('#r=EU_433&p=MEDIUM_FAST&s=1');
+  ok(/do not hear each other/.test(fnotes()) && /channels and keys/.test(fnotes()), fnotes());
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
