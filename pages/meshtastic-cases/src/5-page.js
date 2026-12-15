@@ -126,7 +126,7 @@ function buildForm() {
   const opt = (id, name) => `<option value="${id}"${id === S.b ? ' selected' : ''}>${esc(T(name))}</option>`;
   $('#b').innerHTML = `<optgroup label="${esc(T(L('Boards that need a case', 'Платы, которым нужен корпус', 'Плати, яким потрібен корпус')))}">${BOARDS.map(b => opt(b.id, b.name)).join('')}</optgroup><optgroup label="${esc(T(L('Ready-made devices', 'Готовые устройства', 'Готові пристрої')))}">${Object.entries(READY).map(([id, n]) => opt(id, n)).join('')}</optgroup>`;
   $('#b').value = S.b;
-  $('#use').innerHTML = Object.entries(USES).map(([k, u]) => `<button type="button" class="opt" role="radio" data-u="${k}" aria-checked="${(k === 'out') === S.out}"><b>${esc(T(u.name))}</b><small>${esc(T(u.note))}</small></button>`).join('');
+  $('#use').innerHTML = Object.entries(USES).map(([k, u]) => `<button type="button" class="opt" role="radio" data-u="${k}" aria-checked="${(k === 'out') === S.out}" tabindex="${(k === 'out') === S.out ? 0 : -1}"><b>${esc(T(u.name))}</b><small>${esc(T(u.note))}</small></button>`).join('');
   $('#bat').innerHTML = BAT_ORDER.map(k => `<option value="${k}">${esc(T(BAT_FILTER[k]))}</option>`).join('');
   $('#bat').value = S.bat;
   for (const k of ['gps', 'sma', 'sell']) $('#' + k).checked = S[k];
@@ -258,7 +258,7 @@ $('#use').addEventListener('click', e => {
   const b = e.target.closest('[data-u]');
   if (!b) return;
   S.out = b.dataset.u === 'out';
-  $$('#use .opt').forEach(o => o.setAttribute('aria-checked', String(o === b)));
+  $$('#use .opt').forEach(o => { o.setAttribute('aria-checked', String(o === b)); o.tabIndex = o === b ? 0 : -1; });
   save(); renderList();
 });
 $('#use').addEventListener('keydown', e => {
