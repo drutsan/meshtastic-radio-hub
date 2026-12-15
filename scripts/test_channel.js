@@ -617,5 +617,57 @@ t('kHz values have no spurious decimals', () => {
   } finally { FMT = null; }
 });
 
+// Russian and Ukrainian: a noun after a number agrees with it (1 слот, 2–4 слоти/слота, 5+ слотів/слотов)
+t('Ukrainian and Russian counts agree with the number', () => {
+  inLang('uk', () => {
+    go('#fw=28&r=EU_433&p=LONG_FAST&s=5');
+    ok(/лише 4 слоти/.test(fnotes()), fnotes());
+    ok(/поділено на 4 слоти/.test(html('#strip')), html('#strip'));
+    go('#r=EU_868&p=SHORT_TURBO');   // 2.7 falls back to LongFast: one slot
+    ok(/поділено на 1 слот;/.test(html('#strip')), html('#strip'));
+    go('#fw=28&r=EU_433&p=SHORT_TURBO&s=9');
+    ok(/лише 2 слоти/.test(fnotes()) && /нараховує 2 слоти/.test(fnotes()), fnotes());
+    input('msg', 'Привіт');
+    ok(/^12 байтів тексту · пакет 34 байти/.test(text('#msgInfo')), text('#msgInfo'));
+    ok(/34 байти/.test(html('#astats')), html('#astats'));
+    input('msg', 'ok');
+    ok(/^2 байти тексту · пакет 24 байти/.test(text('#msgInfo')), text('#msgInfo'));
+    input('msg', 'x'.repeat(240));
+    ok(/лишається 232 байти/.test(html('#anotes')), html('#anotes'));
+    go('#r=US&n=' + encodeURIComponent('Житомирщина'));
+    ok(/займає 22 байти/.test(text('#nameInfo')), text('#nameInfo'));
+  });
+  inLang('ru', () => {
+    go('#fw=28&r=EU_433&p=LONG_FAST&s=9');
+    ok(/всего 4 слота/.test(fnotes()) && /разбита на 4 слота/.test(html('#strip')), fnotes());
+    go('#r=EU_868&p=LONG_FAST');
+    ok(/разбита на 1 слот;/.test(html('#strip')), html('#strip'));
+    input('msg', 'Привет');
+    ok(/^12 байт текста · пакет 34 байта/.test(text('#msgInfo')), text('#msgInfo'));
+    decode(linkOf({ channels: [{ psk: [1], name: 'Житомирщина' }], lora: { preset: 0, region: 2 } }));
+    ok(/занимает 22 байта/.test(lout()) && />22 байта</.test(lout()), lout());
+  });
+  inLang('en', () => {
+    input('msg', 'a');
+    ok(/^1 byte of text/.test(text('#msgInfo')), text('#msgInfo'));
+  });
+  fire('click', '#reset');
+});
+t('the byte note does not blame Cyrillic for emoji', () => {
+  inLang('ru', () => {
+    go('#r=UA_433&p=LONG_FAST');
+    input('msg', 'ok 👍');
+    ok(/эмодзи/.test(text('#msgInfo')), text('#msgInfo'));
+  });
+  inLang('uk', () => {
+    input('msg', 'ok 👍');
+    ok(/емодзі/.test(text('#msgInfo')), text('#msgInfo'));
+    input('name', '😀😀');
+    ok(/емодзі/.test(text('#nameInfo')), text('#nameInfo'));
+  });
+  input('name', '');
+  fire('click', '#reset');
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

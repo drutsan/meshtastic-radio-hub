@@ -81,6 +81,12 @@ let msgEdited = false;
 // A whole number of kHz or MHz, or up to three decimals without trailing zeros (float32 slot widths come out as 600.0000238)
 const num3 = n => { const v = +n.toFixed(3); return fmt(v, (String(v).split('.')[1] || '').length); };
 const kHz = n => `${num3(n)} ${T(L('kHz', 'кГц', 'кГц'))}`;
+// Russian and Ukrainian nouns after a number: one for 1 (not 11), few for 2–4 (not 12–14), many for the rest
+function plural(n, one, few, many) { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? few : many; }
+const nSlots = { en: n => `${n} ${n === 1 ? 'slot' : 'slots'}`, ru: n => `${n} ${plural(n, 'слот', 'слота', 'слотов')}`, uk: n => `${n} ${plural(n, 'слот', 'слоти', 'слотів')}` };
+const nBytes = { en: n => `${n} ${n === 1 ? 'byte' : 'bytes'}`, ru: n => `${n} ${plural(n, 'байт', 'байта', 'байт')}`, uk: n => `${n} ${plural(n, 'байт', 'байти', 'байтів')}` };
+// Multi-byte characters in UTF-8: Cyrillic, Greek and the like take 2 bytes, most other scripts 3, emoji 4
+const MB_NOTE = L('non-Latin letters and emoji take 2–4 bytes each (Cyrillic 2)', 'буквы не латиницей и эмодзи занимают по 2–4 байта (кириллица — 2)', 'літери не латиницею та емодзі займають по 2–4 байти (кирилиця — 2)');
 const mhz = (n, d = 3) => `${fmt(n, d)} ${T(MHZ)}`;
 const ms = n => n >= 1000 ? `${fmt(n / 1000, 2)} ${T(L('s', 'с', 'с'))}` : `${fmt(n, n < 100 ? 1 : 0)} ${T(L('ms', 'мс', 'мс'))}`;
 const callout = (cls, html) => `<p class="callout ${cls}">${html.replace(/^<b>/, '<b class="lead">')}</p>`;
@@ -141,7 +147,7 @@ function versionNote(plan, c) {
   const other = radioPlan({ ...c, fw: c.fw === '28' ? '27' : '28' });
   if (!other.count || Math.abs(other.freq - plan.freq) <= 0.0005) return '';
   const [p27, p28] = c.fw === '27' ? [plan, other] : [other, plan];
-  return callout('bad', T(L(`<b>Firmware 2.7 and 2.8 disagree here.</b> 2.7.x puts this setup on slot ${p27.slot} of ${p27.count} (${mhz(p27.freq)}); 2.8 counts ${p28.count} slots and uses slot ${p28.slot} (${mhz(p28.freq)}). Nodes on different versions will not hear each other. Set Frequency slot = ${p27.slot} on every node to put them all on ${mhz(p27.freq)}.`, `<b>Прошивки 2.7 и 2.8 здесь расходятся.</b> 2.7.x ставит эту настройку в слот ${p27.slot} из ${p27.count} (${mhz(p27.freq)}), а 2.8 насчитывает ${p28.count} слотов и берёт слот ${p28.slot} (${mhz(p28.freq)}). Узлы на разных версиях не услышат друг друга. Укажите «Частотный слот» = ${p27.slot} на всех узлах, и все будут на ${mhz(p27.freq)}.`, `<b>Прошивки 2.7 і 2.8 тут розходяться.</b> 2.7.x ставить це налаштування в слот ${p27.slot} з ${p27.count} (${mhz(p27.freq)}), а 2.8 нараховує ${p28.count} слотів і бере слот ${p28.slot} (${mhz(p28.freq)}). Вузли на різних версіях не почують один одного. Вкажіть «Частотний слот» = ${p27.slot} на всіх вузлах, і всі будуть на ${mhz(p27.freq)}.`)));
+  return callout('bad', T(L(`<b>Firmware 2.7 and 2.8 disagree here.</b> 2.7.x puts this setup on slot ${p27.slot} of ${p27.count} (${mhz(p27.freq)}); 2.8 counts ${nSlots.en(p28.count)} and uses slot ${p28.slot} (${mhz(p28.freq)}). Nodes on different versions will not hear each other. Set Frequency slot = ${p27.slot} on every node to put them all on ${mhz(p27.freq)}.`, `<b>Прошивки 2.7 и 2.8 здесь расходятся.</b> 2.7.x ставит эту настройку в слот ${p27.slot} из ${p27.count} (${mhz(p27.freq)}), а 2.8 насчитывает ${nSlots.ru(p28.count)} и берёт слот ${p28.slot} (${mhz(p28.freq)}). Узлы на разных версиях не услышат друг друга. Укажите «Частотный слот» = ${p27.slot} на всех узлах, и все будут на ${mhz(p27.freq)}.`, `<b>Прошивки 2.7 і 2.8 тут розходяться.</b> 2.7.x ставить це налаштування в слот ${p27.slot} з ${p27.count} (${mhz(p27.freq)}), а 2.8 нараховує ${nSlots.uk(p28.count)} і бере слот ${p28.slot} (${mhz(p28.freq)}). Вузли на різних версіях не почують один одного. Вкажіть «Частотний слот» = ${p27.slot} на всіх вузлах, і всі будуть на ${mhz(p27.freq)}.`)));
 }
 
 const overrideNote = plan => plan.overridden ? callout('', T(L(`The override frequency replaces the slot: the node transmits on exactly ${mhz(plan.freq)}.`, `Своя частота заменяет слот: узел работает ровно на ${mhz(plan.freq)}.`, `Власна частота замінює слот: вузол працює точно на ${mhz(plan.freq)}.`))) : '';
@@ -249,8 +255,8 @@ function render() {
   if (reg.ham) rnote += ' · ' + T(L('licensed operators only', 'только для лицензированных операторов', 'лише для ліцензованих операторів'));
   $('#rnote').textContent = rnote;
   const nb = new TextEncoder().encode(S.n).length;
-  $('#nameInfo').textContent = nameCut ? T(L(`“${nameCut.from}” is ${nameCut.bytes} bytes, but a node keeps only ${NAME_BYTES}, so it stops at “${S.n}”. Cyrillic letters take 2 bytes each.`, `«${nameCut.from}» занимает ${nameCut.bytes} байт, а узел хранит только ${NAME_BYTES}, поэтому имя обрезано до «${S.n}». Буквы кириллицы занимают по 2 байта.`, `«${nameCut.from}» займає ${nameCut.bytes} байтів, а вузол зберігає лише ${NAME_BYTES}, тому назву обрізано до «${S.n}». Літери кирилиці займають по 2 байти.`))
-    : S.n ? T(L(`${nb} of ${NAME_BYTES} bytes`, `${nb} из ${NAME_BYTES} байт`, `${nb} з ${NAME_BYTES} байтів`)) + (/[^\x00-\x7f]/.test(S.n) ? T(L(': Cyrillic letters take 2 bytes each', ': буквы кириллицы занимают по 2 байта', ': літери кирилиці займають по 2 байти')) : '') : '';
+  $('#nameInfo').textContent = nameCut ? T(L(`“${nameCut.from}” is ${nBytes.en(nameCut.bytes)}, but a node keeps only ${NAME_BYTES}, so it stops at “${S.n}”.`, `«${nameCut.from}» занимает ${nBytes.ru(nameCut.bytes)}, а узел хранит только ${NAME_BYTES}, поэтому имя обрезано до «${S.n}».`, `«${nameCut.from}» займає ${nBytes.uk(nameCut.bytes)}, а вузол зберігає лише ${NAME_BYTES}, тому назву обрізано до «${S.n}».`)) + ' ' + T(MB_NOTE).replace(/^./, c => c.toUpperCase()) + '.'
+    : S.n ? T(L(`${nb} of ${NAME_BYTES} bytes`, `${nb} из ${NAME_BYTES} байт`, `${nb} з ${NAME_BYTES} байтів`)) + (/[^\x00-\x7f]/.test(S.n) ? ': ' + T(MB_NOTE) : '') : '';
   // Coding rate on top of a preset
   if (S.p !== 'CUSTOM') {
     const own = presetParams(S.p, reg).cr, name = PRESETS[S.p].name, set = S.pcr;
@@ -289,13 +295,13 @@ function render() {
       const cls = i + 1 === plan.slot && !plan.overridden ? 'on' : i + 1 === def.slot ? 'def' : '';
       return `<rect x="${(i * w + gap / 2).toFixed(2)}" y="4" width="${Math.max(0.6, w - gap).toFixed(2)}" height="28" rx="${w > 8 ? 2 : 0}"${cls ? ` class="${cls}"` : ''}><title>${T(L('Slot', 'Слот', 'Слот'))} ${i + 1}: ${fmt(reg.a + plan.gridBw / 2000 + plan.padding + i * plan.width, 3)} ${T(MHZ)}</title></rect>`;
     }).join('');
-    $('#strip').innerHTML = `<svg viewBox="0 0 1000 36" preserveAspectRatio="none" role="img" aria-label="${esc(T(plan.overridden ? L(`Band split into ${plan.count} slots; the override frequency is used instead`, `Полоса разбита на ${plan.count} слотов; вместо слота — своя частота`, `Смугу поділено на ${plan.count} слотів; замість слота — власна частота`) : L(`Band split into ${plan.count} slots; yours is slot ${plan.slot}`, `Полоса разбита на ${plan.count} слотов; ваш — ${plan.slot}`, `Смугу поділено на ${plan.count} слотів; ваш — ${plan.slot}`)))}">${rects}</svg>
+    $('#strip').innerHTML = `<svg viewBox="0 0 1000 36" preserveAspectRatio="none" role="img" aria-label="${esc(T(plan.overridden ? L(`Band split into ${nSlots.en(plan.count)}; the override frequency is used instead`, `Полоса разбита на ${nSlots.ru(plan.count)}; вместо слота — своя частота`, `Смугу поділено на ${nSlots.uk(plan.count)}; замість слота — власна частота`) : L(`Band split into ${nSlots.en(plan.count)}; yours is slot ${plan.slot}`, `Полоса разбита на ${nSlots.ru(plan.count)}; ваш — ${plan.slot}`, `Смугу поділено на ${nSlots.uk(plan.count)}; ваш — ${plan.slot}`)))}">${rects}</svg>
       <div class="strip-scale"><span>${fmt(reg.a, 3)}</span><span class="strip-key"><i class="k-on"></i>${esc(T(L('your slot', 'ваш слот', 'ваш слот')))}${def.slot !== plan.slot ? ` <i class="k-def"></i>${esc(T(L('default channel', 'канал по умолчанию', 'канал за замовчуванням')))}` : ''}</span><span>${fmt(reg.b, 3)} ${T(MHZ)}</span></div>`;
   } else $('#strip').innerHTML = '';
 
   const fn = firmwareNotes(plan, S.p);
   if (!plan.count) fn.push(callout('bad', T(L('This bandwidth does not fit in this region’s band.', 'Эта полоса не помещается в диапазон региона.', 'Ця смуга не вміщається в діапазон регіону.'))));
-  if (plan.pinnedBad) fn.push(callout('bad', T(L(`Slot ${S.s} does not exist here: this modem has ${plan.count} slots in ${reg.code}. Firmware 2.8 rejects the setting and keeps the slot from the name.`, `Слота ${S.s} здесь нет: для этого модема в ${reg.code} всего ${plan.count} слотов. Прошивка 2.8 отклонит настройку и оставит слот по имени.`, `Слота ${S.s} тут немає: для цього модема в ${reg.code} лише ${plan.count} слотів. Прошивка 2.8 відхилить налаштування й залишить слот за назвою.`))));
+  if (plan.pinnedBad) fn.push(callout('bad', T(L(`Slot ${S.s} does not exist here: this modem has ${nSlots.en(plan.count)} in ${reg.code}. Firmware 2.8 rejects the setting and keeps the slot from the name.`, `Слота ${S.s} здесь нет: для этого модема в ${reg.code} всего ${nSlots.ru(plan.count)}. Прошивка 2.8 отклонит настройку и оставит слот по имени.`, `Слота ${S.s} тут немає: для цього модема в ${reg.code} лише ${nSlots.uk(plan.count)}. Прошивка 2.8 відхилить налаштування й залишить слот за назвою.`))));
   fn.push(overrideNote(plan));
   if (plan.bwClamped) fn.push(callout('warn', T(L('This custom bandwidth does not fit the region, so the firmware falls back to the default preset’s bandwidth.', 'Такая полоса не помещается в регион, поэтому прошивка возьмёт полосу пресета по умолчанию.', 'Така смуга не вміщається в регіон, тому прошивка візьме смугу пресету за замовчуванням.'))));
   if (plan.how === 'name' && plan.count > 1 && !plan.overridden) {
@@ -319,11 +325,11 @@ function render() {
   const pl = 16 + data;
   const tooLong = pl > 255;
   const at = airtime(Math.min(pl, 255), params, !!reg.wide);
-  $('#msgInfo').textContent = T(L(`${tb} bytes of text · packet ${pl} bytes (16-byte header + ${data})`, `${tb} байт текста · пакет ${pl} байт (заголовок 16 + ${data})`, `${tb} байтів тексту · пакет ${pl} байтів (заголовок 16 + ${data})`))
-    + (/[^\x00-\x7f]/.test(text) ? T(L(' · non-Latin letters take 2–4 bytes each', ' · буквы кириллицы занимают по 2 байта', ' · літери кирилиці займають по 2 байти')) : '');
+  $('#msgInfo').textContent = T(L(`${nBytes.en(tb)} of text · packet ${nBytes.en(pl)} (16-byte header + ${data})`, `${nBytes.ru(tb)} текста · пакет ${nBytes.ru(pl)} (заголовок 16 + ${data})`, `${nBytes.uk(tb)} тексту · пакет ${nBytes.uk(pl)} (заголовок 16 + ${data})`))
+    + (/[^\x00-\x7f]/.test(text) ? ' · ' + T(MB_NOTE) : '');
   $('#air').innerHTML = `${fmt(at.ms >= 1000 ? at.ms / 1000 : at.ms, at.ms >= 1000 ? 2 : 0)}<small>${at.ms >= 1000 ? T(L('s', 'с', 'с')) : T(L('ms', 'мс', 'мс'))}</small>`;
   const astats = [
-    [L('Packet', 'Пакет', 'Пакет'), `${Math.min(pl, 255)} ${T(L('bytes', 'байт', 'байтів'))}`],
+    [L('Packet', 'Пакет', 'Пакет'), T(L(nBytes.en(Math.min(pl, 255)), nBytes.ru(Math.min(pl, 255)), nBytes.uk(Math.min(pl, 255))))],
     [L('Data rate', 'Скорость', 'Швидкість'), `${fmt(bitrate(params), 0)} ${T(L('bit/s', 'бит/с', 'біт/с'))}`],
     [L('Symbol time', 'Длина символа', 'Тривалість символу'), ms(at.tSym)],
     [L('Preamble', 'Преамбула', 'Преамбула'), `${at.preamble} ${T(L('symbols', 'символов', 'символів'))} · ${ms(at.pre)}`],
@@ -332,7 +338,8 @@ function render() {
   ];
   $('#astats').innerHTML = astats.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${v}</dd></div>`).join('');
   const an = [];
-  if (tooLong) an.push(callout('bad', T(L(`Too long: a LoRa packet holds 255 bytes, so this text can be at most ${Math.max(0, 255 - dataBytes(0) - 16 - 3)} bytes here. The apps stop at 200 bytes of text.`, `Слишком длинно: пакет LoRa вмещает 255 байт, значит текст здесь не длиннее ${Math.max(0, 255 - dataBytes(0) - 16 - 3)} байт. Приложения ограничивают текст 200 байтами.`, `Занадто довгий текст: пакет LoRa вміщує 255 байтів, тож тут текст не може бути довшим за ${Math.max(0, 255 - dataBytes(0) - 16 - 3)} байтів. Застосунки обмежують текст 200 байтами.`))));
+  const room = Math.max(0, 255 - dataBytes(0) - 16 - 3);
+  if (tooLong) an.push(callout('bad', T(L(`Too long: a LoRa packet holds 255 bytes, so this text can be at most ${nBytes.en(room)} here. The apps stop at 200 bytes of text.`, `Слишком длинно: пакет LoRa вмещает 255 байт, так что на текст здесь остаётся ${nBytes.ru(room)}. Приложения ограничивают текст 200 байтами.`, `Занадто довгий текст: пакет LoRa вміщує 255 байтів, тож на текст тут лишається ${nBytes.uk(room)}. Застосунки обмежують текст 200 байтами.`))));
   an.push(callout('', T(L(`Relays send it again. With the default hop limit of 3, a message that crosses three relays holds the channel for at least ${ms(at.ms * 4)}.`, `Ретрансляторы передают его повторно. С лимитом хопов 3 по умолчанию сообщение через три ретранслятора занимает эфир минимум на ${ms(at.ms * 4)}.`, `Ретранслятори передають його повторно. Із лімітом хопів 3 за замовчуванням повідомлення через три ретранслятори займає ефір щонайменше на ${ms(at.ms * 4)}.`))));
   $('#anotes').innerHTML = an.join('');
 
@@ -467,7 +474,7 @@ function describeLink(set, label) {
     const keyLabel = key.kind === 'simple' ? KEY_TEXT.simple(key.idx) : KEY_TEXT[key.kind];
     const cells = [
       set.add ? T(L('added', 'добавится', 'додасться')) : i === 0 ? T(L('primary', 'основной', 'основний')) : T(L(`secondary ${i}`, `доп. ${i}`, `дод. ${i}`)),
-      stored ? `<b>${esc(fit.name)}</b>${fit.cut ? ` <span class="badge bad">${esc(T(L(`${fit.bytes} bytes`, `${fit.bytes} байт`, `${fit.bytes} байтів`)))}</span>` : ''}` : `<b>${esc(presetName)}</b> <span class="fine">${esc(T(c.name ? L('(named “Default”, which counts as the default name)', '(имя «Default» считается именем по умолчанию)', '(назва «Default» вважається назвою за замовчуванням)') : L('(default name)', '(имя по умолчанию)', '(назва за замовчуванням)')))}</span>`,
+      stored ? `<b>${esc(fit.name)}</b>${fit.cut ? ` <span class="badge bad">${esc(T(L(nBytes.en(fit.bytes), nBytes.ru(fit.bytes), nBytes.uk(fit.bytes))))}</span>` : ''}` : `<b>${esc(presetName)}</b> <span class="fine">${esc(T(c.name ? L('(named “Default”, which counts as the default name)', '(имя «Default» считается именем по умолчанию)', '(назва «Default» вважається назвою за замовчуванням)') : L('(default name)', '(имя по умолчанию)', '(назва за замовчуванням)')))}</span>`,
       `${esc(T(keyLabel))}${borrowed && !set.add ? ' · ' + esc(T(L("the primary channel's key", 'ключ основного канала', 'ключ основного каналу'))) : ''}${key.padded ? ' · ' + esc(T(L('short key, padded with zeros', 'короткий ключ, дополнен нулями', 'короткий ключ, доповнений нулями'))) : ''}${aead ? ' · AEAD' : ''}`,
       h === null ? '—' : `<span class="mono">0x${h.toString(16).padStart(2, '0')}</span>`,
       [c.uplink && T(L('up', 'вверх', 'вгору')), c.downlink && T(L('down', 'вниз', 'вниз'))].filter(Boolean).join(', ') || '—',
@@ -477,7 +484,7 @@ function describeLink(set, label) {
   });
   for (const c of set.channels) {
     const fit = fitName(c.name);
-    if (fit.cut) parts.push(callout('bad', T(L(`<b>“${esc(c.name)}” is ${fit.bytes} bytes.</b> A node keeps at most ${NAME_BYTES} bytes of a channel name (Cyrillic letters take 2 each), so it cannot take this one: its decoder refuses a longer name, and an app may cut it before sending. Cut to “${esc(fit.name)}”, it would have the hash and frequency shown here.`, `<b>«${esc(c.name)}» занимает ${fit.bytes} байт.</b> Узел хранит не больше ${NAME_BYTES} байт имени канала (буква кириллицы — 2 байта), так что такое имя он не примет: декодер отвергает длинное имя, а приложение может обрезать его перед отправкой. Обрезанное до «${esc(fit.name)}», оно получит хэш и частоту, показанные здесь.`, `<b>«${esc(c.name)}» займає ${fit.bytes} байтів.</b> Вузол зберігає не більше ${NAME_BYTES} байтів назви каналу (літера кирилиці — 2 байти), тож такої назви він не прийме: декодер відкидає довгу назву, а застосунок може обрізати її перед надсиланням. Обрізана до «${esc(fit.name)}», вона матиме хеш і частоту, показані тут.`))));
+    if (fit.cut) parts.push(callout('bad', T(L(`<b>“${esc(c.name)}” is ${nBytes.en(fit.bytes)}.</b> A node keeps at most ${NAME_BYTES} bytes of a channel name (${MB_NOTE.en}), so it cannot take this one: its decoder refuses a longer name, and an app may cut it before sending. Cut to “${esc(fit.name)}”, it would have the hash and frequency shown here.`, `<b>«${esc(c.name)}» занимает ${nBytes.ru(fit.bytes)}.</b> Узел хранит не больше ${NAME_BYTES} байт имени канала (${MB_NOTE.ru}), так что такое имя он не примет: декодер отвергает длинное имя, а приложение может обрезать его перед отправкой. Обрезанное до «${esc(fit.name)}», оно получит хэш и частоту, показанные здесь.`, `<b>«${esc(c.name)}» займає ${nBytes.uk(fit.bytes)}.</b> Вузол зберігає не більше ${NAME_BYTES} байтів назви каналу (${MB_NOTE.uk}), тож такої назви він не прийме: декодер відкидає довгу назву, а застосунок може обрізати її перед надсиланням. Обрізана до «${esc(fit.name)}», вона матиме хеш і частоту, показані тут.`))));
   }
   if (chans.length) parts.push(`<div class="scroll"><table class="data stack"><thead><tr>${heads.map(x => `<th>${esc(T(x))}</th>`).join('')}</tr></thead><tbody>${chans.map(c => c.html).join('')}</tbody></table></div>`);
   if (chans.some(c => !['aes128', 'aes256', 'node'].includes(c.key.kind)))
