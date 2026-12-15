@@ -180,5 +180,18 @@ t('an out-of-range value in the URL is marked, and drops the terrain loss it cam
   ok(!invalid('d')); eq(html('#stale'), '');
 });
 
+// Audit: a link naming an Object.prototype member as the chip or preset falls back to the default instead of stopping the page
+t('chip=constructor, __proto__, toString or hasOwnProperty falls back to the default chip', () => {
+  for (const k of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+    go('#r=EU_433&chip=' + k + '&d=5');
+    eq(S.chip, 'sx126x');
+    ok(html('#margin') !== '' && html('#margin') !== '—', k + ': ' + html('#margin'));
+    ok(html('#range') !== '', k);
+  }
+});
+t('p=constructor or __proto__ falls back to the region default preset', () => {
+  for (const k of ['constructor', '__proto__']) { go('#r=EU_433&p=' + k); eq(S.p, REGION.EU_433.def); }
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

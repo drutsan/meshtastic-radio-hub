@@ -99,12 +99,14 @@ function fixDefaults() {
 // SX127x, 22 on the others. A board with an amplifier sets the chip lower and reaches more; its power has to be typed.
 const chipMax = chip => (chip === 'sx127x' ? 20 : 22);
 const txDefault = r => Math.min(REGION[r].pow, 22);
+// A key from the URL names one of the table's own entries, never an Object.prototype member such as constructor
+const own = (o, k) => k != null && Object.prototype.hasOwnProperty.call(o, k);
 function readHash() {
   const q = new URLSearchParams(location.hash.slice(1));
   Object.assign(S, DEFAULTS);
   if (REGS.some(r => r.code === q.get('r'))) S.r = q.get('r');
-  if (PRESETS[q.get('p')]) S.p = q.get('p');
-  if (CHIPS[q.get('chip')]) S.chip = q.get('chip');
+  if (own(PRESETS, q.get('p'))) S.p = q.get('p');
+  if (own(CHIPS, q.get('chip'))) S.chip = q.get('chip');
   for (const k of ['ca', 'cb']) if (q.has(k) && (q.get(k) === '' || COAX.some(c => c.name === q.get(k)))) S[k] = q.get(k);
   for (const k in badNums) delete badNums[k];
   for (const k of Object.keys(NUMS)) if (q.has(k) && q.get(k) !== '') setNum(k, q.get(k));
