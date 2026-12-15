@@ -243,6 +243,10 @@ function dataBytes(textLen) {
   return d;
 }
 
+// A live region is written only when its content changes, so a screen reader announces a new result, not each keystroke
+const shown = {};
+function show(sel, v, prop = 'innerHTML') { if (shown[sel] === v) return; shown[sel] = v; $(sel)[prop] = v; }
+
 function render() {
   const reg = REGION[S.r];
   const plan = radioPlan(cfg());
@@ -327,7 +331,12 @@ function render() {
   const at = airtime(Math.min(pl, 255), params, !!reg.wide);
   $('#msgInfo').textContent = T(L(`${nBytes.en(tb)} of text · packet ${nBytes.en(pl)} (16-byte header + ${data})`, `${nBytes.ru(tb)} текста · пакет ${nBytes.ru(pl)} (заголовок 16 + ${data})`, `${nBytes.uk(tb)} тексту · пакет ${nBytes.uk(pl)} (заголовок 16 + ${data})`))
     + (/[^\x00-\x7f]/.test(text) ? ' · ' + T(MB_NOTE) : '');
-  $('#air').innerHTML = `${fmt(at.ms >= 1000 ? at.ms / 1000 : at.ms, at.ms >= 1000 ? 2 : 0)}<small>${at.ms >= 1000 ? T(L('s', 'с', 'с')) : T(L('ms', 'мс', 'мс'))}</small>`;
+  const airNum = fmt(at.ms >= 1000 ? at.ms / 1000 : at.ms, at.ms >= 1000 ? 2 : 0), airUnit = at.ms >= 1000 ? T(L('s', 'с', 'с')) : T(L('ms', 'мс', 'мс'));
+  $('#air').innerHTML = `${airNum}<small>${airUnit}</small>`;
+  // The one line a screen reader announces: frequency, slot and time on air
+  const where = !plan.count ? T(L('no slot', 'нет слота', 'немає слота')) : plan.overridden ? `${mhz(plan.freq)}, ${T(L('override frequency', 'своя частота', 'власна частота'))}`
+    : `${mhz(plan.freq)}, ${T(L(`slot ${plan.slot} of ${plan.count}`, `слот ${plan.slot} из ${plan.count}`, `слот ${plan.slot} з ${plan.count}`))}`;
+  show('#live', `${where}; ${T(L('time on air', 'время в эфире', 'час в ефірі'))} ${airNum} ${airUnit}`, 'textContent');
   const astats = [
     [L('Packet', 'Пакет', 'Пакет'), T(L(nBytes.en(Math.min(pl, 255)), nBytes.ru(Math.min(pl, 255)), nBytes.uk(Math.min(pl, 255))))],
     [L('Data rate', 'Скорость', 'Швидкість'), `${fmt(bitrate(params), 0)} ${T(L('bit/s', 'бит/с', 'біт/с'))}`],
@@ -375,7 +384,7 @@ function markFields() {
   const used = Object.keys(bad).filter(id => S.p === 'CUSTOM' || !['sf', 'cr', 'bw'].includes(id));
   const shown = v => fmt(v, Number.isInteger(v) ? 0 : Math.min(6, (String(v).split('.')[1] || '').length));
   const list = used.map(id => `${esc(T(NUMS[id].short))} = ${shown(S[NUMS[id].k])}`).join(', ');
-  $('#stale').innerHTML = used.length ? callout('bad', T(L(`<b>The result is not for the value you typed.</b> It still uses ${list}. Correct the marked field to update it.`, `<b>Результат посчитан не для введённого значения.</b> В нём по-прежнему ${list}. Исправьте отмеченное поле, чтобы его обновить.`, `<b>Результат пораховано не для введеного значення.</b> У ньому досі ${list}. Виправте позначене поле, щоб його оновити.`))) : '';
+  show('#stale', used.length ? callout('bad', T(L(`<b>The result is not for the value you typed.</b> It still uses ${list}. Correct the marked field to update it.`, `<b>Результат посчитан не для введённого значения.</b> В нём по-прежнему ${list}. Исправьте отмеченное поле, чтобы его обновить.`, `<b>Результат пораховано не для введеного значення.</b> У ньому досі ${list}. Виправте позначене поле, щоб його оновити.`))) : '');
 }
 
 function renderTable(reg, data, tooLong) {
@@ -554,6 +563,9 @@ function renderLinks() {
     if (sameNameDiffKey.length) cmp.push(callout('bad', T(L(`Same name, different key: ${sameNameDiffKey.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Copy the channel from one node to the other instead of retyping it.`, `Одинаковое имя, но разные ключи: ${sameNameDiffKey.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Перенесите канал ссылкой с одного узла на другой, а не набирайте заново.`, `Однакова назва, але різні ключі: ${sameNameDiffKey.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Перенесіть канал посиланням з одного вузла на інший, а не набирайте заново.`))));
   }
   $('#cmp').innerHTML = cmp.join('');
+  // Announce each link's result or error, then the comparison's first finding, as plain text
+  const plain = h => h.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  show('#linkLive', [...res.filter(Boolean).map(r => `${T(r.label)}: ${r.error ? T(r.error) : T(L('read', 'прочитана', 'прочитано'))}.`), ...(cmp.length ? [plain(cmp[0])] : [])].join(' '), 'textContent');
 }
 
 // State, events ----------------------------------------------------------------

@@ -669,5 +669,41 @@ t('the byte note does not blame Cyrillic for emoji', () => {
   fire('click', '#reset');
 });
 
+// Screen readers: one short status line, written only when it changes, instead of a live Frequency panel
+const BODY = read('pages/meshtastic-channel-calculator/body.html');
+function counting(sel) {
+  const el = RH.$(sel), log = [];
+  ELEMENTS.set(sel, new Proxy({}, { get: (_, k) => el[k], set: (_, k, v) => { log.push(k); el[k] = v; return true; } }));
+  return log;
+}
+t('the Frequency panel is not a live region; a short status line is', () => {
+  ok(!/<section class="panel" aria-live/.test(BODY), 'the Frequency section still has aria-live');
+  ok(/role="status" id="live"/.test(BODY) && /role="status" id="linkLive"/.test(BODY), 'no status lines');
+  go('#r=UA_433&p=LONG_FAST&s=1');
+  ok(/433\.125 MHz/.test(text('#live')) && /slot 1 of 6/.test(text('#live')) && /time on air/.test(text('#live')), text('#live'));
+});
+t('typing re-announces nothing until the result changes', () => {
+  go('#r=UA_433&p=LONG_FAST');
+  input('msg', 'a');
+  const live = counting('#live'), stale = counting('#stale');
+  try {
+    input('msg', 'ab'); input('msg', 'abc');   // the same airtime: nothing to announce
+    eq(live.length, 0); eq(stale.length, 0);
+    input('msg', 'x'.repeat(120));
+    eq(live.length, 1); ok(/time on air/.test(text('#live')), text('#live'));
+    input('slot', '-1'); input('slot', '-2');
+    eq(stale.length, 1);
+  } finally { ELEMENTS.delete('#live'); ELEMENTS.delete('#stale'); fire('click', '#reset'); }
+});
+t('link results and errors are announced', () => {
+  decode('https://meshtastic.org/e/#%%');
+  ok(/Link A: This is not a channel link/.test(text('#linkLive')), text('#linkLive'));
+  decode(LF1, NET_LIKE);
+  ok(/Link A: read/.test(text('#linkLive')) && /Same frequency and modem/.test(text('#linkLive')) && !/</.test(text('#linkLive')), text('#linkLive'));
+});
+t('the Sources text in the page matches the script: 2.7 counts slots with floor()', () => {
+  ok(/Firmware 2\.7\.x counts slots with floor\(\) instead of round\(\); the page follows whichever version you pick\./.test(BODY) && !/same arithmetic/.test(BODY), 'body.html ab2');
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

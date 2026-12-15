@@ -23,7 +23,8 @@
   </form>
   <div>
     <div id="stale" aria-live="polite"></div>
-    <section class="panel" aria-live="polite">
+    <p class="visually-hidden" role="status" id="live"></p>
+    <section class="panel">
       <p class="eyebrow" data-i="freqH">Frequency</p>
       <p class="big" id="freq"></p>
       <dl class="stats" id="fstats"></dl>
@@ -53,6 +54,7 @@
       <label class="field"><span data-i="linkB">Link B, optional</span><textarea id="lb" rows="3" spellcheck="false" data-ip="linkPh"></textarea></label>
     </div>
     <div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="sample" data-i="sample">Try an example</button><button class="btn btn-ghost btn-sm" type="button" id="clearLinks" data-i="clearLinks">Clear links</button></div>
+    <p class="visually-hidden" role="status" id="linkLive"></p>
     <div id="cmp"></div>
     <div class="pair" id="lout"></div>
   </section>
@@ -60,6 +62,6 @@
 <div class="wrap">
   <div class="about">
     <section><h2 data-i="ab1h">How the frequency is chosen</h2><p data-i="ab1">The firmware divides the region's band into slots as wide as the preset's bandwidth. Unless you pin a slot, it hashes the primary channel's name (djb2) and takes the remainder by the number of slots. The default channel has no name, so the preset name, such as LongFast, is hashed instead. Rename the primary channel and the whole node moves to another frequency.</p></section>
-    <section><h2 data-i="ab2h">Sources</h2><p data-i="ab2">Meshtastic firmware 2.8: src/mesh/RadioInterface.cpp (region table, slots, time on air, preamble 16 symbols), src/mesh/MeshRadio.h (presets), src/mesh/Channels.cpp (default names and keys), src/mesh/Router.cpp and src/airtime.cpp (duty-cycle limits), and the ChannelSet protobuf for links. Firmware 2.7 has the same arithmetic for the common regions but fewer regions and presets.</p></section>
+    <section><h2 data-i="ab2h">Sources</h2><p data-i="ab2">Meshtastic firmware 2.8: src/mesh/RadioInterface.cpp (region table, slots, time on air, 16-symbol preamble), src/mesh/MeshRadio.h (presets), src/mesh/Channels.cpp (default names and keys), src/mesh/Router.cpp and src/airtime.cpp (duty-cycle limits), and the ChannelSet protobuf for links. Firmware 2.7.x counts slots with floor() instead of round(); the page follows whichever version you pick.</p></section>
   </div>
 </div>
