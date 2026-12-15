@@ -144,8 +144,8 @@ function profile(p, heightAt) {
   // The diffraction loss is taken over the same ground as the verdict: the two ends and the samples inside.
   const used = samples.filter((s, i) => i === 0 || i === n || inside(s, i));
   const loss = diffractionLoss(used.map(s => s.d), used.map(s => s.g), HA, HB, p.f, p.k * EARTH_KM);
-  const raise = side => {
-    const clr = h => side === 'a' ? minClr(HA + h, HB) : minClr(HA, HB + h);
+  // The extra height that clears 60 % of the zone, searched up to 200 m; clr(h) grows with h.
+  const raise = clr => {
     if (clr(0) >= 0.6) return 0;
     if (clr(200) < 0.6) return null;
     let lo = 0, hi = 200;
@@ -156,7 +156,9 @@ function profile(p, heightAt) {
   // The other end sits (HB − HA) − Dm²/(2kR) above this end's horizontal plane, Dm away: the angle is the arctangent of that slope.
   const elev = [deg(Math.atan((HB - HA) / Dm - tilt)), deg(Math.atan((HA - HB) / Dm - tilt))];
   return {
-    D, step, samples, verdict, loss, raiseA: raise('a'), raiseB: raise('b'), elev, HA, HB,
+    D, step, samples, verdict, loss, elev, HA, HB,
+    // At one end with the other unchanged, and the same at both ends: beside a low antenna only that end helps.
+    raiseA: raise(h => minClr(HA + h, HB)), raiseB: raise(h => minClr(HA, HB + h)), raiseBoth: raise(h => minClr(HA + h, HB + h)),
     worst: { d: worst.d, clr: worst.clr, over: worst.over, near: worst.near },
     az: [bearing(p.a, p.b), bearing(p.b, p.a)],
     ground: [pts[0], pts[n]], surface,

@@ -323,5 +323,16 @@ t('k names that are not own keys of K_VALUES fall back to 4/3', () => {
   }
 });
 
+t('two low antennas: neither raise alone clears the zone, raising both does', () => {
+  const a = { lat: 50, lon: 30 }, b = { lat: 50, lon: 30 + 10 / (111.32 * Math.cos(50 * Math.PI / 180)) };   // 10 km
+  const p = { a, b, ha: 2, hb: 2, f: 433.875, k: 4 / 3 };
+  const r = profile(p, flat(100));
+  eq([r.raiseA, r.raiseB], [null, null]);
+  ok(r.raiseBoth > 10 && r.raiseBoth < 40, r.raiseBoth);
+  eq(profile({ ...p, ha: 2 + r.raiseBoth + 0.1, hb: 2 + r.raiseBoth + 0.1 }, flat(100)).verdict, 'clear');
+  ok(profile({ ...p, ha: 2 + r.raiseBoth - 1, hb: 2 + r.raiseBoth - 1 }, flat(100)).verdict !== 'clear');
+  eq(profile({ a: PA, b: PB, ha: 90, hb: 90, f: 868, k: 4 / 3 }, flat(100)).raiseBoth, 0);
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

@@ -187,5 +187,14 @@ t('a refused address update never stops the calculation, and the address catches
   ok(/(^|[#&])ha=67(&|$)/.test(location.hash), location.hash);
 });
 
+t('antennas under trees at both ends: the page offers raising both, not a relay', () => {
+  go('#a=51.3,27.0&b=51.3,27.043&ha=5&hb=5&ca=15&cb=15');
+  const v = html('#verdict');
+  ok(/raising both antennas by [\d.]+ m does/.test(v) && !/relay/.test(v), v);
+  ok(/A · B · both<\/dt><dd>over 200 m · over 200 m · \+[\d.]+ m</.test(html('#stats')), html('#stats'));
+  go('#a=49.5,34.0&b=49.5,34.5&ha=2&hb=57');
+  ok(!/both antennas/.test(html('#verdict')), 'one end is enough here: ' + html('#verdict'));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
