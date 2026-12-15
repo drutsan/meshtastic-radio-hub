@@ -176,7 +176,9 @@ function show() {
   if (dist > MAX_KM) { terrainPanel([]); return clearResult('—', callout('warn', esc(T(L(`The points are ${km(dist)} apart. This tool draws paths up to ${MAX_KM} km; LoRa links that long need mountain tops at both ends.`, `Между точками ${km(dist)}. Профиль строится для трасс до ${MAX_KM} км; такие длинные линии LoRa бывают только между вершинами гор.`, `Між точками ${km(dist)}. Профіль будується для трас до ${MAX_KM} км; такі довгі лінії LoRa бувають лише між вершинами гір.`))))); }
   const need = cellsForPath(na.p, nb.p).filter(c => !TS.has(c));
   const { builtin, upload } = cellsToLoad(need);
-  for (const c of builtin) if (!loading.has(c) && !failed.has(c)) fetchCell(c);
+  // Built-in neighbours for the strips past a cell's last row or column: fetched, but never asked for as path cells.
+  const edge = edgeCells(na.p, nb.p).filter(c => BUILTIN_CELLS.has(c) && !TS.has(c) && !need.includes(c));
+  for (const c of [...builtin, ...edge]) if (!loading.has(c) && !failed.has(c)) fetchCell(c);
   const missingUpload = [...builtin.filter(c => failed.has(c)), ...upload];
   terrainPanel(missingUpload);
   if (loading.size) return clearResult('…', `<p class="hint">${esc(T(L('Loading terrain…', 'Загрузка рельефа…', 'Завантаження рельєфу…')))}</p>`);

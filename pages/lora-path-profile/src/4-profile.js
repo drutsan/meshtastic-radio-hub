@@ -92,6 +92,22 @@ function cellsForPath(a, b) {
   return cells;
 }
 
+// The cells to the south, east and south-east whose first row or column the profile's samples interpolate with: those
+// within 1/600° of a cell's south or east edge, past its last row (1/1200°) or column (up to 1/800° in GLO-90 here).
+// The page fetches the built-in ones; any other is not asked for, and the edge sample is then held.
+function edgeCells(a, b) {
+  const D = gcDistance(a, b), n = profileSteps(D), m = 1 / 600, out = [];
+  for (let i = 0; i <= n; i++) {
+    const p = gcPoint(a, b, i / n), s = Math.floor(p.lat), w = Math.floor(p.lon);
+    const south = p.lat - s < m, east = w + 1 - p.lon < m;
+    for (const [is, dlat, dlon] of [[south, -0.5, 0.5], [east, 0.5, 1.5], [south && east, -0.5, 1.5]]) {
+      const c = cellName(s + dlat, w + dlon);
+      if (is && !out.includes(c)) out.push(c);
+    }
+  }
+  return out;
+}
+
 // p: { a, b, ha, hb (m above ground), ca, cb (trees or roofs at each end, m; optional), f (MHz), k };
 // heightAt(lat, lon) -> metres of the surface model or null.
 function profile(p, heightAt) {

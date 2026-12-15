@@ -240,5 +240,12 @@ t('screen readers get one short status line once the typing stops, not the whole
   typeIn('f', '433.875'); runTimers(1000);
 });
 
+t('a point just north of a cell edge takes its ground from both cells, not the edge row held flat', () => {
+  go('#a=48.00001,24.9194&b=48.1,24.9194&ha=10&hb=10');
+  const g = +(/Ground at A · at B<\/dt><dd>([\d.]+) m/.exec(html('#stats')) || [])[1];
+  ok(g > 755 && g < 770, html('#stats'));
+  ok(!/N47E024/.test(html('#cells')) && /<svg/.test(html('#profile')), 'the neighbour must not be asked for as a path cell');
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

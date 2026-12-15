@@ -36,7 +36,7 @@ t('bin grid heights and corners', () => {
   approx(g.height(11 - 5 / 12, 20 + 6 / 12), 500);
 });
 t('bilinear between samples', () => approx(readTerrainBin(FIX('N10E020.bin')).height(11 - 0.5 / 12, 20), 105));
-t('last-row gap clamps to the edge samples', () => approx(readTerrainBin(FIX('N10E020.bin')).height(10.01, 20), 210));
+t('a cell alone holds its last row past it', () => approx(readTerrainBin(FIX('N10E020.bin')).height(10.01, 20), 210));
 t('outside the cell is null', () => eq(readTerrainBin(FIX('N10E020.bin')).height(12.5, 20.5), null));
 t('GeoTIFF deflate + predictor 3 keeps float heights', () => approx(readGeoTiff(FIX('N10E020_deflate_p3.tif')).height(11, 20), 100.4, 1e-4));
 t('GeoTIFF int16 in four tiles', () => {
@@ -358,6 +358,34 @@ t('two low antennas: neither raise alone clears the zone, raising both does', ()
       const r = profile({ a: A, b: at(D), ha: 5, hb: 5, ca: 15, cb: 15, f: 433.875, k: 4 / 3 }, flat(115));
       ok(r.verdict === 'blocked' && r.worst.near !== '', D + ' km: ' + JSON.stringify(r.worst));
     }
+  });
+}
+
+// Copernicus tiles and the .bin cells have no south row or east column: the strip past the last row or column is
+// interpolated with the neighbour cell's first row or column, as inside the cell.
+{
+  const cell = (south, west, v) => { const h = new Int16Array(144); h.fill(v); return makeGrid({ north: south + 1, west, dlat: 1 / 12, dlon: 1 / 12, cols: 12, rows: 12, h }); };
+  t('the strip past the last row is interpolated with the cell to the south', () => {
+    const s = makeTerrainSet(new Set());
+    s.add(readTerrainBin(FIX('N10E020.bin')));
+    approx(s.height(10.01, 20), 210);   // no neighbour: the edge sample is held, as before
+    s.add(cell(9, 20, 0));
+    approx(s.height(10 + 1 / 12, 20), 210);
+    approx(s.height(10, 20), 0);
+    approx(s.height(10 + 0.5 / 12, 20), 105);
+  });
+  t('the strip past the last column is interpolated with the cell to the east, the corner with the south-east one', () => {
+    const s = makeTerrainSet(new Set(['N09E021']));   // south-east: open sea
+    const g = readTerrainBin(FIX('N10E020.bin')), last = g.height(10.5, 21 - 1 / 12);
+    s.add(g); s.add(cell(10, 21, 1000));
+    approx(s.height(10.5, 21 - 0.5 / 12), (last + 1000) / 2);
+    approx(s.height(10, 21.5), 0);   // the east cell's own south strip, toward the sea
+    ok(s.height(10.01, 20.99) > 0 && s.height(10.01, 20.99) < 1000, String(s.height(10.01, 20.99)));
+  });
+  t('a path along the south edge of a cell asks for the cells to the south and east as neighbours', () => {
+    eq(edgeCells({ lat: 48.00001, lon: 24.9194 }, { lat: 48.1, lon: 24.9194 }), ['N47E024']);
+    eq(edgeCells({ lat: 48.5, lon: 24.9995 }, { lat: 48.6, lon: 24.9995 }), ['N48E025']);
+    eq(edgeCells({ lat: 48.5, lon: 24.5 }, { lat: 48.6, lon: 24.6 }), []);
   });
 }
 
