@@ -31,7 +31,9 @@ if (typeof TextDecoder === 'undefined') {
   };
 }
 
-// A channel link from plain objects: channels [{ psk: [..], name }], lora { usePreset, preset, region, cr, txPower }
+// A channel link from plain objects: channels [{ psk: [..], name, aead }],
+// lora { usePreset, preset, bandwidth, sf, cr, offset, region, txPower, channelNum, overrideFreq, okToMqtt }
+const f32bytes = x => [...new Uint8Array(new Float32Array([x]).buffer)];
 function linkOf({ channels = [], lora = null }) {
   const bytes = [];
   const varint = n => { do { let b = n & 0x7f; n >>>= 7; if (n) b |= 0x80; bytes.push(b); } while (n); };
@@ -49,10 +51,15 @@ function linkOf({ channels = [], lora = null }) {
     msg(2, sub(() => {
       field(1, 0); varint(lora.usePreset === false ? 0 : 1);
       if (lora.preset) { field(2, 0); varint(lora.preset); }
+      if (lora.bandwidth) { field(3, 0); varint(lora.bandwidth); }
+      if (lora.sf) { field(4, 0); varint(lora.sf); }
       if (lora.cr) { field(5, 0); varint(lora.cr); }
+      if (lora.offset) { field(6, 5); bytes.push(...f32bytes(lora.offset)); }
       field(7, 0); varint(lora.region);
       if (lora.txPower) { field(10, 0); varint(lora.txPower); }
       if (lora.channelNum) { field(11, 0); varint(lora.channelNum); }
+      if (lora.overrideFreq) { field(14, 5); bytes.push(...f32bytes(lora.overrideFreq)); }
+      if (lora.okToMqtt) { field(105, 0); varint(1); }
       field(9, 0); varint(1);
     }));
   }
@@ -69,7 +76,7 @@ t('LongFast at 4/8: 50 bytes take 887 ms, not 641 ms', () => {
   near(airtime(50, plan().params).ms, 641.0);
 });
 t('2.8 only raises the coding rate; 2.7 takes any other value', () => {
-  go('#r=EU_868&p=LONG_SLOW&pcr=5');
+  go('#fw=28&r=EU_868&p=LONG_SLOW&pcr=5');
   eq(plan().params.cr, 8);
   ok(/4\/8/.test(text('#pcrNote')) && /2\.8/.test(text('#pcrNote')), text('#pcrNote'));
   go('#fw=27&r=EU_868&p=LONG_SLOW&pcr=5');
@@ -137,9 +144,10 @@ t('“Default” with a pinned slot does not say the slot comes from the preset 
 });
 t('the 2.7 coding-rate rule is labelled 2.7.18 and later', () => {
   go('#fw=27&r=EU_868&p=LONG_SLOW&pcr=5'); ok(/2\.7\.18/.test(text('#pcrNote')), text('#pcrNote'));
-  go('#r=EU_868&p=LONG_SLOW&pcr=5'); ok(/2\.7\.18/.test(text('#pcrNote')), text('#pcrNote'));
+  go('#fw=28&r=EU_868&p=LONG_SLOW&pcr=5'); ok(/2\.7\.18/.test(text('#pcrNote')), text('#pcrNote'));
 });
 t('a link with a preset number the firmware does not know shows what the node runs', () => {
+  go('#fw=28&r=EU_868');
   decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 2, region: 3 } }), linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 3 } }));
   ok(/#2/.test(html('#lout')) && /default preset, LongFast/.test(html('#lout')), html('#lout'));
   ok(!/has no radio settings/.test(html('#cmp')) && /Same frequency/.test(html('#cmp')), html('#cmp'));
@@ -205,7 +213,7 @@ t('a long name in the URL is cut the same way', () => {
   ok(/Украї/.test(html('#fstats')), html('#fstats'));
 });
 t('decoder: a name over 11 bytes is flagged and hashed as a node would store it', () => {
-  go('#r=EU_433');
+  go('#fw=28&r=EU_433');
   decode(linkOf({ channels: [{ psk: [1], name: 'Україна' }], lora: { preset: 0, region: 2 } }));
   ok(/14 bytes/.test(html('#lout')), html('#lout'));
   const h = channelHash('Украї', keyInfo(Uint8Array.from([1])), false);
@@ -217,7 +225,7 @@ t('decoder: a name over 11 bytes is flagged and hashed as a node would store it'
 // 4. The firmware's own checks on a link's settings (RadioInterface.cpp, Channels.cpp)
 const cmp = () => html('#cmp');
 t('EU_868 + ShortTurbo runs the region default, LongFast on 869.525', () => {
-  go('#r=EU_868');
+  go('#fw=28&r=EU_868');
   decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 8, region: 3 } }), linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 3 } }));
   ok(/Same frequency and modem/.test(cmp()), cmp());
   ok(/869\.525/.test(html('#lout')) && /ShortTurbo/.test(html('#lout')), html('#lout'));
@@ -232,7 +240,7 @@ t('firmware 2.7 also falls back to LongFast: 500 kHz does not fit EU_868', () =>
   ok(/LongFast/.test(html('#fnotes')) && !/does not fit in this region/.test(html('#fnotes')), html('#fnotes'));
 });
 t('EU_868 + LiteFast moves the node to EU_866', () => {
-  go('#r=EU_868');
+  go('#fw=28&r=EU_868');
   decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 10, region: 3 } }), linkOf({ channels: [{ psk: [1] }], lora: { preset: 10, region: 29 } }));
   ok(/Same frequency and modem/.test(cmp()), cmp());
   ok(/EU_866/.test(html('#lout')), html('#lout'));
@@ -265,14 +273,14 @@ t('a secondary channel with no key uses the primary key', () => {
   ok(!/can be read by anyone/.test(html('#lout')), html('#lout'));
 });
 t('AEAD counts only on 2.8 and only with a key', () => {
-  go('#r=EU_868');
+  go('#fw=28&r=EU_868');
   decode(linkOf({ channels: [{ psk: [1], aead: true }], lora: { preset: 0, region: 3 } }));
   const k = keyInfo(Uint8Array.from([1]));
   ok(html('#lout').includes('0x' + channelHash('LongFast', k, true).toString(16).padStart(2, '0')), html('#lout'));
   go('#fw=27&r=EU_868');
   decode(linkOf({ channels: [{ psk: [1], aead: true }], lora: { preset: 0, region: 3 } }));
   ok(html('#lout').includes('0x' + channelHash('LongFast', k, false).toString(16).padStart(2, '0')), html('#lout'));
-  go('#r=EU_868');
+  go('#fw=28&r=EU_868');
   decode(linkOf({ channels: [{ psk: [0], aead: true }], lora: { preset: 0, region: 3 } }));
   ok(html('#lout').includes('0x' + channelHash('LongFast', keyInfo(Uint8Array.from([0])), false).toString(16).padStart(2, '0')), html('#lout'));
 });
@@ -319,6 +327,57 @@ t('an out-of-range value in the URL is marked too', () => {
   ok(/not for the value you typed/.test(html('#stale')), html('#stale'));
   go('#r=EU_868&p=CUSTOM&bw=250&sf=10&cr=5');
   ok(!invalid('sf')); eq(html('#stale'), '');
+});
+
+// Audit fixes. Firmware 2.8 has only alpha builds (api.meshtastic.org/github/firmware/list): the stable 2.7 line is
+// the default, 2.8 is labelled alpha, and links that say fw=28 still open on 2.8.
+const lout = () => html('#lout');
+const inLang = (l, fn) => { RH.lang = l; try { fn(); } finally { RH.lang = 'en'; } };
+t('the default firmware is the stable 2.7 line; 2.8 is labelled alpha; fw=28 links still work', () => {
+  go('');
+  eq(S.fw, '27');
+  ok(!/fw=/.test(location.hash), location.hash);
+  for (const l of ['en', 'ru', 'uk']) ok(/alpha|альфа/.test(D.fw28[l]) && /2\.8/.test(D.fw28[l]) && /stable|стабильн|стабільн/.test(D.fw27[l]), l + ': ' + D.fw28[l] + ' / ' + D.fw27[l]);
+  go('#r=UA_433&p=MEDIUM_FAST');
+  eq(plan().count, 6);
+  go('#fw=28&r=UA_433&p=MEDIUM_FAST');
+  eq(S.fw, '28'); eq(plan().count, 7);
+  ok(/fw=28/.test(location.hash), location.hash);
+  change('fw', '27');
+  ok(!/fw=/.test(location.hash), location.hash);
+});
+t('2.8-only regions and presets say the release is an alpha', () => {
+  go('#fw=28&r=EU_866');
+  ok(/alpha/.test(text('#rnote')), text('#rnote'));
+  ok(/alpha/.test(html('#region')), html('#region').slice(0, 300));
+});
+t('a link card shows when 2.7 and 2.8 put the link on different slots', () => {
+  const ua433mf = 'https://meshtastic.org/e/#CgMSAQESCAgBEAQ4DkgB';   // UA_433, MediumFast, no pinned slot
+  go('#fw=28&r=EU_433');
+  decode(ua433mf);
+  ok(/434\.375/.test(lout()) && /disagree/.test(lout()), lout());
+  go('#r=EU_433');
+  decode(ua433mf);
+  ok(/433\.125 MHz<\/b> · slot 1 of 6/.test(lout()) && /disagree/.test(lout()), lout());
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 4, region: 14, channelNum: 1 } }));
+  ok(!/disagree/.test(lout()), lout());
+});
+t('every region with its firmware line, for the pages that need only frequency and power', () => {
+  const all = regionsAll();
+  eq(all.length, REGIONS.length);
+  const ua = all.find(r => r.code === 'UA_868'), eu866 = all.find(r => r.code === 'EU_866'), eu433 = all.find(r => r.code === 'EU_433');
+  for (const l of ['en', 'ru', 'uk']) {
+    ok(/2\.7/.test(ua.label[l]) && /2\.7/.test(ua.tag[l]), l + ': ' + ua.label[l]);
+    ok(/2\.8/.test(eu866.tag[l]) && /alpha|альфа/.test(eu866.tag[l]) && eu866.label[l].includes(eu866.tag[l]), l + ': ' + eu866.label[l]);
+  }
+  ok(!eu433.tag && eu433.label === REGION.EU_433.label, 'EU_433 is in both lines');
+  eq(ua.pow, 14); eq(ua.duty, 1);
+});
+t('EU_868 is where UA_868 nodes go in 2.8, not their former home', () => {
+  for (const l of ['en', 'ru', 'uk']) ok(!/former|бывш|колишн/.test(REGION.EU_868.label[l]) && /UA_868/.test(REGION.EU_868.label[l]) && /2\.8/.test(REGION.EU_868.label[l]), l + ': ' + REGION.EU_868.label[l]);
+});
+t('Singapore is spelt Сінгапур in Ukrainian', () => {
+  eq(REGION.SG_923.label.uk, 'Сінгапур');
 });
 
 print(fails ? fails + ' failed' : 'all passed');

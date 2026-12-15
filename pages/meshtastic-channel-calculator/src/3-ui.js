@@ -3,7 +3,7 @@ const { T, $, $$, esc, fmt } = RH;
 const MHZ = L('MHz', 'МГц', 'МГц');
 const D = {
   setH: L('Your settings', 'Ваши настройки', 'Ваші налаштування'),
-  fw: L('Firmware', 'Прошивка', 'Прошивка'), fw28: L('2.8 or later', '2.8 и новее', '2.8 і новіша'), fw27: L('2.7.x', '2.7.x', '2.7.x'),
+  fw: L('Firmware', 'Прошивка', 'Прошивка'), fw28: L('2.8 (alpha builds only)', '2.8 (только альфа-сборки)', '2.8 (лише альфа-збірки)'), fw27: L('2.7.x (stable)', '2.7.x (стабильная)', '2.7.x (стабільна)'),
   region: L('Region', 'Регион', 'Регіон'), preset: L('Modem preset', 'Пресет модема', 'Пресет модема'),
   pcr: L('Coding rate', 'Скорость кодирования', 'Швидкість кодування'),
   bw: L('Bandwidth, kHz', 'Полоса, кГц', 'Смуга, кГц'), sf: L('Spreading factor', 'Коэффициент расширения (SF)', 'Коефіцієнт розширення (SF)'), cr: L('Coding rate 4/x', 'Скорость кодирования 4/x', 'Швидкість кодування 4/x'),
@@ -11,7 +11,7 @@ const D = {
   nameHint: L("Leave empty for the default channel. Only the primary channel's name can move the frequency.", 'Оставьте пустым для канала по умолчанию. Частоту может сдвинуть только имя основного канала.', 'Залиште порожнім для каналу за замовчуванням. Частоту може зсунути лише назва основного каналу.'),
   msg: L('Message to time', 'Сообщение для расчёта', 'Повідомлення для розрахунку'),
   pki: L('Direct message with public-key encryption (+12 bytes)', 'Личное сообщение с шифрованием по открытому ключу (+12 байт)', 'Особисте повідомлення з шифруванням відкритим ключем (+12 байтів)'),
-  sig: L('Signed broadcast: firmware 2.8+, signature policy Balanced or Strict (+66 bytes)', 'Подписанное сообщение в канал: прошивка 2.8+, политика подписи Balanced или Strict (+66 байт)', 'Підписане повідомлення в канал: прошивка 2.8+, політика підпису Balanced або Strict (+66 байтів)'),
+  sig: L('Signed broadcast: firmware 2.8 (alpha), signature policy Balanced or Strict (+66 bytes)', 'Подписанное сообщение в канал: прошивка 2.8 (альфа), политика подписи Balanced или Strict (+66 байт)', 'Підписане повідомлення в канал: прошивка 2.8 (альфа), політика підпису Balanced або Strict (+66 байтів)'),
   adv: L('Pinned slot and frequency override', 'Закреплённый слот и своя частота', 'Закріплений слот і власна частота'),
   slotIn: L('Frequency slot (0 = chosen from the name)', 'Частотный слот (0 = по имени канала)', 'Частотний слот (0 = за назвою каналу)'),
   ovr: L('Override frequency, MHz (0 = off)', 'Своя частота, МГц (0 = нет)', 'Власна частота, МГц (0 = немає)'),
@@ -33,7 +33,8 @@ const D = {
 const MSG_DEFAULT = L('On my way, about 20 minutes', 'Выезжаю, буду минут через 20', 'Виїжджаю, буду хвилин за 20');
 
 const defRegion = DEFAULT_REGION;
-const DEFAULTS = { fw: '28', r: defRegion, p: '', n: '', bw: 250, sf: 11, cr: 5, pcr: 0, s: 0, o: 0, f: 0, pki: false, sig: false };
+// Firmware 2.7.x is the stable line; every 2.8 release so far is an alpha. Links that say fw=28 still open on 2.8.
+const DEFAULTS = { fw: '27', r: defRegion, p: '', n: '', bw: 250, sf: 11, cr: 5, pcr: 0, s: 0, o: 0, f: 0, pki: false, sig: false };
 const S = { ...DEFAULTS };
 let nameCut = null; // { from, bytes } when a name over 11 bytes was cut to fit
 // Number fields: state key, limits, whole numbers only, value of an empty field (none: it must be filled in)
@@ -55,7 +56,7 @@ function readHash() {
   Object.assign(S, DEFAULTS);
   nameCut = null;
   for (const id in bad) delete bad[id];
-  if (qs.get('fw') === '27') S.fw = '27';
+  if (qs.get('fw') === '27' || qs.get('fw') === '28') S.fw = qs.get('fw');
   if (REGION[qs.get('r')]) S.r = qs.get('r');
   if (PRESETS[qs.get('p')] || qs.get('p') === 'CUSTOM') S.p = qs.get('p');
   if (qs.has('n')) setName(qs.get('n'));
@@ -108,6 +109,17 @@ function uaNetNote(plan, c) {
       `<b>Загальна мережа України працює на ${mhz(UA_NET.freq)}.</b> Її QR-код (${site}) задає LongFast і закріплює частотний слот 1. З цими налаштуваннями ваш вузол ${plan.count ? `на ${mhz(plan.freq)}` : 'без слота'} і цієї мережі не почує: виберіть LongFast і вкажіть у налаштуваннях LoRa «Частотний слот» = 1 або відскануйте код.`)));
 }
 
+// Firmware 2.7 counts slots with floor(), 2.8 with round(): where the counts differ, the same setup lands on another
+// slot. Not for a pinned override, a region or preset only one line has, or custom settings.
+function versionNote(plan, c) {
+  const r = REGION[c.region];
+  if (plan.overridden || r.since || r.only27 || !c.usePreset || c.unknownPreset || PRESETS[c.preset].since) return '';
+  const other = radioPlan({ ...c, fw: c.fw === '28' ? '27' : '28' });
+  if (!other.count || Math.abs(other.freq - plan.freq) <= 0.0005) return '';
+  const [p27, p28] = c.fw === '27' ? [plan, other] : [other, plan];
+  return callout('bad', T(L(`<b>Firmware 2.7 and 2.8 disagree here.</b> 2.7.x puts this setup on slot ${p27.slot} of ${p27.count} (${mhz(p27.freq)}); 2.8 counts ${p28.count} slots and uses slot ${p28.slot} (${mhz(p28.freq)}). Nodes on different versions will not hear each other. Set Frequency slot = ${p27.slot} on every node to put them all on ${mhz(p27.freq)}.`, `<b>Прошивки 2.7 и 2.8 здесь расходятся.</b> 2.7.x ставит эту настройку в слот ${p27.slot} из ${p27.count} (${mhz(p27.freq)}), а 2.8 насчитывает ${p28.count} слотов и берёт слот ${p28.slot} (${mhz(p28.freq)}). Узлы на разных версиях не услышат друг друга. Укажите «Частотный слот» = ${p27.slot} на всех узлах, и все будут на ${mhz(p27.freq)}.`, `<b>Прошивки 2.7 і 2.8 тут розходяться.</b> 2.7.x ставить це налаштування в слот ${p27.slot} з ${p27.count} (${mhz(p27.freq)}), а 2.8 нараховує ${p28.count} слотів і бере слот ${p28.slot} (${mhz(p28.freq)}). Вузли на різних версіях не почують один одного. Вкажіть «Частотний слот» = ${p27.slot} на всіх вузлах, і всі будуть на ${mhz(p27.freq)}.`)));
+}
+
 // What the firmware changes on its own before it tunes (radioPlan swapFrom, fallback, unknown27, defaultBlanked)
 function firmwareNotes(plan, wanted) {
   const out = [], code = plan.r.code, eff = plan.preset ? PRESETS[plan.preset].name : '';
@@ -139,8 +151,8 @@ function buildForm() {
   const groups = [
     ['std', L('Regions', 'Регионы', 'Регіони'), r => !r.since && !r.only27],
     ['old', L('Firmware 2.7 only', 'Только прошивка 2.7', 'Лише прошивка 2.7'), r => r.only27],
-    ['new', L('Firmware 2.8 and later', 'Прошивка 2.8 и новее', 'Прошивка 2.8 і новіша'), r => r.since && !r.ham],
-    ['ham', L('Amateur radio: licence needed, 2.8+', 'Радиолюбители: нужна лицензия, 2.8+', 'Радіоаматори: потрібна ліцензія, 2.8+'), r => r.ham],
+    ['new', L('Firmware 2.8, alpha builds only', 'Прошивка 2.8, только альфа-сборки', 'Прошивка 2.8, лише альфа-збірки'), r => r.since && !r.ham],
+    ['ham', L('Amateur radio: licence needed, firmware 2.8 (alpha)', 'Радиолюбители: нужна лицензия, прошивка 2.8 (альфа)', 'Радіоаматори: потрібна ліцензія, прошивка 2.8 (альфа)'), r => r.ham],
   ];
   const list = regionsFor(S.fw);
   $('#region').innerHTML = groups.map(([, label, f]) => {
@@ -187,7 +199,7 @@ function render() {
   const rn = [`${fmt(reg.a, 3)}–${fmt(reg.b, 3)} ${T(MHZ)}`, `${T(L('up to', 'до', 'до'))} ${reg.pow} ${T(L('dBm', 'дБм', 'дБм'))}`,
     reg.duty < 100 ? T(L(`transmit at most ${fmt(reg.duty, 1)}% of the time`, `передача не больше ${fmt(reg.duty, 1)}% времени`, `передача не більше ${fmt(reg.duty, 1)}% часу`)) : T(L('no duty-cycle limit', 'без лимита передачи', 'без ліміту передачі'))];
   let rnote = rn.join(' · ');
-  if (reg.since) rnote += ' · ' + T(L('firmware 2.8 or later', 'прошивка 2.8 и новее', 'прошивка 2.8 і новіша'));
+  if (reg.since) rnote += ' · ' + T(FW_TAGS.since);
   if (reg.ham) rnote += ' · ' + T(L('licensed operators only', 'только для лицензированных операторов', 'лише для ліцензованих операторів'));
   $('#rnote').textContent = rnote;
   const nb = new TextEncoder().encode(S.n).length;
@@ -246,14 +258,7 @@ function render() {
   if (plan.count === 1 && !plan.overridden) fn.push(callout('', T(L('This modem has a single slot here, so every channel name uses the same frequency. Channels are told apart only by name and key.', 'Здесь у этого модема один слот, поэтому любое имя канала даёт ту же частоту. Каналы различаются только именем и ключом.', 'Тут у цього модема один слот, тому будь-яка назва каналу дає ту саму частоту. Канали розрізняються лише назвою та ключем.'))));
   if (plan.overhang > 0.0005 && plan.slot === plan.count && !plan.overridden) fn.push(callout('warn', T(L(`This is the top slot: its signal reaches ${fmt(plan.overhang * 1000, 0)} kHz past the band edge at ${mhz(reg.b)}. Check your local rules.`, `Это верхний слот: сигнал выходит на ${fmt(plan.overhang * 1000, 0)} кГц за край полосы ${mhz(reg.b)}. Сверьтесь с местными правилами.`, `Це верхній слот: сигнал виходить на ${fmt(plan.overhang * 1000, 0)} кГц за край смуги ${mhz(reg.b)}. Звіртеся з місцевими правилами.`))));
   fn.push(uaNetNote(plan, cfg()));
-  // Firmware 2.7 vs 2.8 slot count
-  if (!plan.overridden && !reg.since && !reg.only27 && S.p !== 'CUSTOM' && !PRESETS[S.p].since) {
-    const other = radioPlan(cfg({ fw: S.fw === '28' ? '27' : '28' }));
-    if (other.count && Math.abs(other.freq - plan.freq) > 0.0005) {
-      const [p27, p28] = S.fw === '27' ? [plan, other] : [other, plan];
-      fn.push(callout('bad', T(L(`<b>Firmware 2.7 and 2.8 disagree here.</b> 2.7.x puts this setup on slot ${p27.slot} of ${p27.count} (${mhz(p27.freq)}); 2.8 counts ${p28.count} slots and uses slot ${p28.slot} (${mhz(p28.freq)}). Nodes on different versions will not hear each other. Set Frequency slot = ${p27.slot} on every node to put them all on ${mhz(p27.freq)}.`, `<b>Прошивки 2.7 и 2.8 здесь расходятся.</b> 2.7.x ставит эту настройку в слот ${p27.slot} из ${p27.count} (${mhz(p27.freq)}), а 2.8 насчитывает ${p28.count} слотов и берёт слот ${p28.slot} (${mhz(p28.freq)}). Узлы на разных версиях не услышат друг друга. Укажите «Частотный слот» = ${p27.slot} на всех узлах, и все будут на ${mhz(p27.freq)}.`, `<b>Прошивки 2.7 і 2.8 тут розходяться.</b> 2.7.x ставить це налаштування в слот ${p27.slot} з ${p27.count} (${mhz(p27.freq)}), а 2.8 нараховує ${p28.count} слотів і бере слот ${p28.slot} (${mhz(p28.freq)}). Вузли на різних версіях не почують один одного. Вкажіть «Частотний слот» = ${p27.slot} на всіх вузлах, і всі будуть на ${mhz(p27.freq)}.`))));
-    }
-  }
+  fn.push(versionNote(plan, cfg()));
   if (S.f) fn.push(callout('', T(L(`Offset ${fmt(S.f, 3)} MHz is included in the frequency above.`, `Сдвиг ${fmt(S.f, 3)} МГц уже учтён в частоте выше.`, `Зсув ${fmt(S.f, 3)} МГц уже враховано в частоті вище.`))));
   if (reg.ham) fn.push(callout('warn', T(L('Amateur bands are for licensed operators. Licensed (ham) mode sends without encryption and identifies with your call sign.', 'Любительские диапазоны только для лицензированных операторов. В режиме радиолюбителя сообщения идут без шифрования и с вашим позывным.', 'Аматорські діапазони лише для ліцензованих операторів. У режимі радіоаматора повідомлення йдуть без шифрування і з вашим позивним.'))));
   $('#fnotes').innerHTML = fn.join('');
@@ -364,7 +369,7 @@ function describeLink(set, label) {
   if (l) {
     const c = loraToCfg(l, set.channels[0]?.name || '', S.fw, S.r);
     const rows = [];
-    const why = { new: L('needs firmware 2.8 or later', 'нужна прошивка 2.8 или новее', 'потрібна прошивка 2.8 або новіша'), gone: L('removed in firmware 2.8: such nodes move to EU_868', 'удалён в прошивке 2.8: такие узлы переходят на EU_868', 'вилучений у прошивці 2.8: такі вузли переходять на EU_868'), unknown: L('not known to this page', 'неизвестен этой странице', 'невідомий цій сторінці') };
+    const why = { new: L('needs firmware 2.8, which has only alpha builds so far', 'нужна прошивка 2.8, у которой пока только альфа-сборки', 'потрібна прошивка 2.8, яка поки має лише альфа-збірки'), gone: L('removed in firmware 2.8: such nodes move to EU_868', 'удалён в прошивке 2.8: такие узлы переходят на EU_868', 'вилучений у прошивці 2.8: такі вузли переходять на EU_868'), unknown: L('not known to this page', 'неизвестен этой странице', 'невідомий цій сторінці') };
     if (c.error === 'region') rows.push([L('Region', 'Регион', 'Регіон'), `${esc(c.code)} · ${esc(T(why[c.why]))}`]);
     else {
       plan = radioPlan(c);
@@ -386,7 +391,7 @@ function describeLink(set, label) {
     if (l.okToMqtt) rows.push([L('OK to MQTT', 'Разрешение MQTT', 'Дозвіл MQTT'), T(L('lets others upload its packets to MQTT', 'разрешает выгружать свои пакеты в MQTT', 'дозволяє вивантажувати свої пакети в MQTT'))]);
     if (l.ignoreIncoming) rows.push([L('Ignored nodes', 'Игнорируемые узлы', 'Ігноровані вузли'), String(l.ignoreIncoming)]);
     parts.push(`<dl class="stats">${rows.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${v}</dd></div>`).join('')}</dl>`);
-    if (plan) parts.push(...firmwareNotes(plan, c.preset), uaNetNote(plan, c));
+    if (plan) parts.push(...firmwareNotes(plan, c.preset), uaNetNote(plan, c), versionNote(plan, c));
   } else parts.push(callout('', T(L('This link carries no radio settings, so a node that opens it keeps its own region, preset and frequency.', 'В ссылке нет настроек радио, поэтому узел, открывший её, оставит свой регион, пресет и частоту.', 'У посиланні немає налаштувань радіо, тому вузол, який його відкриє, залишить свій регіон, пресет і частоту.'))));
   const heads = [L('Channel', 'Канал', 'Канал'), L('Name', 'Имя', 'Назва'), L('Key', 'Ключ', 'Ключ'), L('Hash', 'Хэш', 'Хеш'), L('MQTT', 'MQTT', 'MQTT'), L('Position', 'Координаты', 'Координати')];
   // Channels::getKey: a secondary with no key uses the primary's; fixupChannel blanks "Default" and drops AEAD without a key
@@ -454,7 +459,7 @@ function renderLinks() {
 // State, events ----------------------------------------------------------------
 function save() {
   const p = new URLSearchParams();
-  if (S.fw !== '28') p.set('fw', S.fw);
+  if (S.fw !== DEFAULTS.fw) p.set('fw', S.fw);
   p.set('r', S.r); p.set('p', S.p);
   if (S.n) p.set('n', S.n);
   if (S.p === 'CUSTOM') { p.set('bw', S.bw); p.set('sf', S.sf); p.set('cr', S.cr); }

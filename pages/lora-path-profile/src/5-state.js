@@ -1,6 +1,6 @@
 // Page state and the address hash: the two points as typed, antenna heights, trees or roofs at each end, region,
 // frequency and k.
-const REGS = regionsFor('28').filter(r => r.b < 1000);
+const REGS = regionsAll().filter(r => r.b < 1000);
 const DEFAULTS = {
   a: '48.1600, 24.5003',   // Hoverla summit
   b: '48.9226, 24.7108',   // Ivano-Frankivsk city hall

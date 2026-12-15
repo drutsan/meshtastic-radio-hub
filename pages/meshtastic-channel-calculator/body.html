@@ -1,7 +1,7 @@
 <div class="wrap tool">
   <form class="panel sticky" id="form" autocomplete="off" novalidate>
     <h2 class="panel-h" data-i="setH">Your settings</h2>
-    <label class="field"><span data-i="fw">Firmware</span><select id="fw"><option value="28" data-i="fw28">2.8 or later</option><option value="27" data-i="fw27">2.7.x</option></select></label>
+    <label class="field"><span data-i="fw">Firmware</span><select id="fw"><option value="27" data-i="fw27">2.7.x (stable)</option><option value="28" data-i="fw28">2.8 (alpha builds only)</option></select></label>
     <label class="field"><span data-i="region">Region</span><select id="region"></select><small id="rnote"></small></label>
     <label class="field"><span data-i="preset">Modem preset</span><select id="preset"></select></label>
     <label class="field" id="pcrField"><span data-i="pcr">Coding rate</span><select id="pcr"></select><small id="pcrNote"></small></label>
@@ -13,7 +13,7 @@
     <label class="field"><span data-i="name">Primary channel name</span><input id="name" type="text" maxlength="11" spellcheck="false"><small data-i="nameHint">Leave empty for the default channel. Only the primary channel's name can move the frequency.</small><small id="nameInfo"></small></label>
     <label class="field"><span data-i="msg">Message to time</span><textarea id="msg" rows="3" maxlength="600"></textarea><small id="msgInfo"></small></label>
     <label class="check"><input type="checkbox" id="pki"><span data-i="pki">Direct message with public-key encryption (+12 bytes)</span></label>
-    <label class="check"><input type="checkbox" id="sig"><span data-i="sig">Signed broadcast: firmware 2.8+, signature policy Balanced or Strict (+66 bytes)</span></label>
+    <label class="check"><input type="checkbox" id="sig"><span data-i="sig">Signed broadcast: firmware 2.8 (alpha), signature policy Balanced or Strict (+66 bytes)</span></label>
     <details class="more-opts" id="adv"><summary data-i="adv">Pinned slot and frequency override</summary>
       <label class="field"><span data-i="slotIn">Frequency slot (0 = chosen from the name)</span><input id="slot" type="number" min="0" step="1" inputmode="numeric" aria-describedby="slotErr"><small id="slotErr" hidden></small></label>
       <label class="field"><span data-i="ovr">Override frequency, MHz (0 = off)</span><input id="ovr" type="number" min="0" step="0.001" inputmode="decimal" aria-describedby="ovrErr"><small id="ovrErr" hidden></small></label>
