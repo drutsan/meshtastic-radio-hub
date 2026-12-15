@@ -105,6 +105,7 @@ function render() {
   const fit = ranked.filter(j => !j.out.length).sort((a, b) => b.s - a.s);
   let top = fit[0], picked = false;
   if (S.pick) { const j = fit.find(j => j.b.id === S.pick); if (j) { top = j; picked = j !== fit[0]; } }
+  if (!picked) S.pick = null; // the link and the saved state keep only a pick that is shown as one
   if (top && !picked && top.s < MIN_FIT) top = null;
   const alts = fit.filter(j => j !== top && j.s >= MIN_FIT && j.s >= fit[0].s - 6).slice(0, 3);
   const useName = T(USES.find(u => u[0] === S.u)[1]), buildName = T(BUILDS.find(x => x[0] === S.b)[1]);
@@ -174,18 +175,19 @@ function render() {
       : `<p>${esc(own ? T(UI.pow.charge)(b.name, b.mah.toLocaleString(lang), T(UI.pow.days)(b.mah * 0.8 / calc.ma / 24)) : T(UI.pow.life)(T(UI.pow.days)(calc.life)))}</p><p>${esc(T(UI.pow.assumeBatt))}</p>`);
   $('#powerband').hidden = !['solar', 'base', 'home'].includes(S.u) && !S.m.includes('lp') && S.u !== 'tracker';
   window._text = () => [`Meshtastic node plan · ${r[0]} (${r[1]}–${r[2]} MHz) · ${T(USES.find(x => x[0] === S.u)[1])}`, '', `${b.name} — ${T(b.ver?.[fam] ?? FAM[fam])}`, `${T(b.pio ? UI.f_pio : UI.f_flash)}: ${b.pio ? b.flash : flashText(b)}`, '', T(UI.partsH) + ':', ...P.map(([t, d, , h], i) => `${i + 1}. ${T(t)} — ${h ? T(d).replace(/<[^>]+>/g, '') : T(d)}`), '', T(UI.stepsH) + ':', ...steps(b, r).map(([t, d], i) => `${i + 1}. ${T(t)}: ${T(d).replace(/<[^>]+>/g, '')}`), '', location.href].join('\n');
-  table(top, fit, fam);
-  $('#jumpT').textContent = `${T(UI.best)}: ${b.name}`;
+  table(top, fit, fam, picked);
+  $('#jumpT').textContent = `${T(picked ? UI.yourPick : UI.best)}: ${b.name}`;
   jump();
   save();
 }
 function jump() { const r = $('#out').getBoundingClientRect(); $('#jump').hidden = !$('#jumpT').textContent || r.top < innerHeight - 60; }
 addEventListener('scroll', jump, { passive: true });
-$('#jump').addEventListener('click', e => { e.preventDefault(); $('#out').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
-function table(top, fit, fam) {
+const toOut = () => $('#out').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+$('#jump').addEventListener('click', e => { e.preventDefault(); toOut(); });
+function table(top, fit, fam, picked = false) {
   const th = T(UI.th), q = ($('#q').value || '').trim().toLowerCase();
   const rows = ranked.filter(j => !q || [j.b.name, T(byFam(j.b.chip, fam)), j.b.mcu, j.b.flash, ...j.b.bands.map(famShort), T(UI.kind[j.b.kind])].join(' ').toLowerCase().includes(q));
-  const status = j => j === top ? T(UI.topPick) : j.out.length ? UI.out[j.out[0][0]][lang](fam) : j.s < MIN_FIT ? T(UI.poor) : fit.indexOf(j) > 0 && fit.indexOf(j) < 4 ? T(UI.alt) : T(UI.fits);
+  const status = j => j === top ? T(picked ? UI.yourPick : UI.topPick) : picked && j === fit[0] ? T(UI.topPick) : j.out.length ? UI.out[j.out[0][0]][lang](fam) : j.s < MIN_FIT ? T(UI.poor) : fit.indexOf(j) > 0 && fit.indexOf(j) < 4 ? T(UI.alt) : T(UI.fits);
   $('#tbl').innerHTML = `<thead><tr>${th.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` + rows.map(j => {
     const b = j.b;
     return `<tr${j === top ? ' class="pick"' : ''}><td>${esc(b.name)}</td><td>${esc(T(UI.kind[b.kind]))}</td><td>${esc(T(byFam(b.chip, fam)))} · ${esc(b.mcu)}</td><td>${esc(b.bands.map(famShort).join(', '))}</td><td>${esc(T(UI.gps[b.gps]))}</td><td>${esc(T(UI.screen[b.screen]))}${b.kbd ? ' + ⌨' : ''}</td><td>${esc(T(b.battNote))}</td><td>${b.pio ? `<code>${esc(b.flash)}</code>` : flashHtml(b, lang)}</td><td${j.out.length ? ' class="no"' : ''}>${esc(status(j))}</td></tr>`;
@@ -223,7 +225,7 @@ $('#why').addEventListener('click', e => {
   $('#build').querySelectorAll('.opt').forEach(x => x.setAttribute('aria-checked', String(x.dataset.v === S.b)));
   render();
 });
-$('#alts').addEventListener('click', e => { const p = e.target.closest('[data-pick]'); if (!p) return; S.pick = p.dataset.pick; render(); $('#out').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+$('#alts').addEventListener('click', e => { const p = e.target.closest('[data-pick]'); if (!p) return; S.pick = p.dataset.pick; render(); toOut(); });
 // The power fields' limits, as in body.html; a value outside them is marked and the result keeps the last good one
 const PLIM = { ma: [1, 2000, false], sun: [0.1, 12, false], days: [1, 14, true] };
 function markPow(key, msg) {

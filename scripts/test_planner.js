@@ -329,6 +329,32 @@ t('the Wi-Fi step sends people to the hosted web client (2.7 serves none on the 
   }
   lang = 'en';
 });
+const clickPick = id => fire('click', '#alts', { target: { closest: () => ({ dataset: { pick: id } }) } });
+t('a "Use this" pick is kept in the link, so the copied plan\'s link reopens it', () => {
+  plan('EU_868', 'pocket', 'ready'); eq(text('#verdict'), 'Seeed SenseCAP T1000-E');
+  clickPick('pocketv3'); eq(text('#verdict'), 'RAK WisMesh Pocket V3');
+  ok(/&p=pocketv3$/.test(location.hash), location.hash);
+  const h = location.hash; S.pick = null; location.hash = h; load(); render();
+  eq(text('#verdict'), 'RAK WisMesh Pocket V3'); ok(/^Your pick/.test(text('#kicker')), text('#kicker'));
+  clickPick('t1000e'); eq(text('#verdict'), 'Seeed SenseCAP T1000-E'); ok(!/p=/.test(location.hash), location.hash);
+  location.hash = '#r=EU_868&u=pocket&b=ready&p=nope'; load(); render(); eq(text('#verdict'), 'Seeed SenseCAP T1000-E');
+  location.hash = '';
+});
+t('after "Use this" the table and the jump link call the pick "Your pick" and the planner\'s own best fit "Best fit"', () => {
+  plan('EU_868', 'pocket', 'ready'); clickPick('pocketv3');
+  const row = n => html('#tbl').split('<tr').find(r => r.includes(`<td>${n}</td>`)) || '';
+  ok(/Your pick/.test(row('RAK WisMesh Pocket V3')) && !/Best fit/.test(row('RAK WisMesh Pocket V3')), row('RAK WisMesh Pocket V3'));
+  ok(/Best fit/.test(row('Seeed SenseCAP T1000-E')), row('Seeed SenseCAP T1000-E'));
+  ok(/^Your pick: RAK WisMesh Pocket V3/.test(text('#jumpT')), text('#jumpT'));
+  plan('EU_868', 'pocket', 'ready'); ok(/^Best fit: Seeed SenseCAP T1000-E/.test(text('#jumpT')), text('#jumpT'));
+});
+t('"Use this" jumps to the result without animation when reduced motion is asked for', () => {
+  let got = null; RH.$('#out').scrollIntoView = o => { got = o; };
+  const keep = matchMedia;
+  matchMedia = () => ({ matches: true }); plan('EU_868', 'pocket', 'ready'); clickPick('pocketv3'); eq(got && got.behavior, 'auto');
+  matchMedia = () => ({ matches: false }); clickPick('t1000e'); eq(got && got.behavior, 'smooth');
+  matchMedia = keep;
+});
 
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

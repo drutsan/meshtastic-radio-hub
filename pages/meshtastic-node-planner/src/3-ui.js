@@ -114,16 +114,18 @@ function load() {
   const h = new URLSearchParams(location.hash.slice(1));
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem('mnp-state') || '{}'); } catch (e) {}
-  const src = h.has('r') ? { r: h.get('r'), u: h.get('u'), b: h.get('b'), m: (h.get('m') || '').split(',').filter(Boolean) } : saved;
+  const src = h.has('r') ? { r: h.get('r'), u: h.get('u'), b: h.get('b'), m: (h.get('m') || '').split(',').filter(Boolean), p: h.get('p') } : saved;
   if (REGIONS.some(r => r[0] === src.r)) S.r = src.r;
   if (USES.some(u => u[0] === src.u)) S.u = src.u;
   if (BUILDS.some(b => b[0] === src.b)) S.b = src.b;
   if (Array.isArray(src.m)) S.m = src.m.filter(m => MUSTS.some(x => x[0] === m));
+  // A board chosen with "Use this"; render() drops it when it does not fit these answers
+  S.pick = BOARDS.some(b => b.id === src.p) ? src.p : null;
 }
 function save() {
-  const st = { r: S.r, u: S.u, b: S.b, m: S.m };
+  const st = { r: S.r, u: S.u, b: S.b, m: S.m, p: S.pick };
   try { localStorage.setItem('mnp-state', JSON.stringify(st)); } catch (e) {}
-  const h = `r=${S.r}&u=${S.u}&b=${S.b}${S.m.length ? '&m=' + S.m.join(',') : ''}`;
+  const h = `r=${S.r}&u=${S.u}&b=${S.b}${S.m.length ? '&m=' + S.m.join(',') : ''}${S.pick ? '&p=' + S.pick : ''}`;
   history.replaceState(null, '', '#' + h);
   // The jump link scrolls by script; its href carries the settings too, so opening or copying it keeps the plan (#out would drop it).
   $('#jump').href = '#' + h;
