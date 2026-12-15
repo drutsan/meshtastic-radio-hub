@@ -83,8 +83,8 @@ const MCUS = {
 // E22 M30S/M33S footprint pad numbers (variants/nrf52840/diy/xiao_ble/README.md, Ebyte pin table).
 const M30S_PADS = { NSS: 19, SCK: 18, MOSI: 17, MISO: 16, NRST: 15, BUSY: 14, DIO1: 13, TXEN: 7, RXEN: 6 };
 
-// fam: driver family. sw: RF switch — ext (TXEN/RXEN pins), int (inside the module), wio (DIO2–TXEN inside, RXEN on RF_SW),
-// hat (plugs on, no wiring). hi: 1 W class, needs battery or 5 V. Capabilities follow the firmware's module table
+// fam: driver family. sw: RF switch — ext (TXEN/RXEN pins), ext_inv (the same pins with the opposite meaning: RXEN high
+// transmits, TXEN high receives), int (inside the module), wio (DIO2–TXEN inside, RXEN on RF_SW), hat (plugs on, no wiring). hi: 1 W class, needs battery or 5 V. Capabilities follow the firmware's module table
 // (variants/nrf52840/diy/nrf52_promicro_diy_tcxo/readme.md) and the makers' datasheets.
 const MODULES = {
   e22_900m30s: { name: 'Ebyte E22-900M30S', chip: 'SX1262', fam: 'sx126x', band: '850–930 MHz', dbm: 30, tcxo: true, sw: 'ext', hi: true, pads: M30S_PADS },
@@ -97,7 +97,9 @@ const MODULES = {
   ra01sh: { name: 'AI-Thinker Ra-01SH', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: false, sw: 'int', hi: false },
   htra62: { name: 'Heltec HT-RA62', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: true, sw: 'int', hi: false },
   lora1262: { name: 'NiceRF LoRa1262', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: true, sw: 'int', hi: false },
-  core1262: { name: 'Waveshare Core1262-HF', chip: 'SX1262', fam: 'sx126x', band: '850–930 MHz', dbm: 22, tcxo: true, sw: 'ext', hi: false },
+  // Waveshare Core1262 wiki: 'RXEN high level, TXEN low level, SX1262 is in transmitting mode'; 'DIO2 is connected to RXEN'.
+  core1262: { name: 'Waveshare Core1262-HF', chip: 'SX1262', fam: 'sx126x', band: '850–930 MHz', dbm: 22, tcxo: true, sw: 'ext_inv', hi: false,
+    notes: [L('Waveshare documents this module\'s RF switch the other way round from an E22: RXEN high selects transmit and TXEN high selects receive, so the wiring here swaps them (Waveshare Core1262 wiki). One reading of its schematic disagrees: test the range against a second node before you rely on it.', 'По документации Waveshare ВЧ-ключ этого модуля работает наоборот по сравнению с E22: высокий уровень на RXEN включает передачу, а на TXEN — приём, поэтому здесь они поменяны местами (вики Waveshare Core1262). Одно прочтение его схемы с этим не согласно: проверьте дальность со вторым узлом, прежде чем на неё полагаться.', 'За документацією Waveshare ВЧ-ключ цього модуля працює навпаки порівняно з E22: високий рівень на RXEN вмикає передачу, а на TXEN — прийом, тому тут їх поміняно місцями (вікі Waveshare Core1262). Одне прочитання його схеми з цим не узгоджується: перевірте дальність із другим вузлом, перш ніж на неї покладатися.')] },
   wio_sx1262: { name: 'Seeed Wio-SX1262', chip: 'SX1262', fam: 'sx126x', band: '862–930 MHz', dbm: 22, tcxo: true, sw: 'wio', hi: false,
     notes: [L('Its RXEN is the pin marked RF_SW; DIO2 and TXEN are linked inside the module.', 'Его RXEN — вывод с пометкой RF_SW; DIO2 и TXEN соединены внутри модуля.', 'Його RXEN — вивід із позначкою RF_SW; DIO2 і TXEN з’єднані всередині модуля.')] },
   ra02: { name: 'AI-Thinker Ra-02', chip: 'SX1278', fam: 'sx127x', band: '410–525 MHz', dbm: 18, tcxo: false, sw: 'int', hi: false,

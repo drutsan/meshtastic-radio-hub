@@ -74,9 +74,12 @@ function switchPlan(c) {
   if (mod.fam !== 'sx126x' || mod.sw === 'hat') return { wires: ws, issues };
   const tx = P.SX126X_TXEN, rx = P.SX126X_RXEN, ant = P.SX126X_ANT_SW, dio2 = P.SX126X_DIO2_AS_RF_SWITCH === true;
   const pad = s => mod.pads && mod.pads[s];
-  const txName = mod.sw === 'rfen' ? 'T/R CTRL' : 'TXEN';
+  // inv: the module's RXEN pad selects transmit and its TXEN pad receive, so the two swap places.
+  const inv = mod.sw === 'ext_inv';
+  const txName = mod.sw === 'rfen' ? 'T/R CTRL' : inv ? 'RXEN' : 'TXEN', rxName = inv ? 'TXEN' : 'RXEN';
   const jumper = () => ws.push({ sig: 'TXEN', mac: 'SX126X_DIO2_AS_RF_SWITCH', from: txName, to: 'DIO2', kind: 'jumper',
-    why: L(`Link ${txName} to DIO2 on the module itself: the radio chip raises DIO2 while it transmits.`, `Соедините ${txName} с DIO2 прямо на модуле: радиочип поднимает DIO2 на время передачи.`, `З’єднайте ${txName} з DIO2 безпосередньо на модулі: радіочип піднімає DIO2 на час передачі.`) });
+    why: inv ? L('Link RXEN to DIO2 on the module itself: the radio chip raises DIO2 while it transmits, and on the Core1262 RXEN high selects transmit (Waveshare wiki).', 'Соедините RXEN с DIO2 прямо на модуле: радиочип поднимает DIO2 на время передачи, а у Core1262 высокий уровень на RXEN включает передачу (вики Waveshare).', 'З’єднайте RXEN з DIO2 безпосередньо на модулі: радіочип піднімає DIO2 на час передачі, а в Core1262 високий рівень на RXEN вмикає передачу (вікі Waveshare).')
+      : L(`Link ${txName} to DIO2 on the module itself: the radio chip raises DIO2 while it transmits.`, `Соедините ${txName} с DIO2 прямо на модуле: радиочип поднимает DIO2 на время передачи.`, `З’єднайте ${txName} з DIO2 безпосередньо на модулі: радіочип піднімає DIO2 на час передачі.`) });
 
   if (mod.sw === 'int') {
     for (const [sig, v] of [['TXEN', tx], ['RXEN', rx]]) if (isPin(v))
@@ -90,8 +93,9 @@ function switchPlan(c) {
   if (mod.sw === 'wio') {
     if (!dio2) issues.push({ level: 'bad', text: L('The Wio-SX1262 transmits only when DIO2 drives its TXEN, and this build does not use DIO2 as the RF switch.', 'Wio-SX1262 передаёт, только когда DIO2 управляет его TXEN, а эта сборка не использует DIO2 как ВЧ-ключ.', 'Wio-SX1262 передає, лише коли DIO2 керує його TXEN, а ця збірка не використовує DIO2 як ВЧ-ключ.') });
   } else if (isPin(tx)) {
-    ws.push({ sig: 'TXEN', mac: 'SX126X_TXEN', from: lab(tx), pin: tx, to: 'TXEN', pad: pad('TXEN'), kind: 'ctl',
-      why: L('High while transmitting. Do not also link TXEN to DIO2.', 'Высокий уровень на время передачи. Не соединяйте при этом TXEN с DIO2.', 'Високий рівень на час передачі. Не з’єднуйте при цьому TXEN з DIO2.') });
+    ws.push({ sig: 'TXEN', mac: 'SX126X_TXEN', from: lab(tx), pin: tx, to: inv ? 'RXEN' : 'TXEN', pad: pad('TXEN'), kind: 'ctl',
+      why: inv ? L('High while transmitting. It goes to the RXEN pad: on the Core1262 RXEN high selects transmit (Waveshare wiki). Do not also link RXEN to DIO2.', 'Высокий уровень на время передачи. Идёт на площадку RXEN: у Core1262 высокий уровень на RXEN включает передачу (вики Waveshare). Не соединяйте при этом RXEN с DIO2.', 'Високий рівень на час передачі. Іде на площадку RXEN: у Core1262 високий рівень на RXEN вмикає передачу (вікі Waveshare). Не з’єднуйте при цьому RXEN з DIO2.')
+        : L('High while transmitting. Do not also link TXEN to DIO2.', 'Высокий уровень на время передачи. Не соединяйте при этом TXEN с DIO2.', 'Високий рівень на час передачі. Не з’єднуйте при цьому TXEN з DIO2.') });
   } else if (dio2) {
     jumper();
   } else {
@@ -104,10 +108,11 @@ function switchPlan(c) {
       why: L('RF enable, held high all the time: EN must stay on in both receive and transmit.', 'Включение радиотракта, всё время в высоком уровне: EN должен быть включён и на приём, и на передачу.', 'Увімкнення радіотракту, весь час на високому рівні: EN має бути ввімкнений і на прийом, і на передачу.') });
     else issues.push({ level: 'bad', text: L('The E22P needs EN (pad 6) held high all the time; this build switches RXEN off during transmit, so the module will not transmit.', 'E22P нужен EN (вывод 6), постоянно поднятый в высокий уровень; эта сборка выключает RXEN на время передачи, и модуль не будет передавать.', 'Модулю E22P потрібен EN (вивід 6), постійно піднятий до високого рівня; ця збірка вимикає RXEN на час передачі, і модуль не буде передавати.') });
   } else if (isPin(rx)) {
-    ws.push({ sig: 'RXEN', mac: 'SX126X_RXEN', from: lab(rx), pin: rx, to: mod.sw === 'wio' ? 'RF_SW' : 'RXEN', pad: pad('RXEN'), kind: 'ctl',
-      why: L('High while receiving: turns on the receive amplifier.', 'Высокий уровень на время приёма: включает приёмный усилитель.', 'Високий рівень на час прийому: вмикає приймальний підсилювач.') });
+    ws.push({ sig: 'RXEN', mac: 'SX126X_RXEN', from: lab(rx), pin: rx, to: mod.sw === 'wio' ? 'RF_SW' : rxName, pad: pad(rxName), kind: 'ctl',
+      why: inv ? L('High while receiving. It goes to the TXEN pad: on the Core1262 TXEN high selects receive (Waveshare wiki).', 'Высокий уровень на время приёма. Идёт на площадку TXEN: у Core1262 высокий уровень на TXEN включает приём (вики Waveshare).', 'Високий рівень на час прийому. Іде на площадку TXEN: у Core1262 високий рівень на TXEN вмикає прийом (вікі Waveshare).')
+        : L('High while receiving: turns on the receive amplifier.', 'Высокий уровень на время приёма: включает приёмный усилитель.', 'Високий рівень на час прийому: вмикає приймальний підсилювач.') });
   } else if (isPin(ant)) {
-    ws.push({ sig: 'RXEN', mac: 'SX126X_ANT_SW', from: lab(ant), pin: ant, to: mod.sw === 'wio' ? 'RF_SW' : 'RXEN', pad: pad('RXEN'), kind: 'ctl',
+    ws.push({ sig: 'RXEN', mac: 'SX126X_ANT_SW', from: lab(ant), pin: ant, to: mod.sw === 'wio' ? 'RF_SW' : rxName, pad: pad(rxName), kind: 'ctl',
       why: L('This build holds it high all the time, so the receive amplifier stays on.', 'Эта сборка держит его в высоком уровне всё время, приёмный усилитель всегда включён.', 'Ця збірка весь час тримає його на високому рівні, приймальний підсилювач завжди ввімкнений.') });
   } else {
     issues.push({ level: 'bad', text: L('This build drives no RXEN pin. The module receives well only with RXEN high, so range will be very short. Choose a module with an internal switch or a build that drives RXEN.', 'Эта сборка не управляет RXEN. Модуль нормально принимает только при высоком RXEN, так что дальность будет очень маленькой. Выберите модуль со встроенным ключом или сборку, которая управляет RXEN.', 'Ця збірка не керує RXEN. Модуль нормально приймає лише за високого RXEN, тож дальність буде дуже малою. Виберіть модуль із вбудованим ключем або збірку, яка керує RXEN.') });
@@ -164,7 +169,7 @@ function checks(buildId, moduleId, extras = new Set()) {
   const ws = wires(buildId, moduleId, extras);
   out.push(...switchPlan(c).issues);
   if (mod.sw === 'hat') out.push({ level: 'info', text: L('The HAT plugs straight onto the Pico: nothing to wire. The list shows which Pico pins it takes.', 'HAT надевается прямо на Pico: паять ничего не нужно. В списке видно, какие выводы Pico он занимает.', 'HAT встановлюється безпосередньо на Pico: паяти нічого не треба. У списку видно, які виводи Pico він займає.') });
-  if (mod.sw === 'ext' && b.extNote) out.push({ level: 'warn', text: b.extNote });
+  if ((mod.sw === 'ext' || mod.sw === 'ext_inv') && b.extNote) out.push({ level: 'warn', text: b.extNote });
 
   // Oscillator.
   if (mod.fam === 'sx126x') {

@@ -211,5 +211,19 @@ t('Raspberry Pi: meshtasticd restarts after the config edit, not before', () => 
   });
 }
 
+// ---- review fixes ----
+t('Core1262-HF switches the other way round: RXEN links to DIO2, the board RXEN signal goes to its TXEN pad', () => {
+  for (const id of ['promicro', 'ebyte_s3', 'lilka']) {
+    const ws = wires(id, 'core1262', new Set());
+    eq([id, ws.filter(w => w.kind === 'jumper').map(w => [w.from, w.to])], [id, [['RXEN', 'DIO2']]]);
+    eq([id, find(ws, 'RXEN').to], [id, 'TXEN']);
+    ok(!ws.some(w => w.kind !== 'jumper' && w.to === 'RXEN'), id + ': nothing wired to the RXEN pad');
+    const L = pictureLayout(id, 'core1262', new Set());
+    eq([id, L.jumpers, L.routes.find(r => r.w.sig === 'RXEN').end.num], [id, [[3, 5]], 4]);
+  }
+  ok(/TXEN/.test(T(find(wires('promicro', 'core1262', new Set()), 'RXEN').why)), 'the why says it goes to TXEN');
+  eq(wires('promicro', 'e22_900m30s', new Set()).filter(w => w.kind === 'jumper').map(w => [w.from, w.to]), [['TXEN', 'DIO2']]);
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
