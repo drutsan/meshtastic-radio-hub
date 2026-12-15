@@ -36,7 +36,7 @@ t('bin grid heights and corners', () => {
   approx(g.height(11 - 5 / 12, 20 + 6 / 12), 500);
 });
 t('bilinear between samples', () => approx(readTerrainBin(FIX('N10E020.bin')).height(11 - 0.5 / 12, 20), 105));
-t('last-row gap clamps to the edge samples', () => approx(readTerrainBin(FIX('N10E020.bin')).height(10.01, 20), 210));
+t('a cell alone holds its last row past it', () => approx(readTerrainBin(FIX('N10E020.bin')).height(10.01, 20), 210));
 t('outside the cell is null', () => eq(readTerrainBin(FIX('N10E020.bin')).height(12.5, 20.5), null));
 t('GeoTIFF deflate + predictor 3 keeps float heights', () => approx(readGeoTiff(FIX('N10E020_deflate_p3.tif')).height(11, 20), 100.4, 1e-4));
 t('GeoTIFF int16 in four tiles', () => {
@@ -179,10 +179,23 @@ t('state round trip', () => {
 t('bad values fall back', () => { const s = readState('#ha=-4&hb=9999&r=XX&k=7&f=5'); eq([s.ha, s.hb, s.r, s.k, s.f], [DEFAULTS.ha, DEFAULTS.hb, DEFAULTS.r, '4/3', 0]); });
 t('empty hash gives the defaults, a public example path', () => { eq(readState(''), DEFAULTS); eq([DEFAULTS.a, DEFAULTS.b], ['48.1600, 24.5003', '48.9226, 24.7108']); });
 t('typed frequency is kept', () => eq(readState('#f=434.5').f, 434.5));
-t('unparsable point text is left out of the hash', () => ok(!/(^|&)a=/.test(stateHash({ ...DEFAULTS, a: 'hello' }))));
+t('point text that does not parse stays in the hash as typed, and an empty point stays empty', () => {
+  eq(readState('#' + stateHash({ ...DEFAULTS, a: 'Kyiv' })).a, 'Kyiv');
+  eq(readState('#' + stateHash({ ...DEFAULTS, b: '' })).b, '');
+  eq(readState('#r=UA_433').a, DEFAULTS.a);   // a link with no points at all still opens the example
+});
 t('k values', () => eq(['4/3', '1', '2/3'].map(k => kOf({ k })), [4 / 3, 1, 2 / 3]));
 t('UA_433 default frequency comes from the region', () => ok(Math.abs(freqOf(readState('#r=UA_433')) - 433) < 2));
-t('hand-off hash for the link budget', () => eq(linkBudgetHash(readState('#r=UA_433&ha=12&hb=25'), { D: 48.123, loss: 7.04 }), 'r=UA_433&f=' + freqOf(readState('#r=UA_433')).toFixed(3) + '&ha=12&hb=25&d=48.12&tl=7.0'));
+t('hand-off hash for the link budget', () => {
+  const S = readState('#r=UA_433&ha=12&hb=25'), q = new URLSearchParams(linkBudgetHash(S, { D: 48.123, loss: 7.04 }));
+  eq(['r', 'f', 'ha', 'hb', 'd', 'tl'].map(k => q.get(k)), ['UA_433', freqOf(S).toFixed(3), '12', '25', '48.12', '7.0']);
+});
+t('the hand-off carries this path, so the link budget can link back to it', () => {
+  const S = readState('#a=49.5,34.0&b=49.5,34.83&ha=12&hb=25&ca=15&cb=3&k=2/3&f=434.5');
+  const pp = new URLSearchParams(linkBudgetHash(S, { D: 59.94, loss: 52.7 })).get('pp');
+  eq(pp, stateHash(S));
+  eq(stateHash(readState('#' + pp)), pp);
+});
 t('hand-off keeps a large diffraction loss', () => ok(/tl=75\.0$/.test(linkBudgetHash(readState(''), { D: 1, loss: 75 }))));
 t('hand-off clamps the loss at what the link budget takes', () => ok(/tl=150\.0$/.test(linkBudgetHash(readState(''), { D: 1, loss: 175 }))));
 t('cells split between built-in and upload', () => eq(cellsToLoad(['N49E024', 'N52E013']), { builtin: BUILTIN_CELLS.has('N49E024') ? ['N49E024'] : [], upload: BUILTIN_CELLS.has('N49E024') ? ['N52E013'] : ['N49E024', 'N52E013'] }));
@@ -313,6 +326,93 @@ t('labels around the numbers', () => {
   near(parseCoord('Latitude: 49.8397 Longitude: 24.0297'), 49.8397, 24.0297);
   near(parseCoord('lat 49.8397, lon 24.0297'), 49.8397, 24.0297);
   ok(parseCoord('Lviv 49.8397, 24.0297') === null, 'other words are still rejected');
+});
+
+// Review, December 2026.
+t('k names that are not own keys of K_VALUES fall back to 4/3', () => {
+  for (const k of ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf']) {
+    eq([k, readState('#k=' + k).k], [k, '4/3']);
+    eq([k, kOf({ k })], [k, 4 / 3]);
+  }
+});
+
+t('two low antennas: neither raise alone clears the zone, raising both does', () => {
+  const a = { lat: 50, lon: 30 }, b = { lat: 50, lon: 30 + 10 / (111.32 * Math.cos(50 * Math.PI / 180)) };   // 10 km
+  const p = { a, b, ha: 2, hb: 2, f: 433.875, k: 4 / 3 };
+  const r = profile(p, flat(100));
+  eq([r.raiseA, r.raiseB], [null, null]);
+  ok(r.raiseBoth > 10 && r.raiseBoth < 40, r.raiseBoth);
+  eq(profile({ ...p, ha: 2 + r.raiseBoth + 0.1, hb: 2 + r.raiseBoth + 0.1 }, flat(100)).verdict, 'clear');
+  ok(profile({ ...p, ha: 2 + r.raiseBoth - 1, hb: 2 + r.raiseBoth - 1 }, flat(100)).verdict !== 'clear');
+  eq(profile({ a: PA, b: PB, ha: 90, hb: 90, f: 868, k: 4 / 3 }, flat(100)).raiseBoth, 0);
+});
+
+// The ground left out beside an antenna is a fixed strip, not a share of the path: the same bank next to the same
+// mast counts the same whatever the distance to the other end.
+{
+  const A = { lat: 50, lon: 30 }, kmLon = 111.32 * Math.cos(50 * Math.PI / 180);
+  const at = D => ({ lat: 50, lon: 30 + D / kmLon });
+  const bank = (from, to) => (lat, lon) => { const d = (lon - 30) * kmLon; return d >= from && d <= to ? 115 : 100; };
+  const run = (D, h) => profile({ a: A, b: at(D), ha: 10, hb: 30, f: 433.875, k: 4 / 3 }, h);
+  t('a bank 30–95 m from the mast is its own spot on every path length', () => {
+    for (const D of [3, 5, 9, 9.5, 15, 22]) { const r = run(D, bank(0.03, 0.095)); ok(r.verdict !== 'blocked', D + ' km: ' + r.verdict + ' ' + JSON.stringify(r.worst)); }
+  });
+  t('a bank 110–140 m from the mast blocks on every path length', () => {
+    for (const D of [3, 5, 9, 9.5, 15, 22]) { const r = run(D, bank(0.11, 0.14)); ok(r.verdict === 'blocked' && r.worst.d < 0.15, D + ' km: ' + r.verdict + ' ' + JSON.stringify(r.worst)); }
+  });
+  t('each sample says whether the verdict uses it, and ground left out above the line is reported', () => {
+    const r = run(9.5, bank(0.03, 0.095)), n = r.samples.length - 1;
+    eq([r.samples[0].used, r.samples[1].used, r.samples[2].used, r.samples[3].used, r.samples[n].used], [false, false, false, true, false]);
+    eq(r.hidden, ['A']);
+    eq(run(9.5, flat(100)).hidden, []);
+  });
+  t('trees entered at an end are named as the trees on short paths too', () => {
+    for (const D of [1, 3, 4.4, 10]) {
+      const r = profile({ a: A, b: at(D), ha: 5, hb: 5, ca: 15, cb: 15, f: 433.875, k: 4 / 3 }, flat(115));
+      ok(r.verdict === 'blocked' && r.worst.near !== '', D + ' km: ' + JSON.stringify(r.worst));
+    }
+  });
+}
+
+// Copernicus tiles and the .bin cells have no south row or east column: the strip past the last row or column is
+// interpolated with the neighbour cell's first row or column, as inside the cell.
+{
+  const cell = (south, west, v) => { const h = new Int16Array(144); h.fill(v); return makeGrid({ north: south + 1, west, dlat: 1 / 12, dlon: 1 / 12, cols: 12, rows: 12, h }); };
+  t('the strip past the last row is interpolated with the cell to the south', () => {
+    const s = makeTerrainSet(new Set());
+    s.add(readTerrainBin(FIX('N10E020.bin')));
+    approx(s.height(10.01, 20), 210);   // no neighbour: the edge sample is held, as before
+    s.add(cell(9, 20, 0));
+    approx(s.height(10 + 1 / 12, 20), 210);
+    approx(s.height(10, 20), 0);
+    approx(s.height(10 + 0.5 / 12, 20), 105);
+  });
+  t('the strip past the last column is interpolated with the cell to the east, the corner with the south-east one', () => {
+    const s = makeTerrainSet(new Set(['N09E021']));   // south-east: open sea
+    const g = readTerrainBin(FIX('N10E020.bin')), last = g.height(10.5, 21 - 1 / 12);
+    s.add(g); s.add(cell(10, 21, 1000));
+    approx(s.height(10.5, 21 - 0.5 / 12), (last + 1000) / 2);
+    approx(s.height(10, 21.5), 0);   // the east cell's own south strip, toward the sea
+    ok(s.height(10.01, 20.99) > 0 && s.height(10.01, 20.99) < 1000, String(s.height(10.01, 20.99)));
+  });
+  t('a path along the south edge of a cell asks for the cells to the south and east as neighbours', () => {
+    eq(edgeCells({ lat: 48.00001, lon: 24.9194 }, { lat: 48.1, lon: 24.9194 }), ['N47E024']);
+    eq(edgeCells({ lat: 48.5, lon: 24.9995 }, { lat: 48.6, lon: 24.9995 }), ['N48E025']);
+    eq(edgeCells({ lat: 48.5, lon: 24.5 }, { lat: 48.6, lon: 24.6 }), []);
+  });
+}
+
+t('a Google directions link is not read as its map centre', () => {
+  for (const u of ['https://www.google.com/maps/dir/49.8397,24.0297/50.4501,30.5234/@50.1,27.2,7z', 'https://www.google.com/maps/dir/Lviv/Kyiv/@50.1,27.2,7z/data=!4m2']) {
+    eq(parseCoord(u), null); ok(directionsLink(u), u);
+  }
+  near(parseCoord('https://www.google.com/maps/dir/?api=1&destination=49.8397,24.0297'), 49.8397, 24.0297);
+  ok(!directionsLink('https://www.google.com/maps/@49.8397,24.0297,15z'));
+});
+t('a + in a map link query is a space', () => {
+  near(parseCoord('https://maps.google.com/maps?q=49.8397,+24.0297'), 49.8397, 24.0297);
+  near(parseCoord('https://www.google.com/maps/search/?api=1&query=49.8397,+24.0297'), 49.8397, 24.0297);
+  near(parseCoord('https://maps.google.com/?q=-33.8688,+151.2093'), -33.8688, 151.2093);
 });
 
 print(fails ? fails + ' failed' : 'all passed');
