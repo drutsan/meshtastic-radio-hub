@@ -76,8 +76,17 @@ const cogUrl = cell => {
   return `https://copernicus-dem-90m.s3.amazonaws.com/${name}/${name}.tif`;
 };
 
-function pointNote(text) {
+// A point in longitude, latitude order (GeoJSON, QGIS): outside the built-in area, but inside it read the other way.
+// Ukraine's latitudes (44–52.4) and longitudes (22–40.2) do not overlap, so the test cannot mistake a point there.
+const swappedOrder = p => !BUILTIN_CELLS.has(cellName(p.lat, p.lon)) && !SEA_CELLS.has(cellName(p.lat, p.lon)) && Math.abs(p.lon) <= 90 && BUILTIN_CELLS.has(cellName(p.lon, p.lat));
+
+function pointNote(text, id) {
   const p = parseCoord(text);
+  if (p && swappedOrder(p)) {
+    const x = `${fmt(p.lon, 5)}, ${fmt(p.lat, 5)}`;
+    return { p, swapped: true, html: esc(`${fmt(p.lat, 5)}, ${fmt(p.lon, 5)} · ${toLocator(p.lat, p.lon)}. ${T(L('This looks like longitude, latitude.', 'Похоже на долготу, широту.', 'Схоже на довготу, широту.'))}`)
+      + ` <button type="button" class="btn btn-ghost btn-sm" data-swap="${id}">${esc(T(L(`Swap to ${x}`, `Поменять на ${x}`, `Поміняти на ${x}`)))}</button>` };
+  }
   if (p) return { p, html: esc(`${fmt(p.lat, 5)}, ${fmt(p.lon, 5)} · ${toLocator(p.lat, p.lon)}`) };
   if (shortMapLink(text)) return { p: null, html: esc(T(L('Short map links cannot be read without asking the map service. Open the link, then copy the coordinates or the full address from the browser.', 'Короткие ссылки на карту нельзя прочитать без запроса к картографическому сервису. Откройте ссылку и скопируйте координаты или полный адрес из браузера.', 'Короткі посилання на карту не можна прочитати без запиту до картографічного сервісу. Відкрийте посилання й скопіюйте координати або повну адресу з браузера.'))) };
   return { p: null, html: esc(T(L('Not recognised. Try 49.8397, 24.0297, 49°50′23″N 24°01′47″E, a Google or Yandex Maps link, or a locator such as KN29au.', 'Не распознано. Попробуйте 49.8397, 24.0297, 49°50′23″ с.ш. 24°01′47″ в.д., ссылку Google или Яндекс Карт или локатор вроде KN29au.', 'Не розпізнано. Спробуйте 49.8397, 24.0297, 49°50′23″ пн. ш. 24°01′47″ сх. д., посилання Google або Яндекс Карт чи локатор на кшталт KN29au.'))) };
@@ -166,16 +175,18 @@ function update(retry = true) {
 }
 
 function show() {
-  const na = pointNote(S.a), nb = pointNote(S.b);
+  const na = pointNote(S.a, 'a'), nb = pointNote(S.b, 'b');
   for (const [id, note] of [['a', na], ['b', nb]]) {
     $('#' + id + 'Note').innerHTML = note.html;
     if (note.p) $('#' + id).removeAttribute('aria-invalid'); else $('#' + id).setAttribute('aria-invalid', 'true');
   }
   $('#fNote').textContent = T(L(`Default for ${S.r}: ${fmt(regionFreq(S.r), 3)} MHz. Type another frequency to override it.`, `По умолчанию для ${S.r}: ${fmt(regionFreq(S.r), 3)} МГц. Можно ввести другую частоту.`, `За замовчуванням для ${S.r}: ${fmt(regionFreq(S.r), 3)} МГц. Можна ввести іншу частоту.`));
   if (!na.p || !nb.p) { terrainPanel([]); return clearResult('—', callout('', esc(T(L('Enter both points to see the profile.', 'Введите обе точки, чтобы увидеть профиль.', 'Введіть обидві точки, щоб побачити профіль.'))))); }
+  // A point that looks swapped is said first, instead of a distance or a list of cells to download for it.
+  const odd = [['A', na], ['B', nb]].filter(([, x]) => x.swapped).map(([e]) => callout('warn', esc(T(L(`Point ${e} looks like longitude, latitude: the other way round it is in Ukraine. The button under the field swaps the numbers.`, `Точка ${e} похожа на долготу, широту: наоборот она в Украине. Кнопка под полем поменяет числа местами.`, `Точка ${e} схожа на довготу, широту: навпаки вона в Україні. Кнопка під полем поміняє числа місцями.`))))).join('') || null;
   const dist = gcDistance(na.p, nb.p);
   if (dist < 0.1) { terrainPanel([]); return clearResult('—', callout('warn', esc(T(L('The two points are less than 100 m apart. Move one of them.', 'Точки ближе 100 м друг к другу. Сдвиньте одну из них.', 'Точки ближче ніж 100 м одна від одної. Пересуньте одну з них.'))))); }
-  if (dist > MAX_KM) { terrainPanel([]); return clearResult('—', callout('warn', esc(T(L(`The points are ${km(dist)} apart. This tool draws paths up to ${MAX_KM} km; LoRa links that long need mountain tops at both ends.`, `Между точками ${km(dist)}. Профиль строится для трасс до ${MAX_KM} км; такие длинные линии LoRa бывают только между вершинами гор.`, `Між точками ${km(dist)}. Профіль будується для трас до ${MAX_KM} км; такі довгі лінії LoRa бувають лише між вершинами гір.`))))); }
+  if (dist > MAX_KM) { terrainPanel([]); return clearResult('—', odd || callout('warn', esc(T(L(`The points are ${km(dist)} apart. This tool draws paths up to ${MAX_KM} km; LoRa links that long need mountain tops at both ends.`, `Между точками ${km(dist)}. Профиль строится для трасс до ${MAX_KM} км; такие длинные линии LoRa бывают только между вершинами гор.`, `Між точками ${km(dist)}. Профіль будується для трас до ${MAX_KM} км; такі довгі лінії LoRa бувають лише між вершинами гір.`))))); }
   const need = cellsForPath(na.p, nb.p).filter(c => !TS.has(c));
   const { builtin, upload } = cellsToLoad(need);
   // Built-in neighbours for the strips past a cell's last row or column: fetched, but never asked for as path cells.
@@ -184,7 +195,7 @@ function show() {
   const missingUpload = [...builtin.filter(c => failed.has(c)), ...upload];
   terrainPanel(missingUpload);
   if (loading.size) return clearResult('…', `<p class="hint">${esc(T(L('Loading terrain…', 'Загрузка рельефа…', 'Завантаження рельєфу…')))}</p>`);
-  if (missingUpload.length) return clearResult('—', callout('warn', esc(T(L(`No terrain yet for ${missingUpload.join(', ')}. Add the ${missingUpload.length === 1 ? 'file' : 'files'} in the Terrain box to draw the profile.`, `Пока нет рельефа для ${missingUpload.join(', ')}. Добавьте ${missingUpload.length === 1 ? 'файл' : 'файлы'} в блоке «Рельеф», чтобы построить профиль.`, `Поки немає рельєфу для ${missingUpload.join(', ')}. Додайте ${missingUpload.length === 1 ? 'файл' : 'файли'} у блоці «Рельєф», щоб побудувати профіль.`)))));
+  if (missingUpload.length) return clearResult('—', odd || callout('warn', esc(T(L(`No terrain yet for ${missingUpload.join(', ')}. Add the ${missingUpload.length === 1 ? 'file' : 'files'} in the Terrain box to draw the profile.`, `Пока нет рельефа для ${missingUpload.join(', ')}. Добавьте ${missingUpload.length === 1 ? 'файл' : 'файлы'} в блоке «Рельеф», чтобы построить профиль.`, `Поки немає рельєфу для ${missingUpload.join(', ')}. Додайте ${missingUpload.length === 1 ? 'файл' : 'файли'} у блоці «Рельєф», щоб побудувати профіль.`)))));
   const r = profile({ a: na.p, b: nb.p, ha: S.ha, hb: S.hb, ca: S.ca, cb: S.cb, f: freqOf(S), k: kOf(S) }, (lat, lon) => TS.height(lat, lon));
   if (r.missing) { terrainPanel(r.missing, true); return clearResult('—', callout('warn', esc(T(L(`The terrain has holes on this path (cells ${r.missing.join(', ')}). Try another file for ${r.missing.length === 1 ? 'that cell' : 'those cells'}.`, `В рельефе на этой трассе есть пропуски (клетки ${r.missing.join(', ')}). Попробуйте другой файл для ${r.missing.length === 1 ? 'этой клетки' : 'этих клеток'}.`, `У рельєфі на цій трасі є пропуски (клітинки ${r.missing.join(', ')}). Спробуйте інший файл для ${r.missing.length === 1 ? 'цієї клітинки' : 'цих клітинок'}.`))))); }
   if (r.error) return clearResult('—', '');
@@ -317,6 +328,15 @@ $('#form').addEventListener('input', e => {
   const v = (t.id === 'ca' || t.id === 'cb') && t.value === '' ? 0 : t.value;   // no trees or roofs: 0
   if (inLim(v, lim[0], lim[1])) { bad.delete(t.id); S[t.id] = +v; } else bad.add(t.id);
   update();
+});
+// The swap button under a point read as longitude, latitude.
+$('#form').addEventListener('click', e => {
+  const id = e.target && e.target.dataset && e.target.dataset.swap, p = id && parseCoord(S[id]);
+  if (!p) return;
+  S[id] = `${p.lon}, ${p.lat}`;
+  $('#' + id).value = S[id];
+  update();
+  $('#' + id).focus();
 });
 $('#form').addEventListener('change', e => {
   const t = e.target;

@@ -260,5 +260,20 @@ t('an unreadable point is marked invalid and its note is its description; notes 
   eq2(RH.$('#a').getAttribute('aria-invalid'), null);
 });
 
+t('a point in longitude, latitude order is pointed out and can be swapped in one click', () => {
+  go('#a=24.5003,48.16&b=24.7108,48.9226&ha=10&hb=10');
+  ok(/longitude, latitude/.test(html('#aNote')) && /data-swap="a"/.test(html('#aNote')), html('#aNote'));
+  ok(/Point A looks like longitude, latitude/.test(html('#verdict')) && !/No terrain yet/.test(html('#verdict')), html('#verdict'));
+  fire('click', '#form', { target: { dataset: { swap: 'a' } } });
+  fire('click', '#form', { target: { dataset: { swap: 'b' } } });
+  settle();
+  ok(/<svg/.test(html('#profile')) && !/longitude/.test(html('#aNote') + html('#bNote')), html('#verdict'));
+  ok(/^48\.16\d*, 24\.5003\d*$/.test(String(S.a)) && RH.$('#a').value === S.a, S.a + ' / ' + RH.$('#a').value);
+  go('#a=49.8397,24.0297&b=24.0297,49.8397&ha=10&hb=10');
+  ok(/Point B looks like longitude, latitude/.test(html('#verdict')) && !/apart/.test(html('#verdict')), html('#verdict'));
+  go('#a=49.8397,24.0297&b=50.0614,19.9366&ha=30&hb=30');
+  ok(!/longitude/.test(html('#aNote') + html('#bNote') + html('#verdict')), 'a path that only leaves Ukraine is not swapped');
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
