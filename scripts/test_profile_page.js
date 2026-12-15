@@ -280,5 +280,26 @@ t('a directions link gets a note to paste each point on its own', () => {
   ok(/directions link/.test(html('#aNote')) && !/50[.,]1/.test(html('#aNote')), html('#aNote'));
 });
 
+t('Data and sources points to the notice at the foot of the page instead of ending on a colon', () => {
+  for (const l of ['en', 'ru', 'uk']) ok(!/:\s*$/.test(D.ab3[l]) && /foot of this page|внизу этой страницы|внизу цієї сторінки/.test(D.ab3[l]), l + ': ' + D.ab3[l].slice(-120));
+});
+t('the Russian method text uses the radio terms', () => {
+  ok(/«с точки зрения Украины»/.test(D.ab3.ru) && !/в украинской точке зрения/.test(D.ab3.ru), D.ab3.ru);
+  ok(/клиновидное препятствие/.test(D.ab1.ru) && !/«острый край»/.test(D.ab1.ru), D.ab1.ru);
+});
+t('the scale of the drawing reads "N times" in Russian and Ukrainian, with the right word for the number', () => {
+  const hint = (lang, h) => { RH.lang = lang; go(h); const x = String(RH.$('#cutHint').textContent); RH.lang = 'en'; return x; };
+  const long = '#a=50.4501,30.5234&b=51.4982,31.2893&ha=40&hb=40', short = '#a=48.0,24.0&b=48.0,24.0027&ha=10&hb=10';
+  ok(/the vertical scale is ×\d+ the horizontal one/.test(hint('en', long)), hint('en', long));
+  ok(/вертикальный масштаб в \d+ раза? крупнее горизонтального/.test(hint('ru', long)) && !/×/.test(hint('ru', long)), hint('ru', long));
+  ok(/вертикальний масштаб у \d+ (раз|рази|разів) більший за горизонтальний/.test(hint('uk', long)) && !/×/.test(hint('uk', long)), hint('uk', long));
+  ok(/масштаб в \d+\.\d раза крупнее/.test(hint('ru', short)) && /масштаб у \d+\.\d раза більший/.test(hint('uk', short)), hint('ru', short) + ' / ' + hint('uk', short));
+  RH.lang = 'ru'; const ru = [11, 12, 21, 22, 25, 89, 101, 104].map(n => T(timesWord(n, 0)));
+  RH.lang = 'uk'; const uk = [11, 12, 21, 22, 25, 89, 101, 104].map(n => T(timesWord(n, 0)));
+  RH.lang = 'en';
+  eq2(ru, ['раз', 'раз', 'раз', 'раза', 'раз', 'раз', 'раз', 'раза']);
+  eq2(uk, ['разів', 'разів', 'раз', 'рази', 'разів', 'разів', 'раз', 'рази']);
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

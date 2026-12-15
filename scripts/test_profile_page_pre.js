@@ -10,6 +10,8 @@ var fetch = url => {
   return Promise.resolve(bytes ? { ok: true, status: 200, arrayBuffer: () => Promise.resolve(bytes.buffer) } : { ok: false, status: 404 });
 };
 RH.fmt = (n, d = 0) => (typeof n === 'number' && isFinite(n) ? n.toFixed(d) : '—');
+// Texts follow RH.lang, so a test can render the page in Russian or Ukrainian.
+RH.T = x => x == null ? '' : typeof x === 'string' ? x : (x[RH.lang] ?? x.en ?? '');
 // Attributes the page sets (aria-invalid), kept per element so tests can read them back; WRITES counts the
 // assignments to each element's properties ('#live textContent': 3).
 var WRITES = {};
