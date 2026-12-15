@@ -241,7 +241,7 @@ t('a ready-made device gets no case item', () => {
 // ---- 8: review findings, December 2026 ----
 t('Station G2/G3: no claim that the firmware caps the output; set TX power below the limit by the amplifier gain', () => {
   for (const [id, db] of [['stationg3', 12], ['stationg2', 16]]) for (const r of ['EU_868', 'RU', 'US']) {
-    for (const [l, cap, minus] of [['en', /firmware limits output/, `minus ${db} dB`], ['ru', /прошивка ограничит/, `на ${db} дБ ниже`], ['uk', /прошивка обмежить/, `на ${db} дБ нижче`]]) {
+    for (const [l, cap, minus] of [['en', /firmware limits output/, `minus ${db} dB`], ['ru', /прошивка ограничит/, `минус ${db} дБ`], ['uk', /прошивка обмежить/, `мінус ${db} дБ`]]) {
       lang = l; plan(r, 'base', 'ready'); S.pick = id; render();
       eq(text('#verdict'), BOARDS.find(b => b.id === id).name);
       ok(!cap.test(html('#why')) && html('#why').includes(minus), `${id} ${r} ${l}: ${html('#why')}`);
@@ -444,6 +444,29 @@ t('after Use this, the keyboard focus moves to the plan instead of falling to th
   clickPick(id);
   ok(to && to.preventScroll === true, 'focus on #out');
   ok(/id="out"[^>]*tabindex="-1"|tabindex="-1"[^>]*id="out"/.test(readFile('pages/meshtastic-node-planner/body.html')), '#out can take focus');
+});
+
+
+t('Station G2/G3: the amplifier note counts from the region: what 0 puts out, the setting to use, or that the limit cannot be kept', () => {
+  const why = (r, id, l = 'en') => { lang = l; plan(r, 'base', 'ready'); S.pick = id; render(); const w = html('#why'); lang = 'en'; return w; };
+  // 0 means the region's limit, capped at the radio's 19 dBm (SX126X_MAX_POWER 19 in both variants), then the amplifier adds its gain.
+  ok(/about 35 dBm here/.test(why('EU_868', 'stationg2')) && /Set TX power to 11 dBm/.test(why('EU_868', 'stationg2')), why('EU_868', 'stationg2'));
+  ok(/about 35 dBm here/.test(why('RU', 'stationg2')) && /Set TX power to 4 dBm/.test(why('RU', 'stationg2')), why('RU', 'stationg2'));
+  ok(/about 29 dBm here/.test(why('JP', 'stationg2')) && /cannot keep to that limit/.test(why('JP', 'stationg2')) && !/Set TX power to -/.test(why('JP', 'stationg2')), why('JP', 'stationg2'));
+  ok(/about 30 dBm here/.test(why('PH_868', 'stationg2')) && /1 dBm, it puts out about 17 dBm/.test(why('PH_868', 'stationg2')), why('PH_868', 'stationg2'));
+  ok(/about 25 dBm here/.test(why('JP', 'stationg3')) && /Set TX power to 1 dBm/.test(why('JP', 'stationg3')), why('JP', 'stationg3'));
+  ok(/около 29 дБм/.test(why('JP', 'stationg2', 'ru')) && /не укладывается/.test(why('JP', 'stationg2', 'ru')), why('JP', 'stationg2', 'ru'));
+  ok(/близько 26 дБм/.test(why('PH_868', 'stationg3', 'uk')) && /Ставте потужність 2 дБм/.test(why('PH_868', 'stationg3', 'uk')), why('PH_868', 'stationg3', 'uk'));
+});
+
+
+t('the plan is announced as one short status line, not the whole panel, so focusing it after Use this is not read twice', () => {
+  const body = readFile('pages/meshtastic-node-planner/body.html');
+  ok(!/id="out"[^>]*aria-live|aria-live[^>]*id="out"/.test(body) && /class="visually-hidden" role="status" id="planLive"/.test(body), 'status line');
+  plan('EU_868', 'pocket', 'ready');
+  ok(text('#planLive').includes(text('#verdict')) && text('#planLive').includes('EU_868'), text('#planLive'));
+  clickPick('pocketv3');
+  ok(/RAK WisMesh Pocket V3/.test(text('#planLive')), text('#planLive'));
 });
 
 print(fails ? fails + ' failed' : 'all passed');

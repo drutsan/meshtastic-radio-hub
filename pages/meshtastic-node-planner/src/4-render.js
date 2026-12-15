@@ -98,7 +98,14 @@ function power(b) {
 
 // ---- render ----
 let ranked = [];
+// Screen readers hear one short line when the plan changes (the panel itself is not a live region): what and for whom.
+let liveText = '';
 function render() {
+  renderPlan();
+  const v = `${$('#kicker').textContent}: ${$('#verdict').textContent}`;
+  if (v !== liveText) { liveText = v; $('#planLive').textContent = v; }
+}
+function renderPlan() {
   const r = region(), fam = r[5];
   $('#rinfo').innerHTML = UI.regionInfo[lang](r);
   ranked = BOARDS.map(b => judge(b));
@@ -158,7 +165,7 @@ function render() {
   ].filter(f => f[1]);
   $('#facts').innerHTML = facts.map(([k, v, hot]) => `<div${hot ? ' class="hot"' : ''}><dt>${esc(T(UI[k]))}</dt><dd>${esc(v)}</dd></div>`).join('');
   const regionCap = !b.module && !b.paNoComp && r[4] < (tx || 0) ? [L(`Your region allows ${r[4]} dBm and the firmware limits output to that, so this board's extra power goes unused here.`, `Ваш регион разрешает ${r[4]} дБм, и прошивка ограничит мощность этим значением: запас платы здесь не используется.`, `Ваш регіон дозволяє ${r[4]} дБм, і прошивка обмежить потужність цим значенням: запас плати тут не використовується.`)] : [];
-  const cav = [...(b.badFam?.[fam] ? [b.badFam[fam]] : []), ...(b.cav || []), ...regionCap];
+  const cav = [...(b.badFam?.[fam] ? [b.badFam[fam]] : []), ...(b.cav || []), ...(b.pa ? [paNote(b.pa, r[4])] : []), ...regionCap];
   $('#why').innerHTML = `<div><h3>${esc(T(UI.whyH))}</h3><ul>${[...new Set(top.why)].map(k => `<li>${esc(T(WHY[k]))}</li>`).join('')}</ul></div>` +
     (cav.length ? `<div class="warn"><h3>${esc(T(UI.watchH))}</h3><ul>${cav.map(c => `<li>${esc(T(c))}</li>`).join('')}</ul></div>` : '');
   const altList = picked ? [fit[0], ...alts.filter(j => j !== fit[0])].slice(0, 3) : alts;
@@ -189,6 +196,23 @@ function render() {
   jump();
   save();
 }
+// A TX power setting of 0 means the region's limit; the radio caps it at pa.max and the amplifier adds pa.gain on top.
+// The setting that keeps to the limit is the limit minus the gain; below 1 dBm the board cannot keep to it.
+function paNote(pa, lim) {
+  const g = pa.gain, out = Math.min(lim, pa.max) + g, set = lim - g, low = 1 + g;
+  const lv = pa.level ? T(L(' at the default PA level', ' на уровне PA по умолчанию', ' на рівні PA за замовчуванням')) : '';
+  const head = T(L(`The firmware does not take the amplifier's gain off the TX power setting, so${lv} the antenna gets about ${g} dB more than the setting: left at 0, the default, it puts out about ${out} dBm here.`,
+    `Прошивка не вычитает усиление усилителя из настройки мощности, поэтому${lv} на антенну уходит примерно на ${g} дБ больше, чем выставлено: при 0, значении по умолчанию, здесь выходит около ${out} дБм.`,
+    `Прошивка не віднімає підсилення підсилювача від налаштування потужності, тому${lv} на антену йде приблизно на ${g} дБ більше, ніж виставлено: за 0, значення за замовчуванням, тут виходить близько ${out} дБм.`));
+  return T(set >= 1
+    ? L(`${head} Set TX power to ${set} dBm: your region's limit, ${lim} dBm, minus ${g} dB.`,
+      `${head} Ставьте мощность ${set} дБм: лимит региона, ${lim} дБм, минус ${g} дБ.`,
+      `${head} Ставте потужність ${set} дБм: ліміт регіону, ${lim} дБм, мінус ${g} дБ.`)
+    : L(`${head} Even at the lowest setting, 1 dBm, it puts out about ${low} dBm, above your region's limit of ${lim} dBm: this board cannot keep to that limit.`,
+      `${head} Даже при самой низкой настройке, 1 дБм, выходит около ${low} дБм, больше лимита региона в ${lim} дБм: в него эта плата не укладывается.`,
+      `${head} Навіть за найнижчого налаштування, 1 дБм, виходить близько ${low} дБм, більше за ліміт регіону в ${lim} дБм: у нього ця плата не вкладається.`));
+}
+
 function jump() { const r = $('#out').getBoundingClientRect(); $('#jump').hidden = !$('#jumpT').textContent || r.top < innerHeight - 60; }
 addEventListener('scroll', jump, { passive: true });
 const toOut = () => $('#out').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
