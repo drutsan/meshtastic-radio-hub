@@ -132,20 +132,20 @@ function render() {
     save();
     return;
   }
-  const b = top.b;
+  const b = top.b, tx = byFam(b.tx, fam);
   $('#verdict').textContent = b.name;
   $('#lede').textContent = T(b.note);
   const facts = [
     ['f_buy', T(b.ver?.[fam] ?? FAM[fam]), true],
-    ['f_chip', `${b.chip} · ${b.mcu}`],
+    ['f_chip', `${T(byFam(b.chip, fam))} · ${b.mcu}`],
     ['f_gps', T(UI.gps[b.gps]) + (b.gpsNote ? ` (${T(b.gpsNote)})` : '')],
     ['f_screen', b.screen === 'no' ? T(UI.screen.no) : T(UI.screen[b.screen]) + (b.kbd ? T(L(' + keyboard', ' + клавиатура', ' + клавіатура')) : '')],
     ['f_power', T(b.battNote)],
-    ['f_tx', b.txText ? T(b.txText) : b.tx ? `${b.tx} ${T(L('dBm', 'дБм', 'дБм'))}` : ''],
+    ['f_tx', b.txText ? T(b.txText) : tx ? `${tx} ${T(L('dBm', 'дБм', 'дБм'))}` : ''],
     [b.pio ? 'f_pio' : 'f_flash', b.pio ? b.flash : flashText(b)],
   ].filter(f => f[1]);
   $('#facts').innerHTML = facts.map(([k, v, hot]) => `<div${hot ? ' class="hot"' : ''}><dt>${esc(T(UI[k]))}</dt><dd>${esc(v)}</dd></div>`).join('');
-  const regionCap = !b.module && !b.paNoComp && r[4] < (b.tx || 0) ? [L(`Your region allows ${r[4]} dBm and the firmware limits output to that, so this board's extra power goes unused here.`, `Ваш регион разрешает ${r[4]} дБм, и прошивка ограничит мощность этим значением: запас платы здесь не используется.`, `Ваш регіон дозволяє ${r[4]} дБм, і прошивка обмежить потужність цим значенням: запас плати тут не використовується.`)] : [];
+  const regionCap = !b.module && !b.paNoComp && r[4] < (tx || 0) ? [L(`Your region allows ${r[4]} dBm and the firmware limits output to that, so this board's extra power goes unused here.`, `Ваш регион разрешает ${r[4]} дБм, и прошивка ограничит мощность этим значением: запас платы здесь не используется.`, `Ваш регіон дозволяє ${r[4]} дБм, і прошивка обмежить потужність цим значенням: запас плати тут не використовується.`)] : [];
   const cav = [...(b.badFam?.[fam] ? [b.badFam[fam]] : []), ...(b.cav || []), ...regionCap];
   $('#why').innerHTML = `<div><h3>${esc(T(UI.whyH))}</h3><ul>${[...new Set(top.why)].map(k => `<li>${esc(T(WHY[k]))}</li>`).join('')}</ul></div>` +
     (cav.length ? `<div class="warn"><h3>${esc(T(UI.watchH))}</h3><ul>${cav.map(c => `<li>${esc(T(c))}</li>`).join('')}</ul></div>` : '');
@@ -181,11 +181,11 @@ addEventListener('scroll', jump, { passive: true });
 $('#jump').addEventListener('click', e => { e.preventDefault(); $('#out').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
 function table(top, fit, fam) {
   const th = T(UI.th), q = ($('#q').value || '').trim().toLowerCase();
-  const rows = ranked.filter(j => !q || [j.b.name, j.b.chip, j.b.mcu, j.b.flash, ...j.b.bands.map(famShort), T(UI.kind[j.b.kind])].join(' ').toLowerCase().includes(q));
+  const rows = ranked.filter(j => !q || [j.b.name, T(byFam(j.b.chip, fam)), j.b.mcu, j.b.flash, ...j.b.bands.map(famShort), T(UI.kind[j.b.kind])].join(' ').toLowerCase().includes(q));
   const status = j => j === top ? T(UI.topPick) : j.out.length ? UI.out[j.out[0][0]][lang](fam) : j.s < MIN_FIT ? T(UI.poor) : fit.indexOf(j) > 0 && fit.indexOf(j) < 4 ? T(UI.alt) : T(UI.fits);
   $('#tbl').innerHTML = `<thead><tr>${th.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` + rows.map(j => {
     const b = j.b;
-    return `<tr${j === top ? ' class="pick"' : ''}><td>${esc(b.name)}</td><td>${esc(T(UI.kind[b.kind]))}</td><td>${esc(b.chip)} · ${esc(b.mcu)}</td><td>${esc(b.bands.map(famShort).join(', '))}</td><td>${esc(T(UI.gps[b.gps]))}</td><td>${esc(T(UI.screen[b.screen]))}${b.kbd ? ' + ⌨' : ''}</td><td>${esc(T(b.battNote))}</td><td>${b.pio ? `<code>${esc(b.flash)}</code>` : flashHtml(b, lang)}</td><td${j.out.length ? ' class="no"' : ''}>${esc(status(j))}</td></tr>`;
+    return `<tr${j === top ? ' class="pick"' : ''}><td>${esc(b.name)}</td><td>${esc(T(UI.kind[b.kind]))}</td><td>${esc(T(byFam(b.chip, fam)))} · ${esc(b.mcu)}</td><td>${esc(b.bands.map(famShort).join(', '))}</td><td>${esc(T(UI.gps[b.gps]))}</td><td>${esc(T(UI.screen[b.screen]))}${b.kbd ? ' + ⌨' : ''}</td><td>${esc(T(b.battNote))}</td><td>${b.pio ? `<code>${esc(b.flash)}</code>` : flashHtml(b, lang)}</td><td${j.out.length ? ' class="no"' : ''}>${esc(status(j))}</td></tr>`;
   }).join('') + '</tbody>';
 }
 

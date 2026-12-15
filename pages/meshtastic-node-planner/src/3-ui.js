@@ -134,7 +134,7 @@ const region = () => REGIONS.find(r => r[0] === S.r);
 // Below this score a board is a poor match for the use: the planner says so instead of calling it the best fit.
 const MIN_FIT = 2;
 function judge(b, bt = S.b) {
-  const fam = region()[5], why = [], out = [];
+  const fam = region()[5], why = [], out = [], tx = byFam(b.tx, fam);
   if (!b.bands.includes(fam)) out.push(['band', fam]);
   if (bt === 'ready' && b.kind !== 'ready') out.push(['build']);
   if (bt === 'kit' && b.kind === 'diy') out.push(['build']);
@@ -153,7 +153,7 @@ function judge(b, bt = S.b) {
     case 'tracker': add(b.gps === 'in' ? 4 : 1, b.gps === 'in' && 'gpsIn'); add(b.lp ? 3 : 0, b.lp && 'lp'); add(battIn ? 2 : 0, battIn && 'battIn'); add(b.small ? 2 : 0, b.small && 'small'); if (b.fixed) s -= 6; if (b.kbd) s -= 2; break;
     case 'home': add(b.wifi ? 3 : 0, b.wifi && 'wifi'); add(b.screen !== 'no' ? 1 : 0, b.screen !== 'no' && 'screen'); add(b.ant === 'sma' ? 2 : b.ant !== 'int' ? 1 : 0, b.ant !== 'int' && 'ext'); if (b.fixed) s -= 2; if (b.kbd) s -= 3; break;
     case 'solar': add(b.lp ? 5 : -3, b.lp && 'lpSolar'); add(b.solar ? 3 : 0, b.solar && 'solar'); add(b.rugged ? 3 : 0, b.rugged && 'rugged'); add(b.ant !== 'int' ? 1 : 0, b.ant !== 'int' && 'ext'); if (b.kbd) s -= 3; if (!b.solar) s -= b.kind === 'diy' ? 1 : b.fixed ? 2 : b.kind === 'ready' ? 9 : 6; break; // a sealed handheld cannot take a panel
-    case 'base': add(b.tx >= 27 ? 3 : 0, b.tx >= 27 && 'tx'); add(b.ant === 'sma' || b.ant === 'n' ? 2 : 0, (b.ant === 'sma' || b.ant === 'n') && 'sma'); add(b.wifi ? 2 : 0, b.wifi && 'wifi'); add(b.baseSt ? 3 : 0); if (b.kbd) s -= 2; if (!b.fixed && b.batt === 'in') s -= 2; break;
+    case 'base': add(tx >= 27 ? 3 : 0, tx >= 27 && 'tx'); add(b.ant === 'sma' || b.ant === 'n' ? 2 : 0, (b.ant === 'sma' || b.ant === 'n') && 'sma'); add(b.wifi ? 2 : 0, b.wifi && 'wifi'); add(b.baseSt ? 3 : 0); if (b.kbd) s -= 2; if (!b.fixed && b.batt === 'in') s -= 2; break;
   }
   if (bt === 'kit') s += b.kind === 'dev' ? 4 : 0;
   if (bt === 'diy') { if (b.kind === 'diy') add(6, 'diy'); else if (b.kind === 'ready') s -= 3; }

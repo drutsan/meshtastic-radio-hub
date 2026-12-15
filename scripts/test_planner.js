@@ -255,6 +255,17 @@ t('a carried Pro Micro node at 433 MHz is offered the 22 dBm E22-400M22S, as at 
   }
   lang = 'en';
 });
+t('Heltec V4 at 433 MHz is the 22 dBm low-power version: shown and scored as such, and not the base station pick', () => {
+  for (const r of ['UA_433', 'EU_433']) {
+    plan(r, 'base', 'kit'); ok(text('#verdict') !== 'Heltec V4', r + ': ' + text('#verdict'));
+    S.pick = 'heltecv4'; render(); eq(text('#verdict'), 'Heltec V4');
+    ok(!/High output power/.test(html('#why')), r + ': ' + html('#why'));
+    ok(/22 dBm/.test(html('#facts')) && !/28 dBm/.test(html('#facts')) && !/\+ PA/.test(html('#facts')), r + ': ' + html('#facts'));
+    ok(/<td>Heltec V4<\/td><td>Board<\/td><td>SX1262 · ESP32-S3<\/td>/.test(html('#tbl')), r + ': ' + html('#tbl'));
+  }
+  plan('EU_868', 'base', 'kit'); S.pick = 'heltecv4'; render();
+  ok(/28 dBm/.test(html('#facts')) && /SX1262 \+ PA/.test(html('#facts')) && /High output power/.test(html('#why')), html('#facts'));
+});
 
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
