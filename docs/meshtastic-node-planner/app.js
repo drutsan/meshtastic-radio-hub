@@ -53,6 +53,7 @@ const famShort = f => T({ lf: '433', cn: '470', hf: '868/915', g24: L('2.4 GHz',
 // chip, mcu: firmware variants/ (Dec 2026). flash: the web flasher's device list (api.meshtastic.org/resource/deviceHardware).
 // m22: a DIY build that takes the 3.3 V E22-…M22S for a carried node and the 1 W E22-…M30S for a fixed one; the wiring link opens the one for the use.
 // paNoComp: the variant defines no TX_GAIN_LORA, so the firmware sends the TX power setting into the amplifier as it is and the region cap does not hold at the antenna.
+// pa: that amplifier's gain (dB) and the radio's ceiling (SX126X_MAX_POWER); level: the gain is at the default PA level. The note is built per region (paNote).
 // chip (a string or L()) and tx may differ by band family: { lf, cn, hf } (byFam).
 // Bands, power, connectors: makers' pages and Meshtastic docs. flags: PlatformIO build flags per band family, with why. boot: how to reach the bootloader where it is not a double-press of reset (nRF52840) or automatic (ESP32).
 const BOARDS = [
@@ -113,18 +114,18 @@ const BOARDS = [
   { id: 'stationg2', name: 'Station G2', kind: 'ready', flash: 'Station G2', mcu: 'ESP32-S3', lp: false, chip: L('SX1262 + 35 dBm PA', 'SX1262 + усилитель 35 дБм', 'SX1262 + підсилювач 35 дБм'),
     bands: ['hf'], ver: HF('the only version, US915 / EU868', 'единственная версия, US915 / EU868', 'єдина версія, US915 / EU868'),
     gps: 'opt', gpsAdd: L('A Grove GPS module for its GPS socket.', 'GPS-модуль Grove в его разъём GPS.', 'GPS-модуль Grove у його роз’єм GPS.'), screen: 'oled', kbd: false, batt: 'no', battNote: L('USB-C PD 15 V or 9–19 V DC', 'USB-C PD 15 В или 9–19 В DC', 'USB-C PD 15 В або 9–19 В DC'), solar: false, wifi: true, ant: 'sma', conn: L('SMA', 'SMA', 'SMA'), tx: 35,
-    baseSt: true, fixed: true, gone: true, pop: -1, paNoComp: true,
+    baseSt: true, fixed: true, gone: true, pop: -1, paNoComp: true, pa: { gain: 16, max: 19 },
     psu: L('USB-C PD charger that offers 15 V, or 9–19 V DC. On plain 5 V USB the power amplifier stays off.', 'Зарядка USB-C PD с режимом 15 В или 9–19 В DC. От обычных 5 В USB усилитель мощности не включится.', 'Зарядний пристрій USB-C PD з режимом 15 В або 9–19 В DC. Від звичайних 5 В USB підсилювач потужності не ввімкнеться.'),
     note: L('Base station with a 35 dBm amplifier and receive LNA.', 'Базовая станция с усилителем 35 дБм и малошумящим усилителем на приём.', 'Базова станція з підсилювачем 35 дБм і малошумним підсилювачем на прийом.'),
-    cav: [L('Discontinued; the Station G3 replaces it. Look for a used G2 or the G3.', 'Снята с производства, ей на смену пришла Station G3. Ищите б/у G2 или G3.', 'Знята з виробництва, їй на зміну прийшла Station G3. Шукайте вживану G2 або G3.'), L('No 433 MHz version.', 'Версии на 433 МГц нет.', 'Версії на 433 МГц немає.'), L('The firmware does not take the amplifier\'s gain off the TX power setting, so the antenna gets about 16 dB more than the setting: left at 0, the default, it puts out about 35 dBm. Set TX power to your region\'s limit minus 16 dB.', 'Прошивка не вычитает усиление усилителя из настройки мощности, поэтому на антенну уходит примерно на 16 дБ больше, чем выставлено: при 0, значении по умолчанию, выходит около 35 дБм. Ставьте мощность на 16 дБ ниже лимита региона.', 'Прошивка не віднімає підсилення підсилювача від налаштування потужності, тому на антену йде приблизно на 16 дБ більше, ніж виставлено: за 0, значення за замовчуванням, виходить близько 35 дБм. Ставте потужність на 16 дБ нижче за ліміт регіону.')] },
+    cav: [L('Discontinued; the Station G3 replaces it. Look for a used G2 or the G3.', 'Снята с производства, ей на смену пришла Station G3. Ищите б/у G2 или G3.', 'Знята з виробництва, їй на зміну прийшла Station G3. Шукайте вживану G2 або G3.'), L('No 433 MHz version.', 'Версии на 433 МГц нет.', 'Версії на 433 МГц немає.')] },
   { id: 'stationg3', name: 'Station G3', kind: 'ready', flash: 'Station G3', mcu: 'ESP32-S3', lp: false, chip: L('SX1262 + PA and LNA', 'SX1262 + PA и LNA', 'SX1262 + PA і LNA'),
     bands: ['hf'], ver: HF('the only version, 850–930 MHz', 'единственная версия, 850–930 МГц', 'єдина версія, 850–930 МГц'),
     gps: 'opt', gpsAdd: L('A Grove GPS module for its GPS socket.', 'GPS-модуль Grove в его разъём GPS.', 'GPS-модуль Grove у його роз’єм GPS.'), screen: 'oled', kbd: false, batt: 'no', battNote: L('USB-C PD 15 V or 9–19 V DC, 25 W or more', 'USB-C PD 15 В или 9–19 В DC, от 25 Вт', 'USB-C PD 15 В або 9–19 В DC, від 25 Вт'), solar: false, wifi: true, ant: 'sma', conn: L('SMA', 'SMA', 'SMA'), tx: 31, txText: L('about 31 dBm at the default PA level, more with the PA jumpers', 'около 31 дБм на уровне PA по умолчанию, больше — перемычками PA', 'близько 31 дБм на рівні PA за замовчуванням, більше — перемичками PA'),
-    baseSt: true, fixed: true, pop: 0, paNoComp: true,
+    baseSt: true, fixed: true, pop: 0, paNoComp: true, pa: { gain: 12, max: 19, level: true },
     psu: L('25 W or more: a USB-C PD charger that offers 15 V, or 9–19 V DC into the DC5521 jack. Never above 19 V.', 'От 25 Вт: зарядка USB-C PD с режимом 15 В или 9–19 В DC в разъём DC5521. Не выше 19 В.', 'Від 25 Вт: зарядний пристрій USB-C PD з режимом 15 В або 9–19 В DC у роз’єм DC5521. Не вище 19 В.'),
     cable: L('A USB-C data cable into the processor board\'s USB-C, for flashing; that port carries data only, power goes into the main board.', 'Кабель USB-C с передачей данных в разъём USB-C платы процессора, для прошивки; этот разъём только для данных, питание подаётся на основную плату.', 'Кабель USB-C з передаванням даних у роз’єм USB-C плати процесора, для прошивки; цей роз’єм лише для даних, живлення подається на основну плату.'),
     note: L('Base station with a power amplifier and a receive LNA with gain control; the successor to the Station G2.', 'Базовая станция с усилителем мощности и малошумящим усилителем на приём с регулировкой усиления; преемница Station G2.', 'Базова станція з підсилювачем потужності та малошумним підсилювачем на прийом із регулюванням підсилення; наступниця Station G2.'),
-    cav: [L('No 433 MHz version.', 'Версии на 433 МГц нет.', 'Версії на 433 МГц немає.'), L('The firmware does not take the amplifier\'s gain off the TX power setting, so at the default PA level the antenna gets about 12 dB more than the setting: left at 0, the default, it puts out about 31 dBm. Set TX power to your region\'s limit minus 12 dB.', 'Прошивка не вычитает усиление усилителя из настройки мощности, поэтому на уровне PA по умолчанию на антенну уходит примерно на 12 дБ больше, чем выставлено: при 0, значении по умолчанию, выходит около 31 дБм. Ставьте мощность на 12 дБ ниже лимита региона.', 'Прошивка не віднімає підсилення підсилювача від налаштування потужності, тому на рівні PA за замовчуванням на антену йде приблизно на 12 дБ більше, ніж виставлено: за 0, значення за замовчуванням, виходить близько 31 дБм. Ставте потужність на 12 дБ нижче за ліміт регіону.')] },
+    cav: [L('No 433 MHz version.', 'Версии на 433 МГц нет.', 'Версії на 433 МГц немає.')] },
   { id: 'heltecv3', name: 'Heltec V3', kind: 'dev', flash: 'Heltec V3', mcu: 'ESP32-S3', lp: false, chip: 'SX1262',
     bands: ['lf', 'cn', 'hf'], ver: { lf: L('433 MHz', '433 МГц', '433 МГц'), cn: L('470–510 MHz', '470–510 МГц', '470–510 МГц'), hf: L('863–870 MHz or 902–928 MHz, matching your region', '863–870 или 902–928 МГц, под ваш регион', '863–870 або 902–928 МГц, залежно від регіону') },
     gps: 'no', screen: 'oled', kbd: false, batt: 'jst', battNote: L('LiPo plug SH 1.25 mm, charger on board', 'разъём LiPo SH 1,25 мм, зарядка на плате', 'роз’єм LiPo SH 1,25 мм, заряджання на платі'), plug: L('Plug: 2-pin SH 1.25 mm.', 'Разъём: 2-контактный SH 1,25 мм.', 'Роз’єм: 2-контактний SH 1,25 мм.'), solar: false, wifi: true, ant: 'ufl', conn: L('U.FL (IPEX)', 'U.FL (IPEX)', 'U.FL (IPEX)'), tx: 21,
@@ -503,7 +504,14 @@ function power(b) {
 
 // ---- render ----
 let ranked = [];
+// Screen readers hear one short line when the plan changes (the panel itself is not a live region): what and for whom.
+let liveText = '';
 function render() {
+  renderPlan();
+  const v = `${$('#kicker').textContent}: ${$('#verdict').textContent}`;
+  if (v !== liveText) { liveText = v; $('#planLive').textContent = v; }
+}
+function renderPlan() {
   const r = region(), fam = r[5];
   $('#rinfo').innerHTML = UI.regionInfo[lang](r);
   ranked = BOARDS.map(b => judge(b));
@@ -563,7 +571,7 @@ function render() {
   ].filter(f => f[1]);
   $('#facts').innerHTML = facts.map(([k, v, hot]) => `<div${hot ? ' class="hot"' : ''}><dt>${esc(T(UI[k]))}</dt><dd>${esc(v)}</dd></div>`).join('');
   const regionCap = !b.module && !b.paNoComp && r[4] < (tx || 0) ? [L(`Your region allows ${r[4]} dBm and the firmware limits output to that, so this board's extra power goes unused here.`, `Ваш регион разрешает ${r[4]} дБм, и прошивка ограничит мощность этим значением: запас платы здесь не используется.`, `Ваш регіон дозволяє ${r[4]} дБм, і прошивка обмежить потужність цим значенням: запас плати тут не використовується.`)] : [];
-  const cav = [...(b.badFam?.[fam] ? [b.badFam[fam]] : []), ...(b.cav || []), ...regionCap];
+  const cav = [...(b.badFam?.[fam] ? [b.badFam[fam]] : []), ...(b.cav || []), ...(b.pa ? [paNote(b.pa, r[4])] : []), ...regionCap];
   $('#why').innerHTML = `<div><h3>${esc(T(UI.whyH))}</h3><ul>${[...new Set(top.why)].map(k => `<li>${esc(T(WHY[k]))}</li>`).join('')}</ul></div>` +
     (cav.length ? `<div class="warn"><h3>${esc(T(UI.watchH))}</h3><ul>${cav.map(c => `<li>${esc(T(c))}</li>`).join('')}</ul></div>` : '');
   const altList = picked ? [fit[0], ...alts.filter(j => j !== fit[0])].slice(0, 3) : alts;
@@ -594,6 +602,23 @@ function render() {
   jump();
   save();
 }
+// A TX power setting of 0 means the region's limit; the radio caps it at pa.max and the amplifier adds pa.gain on top.
+// The setting that keeps to the limit is the limit minus the gain; below 1 dBm the board cannot keep to it.
+function paNote(pa, lim) {
+  const g = pa.gain, out = Math.min(lim, pa.max) + g, set = lim - g, low = 1 + g;
+  const lv = pa.level ? T(L(' at the default PA level', ' на уровне PA по умолчанию', ' на рівні PA за замовчуванням')) : '';
+  const head = T(L(`The firmware does not take the amplifier's gain off the TX power setting, so${lv} the antenna gets about ${g} dB more than the setting: left at 0, the default, it puts out about ${out} dBm here.`,
+    `Прошивка не вычитает усиление усилителя из настройки мощности, поэтому${lv} на антенну уходит примерно на ${g} дБ больше, чем выставлено: при 0, значении по умолчанию, здесь выходит около ${out} дБм.`,
+    `Прошивка не віднімає підсилення підсилювача від налаштування потужності, тому${lv} на антену йде приблизно на ${g} дБ більше, ніж виставлено: за 0, значення за замовчуванням, тут виходить близько ${out} дБм.`));
+  return T(set >= 1
+    ? L(`${head} Set TX power to ${set} dBm: your region's limit, ${lim} dBm, minus ${g} dB.`,
+      `${head} Ставьте мощность ${set} дБм: лимит региона, ${lim} дБм, минус ${g} дБ.`,
+      `${head} Ставте потужність ${set} дБм: ліміт регіону, ${lim} дБм, мінус ${g} дБ.`)
+    : L(`${head} Even at the lowest setting, 1 dBm, it puts out about ${low} dBm, above your region's limit of ${lim} dBm: this board cannot keep to that limit.`,
+      `${head} Даже при самой низкой настройке, 1 дБм, выходит около ${low} дБм, больше лимита региона в ${lim} дБм: в него эта плата не укладывается.`,
+      `${head} Навіть за найнижчого налаштування, 1 дБм, виходить близько ${low} дБм, більше за ліміт регіону в ${lim} дБм: у нього ця плата не вкладається.`));
+}
+
 function jump() { const r = $('#out').getBoundingClientRect(); $('#jump').hidden = !$('#jumpT').textContent || r.top < innerHeight - 60; }
 addEventListener('scroll', jump, { passive: true });
 const toOut = () => $('#out').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });

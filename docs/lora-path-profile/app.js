@@ -175,7 +175,8 @@ function radioPlan(cfg) {
     params = presetParams(preset, r);
   }
   let crIgnored = false;
-  const crSet = v27 && usePreset && !(cfg.cr >= 5 && cfg.cr <= 8) ? 5 : cfg.cr;
+  // clampCodingRate stores anything outside 4–8 as 5 and keeps 4, which applyModemConfig then ignores (it uses 5–8).
+  const crSet = v27 && usePreset && !(cfg.cr >= 4 && cfg.cr <= 8) ? 5 : cfg.cr;
   const cr27 = crSet !== cfg.cr && crSet !== params.cr;
   if (usePreset && crSet >= 5 && crSet <= 8 && crSet !== params.cr) {
     if (v27 || crSet > params.cr) params = { ...params, cr: crSet };
@@ -928,7 +929,8 @@ function stateHash(S) {
   return p.toString();
 }
 
-const regionFreq = code => radioPlan({ fw: '28', region: code, usePreset: true, preset: REGION[code].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' }).freq;
+// The default frequency follows the stable 2.7 line, as the channel calculator does; a 2.8-only region uses 2.8.
+const regionFreq = code => radioPlan({ fw: REGION[code].since ? '28' : '27', region: code, usePreset: true, preset: REGION[code].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' }).freq;
 const freqOf = S => S.f || regionFreq(S.r);
 
 // The link budget's hash for this path, with the diffraction loss as terrain loss (tl, dB), and this page's own hash

@@ -175,7 +175,8 @@ function radioPlan(cfg) {
     params = presetParams(preset, r);
   }
   let crIgnored = false;
-  const crSet = v27 && usePreset && !(cfg.cr >= 5 && cfg.cr <= 8) ? 5 : cfg.cr;
+  // clampCodingRate stores anything outside 4–8 as 5 and keeps 4, which applyModemConfig then ignores (it uses 5–8).
+  const crSet = v27 && usePreset && !(cfg.cr >= 4 && cfg.cr <= 8) ? 5 : cfg.cr;
   const cr27 = crSet !== cfg.cr && crSet !== params.cr;
   if (usePreset && crSet >= 5 && crSet <= 8 && crSet !== params.cr) {
     if (v27 || crSet > params.cr) params = { ...params, cr: crSet };
@@ -327,7 +328,8 @@ const CABLES = Object.fromEntries([...COAX.map(c => [c.name, [c.vf, c.name]]), [
 const BANDS = [[144, 148, L('2 m', '2 м', '2 м')], [220, 225, L('1.25 m', '1,25 м', '1,25 м')], [430, 440, L('433 MHz', '433 МГц', '433 МГц')], [470, 510, L('470–510 MHz', '470–510 МГц', '470–510 МГц')], [863, 870, L('868 MHz', '868 МГц', '868 МГц')], [902, 928, L('915 MHz', '915 МГц', '915 МГц')], [2400, 2483.5, L('2.4 GHz', '2,4 ГГц', '2,4 ГГц')]];
 const WAVE_REGIONS = ['EU_433', 'UA_433', 'EU_866', 'EU_868', 'RU', 'KZ_863', 'IN', 'US', 'ANZ', 'JP', 'KR', 'CN', 'LORA_24', 'ITU1_2M', 'ITU1_70CM'];
 
-const defaultFreq = code => radioPlan({ fw: '28', region: code, usePreset: true, preset: REGION[code].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' }).freq;
+// The default frequency follows the stable 2.7 line, as the channel calculator does; a 2.8-only region uses 2.8.
+const defaultFreq = code => radioPlan({ fw: REGION[code].since ? '28' : '27', region: code, usePreset: true, preset: REGION[code].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' }).freq;
 const defRegion = DEFAULT_REGION;
 const DEFAULTS = { f: +defaultFreq(defRegion).toFixed(3), reg: defRegion, t: 'gp', d: 2, cab: 'RG-58', vf: 0.66, seg: 4 };
 const S = { ...DEFAULTS };
