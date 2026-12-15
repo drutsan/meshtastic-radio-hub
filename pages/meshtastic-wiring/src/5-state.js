@@ -56,11 +56,11 @@ function wireText(buildId, moduleId, extras) {
   const b = BUILDS[buildId], mod = MODULES[moduleId];
   const mark = { bad: '[!!]', warn: '[!]', info: '[i]' };
   return [
-    `Meshtastic · ${T(b.name)} + ${mod.name}`,
+    `Meshtastic · ${T(b.name).split(' + ')[0]} + ${mod.name}`,
     T(firmwareLine(buildId, moduleId)),
     '',
     ...wires(buildId, moduleId, extras).map((w, i) => `${i + 1}. ${wireLine(w)}`),
     '',
-    ...checks(buildId, moduleId, extras).map(c => `${mark[c.level]} ${T(c.text)}`),
+    ...[...checks(buildId, moduleId, extras), ...(MCUS[b.mcu].notes || []).map(n => ({ level: 'info', text: n }))].map(c => `${mark[c.level]} ${T(c.text)}`),
   ].join('\n');
 }

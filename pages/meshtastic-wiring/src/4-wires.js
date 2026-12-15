@@ -85,7 +85,7 @@ function switchPlan(c) {
     for (const [sig, v] of [['TXEN', tx], ['RXEN', rx]]) if (isPin(v))
       ws.push({ sig, mac: 'SX126X_' + sig, from: lab(v), pin: v, to: '—', kind: 'ctl', optional: true,
         why: L('Not needed: this module switches between receive and transmit inside. Leave this pin free.', 'Не нужен: модуль сам переключает приём и передачу. Оставьте этот вывод свободным.', 'Не потрібен: модуль сам перемикає прийом і передачу. Залиште цей вивід вільним.') });
-    if (!dio2) issues.push({ level: 'bad', text: L('This module switches to transmit with DIO2, and this build does not let DIO2 drive the RF switch, so it will not transmit. Pick a build that sets SX126X_DIO2_AS_RF_SWITCH, or a module with TXEN and RXEN pins such as an E22.', 'Этот модуль переключается на передачу через DIO2, а эта сборка не отдаёт DIO2 управление радиопереключателем, поэтому передавать он не будет. Выберите сборку с SX126X_DIO2_AS_RF_SWITCH или модуль с выводами TXEN и RXEN, например E22.', 'Цей модуль перемикається на передачу через DIO2, а ця збірка не віддає DIO2 керування радіоперемикачем, тому передавати він не буде. Виберіть збірку з SX126X_DIO2_AS_RF_SWITCH або модуль із виводами TXEN і RXEN, наприклад E22.') });
+    if (!dio2) issues.push({ level: 'bad', text: L('This module switches to transmit with DIO2, and this build does not let DIO2 drive the RF switch, so it will not transmit. Pick a build that sets SX126X_DIO2_AS_RF_SWITCH, or a module with TXEN and RXEN pins such as an E22.', 'Этот модуль переключается на передачу через DIO2, а эта сборка не отдаёт DIO2 управление ВЧ-ключом, поэтому передавать он не будет. Выберите сборку с SX126X_DIO2_AS_RF_SWITCH или модуль с выводами TXEN и RXEN, например E22.', 'Цей модуль перемикається на передачу через DIO2, а ця збірка не віддає DIO2 керування ВЧ-ключем, тому передавати він не буде. Виберіть збірку з SX126X_DIO2_AS_RF_SWITCH або модуль із виводами TXEN і RXEN, наприклад E22.') });
     return { wires: ws, issues };
   }
 
@@ -106,7 +106,7 @@ function switchPlan(c) {
   if (mod.sw === 'rfen') {
     if (isPin(ant)) ws.push({ sig: 'EN', mac: 'SX126X_ANT_SW', from: lab(ant), pin: ant, to: 'EN', pad: pad('RXEN'), kind: 'ctl',
       why: L('RF enable, held high all the time: EN must stay on in both receive and transmit.', 'Включение радиотракта, всё время в высоком уровне: EN должен быть включён и на приём, и на передачу.', 'Увімкнення радіотракту, весь час на високому рівні: EN має бути ввімкнений і на прийом, і на передачу.') });
-    else issues.push({ level: 'bad', text: L('The E22P needs EN (pad 6) held high all the time; this build switches RXEN off during transmit, so the module will not transmit.', 'E22P нужен EN (вывод 6), постоянно поднятый в высокий уровень; эта сборка выключает RXEN на время передачи, и модуль не будет передавать.', 'Модулю E22P потрібен EN (вивід 6), постійно піднятий до високого рівня; ця збірка вимикає RXEN на час передачі, і модуль не буде передавати.') });
+    else issues.push({ level: 'bad', text: L('The E22P needs EN (pad 6) held high all the time; this build switches RXEN off during transmit, so the module will not transmit.', 'Модулю E22P нужен EN (вывод 6), постоянно поднятый в высокий уровень; эта сборка выключает RXEN на время передачи, и модуль не будет передавать.', 'Модулю E22P потрібен EN (вивід 6), постійно піднятий до високого рівня; ця збірка вимикає RXEN на час передачі, і модуль не буде передавати.') });
   } else if (isPin(rx)) {
     ws.push({ sig: 'RXEN', mac: 'SX126X_RXEN', from: lab(rx), pin: rx, to: mod.sw === 'wio' ? 'RF_SW' : rxName, pad: pad(rxName), kind: 'ctl',
       why: inv ? L('High while receiving. It goes to the TXEN pad: on the Core1262 TXEN high selects receive (Waveshare wiki).', 'Высокий уровень на время приёма. Идёт на площадку TXEN: у Core1262 высокий уровень на TXEN включает приём (вики Waveshare).', 'Високий рівень на час прийому. Іде на площадку TXEN: у Core1262 високий рівень на TXEN вмикає прийом (вікі Waveshare).')
@@ -202,7 +202,11 @@ function checks(buildId, moduleId, extras = new Set()) {
   const used = new Map();
   for (const w of ws) if (isPin(w.pin) && !(w.optional && w.to === '—')) used.set(w.pin, [...(used.get(w.pin) || []), w.sig]);
   for (const wn of mcu.warn || []) if (wn.pins.some(p => used.has(p))) out.push({ level: 'warn', text: wn.text });
-  for (const [pin, sigs] of used) if (sigs.length > 1) out.push({ level: 'warn', text: L(`${sigs.join(' and ')} share ${c.lab(pin)}.`, `${sigs.join(' и ')} на одном выводе ${c.lab(pin)}.`, `${sigs.join(' і ')} на одному виводі ${c.lab(pin)}.`) });
+  for (const [pin, sigs] of used) {
+    if (sigs.length < 2) continue;
+    const p = c.lab(pin), at = l => (typeof p === 'string' ? p : p[l]);
+    out.push({ level: 'warn', text: L(`${sigs.join(' and ')} share ${at('en')}.`, `${sigs.join(' и ')} на одном выводе ${at('ru')}.`, `${sigs.join(' і ')} на одному виводі ${at('uk')}.`) });
+  }
 
   for (const n of [...(mod.warns || []), ...(b.warns || [])]) out.push({ level: 'warn', text: n });
   for (const n of [...(mod.notes || []), ...(b.notes || [])]) out.push({ level: 'info', text: n });

@@ -34,7 +34,7 @@ const UI = {
   safe3: L('All signal pins are 3.3 V logic: never connect them to 5 V. Only a 1 W module\'s VCC takes the battery or 5 V.', 'Все сигнальные выводы — логика 3,3 В: никогда не подключайте их к 5 В. Только VCC модуля на 1 Вт берёт питание от аккумулятора или 5 В.', 'Усі сигнальні виводи — логіка 3,3 В: ніколи не під’єднуйте їх до 5 В. Лише VCC модуля на 1 Вт бере живлення від акумулятора або 5 В.'),
   lPlan: L('Pick the parts: node planner', 'Подобрать детали: конструктор узла', 'Підібрати деталі: конструктор вузла'),
   lAnt: L('Make an antenna: antenna calculator', 'Сделать антенну: калькулятор антенн', 'Зробити антену: калькулятор антен'),
-  lDoc: L('Radio not found? Boot log doctor', 'Радио не находится? Boot log doctor', 'Радіо не знайдено? Boot log doctor'),
+  lDoc: L('Radio not found? Boot log doctor', 'Радио не находится? Разбор лога загрузки', 'Радіо не знайдено? Розбір журналу завантаження'),
   lPi: L('meshtasticd on Linux (official docs)', 'meshtasticd на Linux (официальная документация)', 'meshtasticd на Linux (офіційна документація)'),
   kind: { power: L('Power', 'Питание', 'Живлення'), gnd: L('Ground', 'Земля', 'Земля'), spi: L('SPI', 'SPI', 'SPI'), ctl: L('Control', 'Управление', 'Керування'), bus: L('Extras', 'Доп. модули', 'Дод. модулі'), jumper: L('Link on the module', 'Перемычка на модуле', 'Перемичка на модулі'), opt: L('Optional', 'Не обязательно', 'Не обов’язково') },
   lead: { bad: L('Will not work as is', 'Так работать не будет', 'Так працювати не буде'), warn: L('Watch out', 'Внимание', 'Увага'), info: L('Good to know', 'Полезно знать', 'Корисно знати') },
@@ -48,6 +48,7 @@ const UI = {
   f_wires: L('To solder', 'Паять', 'Паяти'),
   wiresN: L((n, j) => `${n} wires${j ? ' + a link on the module' : ''}`, (n, j) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'провод' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'провода' : 'проводов'}${j ? ' + перемычка на модуле' : ''}`, (n, j) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'дріт' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'дроти' : 'дротів'}${j ? ' + перемичка на модулі' : ''}`),
   nBuilds: L(n => `${n} build${n > 1 ? 's' : ''}`, n => `сборок: ${n}`, n => `збірок: ${n}`),
+  support: { deprecated: L('deprecated', 'устарел', 'застарілий'), official: L('official', 'официальный', 'офіційний'), community: L('community', 'от сообщества', 'від спільноти') },
   hatNone: L('Plugs on, no wires', 'Надевается, без проводов', 'Встановлюється, без дротів'),
   lede: L((m, ok) => ok ? `How to wire the ${m} to this board. Every pin below is read from the firmware source.` : `The ${m} on this board needs attention: read the warnings below before you solder.`,
     (m, ok) => ok ? `Как подключить ${m} к этой плате. Каждый вывод ниже взят из исходников прошивки.` : `${m} на этой плате требует внимания: прочитайте предупреждения ниже до пайки.`,
@@ -120,7 +121,7 @@ function diagram(ws) {
     y += 6 + GAP;
   }
   const H = y - GAP + 6;
-  const board = `<rect class="box mcu" x="${BX}" y="${top}" width="${BW}" height="${H - top - 6}" rx="8"/><text class="h" x="${BX + 12}" y="${top + 20}">${esc(short(mcu.name))}</text>`;
+  const board = `<rect class="box mcu" x="${BX}" y="${top}" width="${BW}" height="${H - top - 6}" rx="8"/><text class="h" x="${BX + 12}" y="${top + 20}">${esc(short(T(mcu.name)))}</text>`;
   $('#diag').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T(b.name))} + ${esc(mod.name)}">${board}${body}</svg>`;
   const kinds = [...new Set(ws.map(w => w.kind))];
   $('#key').innerHTML = kinds.map(k => `<span><i class="k-${k}"></i>${esc(T(UI.kind[k]))}</span>`).join('') + (ws.some(w => w.optional) ? `<span><i class="k-opt"></i>${esc(T(UI.kind.opt))}</span>` : '');
@@ -130,7 +131,7 @@ function diagram(ws) {
 const PICO_FIXED = { 3: 'GND', 8: 'GND', 13: 'GND', 18: 'GND', 23: 'GND', 28: 'GND', 33: 'GND', 38: 'GND', 30: 'RUN', 35: 'ADC_VREF', 36: '3V3(OUT)', 37: '3V3_EN', 39: 'VSYS', 40: 'VBUS' };
 function header(ws, kind) {
   const used = new Map();
-  for (const w of ws) { const m = /pin (\d+)$/.exec(T(w.from) || ''); if (m && w.kind !== 'jumper') used.set(+m[1], [...(used.get(+m[1]) || []), w]); }
+  for (const w of ws) { const p = w.kind !== 'jumper' && w.from && w.from.pins && w.from.pins[0]; if (p) used.set(p, [...(used.get(p) || []), w]); }
   const name = p => {
     if (kind === 'rpi') { if (PI_POWER[p]) return PI_POWER[p]; const g = Object.keys(PI_HEADER).find(k => PI_HEADER[k] === p); return `GPIO ${g}`; }
     if (PICO_FIXED[p]) return PICO_FIXED[p]; const g = Object.keys(PICO_PHYS).find(k => PICO_PHYS[k] === p); return `GP${g}`;
@@ -186,7 +187,7 @@ function hats() {
   $('#hats').innerHTML = `<thead><tr>${th.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` + rows.map(([file, c]) => {
     const l = c.lora || {}, usb = (c.compatible || []).includes('usb') && !(c.compatible || []).includes('raspberry-pi');
     const pins = usb ? 'USB' : ['CS', 'IRQ', 'Busy', 'Reset'].filter(k => k in l).map(k => `${k} ${l[k]}`).join(' · ');
-    return `<tr><td>${esc(c.name)}${c.support ? ` <span class="badge dev">${esc(c.support)}</span>` : ''}</td><td>${esc((c.compatible || []).join(', '))}</td><td>${esc(l.Module || '—')}</td><td class="mono">${esc(pins)}</td><td class="mono">sudo cp /etc/meshtasticd/available.d/${esc(file)} /etc/meshtasticd/config.d/</td></tr>`;
+    return `<tr><td>${esc(c.name)}${c.support ? ` <span class="badge dev">${esc(T(UI.support[c.support] || c.support))}</span>` : ''}</td><td>${esc((c.compatible || []).join(', '))}</td><td>${esc(l.Module || '—')}</td><td class="mono">${esc(pins)}</td><td class="mono">sudo cp /etc/meshtasticd/available.d/${esc(file)} /etc/meshtasticd/config.d/</td></tr>`;
   }).join('') + '</tbody>';
 }
 
@@ -202,7 +203,7 @@ function picture() {
     dont: (Lo.a.dont || []).length > 0, opt: Lo.routes.some(r => r.w.optional), under: Lo.routes.some(r => r.start.p.under) };
   const sw = { solid: '<i class="pk-solid"></i>', dash: '<i class="pk-dash"></i>', bridge: '<i class="pk-bridge"></i>', link: '<i class="pk-link"></i>', cap: '<i class="pk-cap"></i>', dont: '', opt: '', under: '' };
   $('#picKey').innerHTML = Object.keys(K).filter(k => has[k]).map(k => `<span>${sw[k]}${esc(T(K[k]))}</span>`).join('');
-  $('#picNote').textContent = `${T(UI.picNote)} ${Lo.art.note ? T(Lo.art.note) + ' ' : ''}${Lo.extraIds.length ? T(UI.picExtras) + ' ' : ''}${T(UI.picPads)}${Lo.a.src}.`;
+  $('#picNote').textContent = `${T(UI.picNote)} ${Lo.art.note ? T(Lo.art.note) + ' ' : ''}${Lo.extraIds.length ? T(UI.picExtras) + ' ' : ''}${T(UI.picPads)}${T(Lo.a.src)}.`;
 }
 
 function render() {
@@ -213,7 +214,7 @@ function render() {
   $('#kicker').textContent = `${T(GROUPS.find(g => g[0] === b.group)[1])} · ${b.env || b.pi}`;
   $('#title').textContent = `${T(b.name).split(' + ')[0]} + ${mod.name}`;
   $('#lede').textContent = T(UI.lede)(mod.name, !cs.some(c => c.level === 'bad'));
-  const facts = [[UI.f_fw, T(firmwareLine(S.b, S.m))], [UI.f_radio, units(`${mod.chip} · ${mod.band} · ${mod.dbm} dBm`)], [UI.f_board, mcu.name],
+  const facts = [[UI.f_fw, T(firmwareLine(S.b, S.m))], [UI.f_radio, units(`${mod.chip} · ${mod.band} · ${mod.dbm} dBm`)], [UI.f_board, T(mcu.name)],
     [UI.f_wires, mod.sw === 'hat' ? T(UI.hatNone) : T(UI.wiresN)(solder.length, jumper)]];
   $('#facts').innerHTML = facts.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${esc(v)}</dd></div>`).join('');
   $('#checks').innerHTML = [...cs, ...(mcu.notes || []).map(n => ({ level: 'info', text: n }))].map(c =>

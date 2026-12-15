@@ -16,9 +16,9 @@ t('ESP32-S3 label of 5 is GPIO 5', () => eq(MCUS.esp32s3.label(5), 'GPIO 5'));
 t('XIAO nRF52840 label of 4 is D4', () => eq(MCUS.xiao_nrf.label(4), 'D4'));
 t('XIAO RP2040 label of GPIO 6 is D4', () => eq(MCUS.xiao_rp2040.label(6), 'D4'));
 t('XIAO RP2350 label of GPIO 5 is D3', () => eq(MCUS.xiao_rp2350.label(5), 'D3'));
-t('Pico label of GP3 names physical pin 5', () => eq(MCUS.pico.label(3), 'GP3 · pin 5'));
+t('Pico label of GP3 names physical pin 5', () => eq(T(MCUS.pico.label(3)), 'GP3 · pin 5'));
 t('Raspberry Pi BCM 21 is header pin 40', () => eq(PI_HEADER[21], 40));
-t('Raspberry Pi label of BCM 8', () => eq(MCUS.rpi.label(8), 'GPIO 8 · pin 24'));
+t('Raspberry Pi label of BCM 8', () => eq(T(MCUS.rpi.label(8)), 'GPIO 8 · pin 24'));
 t('every build firmware enables each listed module chip', () => {
   const flag = { SX1262: 'USE_SX1262', SX1268: 'USE_SX1268', LLCC68: 'USE_LLCC68', SX1276: 'USE_RF95', SX1278: 'USE_RF95', LR1121: 'USE_LR1121' };
   for (const [id, b] of Object.entries(BUILDS)) if (!b.pi) for (const m of b.modules) ok(PINS[b.env][flag[MODULES[m].chip]], id + ' ' + m);
@@ -29,7 +29,7 @@ if (typeof wires === 'function') {
   // ---- Task 3: wires and checks ----
   t('Pro Micro + E22-900M30S radio wires', () => {
     const ws = wires('promicro', 'e22_900m30s', new Set());
-    eq(['NSS', 'SCK', 'MOSI', 'MISO', 'NRST', 'BUSY', 'DIO1', 'RXEN'].map(s => find(ws, s).from), ['P1.13', 'P1.11', 'P1.15', 'P0.02', 'P0.09', 'P0.29', 'P0.10', 'P0.17']);
+    eq(['NSS', 'SCK', 'MOSI', 'MISO', 'NRST', 'BUSY', 'DIO1', 'RXEN'].map(s => T(find(ws, s).from)), ['P1.13', 'P1.11', 'P1.15', 'P0.02', 'P0.09', 'P0.29', 'P0.10', 'P0.17']);
   });
   t('Pro Micro + E22 links TXEN to DIO2 on the module', () => {
     const j = wires('promicro', 'e22_900m30s', new Set()).filter(w => w.kind === 'jumper');
@@ -67,7 +67,7 @@ if (typeof wires === 'function') {
   });
   t('WIZnet build wires E22P EN to GP3 and bridges T/R CTRL to DIO2', () => {
     const ws = wires('w5500_pico2', 'e22p_868m30s', new Set());
-    eq(find(ws, 'EN').from, 'GP3 · pin 5');
+    eq(T(find(ws, 'EN').from), 'GP3 · pin 5');
     eq(ws.filter(w => w.kind === 'jumper').map(w => [w.from, w.to]), [['T/R CTRL', 'DIO2']]);
   });
   t('XIAO M33S build already caps the chip power', () => {
@@ -97,7 +97,7 @@ if (typeof wires === 'function') {
   t('RFM95 on the Pro Micro uses DIO0 on P0.29', () => eq(find(wires('promicro', 'rfm95', new Set()), 'DIO0').from, 'P0.29'));
   t('Raspberry Pi + MeshAdv wiring', () => {
     const ws = wires('pi_meshadv', 'e22_900m30s', new Set());
-    eq(['NSS', 'DIO1', 'BUSY', 'NRST', 'TXEN', 'RXEN', 'SCK'].map(s => find(ws, s).from),
+    eq(['NSS', 'DIO1', 'BUSY', 'NRST', 'TXEN', 'RXEN', 'SCK'].map(s => T(find(ws, s).from)),
        ['GPIO 21 · pin 40', 'GPIO 16 · pin 36', 'GPIO 20 · pin 38', 'GPIO 18 · pin 12', 'GPIO 13 · pin 33', 'GPIO 12 · pin 32', 'GPIO 11 · pin 23']);
   });
 }
@@ -128,7 +128,7 @@ if (typeof parseHash === 'function') {
 
 t('Lilka has no 5 V on its header: a 1 W module takes 3V3 with a warning', () => {
   const vcc = find(wires('lilka', 'e22_400m30s', new Set()), 'VCC');
-  eq([vcc.src, vcc.from], ['v3', '3V3 · pin 2 or 11']);
+  eq([vcc.src, T(vcc.from)], ['v3', '3V3 · pin 2 or 11']);
   ok(checks('lilka', 'e22_400m30s').some(c => c.level === 'warn' && /no 5 V/.test(c.text.en)), 'warning');
 });
 t('M33S on a build without the 8 dBm cap: a "will not work" check and a build flag', () => {
@@ -266,6 +266,54 @@ t('the TXEN–DIO2 link in the picture is a stroked curve, not a filled shape', 
     eq([id, m, curves.length], [id, m, 2]);
     for (const c of curves) ok(/ fill="none"/.test(c), c);
   }
+});
+
+// Every {en, ru, uk} text reachable from v.
+function texts(v, out = [], seen = new Set()) {
+  if (!v || typeof v !== 'object' || seen.has(v)) return out;
+  seen.add(v);
+  if (typeof v.en === 'string' && typeof v.ru === 'string') out.push(v);
+  for (const k of Object.keys(v)) texts(v[k], out, seen);
+  return out;
+}
+const fakeCtx = (m, P = {}) => ({ mod: MODULES[m], P, lab: n => `GPIO ${n}` });
+t('pin labels on headers say pin and or in Russian and Ukrainian', () => {
+  eq([MCUS.rpi.label(21).en, MCUS.rpi.label(21).ru, MCUS.rpi.label(21).uk], ['GPIO 21 · pin 40', 'GPIO 21 · вывод 40', 'GPIO 21 · вивід 40']);
+  eq([MCUS.pico.label(3).ru, MCUS.pico.label(3).uk], ['GP3 · вывод 5', 'GP3 · вивід 5']);
+  eq([MCUS.lilka.pwr.v3.ru, MCUS.lilka.pwr.gnd.uk], ['3V3 · вывод 2 или 11', 'GND · вивід 1 або 12']);
+  for (const [id, b] of Object.entries(BUILDS)) for (const m of b.modules) for (const w of wires(id, m, new Set(availableExtras(id)))) {
+    const f = w.from;
+    if (typeof f === 'string') ok(!/\bpin\b|\bor\b/.test(f), `${id} ${m} ${w.sig}: ${f}`);
+    else if (f) ok(!/\bpin\b|\bor\b/.test(f.ru + f.uk) && f.uk, `${id} ${m} ${w.sig}: ${JSON.stringify(f)}`);
+  }
+});
+t('board names and pad sources are translated', () => {
+  eq([T(MCUS.rpi.name), MCUS.rpi.name.ru, MCUS.rpi.name.uk], ['Raspberry Pi (40-pin header)', 'Raspberry Pi (разъём на 40 выводов)', 'Raspberry Pi (роз’єм на 40 виводів)']);
+  ok(/клон nice!nano/.test(MCUS.promicro.name.ru) && /клон nice!nano/.test(MCUS.promicro.name.uk), JSON.stringify(MCUS.promicro.name));
+  eq([MCUS.lilka.name.ru, MCUS.lilka.name.uk], ['Лилка (ESP32-S3)', 'Лілка (ESP32-S3)']);
+  for (const k of ['wio', 'lora1262', 'core1262']) {
+    const src = ART_MODULES[k].src;
+    ok(src.en && !/turned|seen from|pad numbers/.test(src.ru + src.uk), k + ': ' + JSON.stringify(src));
+  }
+});
+t('Russian text has no Ukrainian letters and one word for the RF switch', () => {
+  const all = texts([MODULES, BUILDS, MCUS, ART_BOARDS, ART_MODULES, ART_EXTRAS, EXTRAS, SIG_WHY, GROUPS]);
+  for (const [id, b] of Object.entries(BUILDS)) for (const m of b.modules) texts([checks(id, m, new Set(availableExtras(id))), wires(id, m, new Set(availableExtras(id)))], all);
+  for (const m of Object.keys(MODULES)) texts(switchPlan(fakeCtx(m)).issues, all);
+  ok(all.length > 100, 'found ' + all.length);
+  for (const x of all) ok(!/[іїєґІЇЄҐ]/.test(x.ru) && !/радиопереключ/.test(x.ru), x.ru);
+});
+t('the copied list names the board once, keeps the board notes, and the E22P text reads well in Russian', () => {
+  eq(wireText('promicro', 'core1262', new Set()).split('\n')[0], 'Meshtastic · Pro Micro nRF52840 + Waveshare Core1262-HF');
+  eq(wireText('pi_meshadv', 'e22_900m30s', new Set()).split('\n')[0], 'Meshtastic · Raspberry Pi + Ebyte E22-900M30S');
+  ok(/\[i\] Enable SPI first/.test(wireText('pi_meshadv', 'e22_900m30s', new Set())), 'Pi: board note');
+  ok(/\[i\] The VCC pin is switched by P0\.13/.test(wireText('promicro', 'e22_900m30s', new Set())), 'Pro Micro: board note');
+  const en = switchPlan(fakeCtx('e22p_868m30s')).issues.find(i => /E22P/.test(i.text.en));
+  ok(en && /^Модулю E22P нужен EN/.test(en.text.ru), JSON.stringify(en));
+});
+t('the picture is named after the board it draws', () => {
+  ok(/aria-label="WIZnet W5500-EVB-Pico2 \+ Ebyte E22P-868M30S"/.test(pictureSVG('w5500_pico2', 'e22p_868m30s', new Set())), 'WIZnet');
+  ok(/aria-label="Raspberry Pi Pico \/ Pico 2 \+ /.test(pictureSVG('pico', 'e22_900m30s', new Set())), 'Pico');
 });
 
 print(fails ? fails + ' failed' : 'all passed');

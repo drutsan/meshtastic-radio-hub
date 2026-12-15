@@ -16,6 +16,13 @@ const XIAO_RP2350 = { 26: 0, 27: 1, 28: 2, 5: 3, 6: 4, 7: 5, 0: 6, 1: 7, 2: 8, 4
 // Lilka v2 extension header J2: GPIO -> pin (single row of 12; pins 1, 12 GND and 2, 11 3V3).
 const LILKA_PIN = { 44: 3, 43: 4, 48: 5, 47: 6, 21: 7, 14: 8, 13: 9, 12: 10 };
 
+// A pin on a numbered header, in each language: 'GPIO 21 · pin 40', or 'GND · pin 1 or 12' when any of them will do.
+// pins keeps the physical pin numbers for the header diagram and the picture.
+const PIN = L('pin', 'вывод', 'вивід'), OR = L('or', 'или', 'або');
+const phys = (name, ...pins) => {
+  const say = l => `${name} · ${PIN[l]} ${pins.join(` ${OR[l]} `)}`;
+  return Object.assign(L(say('en'), say('ru'), say('uk')), { pins });
+};
 const nrfP = n => `P${n >> 5}.${String(n & 31).padStart(2, '0')}`;
 const gpio = n => `GPIO ${n}`;
 const xiaoD = map => n => (n in map ? `D${map[n]}` : null);
@@ -24,7 +31,7 @@ const xiaoD = map => n => (n in map ? `D${map[n]}` : null);
 // pwr: where module power comes from. warn: pins with a catch on this board.
 const MCUS = {
   promicro: {
-    name: 'Pro Micro nRF52840 (nice!nano clone, SuperMini)', label: nrfP,
+    name: L('Pro Micro nRF52840 (nice!nano clone, SuperMini)', 'Pro Micro nRF52840 (клон nice!nano, он же SuperMini)', 'Pro Micro nRF52840 (клон nice!nano, він же SuperMini)'), label: nrfP,
     pwr: { batt: 'B+', v5: null, v3: 'VCC', gnd: 'GND' },
     notes: [L('The VCC pin is switched by P0.13; the firmware turns it on at boot.', 'Вывод VCC включается через P0.13; прошивка включает его при старте.', 'Вивід VCC вмикається через P0.13; прошивка вмикає його під час старту.'),
       L('Flash it like other nRF52 boards: double-press reset, then copy the .uf2 file to the USB drive that appears.', 'Прошивается как другие nRF52: дважды нажмите reset и скопируйте файл .uf2 на появившийся USB-диск.', 'Прошивається як інші nRF52: двічі натисніть reset і скопіюйте файл .uf2 на USB-диск, що з’явиться.')],
@@ -47,9 +54,9 @@ const MCUS = {
     ],
   },
   lilka: {
-    name: 'Lilka (ESP32-S3)', label: n => (n in LILKA_PIN ? `GPIO ${n} · pin ${LILKA_PIN[n]}` : null),
-    pwr: { batt: null, v5: null, v3: '3V3 · pin 2 or 11', gnd: 'GND · pin 1 or 12' },
-    notes: [L('Lilka is a Ukrainian open-source DIY game console; the module wires to its extension header.', 'Лілка — украинская открытая самодельная игровая консоль; модуль подключается к её разъёму расширения.', 'Лілка — українська відкрита саморобна ігрова консоль; модуль під’єднується до її роз’єму розширення.')],
+    name: L('Lilka (ESP32-S3)', 'Лилка (ESP32-S3)', 'Лілка (ESP32-S3)'), label: n => (n in LILKA_PIN ? phys(`GPIO ${n}`, LILKA_PIN[n]) : null),
+    pwr: { batt: null, v5: null, v3: phys('3V3', 2, 11), gnd: phys('GND', 1, 12) },
+    notes: [L('Lilka is a Ukrainian open-source DIY game console; the module wires to its extension header.', 'Лилка — украинская открытая самодельная игровая консоль; модуль подключается к её разъёму расширения.', 'Лілка — українська відкрита саморобна ігрова консоль; модуль під’єднується до її роз’єму розширення.')],
   },
   esp32: {
     name: 'ESP32 DevKit (ESP32-WROOM-32)', label: gpio,
@@ -62,8 +69,8 @@ const MCUS = {
     ],
   },
   pico: {
-    name: 'Raspberry Pi Pico / Pico W / Pico 2 / Pico 2 W', label: n => (n in PICO_PHYS ? `GP${n} · pin ${PICO_PHYS[n]}` : null),
-    pwr: { batt: null, v5: 'VSYS · pin 39', v3: '3V3(OUT) · pin 36', gnd: 'GND · pin 38' },
+    name: 'Raspberry Pi Pico / Pico W / Pico 2 / Pico 2 W', label: n => (n in PICO_PHYS ? phys(`GP${n}`, PICO_PHYS[n]) : null),
+    pwr: { batt: null, v5: phys('VSYS', 39), v3: phys('3V3(OUT)', 36), gnd: phys('GND', 38) },
     notes: [L('Flash it by holding BOOTSEL while plugging in USB, then copy the .uf2 file to the drive that appears.', 'Прошивка: держите BOOTSEL при подключении USB и скопируйте файл .uf2 на появившийся диск.', 'Прошивка: тримайте BOOTSEL під час під’єднання USB і скопіюйте файл .uf2 на диск, що з’явиться.')],
   },
   xiao_rp2040: {
@@ -75,8 +82,8 @@ const MCUS = {
     pwr: { batt: null, v5: '5V', v3: '3V3', gnd: 'GND' },
   },
   rpi: {
-    name: 'Raspberry Pi (40-pin header)', label: n => (n in PI_HEADER ? `GPIO ${n} · pin ${PI_HEADER[n]}` : null),
-    pwr: { batt: null, v5: '5V · pin 2', v3: '3V3 · pin 1', gnd: 'GND · pin 6' },
+    name: L('Raspberry Pi (40-pin header)', 'Raspberry Pi (разъём на 40 выводов)', 'Raspberry Pi (роз’єм на 40 виводів)'), label: n => (n in PI_HEADER ? phys(`GPIO ${n}`, PI_HEADER[n]) : null),
+    pwr: { batt: null, v5: phys('5V', 2), v3: phys('3V3', 1), gnd: phys('GND', 6) },
     notes: [L('Enable SPI first: sudo raspi-config → Interface Options → SPI.', 'Сначала включите SPI: sudo raspi-config → Interface Options → SPI.', 'Спочатку увімкніть SPI: sudo raspi-config → Interface Options → SPI.')],
   },
 };
@@ -163,7 +170,7 @@ const BUILDS = {
   tenergy: { group: 'esp32s3', env: 't-energy-s3_e22', mcu: 'esp32s3', name: L('ESP32-S3 DevKit + E22 (T-Energy-S3 E22 build)', 'ESP32-S3 DevKit + E22 (сборка T-Energy-S3 E22)', 'ESP32-S3 DevKit + E22 (збірка T-Energy-S3 E22)'), modules: E22S,
     // Its platformio.ini sets board_upload.flash_size = 16MB, default_16MB.csv and memory_type qio_opi.
     warns: [L('Made for the LILYGO T-Energy-S3 with an E22. The build expects an ESP32-S3 with 16 MB flash and octal PSRAM (a DevKitC-1 N16R8, for example); on a 4 or 8 MB DevKit it boot-loops, so use the EBYTE_ESP32-S3 build there.', 'Сделана для LILYGO T-Energy-S3 с E22. Сборка рассчитана на ESP32-S3 с 16 МБ флеш-памяти и восьмибитной PSRAM (например, DevKitC-1 N16R8); на DevKit с 4 или 8 МБ плата будет постоянно перезагружаться, поэтому для неё берите сборку EBYTE_ESP32-S3.', 'Зроблена для LILYGO T-Energy-S3 з E22. Збірка розрахована на ESP32-S3 з 16 МБ флеш-пам’яті й восьмибітною PSRAM (наприклад, DevKitC-1 N16R8); на DevKit з 4 або 8 МБ плата постійно перезавантажуватиметься, тому для неї беріть збірку EBYTE_ESP32-S3.')] },
-  lilka: { group: 'esp32s3', env: 'lilka', mcu: 'lilka', name: L('Lilka console + module', 'Консоль Лілка + модуль', 'Консоль Лілка + радіомодуль'), modules: SX126X_ALL },
+  lilka: { group: 'esp32s3', env: 'lilka', mcu: 'lilka', name: L('Lilka console + module', 'Консоль Лилка + модуль', 'Консоль Лілка + радіомодуль'), modules: SX126X_ALL },
   diy_v1: { group: 'esp32', env: 'meshtastic-diy-v1', mcu: 'esp32', name: L('ESP32 DevKit + module (DIY V1 build)', 'ESP32 DevKit + модуль (сборка DIY V1)', 'ESP32 DevKit + модуль (збірка DIY V1)'),
     // No Ra-01SH / HT-RA62: they switch to transmit with DIO2, and the DIY builds do not drive DIO2.
     modules: [...E22S, 'e220_900m22s', 'ra02', 'rfm95'],
