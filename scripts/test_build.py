@@ -1,4 +1,5 @@
 """Checks on the page shell build.py writes (run: python3 -m unittest scripts/test_build.py)."""
+import html
 import json
 import re
 import shutil
@@ -343,6 +344,44 @@ class HubText(unittest.TestCase):
         for lang, text in build.BY_SLUG['lora-path-profile']['card'].items():
             self.assertIn('Copernicus', text, lang)
             self.assertIn('SRTM', text, lang)
+
+
+class Readme(unittest.TestCase):
+    README = (build.ROOT / 'README.md').read_text()
+
+    @staticmethod
+    def cited():
+        """(page, text) of the English Sources section of every page."""
+        for d in sorted((build.ROOT / 'pages').iterdir()):
+            body = d / 'body.html'
+            if body.exists():
+                for m in re.finditer(r'<h2[^>]*>[^<]*[Ss]ources</h2>(.*?)</section>', body.read_text(), re.S):
+                    yield d.name, html.unescape(re.sub(r'<[^>]+>', ' ', m.group(1)))
+
+    def test_readme_names_every_source_file_datasheet_and_maker_the_pages_cite(self):
+        seen, missing = 0, []
+        for slug, text in self.cited():
+            files = re.findall(r'\b[\w-]+\.(?:cpp|h|proto)\b', text)
+            chips = re.findall(r'\b(?:SX\d{4}(?:/\d)?|LLCC68|LR\d{4})\b', text)
+            makers = [m for m in ('Semtech', 'Times Microwave', 'Belden', 'Amphenol', 'TE', 'RadioLib', 'ITU-R', 'Copernicus')
+                      if re.search(rf'\b{m}\b', text)]
+            for name in files + chips + makers:
+                seen += 1
+                if not re.search(rf'(?<![\w-]){re.escape(name)}(?![\w-])', self.README):
+                    missing.append(f'{slug}: {name}')
+        self.assertGreater(seen, 10)
+        self.assertEqual(missing, [])
+
+    def test_the_whole_suite_says_which_test_needs_the_firmware_checkout(self):
+        # scripts/test_wiring_extract.py errors without ../fw-upstream or $MESHTASTIC_FW; on a fresh clone the
+        # suite as written failed with 5 errors.
+        start = self.README.index('The whole suite')
+        intro, block = re.match(r'(.*?)```\n(.*?)```', self.README[start:], re.S).groups()
+        lines = [ln for ln in block.splitlines() if 'test_wiring_extract' in ln]
+        for ln in lines:
+            self.assertNotRegex(ln, r'test_(?:build|i18n|terrain_build)\.py', 'the firmware test takes the others down with it')
+        if lines:
+            self.assertRegex(intro, r'fw-upstream|MESHTASTIC_FW')
 
 
 class HubBar(unittest.TestCase):
