@@ -237,7 +237,9 @@ for (const [el, key, list] of [['#use', 'u', USES], ['#build', 'b', BUILDS]]) {
 }
 $('#musts').addEventListener('change', () => { S.m = [...$('#musts').querySelectorAll('input:checked')].map(i => i.value); S.pick = null; render(); });
 $('#why').addEventListener('click', e => { const p = e.target.closest('[data-build]'); if (p) choose('#build', 'b', p.dataset.build); });
-$('#alts').addEventListener('click', e => { const p = e.target.closest('[data-pick]'); if (!p) return; S.pick = p.dataset.pick; render(); toOut(); });
+$('#alts').addEventListener('click', e => { const p = e.target.closest('[data-pick]'); if (!p) return; S.pick = p.dataset.pick; render();
+  // render() rebuilds the button that had the focus: hand it to the plan, which now shows the pick.
+  $('#out').focus({ preventScroll: true }); toOut(); });
 // The power fields' limits, as in body.html; a value outside them is marked and the result keeps the last good one
 const PLIM = { ma: [1, 2000, false], sun: [0.1, 12, false], days: [1, 14, true] };
 function markPow(key, msg) {

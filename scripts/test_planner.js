@@ -436,5 +436,15 @@ t('one 18650 cell is singular and not "in parallel"', () => {
   ok(!/cells of 3000 mAh in parallel/.test(html('#parts')) && !/protected cells/.test(html('#parts')) && /1 × 18650 cell of 3000 mAh, protected/.test(html('#parts')), html('#parts'));
 });
 
+
+t('after Use this, the keyboard focus moves to the plan instead of falling to the page top', () => {
+  plan('EU_868', 'pocket', 'ready');
+  let to = null; RH.$('#out').focus = o => { to = o || {}; };
+  const id = [...html('#alts').matchAll(/data-pick="([^"]+)"/g)].map(m => m[1])[0];
+  clickPick(id);
+  ok(to && to.preventScroll === true, 'focus on #out');
+  ok(/id="out"[^>]*tabindex="-1"|tabindex="-1"[^>]*id="out"/.test(readFile('pages/meshtastic-node-planner/body.html')), '#out can take focus');
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
