@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#f6f6f3">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../hub.css?v=23db59bb5067">
+<link rel="stylesheet" href="../hub.css?v=fb084d129b39">
 </head>
 <body data-title="tools.meshtastic-boot-log-doctor.title" data-page="meshtastic-boot-log-doctor">
 <a class="skip" href="#main" data-s="shell.skip">Skip to content</a>
@@ -39,11 +39,12 @@
     <div class="samples bar" id="samples"><span data-i="samples">Examples:</span></div>
     <p class="note" id="snote" data-i="sampleNote">The log shown is a made-up example. Paste your own to replace it.</p>
   </section>
-  <section class="panel" aria-live="polite" id="out">
+  <section class="panel" id="out">
+    <p id="live" class="visually-hidden" role="status"></p>
     <p class="eyebrow" id="kicker"></p>
     <h2 id="verdict">Paste a boot log to start</h2>
     <dl id="facts" class="stats" hidden></dl>
-    <div class="lad" id="ladder" hidden><p data-i="ladder">Radio probes, in the order the firmware tried them</p><ol id="steps"></ol></div>
+    <div class="lad" id="ladder" hidden><p id="ladderH" data-i="ladder">Radio probes, in the order the firmware tried them</p><ol id="steps"></ol></div>
     <div id="findings"></div>
     <div class="copyrow bar" id="copyrow" hidden>
       <button id="copy" class="btn" type="button" data-i="copy">Copy report (English, for GitHub or a forum)</button>
@@ -74,7 +75,7 @@
 <nav class="foot-nav" aria-label="Radio hub" data-sl="hub.name"><h2 class="foot-h" data-s="hub.name">Radio hub</h2><ul><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.name">Node planner</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.name">Channel calculator</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.name">Link budget</a></li><li><a href="../lora-path-profile/" data-s="tools.lora-path-profile.name">Path profile</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.name">Antenna calculator</a></li><li><a href="../meshtastic-wiring/" data-s="tools.meshtastic-wiring.name">DIY wiring</a></li><li><a href="../meshtastic-cases/" data-s="tools.meshtastic-cases.name">Printable cases</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.name">Boot log doctor</a></li><li><a href="https://github.com/drutsan/meshtastic-radio-hub" data-s="shell.source">Source code (MIT)</a></li></ul></nav>
 <nav class="foot-nav" aria-label="Perunlight"><h2 class="foot-h">Perunlight</h2><ul><li><a href="https://perunlight.com/support/" data-s="shell.support">Support</a></li><li><a href="https://perunlight.com/privacy/" data-s="shell.privacy">Privacy</a></li><li><a href="https://perunlight.com/license/" data-s="shell.license">Licenses</a></li><li><a href="https://perunlight.com/terms/" data-s="shell.terms">Terms</a></li></ul></nav></div>
 <div class="wrap foot-base"><p data-s="shell.tm">Unofficial community tools, not affiliated with or endorsed by Meshtastic LLC. Meshtastic® is a registered trademark of Meshtastic LLC.</p><p data-s="shell.ghBase">© 2026 Perunlight. Source code under the MIT license.</p></div></footer>
-<script src="../hub.js?v=0cee2aa336c4"></script>
-<script src="app.js?v=366113d96bcc"></script>
+<script src="../hub.js?v=d79f726d628c"></script>
+<script src="app.js?v=6f89e8b7e9d7"></script>
 </body>
 </html>

@@ -15,14 +15,14 @@ const ENVS = {
   "meshtastic-diy-v1_1": {"display":null,"flasher":false,"level":"extra","variant":"variants/esp32/diy/v1_1/variant.h"},
   "nrf52_promicro_diy_tcxo": {"display":"NRF52 Pro-micro DIY","flasher":true,"level":"release","variant":"variants/nrf52840/diy/nrf52_promicro_diy_tcxo/variant.h"},
   "pico": {"display":"Raspberry Pi Pico","flasher":true,"level":"release","variant":"variants/rp2040/rpipico/variant.h"},
-  "pico2": {"display":null,"flasher":true,"level":"release","variant":"variants/rp2350/rpipico2/variant.h"},
+  "pico2": {"display":null,"flasher":false,"level":"release","variant":"variants/rp2350/rpipico2/variant.h"},
   "pico2_w5500_e22": {"display":null,"flasher":false,"level":"extra","variant":"variants/rp2350/diy/pico2_w5500_e22/variant.h"},
-  "pico2w": {"display":null,"flasher":true,"level":"pr","variant":"variants/rp2350/rpipico2w/variant.h"},
+  "pico2w": {"display":null,"flasher":false,"level":"pr","variant":"variants/rp2350/rpipico2w/variant.h"},
   "picow": {"display":"Raspberry Pi Pico W","flasher":true,"level":"pr","variant":"variants/rp2040/rpipicow/variant.h"},
   "seeed_xiao_nrf52840_e22_900m30s": {"display":"Seeed Xiao NRF52840 Kit","flasher":false,"level":"extra","variant":"variants/nrf52840/seeed_xiao_nrf52840_kit/variant.h"},
   "seeed_xiao_nrf52840_e22_900m33s": {"display":"Seeed Xiao NRF52840 Kit","flasher":false,"level":"extra","variant":"variants/nrf52840/seeed_xiao_nrf52840_kit/variant.h"},
-  "seeed_xiao_rp2040": {"display":null,"flasher":true,"level":"release","variant":"variants/rp2040/seeed_xiao_rp2040/variant.h"},
-  "seeed_xiao_rp2350": {"display":null,"flasher":true,"level":"release","variant":"variants/rp2350/seeed_xiao_rp2350/variant.h"},
+  "seeed_xiao_rp2040": {"display":null,"flasher":false,"level":"release","variant":"variants/rp2040/seeed_xiao_rp2040/variant.h"},
+  "seeed_xiao_rp2350": {"display":null,"flasher":false,"level":"release","variant":"variants/rp2350/seeed_xiao_rp2350/variant.h"},
   "t-energy-s3_e22": {"display":null,"flasher":false,"level":"extra","variant":"variants/esp32s3/diy/t-energy-s3_e22/variant.h"},
   "wiznet_5500_evb_pico2_e22p": {"display":null,"flasher":false,"level":"extra","variant":"variants/rp2350/diy/pico2_w5500_e22/variant.h"},
   "xiao_ble": {"display":"Seeed Xiao NRF52840 Kit","flasher":false,"level":"extra","variant":"variants/nrf52840/seeed_xiao_nrf52840_kit/variant.h"},
@@ -95,6 +95,13 @@ const XIAO_RP2350 = { 26: 0, 27: 1, 28: 2, 5: 3, 6: 4, 7: 5, 0: 6, 1: 7, 2: 8, 4
 // Lilka v2 extension header J2: GPIO -> pin (single row of 12; pins 1, 12 GND and 2, 11 3V3).
 const LILKA_PIN = { 44: 3, 43: 4, 48: 5, 47: 6, 21: 7, 14: 8, 13: 9, 12: 10 };
 
+// A pin on a numbered header, in each language: 'GPIO 21 · pin 40', or 'GND · pin 1 or 12' when any of them will do.
+// pins keeps the physical pin numbers for the header diagram and the picture.
+const PIN = L('pin', 'вывод', 'вивід'), OR = L('or', 'или', 'або');
+const phys = (name, ...pins) => {
+  const say = l => `${name} · ${PIN[l]} ${pins.join(` ${OR[l]} `)}`;
+  return Object.assign(L(say('en'), say('ru'), say('uk')), { pins });
+};
 const nrfP = n => `P${n >> 5}.${String(n & 31).padStart(2, '0')}`;
 const gpio = n => `GPIO ${n}`;
 const xiaoD = map => n => (n in map ? `D${map[n]}` : null);
@@ -103,7 +110,7 @@ const xiaoD = map => n => (n in map ? `D${map[n]}` : null);
 // pwr: where module power comes from. warn: pins with a catch on this board.
 const MCUS = {
   promicro: {
-    name: 'Pro Micro nRF52840 (nice!nano clone, SuperMini)', label: nrfP,
+    name: L('Pro Micro nRF52840 (nice!nano clone, SuperMini)', 'Pro Micro nRF52840 (клон nice!nano, он же SuperMini)', 'Pro Micro nRF52840 (клон nice!nano, він же SuperMini)'), label: nrfP,
     pwr: { batt: 'B+', v5: null, v3: 'VCC', gnd: 'GND' },
     notes: [L('The VCC pin is switched by P0.13; the firmware turns it on at boot.', 'Вывод VCC включается через P0.13; прошивка включает его при старте.', 'Вивід VCC вмикається через P0.13; прошивка вмикає його під час старту.'),
       L('Flash it like other nRF52 boards: double-press reset, then copy the .uf2 file to the USB drive that appears.', 'Прошивается как другие nRF52: дважды нажмите reset и скопируйте файл .uf2 на появившийся USB-диск.', 'Прошивається як інші nRF52: двічі натисніть reset і скопіюйте файл .uf2 на USB-диск, що з’явиться.')],
@@ -120,14 +127,15 @@ const MCUS = {
       { pins: [43, 44], text: L('GPIO 43 and 44 are UART0, wired to the USB-serial chip on most DevKits; a GPS here can clash with it. Use the board\'s native USB port.', 'GPIO 43 и 44 — это UART0, на большинстве DevKit к ним подключён USB-UART чип; GPS на этих выводах может с ним конфликтовать. Подключайтесь к нативному USB-порту платы.', 'GPIO 43 і 44 — це UART0, на більшості DevKit до них під’єднано чип USB-UART; GPS на цих виводах може з ним конфліктувати. Під’єднуйтеся до нативного USB-порту плати.') },
       { pins: [0], text: L('GPIO 0 is the BOOT button already on the DevKit; no extra button is needed.', 'GPIO 0 — это кнопка BOOT, которая уже есть на DevKit; отдельная кнопка не нужна.', 'GPIO 0 — це кнопка BOOT, яка вже є на DevKit; окрема кнопка не потрібна.') },
       { pins: [48], text: L('Many ESP32-S3 DevKits drive an on-board RGB LED from GPIO 48. If the radio is not found, disconnect the LED (some boards have an RGB solder jumper).', 'На многих ESP32-S3 DevKit от GPIO 48 работает RGB-светодиод. Если радио не находится, отключите светодиод (на некоторых платах для этого есть перемычка RGB).', 'На багатьох ESP32-S3 DevKit від GPIO 48 працює RGB-світлодіод. Якщо радіо не знайдено, від’єднайте світлодіод (на деяких платах для цього є перемичка RGB).') },
+      { pins: [38], text: L('On the ESP32-S3-DevKitC-1 v1.1 GPIO 38 drives the on-board RGB LED (earlier boards use GPIO 48), so the LED will flicker with the radio signal on this pin.', 'На ESP32-S3-DevKitC-1 v1.1 встроенный RGB-светодиод работает от GPIO 38 (на ранних платах — от GPIO 48), поэтому он будет мигать в такт сигналу радио на этом выводе.', 'На ESP32-S3-DevKitC-1 v1.1 вбудований RGB-світлодіод працює від GPIO 38 (на ранніх платах — від GPIO 48), тому він блиматиме в такт сигналу радіо на цьому виводі.') },
       { pins: [19, 20], text: L('GPIO 19 and 20 are the USB data lines.', 'GPIO 19 и 20 — линии данных USB.', 'GPIO 19 і 20 — лінії даних USB.') },
       { pins: [33, 34, 35, 36, 37], text: L('GPIO 33–37 belong to the octal PSRAM on R8 modules (N8R8, N16R8).', 'GPIO 33–37 заняты восьмибитной PSRAM на модулях R8 (N8R8, N16R8).', 'GPIO 33–37 зайняті восьмибітною PSRAM на модулях R8 (N8R8, N16R8).') },
     ],
   },
   lilka: {
-    name: 'Lilka (ESP32-S3)', label: n => (n in LILKA_PIN ? `GPIO ${n} · pin ${LILKA_PIN[n]}` : null),
-    pwr: { batt: null, v5: null, v3: '3V3 · pin 2 or 11', gnd: 'GND · pin 1 or 12' },
-    notes: [L('Lilka is a Ukrainian open-source DIY game console; the module wires to its extension header.', 'Лілка — украинская открытая самодельная игровая консоль; модуль подключается к её разъёму расширения.', 'Лілка — українська відкрита саморобна ігрова консоль; модуль під’єднується до її роз’єму розширення.')],
+    name: L('Lilka (ESP32-S3)', 'Лилка (ESP32-S3)', 'Лілка (ESP32-S3)'), label: n => (n in LILKA_PIN ? phys(`GPIO ${n}`, LILKA_PIN[n]) : null),
+    pwr: { batt: null, v5: null, v3: phys('3V3', 2, 11), gnd: phys('GND', 1, 12) },
+    notes: [L('Lilka is a Ukrainian open-source DIY game console; the module wires to its extension header.', 'Лилка — украинская открытая самодельная игровая консоль; модуль подключается к её разъёму расширения.', 'Лілка — українська відкрита саморобна ігрова консоль; модуль під’єднується до її роз’єму розширення.')],
   },
   esp32: {
     name: 'ESP32 DevKit (ESP32-WROOM-32)', label: gpio,
@@ -140,8 +148,8 @@ const MCUS = {
     ],
   },
   pico: {
-    name: 'Raspberry Pi Pico / Pico W / Pico 2 / Pico 2 W', label: n => (n in PICO_PHYS ? `GP${n} · pin ${PICO_PHYS[n]}` : null),
-    pwr: { batt: null, v5: 'VSYS · pin 39', v3: '3V3(OUT) · pin 36', gnd: 'GND · pin 38' },
+    name: 'Raspberry Pi Pico / Pico W / Pico 2 / Pico 2 W', label: n => (n in PICO_PHYS ? phys(`GP${n}`, PICO_PHYS[n]) : null),
+    pwr: { batt: null, v5: phys('VSYS', 39), v3: phys('3V3(OUT)', 36), gnd: phys('GND', 38) },
     notes: [L('Flash it by holding BOOTSEL while plugging in USB, then copy the .uf2 file to the drive that appears.', 'Прошивка: держите BOOTSEL при подключении USB и скопируйте файл .uf2 на появившийся диск.', 'Прошивка: тримайте BOOTSEL під час під’єднання USB і скопіюйте файл .uf2 на диск, що з’явиться.')],
   },
   xiao_rp2040: {
@@ -153,8 +161,8 @@ const MCUS = {
     pwr: { batt: null, v5: '5V', v3: '3V3', gnd: 'GND' },
   },
   rpi: {
-    name: 'Raspberry Pi (40-pin header)', label: n => (n in PI_HEADER ? `GPIO ${n} · pin ${PI_HEADER[n]}` : null),
-    pwr: { batt: null, v5: '5V · pin 2', v3: '3V3 · pin 1', gnd: 'GND · pin 6' },
+    name: L('Raspberry Pi (40-pin header)', 'Raspberry Pi (разъём на 40 выводов)', 'Raspberry Pi (роз’єм на 40 виводів)'), label: n => (n in PI_HEADER ? phys(`GPIO ${n}`, PI_HEADER[n]) : null),
+    pwr: { batt: null, v5: phys('5V', 2), v3: phys('3V3', 1), gnd: phys('GND', 6) },
     notes: [L('Enable SPI first: sudo raspi-config → Interface Options → SPI.', 'Сначала включите SPI: sudo raspi-config → Interface Options → SPI.', 'Спочатку увімкніть SPI: sudo raspi-config → Interface Options → SPI.')],
   },
 };
@@ -162,8 +170,8 @@ const MCUS = {
 // E22 M30S/M33S footprint pad numbers (variants/nrf52840/diy/xiao_ble/README.md, Ebyte pin table).
 const M30S_PADS = { NSS: 19, SCK: 18, MOSI: 17, MISO: 16, NRST: 15, BUSY: 14, DIO1: 13, TXEN: 7, RXEN: 6 };
 
-// fam: driver family. sw: RF switch — ext (TXEN/RXEN pins), int (inside the module), wio (DIO2–TXEN inside, RXEN on RF_SW),
-// hat (plugs on, no wiring). hi: 1 W class, needs battery or 5 V. Capabilities follow the firmware's module table
+// fam: driver family. sw: RF switch — ext (TXEN/RXEN pins), ext_inv (the same pins with the opposite meaning: RXEN high
+// transmits, TXEN high receives), int (inside the module), wio (DIO2–TXEN inside, RXEN on RF_SW), hat (plugs on, no wiring). hi: 1 W class, needs battery or 5 V. Capabilities follow the firmware's module table
 // (variants/nrf52840/diy/nrf52_promicro_diy_tcxo/readme.md) and the makers' datasheets.
 const MODULES = {
   e22_900m30s: { name: 'Ebyte E22-900M30S', chip: 'SX1262', fam: 'sx126x', band: '850–930 MHz', dbm: 30, tcxo: true, sw: 'ext', hi: true, pads: M30S_PADS },
@@ -172,11 +180,14 @@ const MODULES = {
   e22_900m22s: { name: 'Ebyte E22-900M22S', chip: 'SX1262', fam: 'sx126x', band: '850–930 MHz', dbm: 22, tcxo: true, sw: 'ext', hi: false },
   e22_400m22s: { name: 'Ebyte E22-400M22S', chip: 'SX1268', fam: 'sx126x', band: '410–493 MHz', dbm: 22, tcxo: true, sw: 'ext', hi: false },
   e220_900m22s: { name: 'Ebyte E220-900M22S', chip: 'LLCC68', fam: 'sx126x', band: '850–930 MHz', dbm: 22, tcxo: false, sw: 'ext', hi: false,
-    notes: [L('LLCC68 chip: it cannot use the slowest presets (SF12 at 125 kHz), so LongSlow and VeryLongSlow will not work.', 'Чип LLCC68 не поддерживает самые медленные пресеты (SF12 при 125 кГц): LongSlow и VeryLongSlow работать не будут.', 'Чип LLCC68 не підтримує найповільніші пресети (SF12 при 125 кГц): LongSlow і VeryLongSlow працювати не будуть.')] },
+    // Semtech LLCC68: SF7–9 at 125 kHz, SF7–10 at 250 kHz, SF7–11 at 500 kHz; RadioLib's LLCC68 class refuses the rest.
+    warns: [L('LLCC68 chip: Semtech rates it only up to SF9 at 125 kHz, SF10 at 250 kHz and SF11 at 500 kHz. If the firmware detects it as an LLCC68, LongFast (the default preset), LongModerate, LongSlow, LiteSlow and the Narrow and Tiny presets fail with Critical Error #3; MediumSlow, MediumFast, LiteFast, LongTurbo and the Short presets work. Some E220s report themselves as an SX1262 and run LongFast anyway, but for a LongFast mesh an E22-900M22S is the safe choice.', 'Чип LLCC68: по данным Semtech он работает только до SF9 при 125 кГц, SF10 при 250 кГц и SF11 при 500 кГц. Если прошивка определит его как LLCC68, пресеты LongFast (пресет по умолчанию), LongModerate, LongSlow, LiteSlow, а также Narrow и Tiny не запустятся (Critical Error #3); MediumSlow, MediumFast, LiteFast, LongTurbo и пресеты Short работают. Некоторые E220 представляются как SX1262 и всё же работают на LongFast, но для сети на LongFast надёжнее взять E22-900M22S.', 'Чип LLCC68: за даними Semtech він працює лише до SF9 при 125 кГц, SF10 при 250 кГц і SF11 при 500 кГц. Якщо прошивка визначить його як LLCC68, пресети LongFast (типовий пресет), LongModerate, LongSlow, LiteSlow, а також Narrow і Tiny не запустяться (Critical Error #3); MediumSlow, MediumFast, LiteFast, LongTurbo і пресети Short працюють. Деякі E220 представляються як SX1262 і все ж працюють на LongFast, але для мережі на LongFast надійніше взяти E22-900M22S.')] },
   ra01sh: { name: 'AI-Thinker Ra-01SH', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: false, sw: 'int', hi: false },
   htra62: { name: 'Heltec HT-RA62', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: true, sw: 'int', hi: false },
   lora1262: { name: 'NiceRF LoRa1262', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: true, sw: 'int', hi: false },
-  core1262: { name: 'Waveshare Core1262-HF', chip: 'SX1262', fam: 'sx126x', band: '850–930 MHz', dbm: 22, tcxo: true, sw: 'ext', hi: false },
+  // Waveshare Core1262 wiki: 'RXEN high level, TXEN low level, SX1262 is in transmitting mode'; 'DIO2 is connected to RXEN'.
+  core1262: { name: 'Waveshare Core1262-HF', chip: 'SX1262', fam: 'sx126x', band: '850–930 MHz', dbm: 22, tcxo: true, sw: 'ext_inv', hi: false,
+    notes: [L('Waveshare documents this module\'s RF switch the other way round from an E22: RXEN high selects transmit and TXEN high selects receive, so the wiring here swaps them (Waveshare Core1262 wiki). One reading of its schematic disagrees: test the range against a second node before you rely on it.', 'По документации Waveshare ВЧ-ключ этого модуля работает наоборот по сравнению с E22: высокий уровень на RXEN включает передачу, а на TXEN — приём, поэтому здесь они поменяны местами (вики Waveshare Core1262). Одно прочтение его схемы с этим не согласно: проверьте дальность со вторым узлом, прежде чем на неё полагаться.', 'За документацією Waveshare ВЧ-ключ цього модуля працює навпаки порівняно з E22: високий рівень на RXEN вмикає передачу, а на TXEN — прийом, тому тут їх поміняно місцями (вікі Waveshare Core1262). Одне прочитання його схеми з цим не узгоджується: перевірте дальність із другим вузлом, перш ніж на неї покладатися.')] },
   wio_sx1262: { name: 'Seeed Wio-SX1262', chip: 'SX1262', fam: 'sx126x', band: '862–930 MHz', dbm: 22, tcxo: true, sw: 'wio', hi: false,
     notes: [L('Its RXEN is the pin marked RF_SW; DIO2 and TXEN are linked inside the module.', 'Его RXEN — вывод с пометкой RF_SW; DIO2 и TXEN соединены внутри модуля.', 'Його RXEN — вивід із позначкою RF_SW; DIO2 і TXEN з’єднані всередині модуля.')] },
   ra02: { name: 'AI-Thinker Ra-02', chip: 'SX1278', fam: 'sx127x', band: '410–525 MHz', dbm: 18, tcxo: false, sw: 'int', hi: false,
@@ -236,8 +247,9 @@ const BUILDS = {
   xiao_ble: { group: 'nrf52', env: 'xiao_ble', mcu: 'xiao_nrf', name: L('XIAO nRF52840 + E22 (older pinout)', 'XIAO nRF52840 + E22 (старая разводка)', 'XIAO nRF52840 + E22 (стара розводка)'), modules: ['e22_900m30s', 'e22_900m22s'] },
   ebyte_s3: { group: 'esp32s3', env: 'EBYTE_ESP32-S3', mcu: 'esp32s3', name: L('ESP32-S3 DevKit + module (EBYTE_ESP32-S3 build)', 'ESP32-S3 DevKit + модуль (сборка EBYTE_ESP32-S3)', 'ESP32-S3 DevKit + модуль (збірка EBYTE_ESP32-S3)'), modules: SX126X_ALL },
   tenergy: { group: 'esp32s3', env: 't-energy-s3_e22', mcu: 'esp32s3', name: L('ESP32-S3 DevKit + E22 (T-Energy-S3 E22 build)', 'ESP32-S3 DevKit + E22 (сборка T-Energy-S3 E22)', 'ESP32-S3 DevKit + E22 (збірка T-Energy-S3 E22)'), modules: E22S,
-    notes: [L('Made for the LILYGO T-Energy-S3 with an E22; any ESP32-S3 DevKit with these GPIOs free works the same.', 'Сделана для LILYGO T-Energy-S3 с E22; подойдёт любая ESP32-S3 DevKit, у которой эти GPIO свободны.', 'Зроблена для LILYGO T-Energy-S3 з E22; підійде будь-яка ESP32-S3 DevKit, у якої ці GPIO вільні.')] },
-  lilka: { group: 'esp32s3', env: 'lilka', mcu: 'lilka', name: L('Lilka console + module', 'Консоль Лілка + модуль', 'Консоль Лілка + радіомодуль'), modules: SX126X_ALL },
+    // Its platformio.ini sets board_upload.flash_size = 16MB, default_16MB.csv and memory_type qio_opi.
+    warns: [L('Made for the LILYGO T-Energy-S3 with an E22. The build expects an ESP32-S3 with 16 MB flash and octal PSRAM (a DevKitC-1 N16R8, for example); on a 4 or 8 MB DevKit it boot-loops, so use the EBYTE_ESP32-S3 build there.', 'Сделана для LILYGO T-Energy-S3 с E22. Сборка рассчитана на ESP32-S3 с 16 МБ флеш-памяти и восьмибитной PSRAM (например, DevKitC-1 N16R8); на DevKit с 4 или 8 МБ плата будет постоянно перезагружаться, поэтому для неё берите сборку EBYTE_ESP32-S3.', 'Зроблена для LILYGO T-Energy-S3 з E22. Збірка розрахована на ESP32-S3 з 16 МБ флеш-пам’яті й восьмибітною PSRAM (наприклад, DevKitC-1 N16R8); на DevKit з 4 або 8 МБ плата постійно перезавантажуватиметься, тому для неї беріть збірку EBYTE_ESP32-S3.')] },
+  lilka: { group: 'esp32s3', env: 'lilka', mcu: 'lilka', name: L('Lilka console + module', 'Консоль Лилка + модуль', 'Консоль Лілка + радіомодуль'), modules: SX126X_ALL },
   diy_v1: { group: 'esp32', env: 'meshtastic-diy-v1', mcu: 'esp32', name: L('ESP32 DevKit + module (DIY V1 build)', 'ESP32 DevKit + модуль (сборка DIY V1)', 'ESP32 DevKit + модуль (збірка DIY V1)'),
     // No Ra-01SH / HT-RA62: they switch to transmit with DIO2, and the DIY builds do not drive DIO2.
     modules: [...E22S, 'e220_900m22s', 'ra02', 'rfm95'],
@@ -338,15 +350,18 @@ function switchPlan(c) {
   if (mod.fam !== 'sx126x' || mod.sw === 'hat') return { wires: ws, issues };
   const tx = P.SX126X_TXEN, rx = P.SX126X_RXEN, ant = P.SX126X_ANT_SW, dio2 = P.SX126X_DIO2_AS_RF_SWITCH === true;
   const pad = s => mod.pads && mod.pads[s];
-  const txName = mod.sw === 'rfen' ? 'T/R CTRL' : 'TXEN';
+  // inv: the module's RXEN pad selects transmit and its TXEN pad receive, so the two swap places.
+  const inv = mod.sw === 'ext_inv';
+  const txName = mod.sw === 'rfen' ? 'T/R CTRL' : inv ? 'RXEN' : 'TXEN', rxName = inv ? 'TXEN' : 'RXEN';
   const jumper = () => ws.push({ sig: 'TXEN', mac: 'SX126X_DIO2_AS_RF_SWITCH', from: txName, to: 'DIO2', kind: 'jumper',
-    why: L(`Link ${txName} to DIO2 on the module itself: the radio chip raises DIO2 while it transmits.`, `Соедините ${txName} с DIO2 прямо на модуле: радиочип поднимает DIO2 на время передачи.`, `З’єднайте ${txName} з DIO2 безпосередньо на модулі: радіочип піднімає DIO2 на час передачі.`) });
+    why: inv ? L('Link RXEN to DIO2 on the module itself: the radio chip raises DIO2 while it transmits, and on the Core1262 RXEN high selects transmit (Waveshare wiki).', 'Соедините RXEN с DIO2 прямо на модуле: радиочип поднимает DIO2 на время передачи, а у Core1262 высокий уровень на RXEN включает передачу (вики Waveshare).', 'З’єднайте RXEN з DIO2 безпосередньо на модулі: радіочип піднімає DIO2 на час передачі, а в Core1262 високий рівень на RXEN вмикає передачу (вікі Waveshare).')
+      : L(`Link ${txName} to DIO2 on the module itself: the radio chip raises DIO2 while it transmits.`, `Соедините ${txName} с DIO2 прямо на модуле: радиочип поднимает DIO2 на время передачи.`, `З’єднайте ${txName} з DIO2 безпосередньо на модулі: радіочип піднімає DIO2 на час передачі.`) });
 
   if (mod.sw === 'int') {
     for (const [sig, v] of [['TXEN', tx], ['RXEN', rx]]) if (isPin(v))
       ws.push({ sig, mac: 'SX126X_' + sig, from: lab(v), pin: v, to: '—', kind: 'ctl', optional: true,
         why: L('Not needed: this module switches between receive and transmit inside. Leave this pin free.', 'Не нужен: модуль сам переключает приём и передачу. Оставьте этот вывод свободным.', 'Не потрібен: модуль сам перемикає прийом і передачу. Залиште цей вивід вільним.') });
-    if (!dio2) issues.push({ level: 'bad', text: L('This module switches to transmit with DIO2, and this build does not let DIO2 drive the RF switch, so it will not transmit. Pick a build that sets SX126X_DIO2_AS_RF_SWITCH, or a module with TXEN and RXEN pins such as an E22.', 'Этот модуль переключается на передачу через DIO2, а эта сборка не отдаёт DIO2 управление радиопереключателем, поэтому передавать он не будет. Выберите сборку с SX126X_DIO2_AS_RF_SWITCH или модуль с выводами TXEN и RXEN, например E22.', 'Цей модуль перемикається на передачу через DIO2, а ця збірка не віддає DIO2 керування радіоперемикачем, тому передавати він не буде. Виберіть збірку з SX126X_DIO2_AS_RF_SWITCH або модуль із виводами TXEN і RXEN, наприклад E22.') });
+    if (!dio2) issues.push({ level: 'bad', text: L('This module switches to transmit with DIO2, and this build does not let DIO2 drive the RF switch, so it will not transmit. Pick a build that sets SX126X_DIO2_AS_RF_SWITCH, or a module with TXEN and RXEN pins such as an E22.', 'Этот модуль переключается на передачу через DIO2, а эта сборка не отдаёт DIO2 управление ВЧ-ключом, поэтому передавать он не будет. Выберите сборку с SX126X_DIO2_AS_RF_SWITCH или модуль с выводами TXEN и RXEN, например E22.', 'Цей модуль перемикається на передачу через DIO2, а ця збірка не віддає DIO2 керування ВЧ-ключем, тому передавати він не буде. Виберіть збірку з SX126X_DIO2_AS_RF_SWITCH або модуль із виводами TXEN і RXEN, наприклад E22.') });
     return { wires: ws, issues };
   }
 
@@ -354,8 +369,9 @@ function switchPlan(c) {
   if (mod.sw === 'wio') {
     if (!dio2) issues.push({ level: 'bad', text: L('The Wio-SX1262 transmits only when DIO2 drives its TXEN, and this build does not use DIO2 as the RF switch.', 'Wio-SX1262 передаёт, только когда DIO2 управляет его TXEN, а эта сборка не использует DIO2 как ВЧ-ключ.', 'Wio-SX1262 передає, лише коли DIO2 керує його TXEN, а ця збірка не використовує DIO2 як ВЧ-ключ.') });
   } else if (isPin(tx)) {
-    ws.push({ sig: 'TXEN', mac: 'SX126X_TXEN', from: lab(tx), pin: tx, to: 'TXEN', pad: pad('TXEN'), kind: 'ctl',
-      why: L('High while transmitting. Do not also link TXEN to DIO2.', 'Высокий уровень на время передачи. Не соединяйте при этом TXEN с DIO2.', 'Високий рівень на час передачі. Не з’єднуйте при цьому TXEN з DIO2.') });
+    ws.push({ sig: 'TXEN', mac: 'SX126X_TXEN', from: lab(tx), pin: tx, to: inv ? 'RXEN' : 'TXEN', pad: pad('TXEN'), kind: 'ctl',
+      why: inv ? L('High while transmitting. It goes to the RXEN pad: on the Core1262 RXEN high selects transmit (Waveshare wiki). Do not also link RXEN to DIO2.', 'Высокий уровень на время передачи. Идёт на площадку RXEN: у Core1262 высокий уровень на RXEN включает передачу (вики Waveshare). Не соединяйте при этом RXEN с DIO2.', 'Високий рівень на час передачі. Іде на площадку RXEN: у Core1262 високий рівень на RXEN вмикає передачу (вікі Waveshare). Не з’єднуйте при цьому RXEN з DIO2.')
+        : L('High while transmitting. Do not also link TXEN to DIO2.', 'Высокий уровень на время передачи. Не соединяйте при этом TXEN с DIO2.', 'Високий рівень на час передачі. Не з’єднуйте при цьому TXEN з DIO2.') });
   } else if (dio2) {
     jumper();
   } else {
@@ -366,12 +382,13 @@ function switchPlan(c) {
   if (mod.sw === 'rfen') {
     if (isPin(ant)) ws.push({ sig: 'EN', mac: 'SX126X_ANT_SW', from: lab(ant), pin: ant, to: 'EN', pad: pad('RXEN'), kind: 'ctl',
       why: L('RF enable, held high all the time: EN must stay on in both receive and transmit.', 'Включение радиотракта, всё время в высоком уровне: EN должен быть включён и на приём, и на передачу.', 'Увімкнення радіотракту, весь час на високому рівні: EN має бути ввімкнений і на прийом, і на передачу.') });
-    else issues.push({ level: 'bad', text: L('The E22P needs EN (pad 6) held high all the time; this build switches RXEN off during transmit, so the module will not transmit.', 'E22P нужен EN (вывод 6), постоянно поднятый в высокий уровень; эта сборка выключает RXEN на время передачи, и модуль не будет передавать.', 'Модулю E22P потрібен EN (вивід 6), постійно піднятий до високого рівня; ця збірка вимикає RXEN на час передачі, і модуль не буде передавати.') });
+    else issues.push({ level: 'bad', text: L('The E22P needs EN (pad 6) held high all the time; this build switches RXEN off during transmit, so the module will not transmit.', 'Модулю E22P нужен EN (вывод 6), постоянно поднятый в высокий уровень; эта сборка выключает RXEN на время передачи, и модуль не будет передавать.', 'Модулю E22P потрібен EN (вивід 6), постійно піднятий до високого рівня; ця збірка вимикає RXEN на час передачі, і модуль не буде передавати.') });
   } else if (isPin(rx)) {
-    ws.push({ sig: 'RXEN', mac: 'SX126X_RXEN', from: lab(rx), pin: rx, to: mod.sw === 'wio' ? 'RF_SW' : 'RXEN', pad: pad('RXEN'), kind: 'ctl',
-      why: L('High while receiving: turns on the receive amplifier.', 'Высокий уровень на время приёма: включает приёмный усилитель.', 'Високий рівень на час прийому: вмикає приймальний підсилювач.') });
+    ws.push({ sig: 'RXEN', mac: 'SX126X_RXEN', from: lab(rx), pin: rx, to: mod.sw === 'wio' ? 'RF_SW' : rxName, pad: pad(rxName), kind: 'ctl',
+      why: inv ? L('High while receiving. It goes to the TXEN pad: on the Core1262 TXEN high selects receive (Waveshare wiki).', 'Высокий уровень на время приёма. Идёт на площадку TXEN: у Core1262 высокий уровень на TXEN включает приём (вики Waveshare).', 'Високий рівень на час прийому. Іде на площадку TXEN: у Core1262 високий рівень на TXEN вмикає прийом (вікі Waveshare).')
+        : L('High while receiving: turns on the receive amplifier.', 'Высокий уровень на время приёма: включает приёмный усилитель.', 'Високий рівень на час прийому: вмикає приймальний підсилювач.') });
   } else if (isPin(ant)) {
-    ws.push({ sig: 'RXEN', mac: 'SX126X_ANT_SW', from: lab(ant), pin: ant, to: mod.sw === 'wio' ? 'RF_SW' : 'RXEN', pad: pad('RXEN'), kind: 'ctl',
+    ws.push({ sig: 'RXEN', mac: 'SX126X_ANT_SW', from: lab(ant), pin: ant, to: mod.sw === 'wio' ? 'RF_SW' : rxName, pad: pad(rxName), kind: 'ctl',
       why: L('This build holds it high all the time, so the receive amplifier stays on.', 'Эта сборка держит его в высоком уровне всё время, приёмный усилитель всегда включён.', 'Ця збірка весь час тримає його на високому рівні, приймальний підсилювач завжди ввімкнений.') });
   } else {
     issues.push({ level: 'bad', text: L('This build drives no RXEN pin. The module receives well only with RXEN high, so range will be very short. Choose a module with an internal switch or a build that drives RXEN.', 'Эта сборка не управляет RXEN. Модуль нормально принимает только при высоком RXEN, так что дальность будет очень маленькой. Выберите модуль со встроенным ключом или сборку, которая управляет RXEN.', 'Ця збірка не керує RXEN. Модуль нормально приймає лише за високого RXEN, тож дальність буде дуже малою. Виберіть модуль із вбудованим ключем або збірку, яка керує RXEN.') });
@@ -386,6 +403,7 @@ function availableExtras(buildId) {
   const P = buildPins(b), mcu = MCUS[b.mcu];
   return Object.keys(EXTRAS).filter(id => {
     if (id === 'eth' && !(b.always || []).includes('eth')) return false;
+    if (id === 'oled' && P.HAS_SCREEN === 0) return false; // the firmware never starts a screen
     return EXTRAS[id].sigs.every(([, macros, , opt]) => { const v = pick(P, macros); return opt || (isPin(v) && mcu.label(v)); });
   });
 }
@@ -428,7 +446,7 @@ function checks(buildId, moduleId, extras = new Set()) {
   const ws = wires(buildId, moduleId, extras);
   out.push(...switchPlan(c).issues);
   if (mod.sw === 'hat') out.push({ level: 'info', text: L('The HAT plugs straight onto the Pico: nothing to wire. The list shows which Pico pins it takes.', 'HAT надевается прямо на Pico: паять ничего не нужно. В списке видно, какие выводы Pico он занимает.', 'HAT встановлюється безпосередньо на Pico: паяти нічого не треба. У списку видно, які виводи Pico він займає.') });
-  if (mod.sw === 'ext' && b.extNote) out.push({ level: 'warn', text: b.extNote });
+  if ((mod.sw === 'ext' || mod.sw === 'ext_inv') && b.extNote) out.push({ level: 'warn', text: b.extNote });
 
   // Oscillator.
   if (mod.fam === 'sx126x') {
@@ -460,8 +478,13 @@ function checks(buildId, moduleId, extras = new Set()) {
   const used = new Map();
   for (const w of ws) if (isPin(w.pin) && !(w.optional && w.to === '—')) used.set(w.pin, [...(used.get(w.pin) || []), w.sig]);
   for (const wn of mcu.warn || []) if (wn.pins.some(p => used.has(p))) out.push({ level: 'warn', text: wn.text });
-  for (const [pin, sigs] of used) if (sigs.length > 1) out.push({ level: 'warn', text: L(`${sigs.join(' and ')} share ${c.lab(pin)}.`, `${sigs.join(' и ')} на одном выводе ${c.lab(pin)}.`, `${sigs.join(' і ')} на одному виводі ${c.lab(pin)}.`) });
+  for (const [pin, sigs] of used) {
+    if (sigs.length < 2) continue;
+    const p = c.lab(pin), at = l => (typeof p === 'string' ? p : p[l]);
+    out.push({ level: 'warn', text: L(`${sigs.join(' and ')} share ${at('en')}.`, `${sigs.join(' и ')} на одном выводе ${at('ru')}.`, `${sigs.join(' і ')} на одному виводі ${at('uk')}.`) });
+  }
 
+  for (const n of [...(mod.warns || []), ...(b.warns || [])]) out.push({ level: 'warn', text: n });
   for (const n of [...(mod.notes || []), ...(b.notes || [])]) out.push({ level: 'info', text: n });
   return out.sort((a, z) => LEVEL_ORDER[a.level] - LEVEL_ORDER[z.level]);
 }
@@ -524,13 +547,13 @@ const ART_BOARDS = {
   rpi: {
     title: L('Raspberry Pi, header end', 'Raspberry Pi, край с разъёмом', 'Raspberry Pi, край із роз’ємом'), fill: '#2f6b40', w: 9.4, h: 22, y0: 1, key: n => PI_HEADER[n], sides: ['right'], jog: true, plug: true,
     cols: [{ side: 'r', x: 7.6, pins: Array.from({ length: 20 }, (_, i) => 2 * i + 1) }, { side: 'r', x: 8.6, pins: Array.from({ length: 20 }, (_, i) => 2 * i + 2) }],
-    text: () => '', num: p => p.key, short: k => `pin ${k}`,
+    text: () => '', num: p => p.key, short: k => `${T(PIN)} ${k}`,
     rails: { v5: [2, 4], v3: [1, 17], gnd: [6, 9, 14, 20, 25, 30, 34, 39] },
     deco: [['part', 1.6, 5.5, 3.8, 3.8, 'SoC'], ['part', 0.8, 18.8, 2.8, 3.6, 'USB'], ['part', 4.2, 18.8, 3.2, 3.6, 'Ethernet']],
   },
 };
 ART_BOARDS.lilka = {
-  title: L('Lilka v2, extension header (turned)', 'Лілка v2, разъём расширения (повёрнут)', 'Лілка v2, роз’єм розширення (повернутий)'), fill: '#1d1f24', w: 6.4, h: 13, y0: 1, key: n => n, sides: ['right'],
+  title: L('Lilka v2, extension header (turned)', 'Лилка v2, разъём расширения (повёрнут)', 'Лілка v2, роз’єм розширення (повернутий)'), fill: '#1d1f24', w: 6.4, h: 13, y0: 1, key: n => n, sides: ['right'],
   cols: [{ side: 'r', x: 5.8, pins: ['GND', '3V3', 44, 43, 48, 47, 21, 14, 13, 12, '3V3', 'GND'] }],
   text: { 44: 'RX', 43: 'TX' }, num: p => p.i + 1,
   rails: { v3: ['3V3'], gnd: ['GND'] },
@@ -559,7 +582,7 @@ const ART_MODULES = {
   e80: { w: 10.4, fill: '#2e7d32', ant: [['bl', 'IPEX 2.4G'], ['br', 'IPEX 900M']],
     left: [[1, 'GND'], [2, 'NC'], [3, 'MISO'], [4, 'MOSI'], [5, 'SCK'], [6, 'NSS'], [7, 'BUSY'], [8, 'GND'], null, null, [11, 'GND'], [12, 'ANT 2.4G'], [13, 'GND']],
     right: [[26, 'GND'], [25, 'VCC'], [24, 'DIO7'], [23, 'DIO8'], [22, 'DIO9'], [21, 'NRESET'], [20, 'NC'], [19, 'GND'], null, null, [16, 'GND'], [15, 'ANT 900M'], [14, 'GND']],
-    vcc: 25, gnd: 26, dont: [12, 15], src: 'Ebyte E80-xxxM2213S user manual v1.1, ch. 3' },
+    vcc: 25, gnd: 26, dont: [12, 15], src: L('Ebyte E80-xxxM2213S user manual v1.1, ch. 3', 'Ebyte E80-xxxM2213S user manual v1.1, гл. 3', 'Ebyte E80-xxxM2213S user manual v1.1, розд. 3') },
   ra62: { w: 9.4, fill: '#24427a', ant: [['tl', 'IPEX']],
     left: [[1, 'ANT'], [2, 'GND'], [3, '3.3V'], [4, 'RESET'], [5, 'TXEN'], [6, 'DIO1'], [7, 'DIO2'], [8, 'DIO3']],
     right: [[16, 'GND'], [15, 'NSS'], [14, 'MOSI'], [13, 'MISO'], [12, 'SCK'], [11, 'RXEN'], [10, 'BUSY'], [9, 'GND']],
@@ -567,19 +590,19 @@ const ART_MODULES = {
   wio: { w: 9.4, fill: '#24427a', ant: [['br', 'IPEX']],
     left: [[1, 'RF_SW'], [2, 'MISO'], [3, 'MOSI'], [4, 'CLK'], [5, 'RST'], [6, 'NSS'], [7, 'GND'], [8, 'VCC']],
     right: [[12, 'DIO1'], [11, 'BUSY'], [10, 'GND'], [9, 'ANT'], null, null, null, null],
-    vcc: 8, gnd: 7, dont: [9], src: 'Seeed Wio-SX1262 module datasheet v1.1, fig. 8–9 (turned a quarter turn, as on the Seeed wiki)' },
+    vcc: 8, gnd: 7, dont: [9], src: L('Seeed Wio-SX1262 module datasheet v1.1, fig. 8–9 (turned a quarter turn, as on the Seeed wiki)', 'Seeed Wio-SX1262 module datasheet v1.1, рис. 8–9 (повёрнут на четверть оборота, как в вики Seeed)', 'Seeed Wio-SX1262 module datasheet v1.1, рис. 8–9 (повернуто на чверть оберту, як у вікі Seeed)') },
   lora1262: { w: 9.4, fill: '#24427a', ant: [],
     left: [[9, 'ANT'], [10, 'GND'], [11, 'DIO3'], [12, 'NC'], [13, 'VCC'], [14, 'NC'], [15, 'DIO1'], [16, 'BUSY']],
     right: [[8, 'GND'], [7, 'NC'], [6, 'NRESET'], [5, 'NSS'], [4, 'SCK'], [3, 'MOSI'], [2, 'MISO'], [1, 'GND']],
-    vcc: 13, gnd: 10, dont: [], src: 'NiceRF LoRa126X specification rev 2.3, §8 (turned a quarter turn)' },
+    vcc: 13, gnd: 10, dont: [], src: L('NiceRF LoRa126X specification rev 2.3, §8 (turned a quarter turn)', 'NiceRF LoRa126X specification rev 2.3, §8 (повёрнут на четверть оборота)', 'NiceRF LoRa126X specification rev 2.3, §8 (повернуто на чверть оберту)') },
   core1262: { w: 9.4, fill: '#24427a', ant: [['tr', 'IPEX']],
     left: [[1, 'GND'], [2, 'GND'], [3, 'RXEN'], [4, 'TXEN'], [5, 'DIO2'], [6, 'DIO1'], [7, 'GND'], [8, '3V3']],
     right: [[16, 'ANT'], [15, 'GND'], [14, 'CS'], [13, 'CLK'], [12, 'MOSI'], [11, 'MISO'], [10, 'RESET'], [9, 'BUSY']],
-    vcc: 8, gnd: 7, dont: [], src: 'Waveshare Core1262 wiki pinout, seen from the top; pad numbers from the Meshtastic Pro Micro DIY pinout sheet' },
+    vcc: 8, gnd: 7, dont: [], src: L('Waveshare Core1262 wiki pinout, seen from the top; pad numbers from the Meshtastic Pro Micro DIY pinout sheet', 'Waveshare Core1262 wiki, распиновка, вид сверху; номера площадок — из схемы выводов Meshtastic Pro Micro DIY', 'Waveshare Core1262 wiki, розпіновка, вигляд згори; номери площадок — зі схеми виводів Meshtastic Pro Micro DIY') },
   ra02: { w: 9.4, fill: '#24427a', ant: [['tl', 'IPEX']],
     left: [[1, 'GND'], [2, 'GND'], [3, '3.3V'], [4, 'RESET'], [5, 'DIO0'], [6, 'DIO1'], [7, 'DIO2'], [8, 'DIO3']],
     right: [[16, 'GND'], [15, 'NSS'], [14, 'MOSI'], [13, 'MISO'], [12, 'SCK'], [11, 'DIO5'], [10, 'DIO4'], [9, 'GND']],
-    vcc: 3, gnd: 2, dont: [], src: 'Ai-Thinker Ra-02 specification v1.1 and its schematic library v1.4' },
+    vcc: 3, gnd: 2, dont: [], src: L('Ai-Thinker Ra-02 specification v1.1 and its schematic library v1.4', 'Ai-Thinker Ra-02 specification v1.1 и библиотека схем v1.4 к ней', 'Ai-Thinker Ra-02 specification v1.1 і бібліотека схем v1.4 до неї') },
   rfm95: { w: 9.4, fill: '#24427a', ant: [],
     left: [[1, 'GND'], [2, 'MISO'], [3, 'MOSI'], [4, 'SCK'], [5, 'NSS'], [6, 'RESET'], [7, 'DIO5'], [8, 'GND']],
     right: [[16, 'DIO2'], [15, 'DIO1'], [14, 'DIO0'], [13, '3.3V'], [12, 'DIO4'], [11, 'DIO3'], [10, 'GND'], [9, 'ANT']],
@@ -614,9 +637,12 @@ function boardPins(art) {
   (art.inner || []).forEach(([key, x, y, under], k) => out.push({ key, ci: -1, i: k, side: null, x, y, under: !!under }));
   return out;
 }
+// On a numbered header a supply label names its pins ('GND · pin 6'): the wire starts at one of those, so the picture,
+// the table and the header diagram show the same pin.
 function startPins(art, w) {
   const keys = w.kind === 'power' ? art.rails[w.src] : w.kind === 'gnd' ? art.rails.gnd : [art.key(w.pin)];
-  return keys ? boardPins(art).filter(p => keys.includes(p.key)) : [];
+  const named = (w.kind === 'power' || w.kind === 'gnd') && art.num && w.from && w.from.pins;
+  return keys ? boardPins(art).filter(p => keys.includes(p.key) && (!named || named.includes(art.num(p)))) : [];
 }
 function modArt(moduleId, rot) {
   const a = ART_MODULES[MOD_ART[moduleId]];
@@ -908,7 +934,7 @@ function pictureSVG(buildId, moduleId, extras = new Set()) {
     const p = padAt[n1], q = padAt[n2]; if (!p || !q) continue;
     const bx = p.x - p.inward * 15;
     grow(bx, p.y);
-    g += `<path d="M${p.x} ${p.y}C${bx} ${p.y} ${bx} ${q.y} ${q.x} ${q.y}" stroke="#fff" stroke-width="6"/><path d="M${p.x} ${p.y}C${bx} ${p.y} ${bx} ${q.y} ${q.x} ${q.y}" stroke="${WCOL.TXEN}" stroke-width="3.2"/>`;
+    g += `<path d="M${p.x} ${p.y}C${bx} ${p.y} ${bx} ${q.y} ${q.x} ${q.y}" fill="none" stroke="#fff" stroke-width="6"/><path d="M${p.x} ${p.y}C${bx} ${p.y} ${bx} ${q.y} ${q.x} ${q.y}" fill="none" stroke="${WCOL.TXEN}" stroke-width="3.2"/>`;
   }
   if (Lo.cap) {
     const p = padAt[Lo.cap[0]], q = padAt[Lo.cap[1]];
@@ -942,7 +968,7 @@ function pictureSVG(buildId, moduleId, extras = new Set()) {
     g += rect(cx - r.pw / 2, cy - 9, r.pw, 18, ` rx="9" fill="${col}" stroke="#fff" stroke-width="1.5"`) + tx(cx, cy + 4, r.text, ` class="pp" text-anchor="middle" fill="${lum(col) > 0.62 ? '#111' : '#fff'}"`);
   }
   const vb = [box[0] - 14, box[1] - 14, box[2] - box[0] + 28, box[3] - box[1] + 28].map(v => v.toFixed(0)).join(' ');
-  return `<svg viewBox="${vb}" role="img" aria-label="${esc(T(art.title))} + ${esc(mod.name)}">${base}<g fill="none">${wsvg}</g>${g}<g class="halo">${titles}</g></svg>`;
+  return `<svg viewBox="${vb}" role="img" aria-label="${esc(BUILDS[buildId].board || T(art.title))} + ${esc(mod.name)}">${base}<g fill="none">${wsvg}</g>${g}<g class="halo">${titles}</g></svg>`;
 }
 
 // ---- state in the URL hash, and the plain-text wire list ----
@@ -1003,12 +1029,12 @@ function wireText(buildId, moduleId, extras) {
   const b = BUILDS[buildId], mod = MODULES[moduleId];
   const mark = { bad: '[!!]', warn: '[!]', info: '[i]' };
   return [
-    `Meshtastic · ${T(b.name)} + ${mod.name}`,
+    `Meshtastic · ${T(b.name).split(' + ')[0]} + ${mod.name}`,
     T(firmwareLine(buildId, moduleId)),
     '',
     ...wires(buildId, moduleId, extras).map((w, i) => `${i + 1}. ${wireLine(w)}`),
     '',
-    ...checks(buildId, moduleId, extras).map(c => `${mark[c.level]} ${T(c.text)}`),
+    ...[...checks(buildId, moduleId, extras), ...(MCUS[b.mcu].notes || []).map(n => ({ level: 'info', text: n }))].map(c => `${mark[c.level]} ${T(c.text)}`),
   ].join('\n');
 }
 
@@ -1048,7 +1074,7 @@ const UI = {
   safe3: L('All signal pins are 3.3 V logic: never connect them to 5 V. Only a 1 W module\'s VCC takes the battery or 5 V.', 'Все сигнальные выводы — логика 3,3 В: никогда не подключайте их к 5 В. Только VCC модуля на 1 Вт берёт питание от аккумулятора или 5 В.', 'Усі сигнальні виводи — логіка 3,3 В: ніколи не під’єднуйте їх до 5 В. Лише VCC модуля на 1 Вт бере живлення від акумулятора або 5 В.'),
   lPlan: L('Pick the parts: node planner', 'Подобрать детали: конструктор узла', 'Підібрати деталі: конструктор вузла'),
   lAnt: L('Make an antenna: antenna calculator', 'Сделать антенну: калькулятор антенн', 'Зробити антену: калькулятор антен'),
-  lDoc: L('Radio not found? Boot log doctor', 'Радио не находится? Boot log doctor', 'Радіо не знайдено? Boot log doctor'),
+  lDoc: L('Radio not found? Boot log doctor', 'Радио не находится? Разбор лога загрузки', 'Радіо не знайдено? Розбір журналу завантаження'),
   lPi: L('meshtasticd on Linux (official docs)', 'meshtasticd на Linux (официальная документация)', 'meshtasticd на Linux (офіційна документація)'),
   kind: { power: L('Power', 'Питание', 'Живлення'), gnd: L('Ground', 'Земля', 'Земля'), spi: L('SPI', 'SPI', 'SPI'), ctl: L('Control', 'Управление', 'Керування'), bus: L('Extras', 'Доп. модули', 'Дод. модулі'), jumper: L('Link on the module', 'Перемычка на модуле', 'Перемичка на модулі'), opt: L('Optional', 'Не обязательно', 'Не обов’язково') },
   lead: { bad: L('Will not work as is', 'Так работать не будет', 'Так працювати не буде'), warn: L('Watch out', 'Внимание', 'Увага'), info: L('Good to know', 'Полезно знать', 'Корисно знати') },
@@ -1062,6 +1088,7 @@ const UI = {
   f_wires: L('To solder', 'Паять', 'Паяти'),
   wiresN: L((n, j) => `${n} wires${j ? ' + a link on the module' : ''}`, (n, j) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'провод' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'провода' : 'проводов'}${j ? ' + перемычка на модуле' : ''}`, (n, j) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'дріт' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'дроти' : 'дротів'}${j ? ' + перемичка на модулі' : ''}`),
   nBuilds: L(n => `${n} build${n > 1 ? 's' : ''}`, n => `сборок: ${n}`, n => `збірок: ${n}`),
+  support: { deprecated: L('deprecated', 'устарел', 'застарілий'), official: L('official', 'официальный', 'офіційний'), community: L('community', 'от сообщества', 'від спільноти') },
   hatNone: L('Plugs on, no wires', 'Надевается, без проводов', 'Встановлюється, без дротів'),
   lede: L((m, ok) => ok ? `How to wire the ${m} to this board. Every pin below is read from the firmware source.` : `The ${m} on this board needs attention: read the warnings below before you solder.`,
     (m, ok) => ok ? `Как подключить ${m} к этой плате. Каждый вывод ниже взят из исходников прошивки.` : `${m} на этой плате требует внимания: прочитайте предупреждения ниже до пайки.`,
@@ -1089,9 +1116,13 @@ const S = parseHash(location.hash);
 const groupOf = id => BUILDS[id].group;
 let fam = groupOf(S.b);
 
+// The family buttons are one radio group: only the checked one is a Tab stop, the arrow keys move the choice.
 function opts() {
-  $('#fam').innerHTML = GROUPS.map(([g, name]) => `<button type="button" class="opt" role="radio" data-v="${g}" aria-checked="${g === fam}"><b>${esc(T(name))}</b><small>${esc(T(UI.nBuilds)(Object.values(BUILDS).filter(b => b.group === g).length))}</small></button>`).join('');
-  $('#fam').setAttribute('role', 'radiogroup');
+  $('#fam').innerHTML = GROUPS.map(([g, name]) => `<button type="button" class="opt" role="radio" data-v="${g}" aria-checked="${g === fam}" tabindex="${g === fam ? 0 : -1}"><b>${esc(T(name))}</b><small>${esc(T(UI.nBuilds)(Object.values(BUILDS).filter(b => b.group === g).length))}</small></button>`).join('');
+  buildOpts();
+}
+// Everything under the family buttons; the buttons themselves stay, so the one in focus keeps it.
+function buildOpts() {
   $('#build').innerHTML = Object.entries(BUILDS).filter(([, b]) => b.group === fam).map(([id, b]) => `<option value="${id}"${id === S.b ? ' selected' : ''}>${esc(T(b.name))}</option>`).join('');
   $('#module').innerHTML = BUILDS[S.b].modules.map(id => { const m = MODULES[id]; return `<option value="${id}"${id === S.m ? ' selected' : ''}>${esc(m.name)} — ${esc(units(`${m.chip}, ${m.band}, ${m.dbm} dBm`))}</option>`; }).join('');
   const av = availableExtras(S.b);
@@ -1130,7 +1161,7 @@ function diagram(ws) {
     y += 6 + GAP;
   }
   const H = y - GAP + 6;
-  const board = `<rect class="box mcu" x="${BX}" y="${top}" width="${BW}" height="${H - top - 6}" rx="8"/><text class="h" x="${BX + 12}" y="${top + 20}">${esc(short(mcu.name))}</text>`;
+  const board = `<rect class="box mcu" x="${BX}" y="${top}" width="${BW}" height="${H - top - 6}" rx="8"/><text class="h" x="${BX + 12}" y="${top + 20}">${esc(short(T(mcu.name)))}</text>`;
   $('#diag').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T(b.name))} + ${esc(mod.name)}">${board}${body}</svg>`;
   const kinds = [...new Set(ws.map(w => w.kind))];
   $('#key').innerHTML = kinds.map(k => `<span><i class="k-${k}"></i>${esc(T(UI.kind[k]))}</span>`).join('') + (ws.some(w => w.optional) ? `<span><i class="k-opt"></i>${esc(T(UI.kind.opt))}</span>` : '');
@@ -1140,7 +1171,7 @@ function diagram(ws) {
 const PICO_FIXED = { 3: 'GND', 8: 'GND', 13: 'GND', 18: 'GND', 23: 'GND', 28: 'GND', 33: 'GND', 38: 'GND', 30: 'RUN', 35: 'ADC_VREF', 36: '3V3(OUT)', 37: '3V3_EN', 39: 'VSYS', 40: 'VBUS' };
 function header(ws, kind) {
   const used = new Map();
-  for (const w of ws) { const m = /pin (\d+)$/.exec(T(w.from) || ''); if (m && w.kind !== 'jumper') used.set(+m[1], [...(used.get(+m[1]) || []), w]); }
+  for (const w of ws) { const p = w.kind !== 'jumper' && w.from && w.from.pins && w.from.pins[0]; if (p) used.set(p, [...(used.get(p) || []), w]); }
   const name = p => {
     if (kind === 'rpi') { if (PI_POWER[p]) return PI_POWER[p]; const g = Object.keys(PI_HEADER).find(k => PI_HEADER[k] === p); return `GPIO ${g}`; }
     if (PICO_FIXED[p]) return PICO_FIXED[p]; const g = Object.keys(PICO_PHYS).find(k => PICO_PHYS[k] === p); return `GP${g}`;
@@ -1196,7 +1227,7 @@ function hats() {
   $('#hats').innerHTML = `<thead><tr>${th.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` + rows.map(([file, c]) => {
     const l = c.lora || {}, usb = (c.compatible || []).includes('usb') && !(c.compatible || []).includes('raspberry-pi');
     const pins = usb ? 'USB' : ['CS', 'IRQ', 'Busy', 'Reset'].filter(k => k in l).map(k => `${k} ${l[k]}`).join(' · ');
-    return `<tr><td>${esc(c.name)}${c.support ? ` <span class="badge dev">${esc(c.support)}</span>` : ''}</td><td>${esc((c.compatible || []).join(', '))}</td><td>${esc(l.Module || '—')}</td><td class="mono">${esc(pins)}</td><td class="mono">sudo cp /etc/meshtasticd/available.d/${esc(file)} /etc/meshtasticd/config.d/</td></tr>`;
+    return `<tr><td>${esc(c.name)}${c.support ? ` <span class="badge dev">${esc(T(UI.support[c.support] || c.support))}</span>` : ''}</td><td>${esc((c.compatible || []).join(', '))}</td><td>${esc(l.Module || '—')}</td><td class="mono">${esc(pins)}</td><td class="mono">sudo cp /etc/meshtasticd/available.d/${esc(file)} /etc/meshtasticd/config.d/</td></tr>`;
   }).join('') + '</tbody>';
 }
 
@@ -1212,7 +1243,7 @@ function picture() {
     dont: (Lo.a.dont || []).length > 0, opt: Lo.routes.some(r => r.w.optional), under: Lo.routes.some(r => r.start.p.under) };
   const sw = { solid: '<i class="pk-solid"></i>', dash: '<i class="pk-dash"></i>', bridge: '<i class="pk-bridge"></i>', link: '<i class="pk-link"></i>', cap: '<i class="pk-cap"></i>', dont: '', opt: '', under: '' };
   $('#picKey').innerHTML = Object.keys(K).filter(k => has[k]).map(k => `<span>${sw[k]}${esc(T(K[k]))}</span>`).join('');
-  $('#picNote').textContent = `${T(UI.picNote)} ${Lo.art.note ? T(Lo.art.note) + ' ' : ''}${Lo.extraIds.length ? T(UI.picExtras) + ' ' : ''}${T(UI.picPads)}${Lo.a.src}.`;
+  $('#picNote').textContent = `${T(UI.picNote)} ${Lo.art.note ? T(Lo.art.note) + ' ' : ''}${Lo.extraIds.length ? T(UI.picExtras) + ' ' : ''}${T(UI.picPads)}${T(Lo.a.src)}.`;
 }
 
 function render() {
@@ -1223,7 +1254,7 @@ function render() {
   $('#kicker').textContent = `${T(GROUPS.find(g => g[0] === b.group)[1])} · ${b.env || b.pi}`;
   $('#title').textContent = `${T(b.name).split(' + ')[0]} + ${mod.name}`;
   $('#lede').textContent = T(UI.lede)(mod.name, !cs.some(c => c.level === 'bad'));
-  const facts = [[UI.f_fw, T(firmwareLine(S.b, S.m))], [UI.f_radio, units(`${mod.chip} · ${mod.band} · ${mod.dbm} dBm`)], [UI.f_board, mcu.name],
+  const facts = [[UI.f_fw, T(firmwareLine(S.b, S.m))], [UI.f_radio, units(`${mod.chip} · ${mod.band} · ${mod.dbm} dBm`)], [UI.f_board, T(mcu.name)],
     [UI.f_wires, mod.sw === 'hat' ? T(UI.hatNone) : T(UI.wiresN)(solder.length, jumper)]];
   $('#facts').innerHTML = facts.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${esc(v)}</dd></div>`).join('');
   $('#checks').innerHTML = [...cs, ...(mcu.notes || []).map(n => ({ level: 'info', text: n }))].map(c =>
@@ -1236,7 +1267,7 @@ function render() {
   const th = T(UI.th);
   $('#tbl').innerHTML = `<thead><tr>${th.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` + ws.map((w, i) => {
     const to = w.kind === 'jumper' ? `${w.from} ↔ ${w.to} (${T(UI.onMod)})` : `${w.to}${w.pad ? ` · ${T(UI.pad)} ${w.pad}` : ''}`;
-    return `<tr class="${w.optional ? 'opt' : ''}"><td><input type="checkbox" id="w${i}" aria-label="${esc(w.sig)}"></td><td><i class="sw k-${w.kind}"></i><b>${esc(w.sig)}</b></td><td class="mono">${w.kind === 'jumper' ? '—' : esc(T(w.from))}</td><td class="mono">${esc(to)}</td><td>${esc(T(w.why))}</td></tr>`;
+    return `<tr${w.optional ? ' class="optw"' : ''}><td><input type="checkbox" id="w${i}" aria-label="${esc(w.sig)}"></td><td><i class="sw k-${w.kind}"></i><b>${esc(w.sig)}</b></td><td class="mono">${w.kind === 'jumper' ? '—' : esc(T(w.from))}</td><td class="mono">${esc(to)}</td><td>${esc(T(w.why))}</td></tr>`;
   }).join('') + '</tbody>';
   firmware();
   $('#hatsband').hidden = b.group !== 'rpi';
@@ -1253,13 +1284,22 @@ $('#fam').addEventListener('click', e => {
   fam = o.dataset.v;
   S.b = Object.keys(BUILDS).find(id => BUILDS[id].group === fam);
   S.m = BUILDS[S.b].modules[0]; S.x = new Set();
-  opts(); render();
+  $$('#fam .opt').forEach(b => { const on = b.dataset.v === fam; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+  buildOpts(); render();
+});
+$('#fam').addEventListener('keydown', e => {
+  if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) return;
+  const os = $$('#fam .opt'), i = os.indexOf(document.activeElement);
+  if (i < 0) return;
+  e.preventDefault();
+  const n = os[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : os.length - 1)) % os.length];
+  n.focus(); n.click();
 });
 $('#build').addEventListener('change', e => {
   S.b = e.target.value;
   if (!BUILDS[S.b].modules.includes(S.m)) S.m = BUILDS[S.b].modules[0];
   const av = availableExtras(S.b); S.x = new Set([...S.x].filter(x => av.includes(x)));
-  opts(); render();
+  buildOpts(); render();
 });
 $('#module').addEventListener('change', e => { S.m = e.target.value; render(); });
 $('#extras').addEventListener('change', () => { S.x = new Set($$('#extras input:checked:not(:disabled)').map(i => i.value)); render(); });

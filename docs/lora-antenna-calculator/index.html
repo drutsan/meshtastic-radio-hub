@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#f6f6f3">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../hub.css?v=23db59bb5067">
+<link rel="stylesheet" href="../hub.css?v=fb084d129b39">
 </head>
 <body data-title="tools.lora-antenna-calculator.title" data-page="lora-antenna-calculator">
 <a class="skip" href="#main" data-s="shell.skip">Skip to content</a>
@@ -33,7 +33,7 @@
     <h2 class="panel-h" data-i="setH">Your antenna</h2>
     <label class="field"><span data-i="freq">Frequency, MHz</span><input id="f" type="number" min="100" max="2500" step="0.001" inputmode="decimal"><small class="callout bad" id="fErr" hidden></small><small id="fnote"></small></label>
     <label class="field"><span data-i="fromRegion">Or take the default channel of a region</span><select id="region"></select></label>
-    <fieldset><legend data-i="type">Antenna</legend><div class="opts" id="types" role="radiogroup"></div></fieldset>
+    <fieldset><legend data-i="type" id="typeL">Antenna</legend><div class="opts" id="types" role="radiogroup" aria-labelledby="typeL"></div></fieldset>
     <label class="field"><span data-i="dia">Wire or tube diameter, mm</span><input id="d" type="number" min="0.2" max="25" step="0.1" inputmode="decimal"><small class="callout bad" id="dErr" hidden></small><small id="knote"></small><small data-i="diaHint">Sets the shortening factor k: the thicker the conductor, the shorter its resonant length. k comes from the ARRL Antenna Book formula for bare wire and tube; insulated wire resonates a little shorter still. Cut a little long and trim while you watch the SWR.</small></label>
     <div id="cocoOpts" hidden>
       <label class="field"><span data-i="cable">Coax for the segments</span><select id="cable"></select></label>
@@ -96,7 +96,7 @@
 <nav class="foot-nav" aria-label="Radio hub" data-sl="hub.name"><h2 class="foot-h" data-s="hub.name">Radio hub</h2><ul><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.name">Node planner</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.name">Channel calculator</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.name">Link budget</a></li><li><a href="../lora-path-profile/" data-s="tools.lora-path-profile.name">Path profile</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.name">Antenna calculator</a></li><li><a href="../meshtastic-wiring/" data-s="tools.meshtastic-wiring.name">DIY wiring</a></li><li><a href="../meshtastic-cases/" data-s="tools.meshtastic-cases.name">Printable cases</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.name">Boot log doctor</a></li><li><a href="https://github.com/drutsan/meshtastic-radio-hub" data-s="shell.source">Source code (MIT)</a></li></ul></nav>
 <nav class="foot-nav" aria-label="Perunlight"><h2 class="foot-h">Perunlight</h2><ul><li><a href="https://perunlight.com/support/" data-s="shell.support">Support</a></li><li><a href="https://perunlight.com/privacy/" data-s="shell.privacy">Privacy</a></li><li><a href="https://perunlight.com/license/" data-s="shell.license">Licenses</a></li><li><a href="https://perunlight.com/terms/" data-s="shell.terms">Terms</a></li></ul></nav></div>
 <div class="wrap foot-base"><p data-s="shell.tm">Unofficial community tools, not affiliated with or endorsed by Meshtastic LLC. Meshtastic® is a registered trademark of Meshtastic LLC.</p><p data-s="shell.ghBase">© 2026 Perunlight. Source code under the MIT license.</p></div></footer>
-<script src="../hub.js?v=0cee2aa336c4"></script>
-<script src="app.js?v=361c8742cae2"></script>
+<script src="../hub.js?v=d79f726d628c"></script>
+<script src="app.js?v=b030e0c59f73"></script>
 </body>
 </html>
