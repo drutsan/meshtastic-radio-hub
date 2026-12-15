@@ -191,7 +191,7 @@ const STAMP = /^\s*(?:\[(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d(?:[.,]\d+)?\]|(?:
 
 function parse(text) {
   const lines = text.split(/\r\n|\r|\n/).map(s => s.replace(COLOUR, '').replace(STAMP, ''));
-  const P = {lines, at: [], crit: [], fx: {}, boots: [], rom: [], starts: [], reboot: [], unset: [], crash: [], down: [], no24: [], xosc: [], tcxoRetry: []};
+  const P = {lines, at: [], crit: [], fx: {}, boots: [], rom: [], bod: [], starts: [], reboot: [], unset: [], crash: [], down: [], no24: [], xosc: [], tcxoRetry: []};
   let tcxoSeen = false, cur = null, start = null, rec = null, dio3 = null, m;
   const newStart = i => (rec = null, start = {i, lines: []}, P.starts.push(start), start);
   lines.forEach((s, i) => {
@@ -209,6 +209,10 @@ function parse(text) {
     // A reboot the firmware asked for: "Reboot in %d seconds" (src/modules/AdminModule.cpp:1858 in develop, :1358 in v2.7.26),
     // "Rebooting in %d seconds" in 2.5.x.
     if (/\bReboot(?:ing)? in \d+ seconds/.test(s)) P.reboot.push(i);
+    // The classic ESP32 has no brownout reset in hardware: the brownout interrupt prints "Brownout detector was triggered" and
+    // restarts in software, so the next start shows rst:0xc (SW_CPU_RESET) and reset_reason=reset (ESP-IDF v4.4
+    // components/esp_system/port/brownout.c; IDF 5 logs it as "E (…) BOD: Brownout detector was triggered").
+    if (/Brownout detector was triggered/.test(s)) P.bod.push({i});
     if ((m = s.match(/Wanted region (\d+), (?:using|regulatory override to) (\S+)/))) { P.fx.region = m[2]; P.fx.regionLine = i; }
     if ((m = s.match(/Set radio: region=([^,]+), name=([^,]+), config=(\d+), ch=(\d+), power=(-?\d+)/))) { P.fx.region = m[1]; P.fx.chan = m[2]; P.fx.preset = PRESETS[+m[3]] || m[3]; P.fx.power = +m[5]; }
     if ((m = s.match(/Radio freq=([\d.]+)/))) P.fx.freq = +m[1];
@@ -386,7 +390,7 @@ function diagnose(P) {
     means: L('The radio stopped accepting settings and a re-initialisation failed. It stays down until reboot.', 'Радио перестало принимать настройки, а повторная инициализация не удалась. До перезагрузки оно не работает.', 'Радіо перестало приймати налаштування, а повторна ініціалізація не вдалася. До перезавантаження воно не працюватиме.'),
     todo: [L('Check the radio supply under transmit load and the wiring.', 'Проверьте питание радио под нагрузкой передачи и проводку.', 'Перевірте живлення радіо під навантаженням передачі та підключення.'), L('If it repeats, report it with this log.', 'Если повторяется, сообщите об этом с логом.', 'Якщо повторюється, повідомте про це й додайте журнал.')], ev: P.down});
 
-  const brown = [...P.boots.filter(b => /brownout/i.test(b.why)), ...P.rom.filter(r => /BROWN_?OUT/i.test(r.why))];
+  const brown = [...P.boots.filter(b => /brownout/i.test(b.why)), ...P.rom.filter(r => /BROWN_?OUT/i.test(r.why)), ...P.bod];
   if (brown.length) F.push({sev: 'fault', big: 'Vcc',
     title: L('The board reset on low supply voltage', 'Плата сбрасывается из-за просадки питания', 'Плата перезавантажується через просідання живлення'),
     means: L('A brownout reset means the supply dipped below the CPU minimum. 30 dBm modules such as E22-xxxM30S draw several hundred mA while transmitting.', 'Сброс по brownout значит, что напряжение просело ниже минимума процессора. Модули на 30 дБм вроде E22-xxxM30S потребляют при передаче сотни миллиампер.', 'Скидання через brownout означає, що напруга просіла нижче мінімуму процесора. Модулі на 30 дБм, як-от E22-xxxM30S, під час передачі споживають сотні міліампер.'),

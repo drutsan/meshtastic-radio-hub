@@ -435,5 +435,20 @@ t('a different firmware on each start is not called intermittent', () => {
   ok(find(F, /Critical error 3/).sev !== 'fault', list(F));
 });
 
+// ---- 13. the ESP32 brownout interrupt ----
+// ESP-IDF v4.4 components/esp_system/port/brownout.c: esp_rom_printf("\r\nBrownout detector was triggered\r\n\r\n"), then
+// esp_restart_noos(): the classic ESP32 (no brownout reset in hardware) then shows rst:0xc (SW_CPU_RESET), reset_reason=reset.
+const TBEAM = rst => ['ets Jul 29 2019 12:21:46', `rst:${rst},boot:0x13 (SPI_FAST_FLASH_BOOT)`,
+  'INFO  | ??:??:?? 0 Booted, wake cause 0 (boot count 1), reset_reason=reset',
+  'INFO  | ??:??:?? 0 S:B:4,2.7.26.54e0d8d,tbeam,meshtastic/firmware',
+  'INFO  | ??:??:?? 2 SX126x init result 0', 'INFO  | ??:??:?? 2 SX1262 init success'];
+t('"Brownout detector was triggered" is a brownout', () => {
+  const { F } = D(log(...TBEAM('0x1 (POWERON_RESET)'), '', 'Brownout detector was triggered', '', ...TBEAM('0xc (SW_CPU_RESET)')));
+  const f = find(F, /low supply voltage/); ok(f && f.sev === 'fault', list(F));
+  ok(f.ev.includes(7), JSON.stringify(f.ev));
+  ok(bootF(F).sev === 'check', list(F));
+  ok(find(D(log('12:00:01.123 -> E (523) BOD: Brownout detector was triggered')).F, /low supply voltage/), 'IDF 5 log line');
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
