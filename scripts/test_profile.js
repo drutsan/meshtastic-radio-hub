@@ -186,7 +186,16 @@ t('point text that does not parse stays in the hash as typed, and an empty point
 });
 t('k values', () => eq(['4/3', '1', '2/3'].map(k => kOf({ k })), [4 / 3, 1, 2 / 3]));
 t('UA_433 default frequency comes from the region', () => ok(Math.abs(freqOf(readState('#r=UA_433')) - 433) < 2));
-t('hand-off hash for the link budget', () => eq(linkBudgetHash(readState('#r=UA_433&ha=12&hb=25'), { D: 48.123, loss: 7.04 }), 'r=UA_433&f=' + freqOf(readState('#r=UA_433')).toFixed(3) + '&ha=12&hb=25&d=48.12&tl=7.0'));
+t('hand-off hash for the link budget', () => {
+  const S = readState('#r=UA_433&ha=12&hb=25'), q = new URLSearchParams(linkBudgetHash(S, { D: 48.123, loss: 7.04 }));
+  eq(['r', 'f', 'ha', 'hb', 'd', 'tl'].map(k => q.get(k)), ['UA_433', freqOf(S).toFixed(3), '12', '25', '48.12', '7.0']);
+});
+t('the hand-off carries this path, so the link budget can link back to it', () => {
+  const S = readState('#a=49.5,34.0&b=49.5,34.83&ha=12&hb=25&ca=15&cb=3&k=2/3&f=434.5');
+  const pp = new URLSearchParams(linkBudgetHash(S, { D: 59.94, loss: 52.7 })).get('pp');
+  eq(pp, stateHash(S));
+  eq(stateHash(readState('#' + pp)), pp);
+});
 t('hand-off keeps a large diffraction loss', () => ok(/tl=75\.0$/.test(linkBudgetHash(readState(''), { D: 1, loss: 75 }))));
 t('hand-off clamps the loss at what the link budget takes', () => ok(/tl=150\.0$/.test(linkBudgetHash(readState(''), { D: 1, loss: 175 }))));
 t('cells split between built-in and upload', () => eq(cellsToLoad(['N49E024', 'N52E013']), { builtin: BUILTIN_CELLS.has('N49E024') ? ['N49E024'] : [], upload: BUILTIN_CELLS.has('N49E024') ? ['N52E013'] : ['N49E024', 'N52E013'] }));

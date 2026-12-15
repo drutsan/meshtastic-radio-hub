@@ -47,7 +47,8 @@ function stateHash(S) {
 const regionFreq = code => radioPlan({ fw: '28', region: code, usePreset: true, preset: REGION[code].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' }).freq;
 const freqOf = S => S.f || regionFreq(S.r);
 
-// The link budget's hash for this path, with the diffraction loss as terrain loss (tl, dB).
+// The link budget's hash for this path, with the diffraction loss as terrain loss (tl, dB), and this page's own hash
+// as pp, so the link budget can link back to the same path (its ca and cb are cable types, not trees).
 function linkBudgetHash(S, result) {
   const p = new URLSearchParams();
   p.set('r', S.r);
@@ -55,6 +56,7 @@ function linkBudgetHash(S, result) {
   p.set('ha', S.ha);
   p.set('hb', S.hb);
   p.set('d', result.D.toFixed(2));
+  p.set('pp', stateHash(S));
   p.set('tl', Math.min(150, Math.max(0, result.loss)).toFixed(1)); // the link budget takes 0–150 dB
   return p.toString();
 }
