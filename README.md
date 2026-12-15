@@ -2,7 +2,7 @@
 
 Free, unofficial tools for Meshtastic and LoRa, in Ukrainian, English and Russian. Every page is a small static app: inputs, logs and channel links stay in your browser. There is no account, no tracking and no server-side processing.
 
-Pages open in the visitor's browser language (Ukrainian for `uk`, Russian for `ru`, `be` and `kk`, English otherwise) until they pick one with the UA / EN / RU switch. Every tool starts on Ukraine's region, EU_868: firmware 2.8 moved Ukraine's 868 MHz nodes there when it removed UA_868. Every text is written as `L(en, ru, uk)`; `scripts/test_i18n.py` fails if a string anywhere lacks its Ukrainian.
+Pages open in the visitor's browser language (Ukrainian for `uk`, Russian for `ru`, `be` and `kk`, English otherwise) until they pick one with the UA / EN / RU switch. Every tool starts on Ukraine's region, EU_433, where the national Meshtastic network runs (LongFast with Frequency slot 1 pinned, 433.125 MHz, as its QR code at meshtastic.kyiv.ua/join sets it); the channel calculator and the node planner say so when a node would miss it. Every text is written as `L(en, ru, uk)`; `scripts/test_i18n.py` fails if a string anywhere lacks its Ukrainian.
 
 **Live:** https://drutsan.github.io/meshtastic-radio-hub/
 
@@ -11,8 +11,8 @@ Pages open in the visitor's browser language (Ukrainian for `uk`, Russian for `r
 | [Node planner](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-node-planner/) | Pick a board for your region, use and build style: band version, parts list, solar sizing, setup checklist. |
 | [Channel calculator](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-channel-calculator/) | The exact frequency slot your channel name picks, time on air, the duty-cycle budget, and a decoder that compares two channel links. |
 | [Link budget](https://drutsan.github.io/meshtastic-radio-hub/lora-link-budget/) | Link margin per preset, free-space range, radio horizon, cable and connector loss, and Fresnel zone clearance. |
-| [Path profile](https://drutsan.github.io/meshtastic-radio-hub/lora-path-profile/) | The real terrain between two points with the Earth bulge and the first Fresnel zone: clear, partly blocked or blocked, the knife-edge loss and the antenna raise that clears it. Terrain for Ukraine is built in; other areas take Copernicus or SRTM tiles you add. The result opens in the link budget. |
-| [Antenna calculator](https://drutsan.github.io/meshtastic-radio-hub/lora-antenna-calculator/) | Cut lengths for a ground plane, dipole, J-pole and coaxial collinear, SWR to mismatch loss, and which band a whip is for. |
+| [Path profile](https://drutsan.github.io/meshtastic-radio-hub/lora-path-profile/) | The real terrain between two points with the Earth bulge and the first Fresnel zone: clear, partly blocked or blocked, the diffraction loss (ITU-R P.526 general-path method) and the antenna raise that clears it. Terrain for Ukraine is built in; other areas take Copernicus or SRTM tiles you add. The result opens in the link budget. |
+| [Antenna calculator](https://drutsan.github.io/meshtastic-radio-hub/lora-antenna-calculator/) | Cut lengths for a ground plane, dipole, J-pole and coaxial collinear from the conductor diameter, SWR to mismatch loss (also at the antenna when read through a cable), and which band a whip is for. |
 | [DIY wiring](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-wiring/) | Every wire for 19 DIY builds (nRF52840, ESP32, ESP32-S3, RP2040/RP2350, Raspberry Pi) with 16 radio modules: the E22 TXEN–DIO2 link, the power rail, known pitfalls, and the 28 ready Raspberry Pi radios. |
 | [Boot log doctor](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-boot-log-doctor/) | Paste a serial boot log and see why the LoRa radio did or did not start. |
 
@@ -21,7 +21,7 @@ Pages open in the visitor's browser language (Ukrainian for `uk`, Russian for `r
 - Regions, presets, frequency slots, time on air and duty-cycle limits follow the Meshtastic firmware source (`src/mesh/RadioInterface.cpp`, `src/mesh/MeshRadio.h`, `src/mesh/Channels.cpp`, `src/mesh/NodeDB.cpp`), 2.8.x with the 2.7.x slot formula as an option.
 - Receiver sensitivity: Semtech SX1261/2, SX1276, LR1110 and LR1121 datasheets.
 - Coax loss: Times Microwave LMR datasheets and Belden RG tables; РК cables use typical reference figures.
-- Radio horizon and Fresnel zone: ITU-R P.526 and P.530; knife-edge diffraction loss: ITU-R P.526.
+- Radio horizon and Fresnel zone: ITU-R P.526 and P.530; diffraction loss: the general-path method of ITU-R P.526-16 §4.5 (delta-Bullington with the spherical-Earth loss); shortening factor: the formula for a bare wire or tube from the ARRL Antenna Book (24th edition, chapter 2).
 - Terrain: Copernicus GLO-90 digital surface model (90 m grid), see [Terrain data](#terrain-data).
 - Wiring: pin numbers are read from each build's `variant.h` in the Meshtastic firmware, and Raspberry Pi pins from `bin/config.d/*.yaml`; the commit is recorded in `pages/meshtastic-wiring/src/2-pins.js`.
 
@@ -51,7 +51,7 @@ sh scripts/test_wiring.sh
 `scripts/test_wiring.sh` runs the page logic under JavaScriptCore (`jsc`, part of macOS). The whole suite:
 
 ```
-sh scripts/test_profile.sh && sh scripts/test_profile_page.sh && sh scripts/test_link.sh && sh scripts/test_wiring.sh && sh scripts/test_defaults.sh && sh scripts/test_hub.sh
+for t in scripts/test_*.sh; do sh "$t" || echo "FAILED $t"; done
 python3 -m unittest scripts/test_terrain_build.py scripts/test_wiring_extract.py scripts/test_build.py scripts/test_i18n.py
 ```
 

@@ -309,6 +309,40 @@ def check_data():
     return problems
 
 
+# Labels the shell may leave as they are: the brand, the switch's own trilingual name, and the language
+# buttons, each named in its own language (and marked with lang).
+FIXED_LABELS = re.compile(r'^(Perunlight|Language / Мова / Язык|EN, English|UA, Українська|RU, Русский)$')
+
+
+def check_shell_labels():
+    """Every aria-label the shell writes either is fixed (FIXED_LABELS) or follows the language:
+    data-sl names a shell string with en, ru and uk, and its English is the label in the page."""
+    sys.path.insert(0, str(ROOT))
+    import build
+    data = build.hub_data()
+    problems = []
+    parts = [build.header('https://example.org', '', '')]
+    for t in build.TOOLS:
+        parts += [build.header('https://example.org', '../', t['slug']), build.hero('https://example.org', t['slug'])]
+    parts += [build.hero('https://example.org', ''), build.footer('https://example.org', '../', 'github', 'lora-path-profile')]
+    for tag in re.findall(r'<[a-z][^>]*\baria-label="[^"]*"[^>]*>', '\n'.join(parts)):
+        label = re.search(r'\baria-label="([^"]*)"', tag).group(1)
+        key = re.search(r'\bdata-sl="([^"]*)"', tag)
+        if FIXED_LABELS.match(label):
+            continue
+        if not key:
+            problems.append(f'aria-label="{label}" stays English: give it data-sl and a shell string')
+            continue
+        value = data
+        for k in key.group(1).split('.'):
+            value = value.get(k) if isinstance(value, dict) else None
+        if not (isinstance(value, dict) and all(value.get(lang) for lang in ('en', 'ru', 'uk'))):
+            problems.append(f'data-sl="{key.group(1)}" is not a shell string in en, ru and uk')
+        elif build.E(value['en']) != label:
+            problems.append(f'aria-label="{label}" differs from the English of {key.group(1)}: {value["en"]}')
+    return sorted(set(problems))
+
+
 class Ukrainian(unittest.TestCase):
     def test_tokenizer_handles_regex_with_quotes_and_templates(self):
         src = "const a = /['′’]/g; const b = `x ${f('y', `z ${1}`)} w`; L('a', 'б', 'в');"
@@ -333,6 +367,33 @@ class Ukrainian(unittest.TestCase):
     def test_tools_and_shell_have_ukrainian(self):
         problems = check_data()
         self.assertEqual(problems[:40], [], f'{len(problems)} problems')
+
+    def test_shell_landmark_and_field_names_follow_the_language(self):
+        self.assertEqual(check_shell_labels(), [])
+
+    def test_page_field_names_follow_the_language(self):
+        self.assertEqual(check_page_labels(), [])
+
+
+def check_page_labels():
+    """Every aria-label a tool's body.html writes has data-il naming a string of that page's script, with uk and ru,
+    whose English is the label itself, so the name follows the language switch."""
+    problems = []
+    for body in sorted(ROOT.glob('pages/*/body.html')):
+        page = body.parent
+        src = '\n'.join(f.read_text() for f in sorted([*page.glob('src/*.js'), *page.glob('app.js')]))
+        for tag in re.findall(r'<[a-z][^>]*\baria-label="[^"]*"[^>]*>', body.read_text()):
+            label = re.search(r'\baria-label="([^"]*)"', tag).group(1)
+            key = re.search(r'\bdata-il="([^"]*)"', tag)
+            if not key:
+                problems.append(f'{page.name}: aria-label="{label}" stays English: give it data-il and a page string')
+                continue
+            entry = re.search(r'\b' + re.escape(key.group(1)) + r'\s*:\s*(L\(\s*([\'"])(.*?)\2|\{\s*en:\s*([\'"])(.*?)\4)', src)
+            if not entry:
+                problems.append(f'{page.name}: data-il="{key.group(1)}" has no string in the page script')
+            elif (entry.group(3) or entry.group(5)) != label:
+                problems.append(f'{page.name}: aria-label="{label}" differs from the English of {key.group(1)}')
+    return problems
 
 
 if __name__ == '__main__':

@@ -1,4 +1,4 @@
-// Headless tests for the link budget's terrain loss hand-off (tl). Run: sh scripts/test_link.sh (JavaScriptCore).
+// Headless tests for the link budget: terrain loss hand-off (tl), transmit power cap, chip limits, field limits. Run: sh scripts/test_link.sh (JavaScriptCore).
 let fails = 0;
 function t(name, fn) {
   try { fn(); print('ok   ' + name); } catch (e) { fails++; print('FAIL ' + name + ': ' + e.message); }
@@ -14,7 +14,8 @@ t('without tl the page is unchanged: horizon warning for low antennas far apart'
 t('with tl the flat-ground warnings give way to the terrain note', () => { go('#r=UA_433&ha=2&hb=2&d=40&tl=7.0'); ok(/path profile/i.test(html('#pnotes'))); ok(!/radio horizon/i.test(html('#pnotes'))); ok(!/too low for the distance/i.test(html('#verdict'))); });
 t('tl adds to the path loss', () => { go('#r=UA_433&d=10'); const a = calc().pl; go('#r=UA_433&d=10&tl=7.5'); ok(Math.abs(calc().pl - a - 7.5) < 1e-9); ok(/Terrain, from the path profile/.test(html('#bstats'))); });
 t('tl = 0 still counts as checked', () => { go('#r=UA_433&ha=2&hb=2&d=40&tl=0'); ok(/path profile/i.test(html('#pnotes'))); });
-t('tl out of range is ignored', () => { go('#r=UA_433&tl=99'); eq(S.tl, null); go('#r=UA_433&tl=-1'); eq(S.tl, null); go('#r=UA_433&tl='); eq(S.tl, null); });
+t('a large diffraction loss from the path profile is kept', () => { go('#r=UA_433&d=60&tl=66.4'); eq(S.tl, 66.4); ok(/diffraction loss/.test(html('#pnotes')), html('#pnotes')); ok(!/knife-edge/.test(html('#pnotes'))); });
+t('tl out of range is ignored', () => { go('#r=UA_433&tl=151'); eq(S.tl, null); go('#r=UA_433&tl=-1'); eq(S.tl, null); go('#r=UA_433&tl='); eq(S.tl, null); });
 t('editing the distance drops tl', () => { go('#r=UA_433&d=40&tl=7'); const el = RH.$('#d'); el.id = 'd'; el.value = '41'; formInput(el); eq(S.tl, null); ok(!/tl=/.test(location.hash)); });
 t('editing a height drops tl', () => { go('#r=UA_433&d=40&tl=7'); const el = RH.$('#hb'); el.id = 'hb'; el.value = '12'; formInput(el); eq(S.tl, null); });
 t('editing the frequency or the region drops tl', () => {
@@ -48,6 +49,135 @@ t('with tl a thin margin does not promise a perfectly clear path', () => {
   go('#r=UA_433&ha=10&hb=10&d=40&tl=20');
   ok(calc().margin >= 0 && calc().margin < 10, String(calc().margin));
   ok(!/perfectly clear/i.test(html('#verdict')), html('#verdict'));
+});
+
+// Transmit power: the firmware clamps it to the region cap unless the owner is licensed (RadioInterface.cpp)
+const text = sel => String(RH.$(sel).textContent);
+const near = (a, b, d = 0.05) => ok(Math.abs(a - b) <= d, a + ' is not ' + b);
+t('22 dBm in UA_433 is sent at the 10 dBm cap, and the page says so', () => {
+  go('#r=UA_433&tx=22&ga=2&d=10');
+  eq(calc().tx, 10);
+  near(calc().eirp, 12);
+  ok(/capped/i.test(html('#bstats')) && /22/.test(html('#bstats')), html('#bstats'));
+  ok(/10 dBm/.test(text('#txNote')) && /22/.test(text('#txNote')), text('#txNote'));
+  const capped = calc().margin;
+  go('#r=UA_433&tx=10&ga=2&d=10');
+  near(calc().margin, capped);
+});
+t('licensed (ham) mode lifts the cap', () => {
+  go('#r=UA_433&tx=22&ham=1');
+  eq(calc().tx, 22);
+  ok(!/capped/i.test(html('#bstats')), html('#bstats'));
+  render(); save(); ok(/ham=1/.test(location.hash), location.hash);
+  go('#r=UA_433&tx=22');
+  const el = RH.$('#ham'); el.id = 'ham'; el.checked = true; formChange(el);
+  eq(S.ham, true); eq(calc().tx, 22);
+});
+t('0 dBm means the region maximum, then the limit of the chip, as in the firmware', () => {
+  go('#r=EU_868&tx=0'); eq(calc().tx, 22);
+  ok(/27/.test(text('#txNote')) && /22/.test(text('#txNote')) && /amplifier/.test(text('#txNote')), text('#txNote'));
+  go('#r=EU_868&tx=0&chip=sx127x'); eq(calc().tx, 20);
+  go('#r=EU_433&tx=0'); eq(calc().tx, 10); ok(!/amplifier/.test(text('#txNote')), text('#txNote'));
+});
+t('switching region from the default power gives the new region its default power', () => {
+  go('');
+  eq(S.tx, 10);
+  const r = RH.$('#region'); r.id = 'region'; r.value = 'EU_868'; formChange(r);
+  eq(S.tx, 22); eq(calc().tx, 22);
+  r.value = 'EU_433'; formChange(r); eq(S.tx, 10);
+});
+t('a power typed by hand is kept on a region switch, capped by the new region', () => {
+  go('#r=EU_868&tx=14');
+  const r = RH.$('#region'); r.id = 'region'; r.value = 'EU_433'; formChange(r); eq(S.tx, 10);
+  go('#r=US&tx=27'); r.value = 'EU_868'; formChange(r); eq(S.tx, 27);
+});
+t('the EIRP shown uses the power the node really sends', () => {
+  go('#r=UA_433&tx=22&ga=5&ca=RG58&la=10&na=1');
+  near(calc().eirp, 10 + 5 - calc().lossA);
+  ok(html('#bstats').includes(`EIRP of node A</dt><dd>${calc().eirp} dBm`), html('#bstats'));
+});
+t('an amateur region without licensed mode is flagged', () => {
+  go('#r=ITU1_70CM');
+  ok(/licensed/i.test(html('#verdict')), html('#verdict'));
+  go('#r=ITU1_70CM&ham=1');
+  ok(!/licensed/i.test(html('#verdict')), html('#verdict'));
+});
+
+// Chips: bandwidth, spreading factor and frequency limits (RadioLib, datasheets)
+t('LLCC68 and LR2021 are offered, SX1262 and SX1268 apart', () => {
+  ok(CHIPS.llcc68 && CHIPS.lr2021 && CHIPS.sx1268, Object.keys(CHIPS).join());
+  ok(/LLCC68/.test(html('#chip')) && /LR2021/.test(html('#chip')), html('#chip'));
+});
+t('LongSlow does not run on the LLCC68: no result, and the chips that can are named', () => {
+  go('#r=EU_868&p=LONG_SLOW&chip=llcc68');
+  eq(html('#margin'), '—');
+  ok(/SF12/.test(html('#verdict')) && /SX1262/.test(html('#verdict')), html('#verdict'));
+  ok(!/LLCC68/.test(html('#verdict').split('SX1262')[1] || ''), html('#verdict'));
+  eq(html('#range'), '—');
+});
+t('LongFast on the LLCC68 is outside its datasheet: figure extrapolated', () => {
+  go('#r=EU_868&p=LONG_FAST&chip=llcc68');
+  near(calc().sens, -131.5);
+  ok(html('#margin') !== '—');
+  ok(/extrapolated/i.test(text('#sensNote')), text('#sensNote'));
+  go('#r=EU_868&p=MEDIUM_SLOW&chip=llcc68');
+  near(calc().sens, -129);
+  ok(!/extrapolated/i.test(text('#sensNote')), text('#sensNote'));
+});
+t('the preset table marks presets the chip cannot run', () => {
+  go('#r=EU_868&chip=llcc68');
+  const row = html('#cmp').split('<tr').find(r => /LongSlow/.test(r));
+  ok(/not on this chip/i.test(row), row);
+});
+t('Tiny presets (15.6 kHz) do not run on LR11xx or LR2021', () => {
+  eq(chipCheck('lr11xx', 15.6, 7, 433).ok, false);
+  eq(chipCheck('lr2021', 15.6, 7, 433).ok, false);
+  eq(chipCheck('sx126x', 15.6, 7, 433).ok, true);
+  eq(chipCheck('lr11xx', 62.5, 7, 433).ok, true);
+});
+t('SX1262 does not reach 144 MHz; SX1268 is a 410–810 MHz chip', () => {
+  eq(chipCheck('sx126x', 15.6, 7, 145).ok, false);
+  eq(chipCheck('sx127x', 15.6, 7, 145).ok, true);
+  eq(chipCheck('sx1268', 250, 11, 869.5).ok, false);
+  eq(chipCheck('sx1268', 250, 11, 433.875).ok, true);
+  go('#r=ITU1_2M&ham=1&chip=sx126x');
+  eq(html('#margin'), '—');
+  ok(/150/.test(html('#verdict')), html('#verdict'));
+  go('#r=ITU1_2M&ham=1&chip=sx127x');
+  ok(html('#margin') !== '—');
+});
+t('LR2021 sensitivity from its datasheet, with boosted gain', () => {
+  near(sensitivity('lr2021', 250, 11), -136.5);
+  near(sensitivity('lr2021', 125, 12), -142.5);
+  near(sensitivity('lr2021', 62.5, 8), -133);
+});
+
+// Out-of-range numbers: mark the field, give the limits, say the result is not for the typed value
+const invalid = id => String(RH.$('#' + id).ariaInvalid) === 'true';
+t('600 km is marked, not used, and the result says so', () => {
+  go('#r=UA_433&d=60');
+  const el = RH.$('#d'); el.id = 'd'; el.value = '600'; formInput(el);
+  eq(S.d, 60);
+  ok(invalid('d'), 'd not marked');
+  ok(/500/.test(text('#dErr')), text('#dErr'));
+  ok(/not for the value you typed/.test(html('#stale')) && /60/.test(html('#stale')), html('#stale'));
+  el.value = '50'; formInput(el);
+  eq(S.d, 50); ok(!invalid('d')); eq(html('#stale'), ''); eq(text('#dErr'), '');
+});
+t('an empty or too-high transmit power is marked too', () => {
+  go('#r=UA_433&tx=10');
+  const el = RH.$('#tx'); el.id = 'tx'; el.value = '40'; formInput(el);
+  eq(S.tx, 10); ok(invalid('tx'));
+  el.value = ''; formInput(el); ok(invalid('tx'));
+  el.value = '5'; formInput(el); ok(!invalid('tx')); eq(S.tx, 5);
+});
+t('an out-of-range value in the URL is marked, and drops the terrain loss it came with', () => {
+  go('#r=UA_433&d=600&tl=7');
+  eq(S.d, 5); eq(S.tl, null);
+  ok(invalid('d')); eq(String(RH.$('#d').value), '600');
+  ok(/not for the value you typed/.test(html('#stale')), html('#stale'));
+  go('#r=UA_433&d=60');
+  ok(!invalid('d')); eq(html('#stale'), '');
 });
 
 print(fails ? fails + ' failed' : 'all passed');

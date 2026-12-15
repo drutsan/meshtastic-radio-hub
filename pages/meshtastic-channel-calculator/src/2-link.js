@@ -146,10 +146,12 @@ function loraToCfg(l, firstName, fw, fallbackRegion) {
   if (!r) return { error: 'region', why: 'unknown', code: OLD_REGIONS[l.region] || String(l.region) };
   if (fw === '27' ? r.since : r.only27) return { error: 'region', why: fw === '27' ? 'new' : 'gone', code: r.code };
   const key = PRESET_BY_N[l.preset];
-  if (l.usePreset && !key) return { error: 'preset', code: String(l.preset) };
+  // A preset number the firmware does not know: 2.8 runs the region's default preset, 2.7 LongFast under the name "Invalid"
+  const unknownPreset = l.usePreset && !key ? String(l.preset) : null;
   return {
-    unset, fw, region: r.code, usePreset: l.usePreset, preset: key || 'LONG_FAST',
-    bw: bwCodeToKHz(l.bandwidth || 250), sf: l.sf || 11, cr: l.cr || 5,
+    unset, fw, region: r.code, usePreset: l.usePreset, preset: key || (unknownPreset && fw !== '27' ? r.def : 'LONG_FAST'), unknownPreset,
+    // with a preset, coding_rate is an override (0 = none); custom settings need one
+    bw: bwCodeToKHz(l.bandwidth || 250), sf: l.sf || 11, cr: l.usePreset ? l.cr : l.cr || 5,
     channelNum: l.channelNum, overrideFreq: l.overrideFreq, offset: l.offset, name: firstName,
   };
 }

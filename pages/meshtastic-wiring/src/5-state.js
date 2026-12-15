@@ -18,13 +18,14 @@ function parseHash(h) {
 const toHash = s => `#b=${s.b}&m=${s.m}${s.x.size ? '&x=' + [...s.x].join(',') : ''}`;
 
 // One line on how to get the firmware for a build.
-// pioCommand: the upload command, with the M33S cap added where the build lacks it.
-const pioCommand = (buildId, moduleId) => `${moduleId && needsM33Flag(buildId, moduleId) ? `PLATFORMIO_BUILD_FLAGS="${M33S_FLAG}" ` : ''}pio run -e ${BUILDS[buildId].env} -t upload`;
+// buildFlags: what the build lacks for this module (the M33S cap, TCXO_OPTIONAL for an SX1268); pioCommand adds them to the upload command.
+const buildFlags = (buildId, moduleId) => moduleId ? [needsM33Flag(buildId, moduleId) && M33S_FLAG, needsTcxoFlag(buildId, moduleId) && TCXO_FLAG].filter(Boolean) : [];
+const pioCommand = (buildId, moduleId) => { const f = buildFlags(buildId, moduleId); return `${f.length ? `PLATFORMIO_BUILD_FLAGS="${f.join(' ')}" ` : ''}pio run -e ${BUILDS[buildId].env} -t upload`; };
 function firmwareLine(buildId, moduleId) {
   const b = BUILDS[buildId];
   if (b.pi) return L(`meshtasticd config: ${b.pi}`, `Конфиг meshtasticd: ${b.pi}`, `Конфіг meshtasticd: ${b.pi}`);
   const e = ENVS[b.env];
-  if (e.flasher && !(moduleId && needsM33Flag(buildId, moduleId))) return L(`Web flasher: ${e.display || b.env}`, `Веб-флешер: ${e.display || b.env}`, `Вебфлешер: ${e.display || b.env}`);
+  if (e.flasher && !buildFlags(buildId, moduleId).length) return L(`Web flasher: ${e.display || b.env}`, `Веб-флешер: ${e.display || b.env}`, `Вебфлешер: ${e.display || b.env}`);
   return L(`Build with PlatformIO: ${pioCommand(buildId, moduleId)}`, `Сборка в PlatformIO: ${pioCommand(buildId, moduleId)}`, `Збірка в PlatformIO: ${pioCommand(buildId, moduleId)}`);
 }
 

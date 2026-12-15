@@ -9,12 +9,14 @@ const L = (en, ru, uk) => ({ en, ru, uk });
 const HF = (en, ru, uk) => ({ hf: { en, ru, uk } });
 
 // ---- regions: firmware region table (src/mesh/RadioInterface.cpp, Dec 2026) ----
-// [code, start MHz, end MHz, duty cycle %, max dBm, band family, where]
+// [code, start MHz, end MHz, duty cycle %, max dBm, band family, where, default preset if not LongFast, firmware it needs]
 const REGIONS = [
-  ['EU_868', 869.4, 869.65, 10, 27, 'hf', { en: 'Ukraine, EU, UK and most of Europe', ru: 'Украина, ЕС, Великобритания и большая часть Европы', uk: 'Україна, ЄС, Велика Британія та більша частина Європи' }],
-  ['EU_433', 433.0, 434.0, 10, 10, 'lf', { en: 'Europe, 433 MHz meshes', ru: 'Европа, сети на 433 МГц', uk: 'Європа, мережі на 433 МГц' }],
+  ['EU_868', 869.4, 869.65, 10, 27, 'hf', { en: 'EU, UK and most of Europe; Ukraine\'s former UA_868 nodes', ru: 'ЕС, Великобритания и большая часть Европы; бывшие узлы UA_868 в Украине', uk: 'ЄС, Велика Британія та більша частина Європи; колишні вузли UA_868 в Україні' }],
+  ['EU_433', 433.0, 434.0, 10, 10, 'lf', { en: 'Ukraine (the national network, 433.125 MHz) and Europe, 433 MHz', ru: 'Украина (общая сеть, 433,125 МГц) и Европа, 433 МГц', uk: 'Україна (загальна мережа, 433,125 МГц) і Європа, 433 МГц' }],
+  ['EU_866', 865.6, 867.6, 2.5, 27, 'hf', { en: 'Europe 866 MHz, four 125 kHz channels (firmware 2.8+)', ru: 'Европа 866 МГц, четыре канала по 125 кГц (прошивка 2.8+)', uk: 'Європа 866 МГц, чотири канали по 125 кГц (прошивка 2.8+)' }, 'LiteFast', '2.8'],
+  ['EU_N_868', 869.4, 869.65, 10, 27, 'hf', { en: 'Europe 868 MHz, narrow 62.5 kHz channels (firmware 2.8+)', ru: 'Европа 868 МГц, узкие каналы 62,5 кГц (прошивка 2.8+)', uk: 'Європа 868 МГц, вузькі канали 62,5 кГц (прошивка 2.8+)' }, 'NarrowSlow', '2.8'],
   ['RU', 868.7, 869.2, 100, 20, 'hf', { en: 'Russia', ru: 'Россия', uk: 'Росія' }],
-  ['UA_433', 433.0, 434.7, 10, 10, 'lf', { en: 'Ukraine, 433 MHz', ru: 'Украина, 433 МГц', uk: 'Україна, 433 МГц' }],
+  ['UA_433', 433.0, 434.7, 10, 10, 'lf', { en: 'Ukraine, 433 MHz band plan (the national network’s QR code sets it; slot 1 is 433.125 MHz, as in EU_433)', ru: 'Украина, частотный план 433 МГц (его ставит QR-код общей сети; слот 1 — 433,125 МГц, как в EU_433)', uk: 'Україна, частотний план 433 МГц (його ставить QR-код загальної мережі; слот 1 — 433,125 МГц, як в EU_433)' }],
   ['KZ_863', 863.0, 868.0, 100, 30, 'hf', { en: 'Kazakhstan, 863 MHz', ru: 'Казахстан, 863 МГц', uk: 'Казахстан, 863 МГц' }],
   ['KZ_433', 433.075, 434.775, 100, 10, 'lf', { en: 'Kazakhstan, 433 MHz', ru: 'Казахстан, 433 МГц', uk: 'Казахстан, 433 МГц' }],
   ['US', 902.0, 928.0, 100, 30, 'hf', { en: 'USA, Canada, Mexico', ru: 'США, Канада, Мексика', uk: 'США, Канада, Мексика' }],
@@ -46,27 +48,29 @@ const FAM = {
 const famShort = f => ({ lf: '433', cn: '470', hf: '868/915', g24: '2.4G' }[f]);
 
 // ---- boards ----
-// chip, mcu, flash name: firmware variants/ (Dec 2026). Bands, power, connectors: makers' pages and Meshtastic docs.
+// chip, mcu: firmware variants/ (Dec 2026). flash: the web flasher's device list (api.meshtastic.org/resource/deviceHardware).
+// Bands, power, connectors: makers' pages and Meshtastic docs. flags: PlatformIO build flags per band family, with why. boot: how to reach the bootloader where it is not a double-press of reset.
 const BOARDS = [
-  { id: 't1000e', name: 'Seeed SenseCAP T1000-E', kind: 'ready', flash: 'Seeed SenseCAP T1000-E', mcu: 'nRF52840', lp: true, chip: 'LR1110',
+  { id: 't1000e', name: 'Seeed SenseCAP T1000-E', kind: 'ready', flash: 'Seeed Card Tracker T1000-E', mcu: 'nRF52840', lp: true, chip: 'LR1110',
+    boot: L('It has no reset button: with the cable connected, press and hold its button to switch it on and keep holding for 3 s; it then appears as a USB drive, and you copy the .uf2 file the flasher gives you onto it. This needs the Meshtastic nRF52 bootloader 2.5 or later; on the bootloader Seeed ships, run meshtastic --enter-dfu over USB instead, or update the bootloader first.', 'Кнопки reset у него нет: с подключённым кабелем нажмите и держите его кнопку, чтобы включить, и не отпускайте 3 с; трекер появится как USB-диск, скопируйте на него .uf2-файл из флешера. Нужен загрузчик Meshtastic nRF52 версии 2.5 или новее; на загрузчике от Seeed вместо этого выполните meshtastic --enter-dfu по USB или сначала обновите загрузчик.', 'Кнопки reset у нього немає: з під’єднаним кабелем натисніть і тримайте його кнопку, щоб увімкнути, і не відпускайте 3 с; трекер з’явиться як USB-диск, скопіюйте на нього .uf2-файл із флешера. Потрібен завантажувач Meshtastic nRF52 версії 2.5 або новіший; на завантажувачі від Seeed замість цього виконайте meshtastic --enter-dfu через USB або спершу оновіть завантажувач.'),
     bands: ['hf'], ver: HF('the only version, 863–928 MHz', 'единственная версия, 863–928 МГц', 'єдина версія, 863–928 МГц'),
-    gps: 'in', screen: 'no', kbd: false, batt: 'in', battNote: L('700 mAh built in', '700 мА·ч встроен', '700 мА·год вбудований'), solar: false, wifi: false, ant: 'int', tx: 0,
+    gps: 'in', screen: 'no', kbd: false, batt: 'in', battNote: L('700 mAh built in', '700 мА·ч встроен', '700 мА·год вбудований'), mah: 700, solar: false, wifi: false, ant: 'int', tx: 0,
     rugged: true, small: true, pop: 1, cable: L('Its magnetic USB cable, included. The tracker has no USB socket, so keep the cable.', 'Его магнитный USB-кабель, идёт в комплекте. Разъёма USB у трекера нет, кабель берегите.', 'Його магнітний USB-кабель, входить у комплект. Роз’єму USB у трекера немає, кабель бережіть.'),
     note: L('Card-sized tracker with GPS, IP65, no screen. Pairs with the phone app.', 'Трекер размером с карту: GPS, IP65, без экрана. Работает в паре с телефоном.', 'Трекер розміром з картку: GPS, IP65, без екрана. Працює в парі з телефоном.'),
     cav: [L('No 433 MHz version.', 'Версии на 433 МГц нет.', 'Версії на 433 МГц немає.'), L('Its LR1110 radio cannot hear old SX127x nodes.', 'Радио LR1110 не слышит старые узлы на SX127x.', 'Радіо LR1110 не чує старих вузлів на SX127x.'), L('Charges only with its magnetic cable; the maker advises against fast chargers.', 'Заряжается только магнитным кабелем; производитель не советует быстрые зарядки.', 'Заряджається лише магнітним кабелем; виробник не радить швидкі зарядні пристрої.')] },
   { id: 'techo', name: 'LILYGO T-Echo', kind: 'ready', flash: 'LILYGO T-Echo', mcu: 'nRF52840', lp: true, chip: 'SX1262',
     bands: ['lf', 'hf'], ver: { lf: L('433 MHz', '433 МГц', '433 МГц'), hf: L('868 MHz or 915 MHz, matching your region', '868 или 915 МГц, под ваш регион', '868 або 915 МГц, залежно від регіону') },
-    gps: 'in', screen: 'eink', kbd: false, batt: 'in', battNote: L('850 mAh built in', '850 мА·ч встроен', '850 мА·год вбудований'), solar: false, wifi: false, ant: 'ufl', conn: L('U.FL (IPEX)', 'U.FL (IPEX)', 'U.FL (IPEX)'), tx: 22,
+    gps: 'in', screen: 'eink', kbd: false, batt: 'in', battNote: L('850 mAh built in', '850 мА·ч встроен', '850 мА·год вбудований'), mah: 850, solar: false, wifi: false, ant: 'ufl', conn: L('U.FL (IPEX)', 'U.FL (IPEX)', 'U.FL (IPEX)'), tx: 22,
     small: true, pop: 1,
     note: L('Pocket node with an e-ink screen and GPS, long battery life.', 'Карманный узел с e-ink экраном и GPS, долго держит заряд.', 'Кишеньковий вузол з e-ink екраном і GPS, довго тримає заряд.'),
     cav: [L('Buyers call the stock antenna weak.', 'Покупатели жалуются на слабую штатную антенну.', 'Покупці скаржаться на слабку штатну антену.'), L('A USB-C to USB-C cable may not power it; use USB-A to USB-C.', 'От кабеля USB-C — USB-C может не заряжаться; используйте USB-A — USB-C.', 'Від кабелю USB-C — USB-C може не заряджатися; використовуйте USB-A — USB-C.')] },
   { id: 'pocketv3', name: 'RAK WisMesh Pocket V3', kind: 'ready', flash: 'RAK WisMesh Pocket V3', mcu: 'nRF52840', lp: true, chip: 'SX1262',
     bands: ['hf'], ver: HF('the only version, 860–930 MHz', 'единственная версия, 860–930 МГц', 'єдина версія, 860–930 МГц'),
-    gps: 'in', screen: 'oled', kbd: false, batt: 'in', battNote: L('3200 mAh built in', '3200 мА·ч встроен', '3200 мА·год вбудований'), solar: false, wifi: false, ant: 'sma', conn: L('SMA', 'SMA', 'SMA'), tx: 0,
+    gps: 'in', screen: 'oled', kbd: false, batt: 'in', battNote: L('3200 mAh built in', '3200 мА·ч встроен', '3200 мА·год вбудований'), mah: 3200, solar: false, wifi: false, ant: 'sma', conn: L('SMA', 'SMA', 'SMA'), tx: 0,
     rugged: true, small: true, pop: 1, incl: L('Antenna included.', 'Антенна в комплекте.', 'Антена в комплекті.'),
     note: L('Rugged handheld: GPS, OLED, IP67, big battery, SMA antenna.', 'Защищённый носимый узел: GPS, OLED, IP67, большой аккумулятор, антенна на SMA.', 'Захищений носимий вузол: GPS, OLED, IP67, великий акумулятор, антена на SMA.'),
     cav: [L('No 433 MHz version.', 'Версии на 433 МГц нет.', 'Версії на 433 МГц немає.'), L('The older V2 has no IP rating; make sure the listing says V3.', 'Старая V2 без защиты IP; проверьте, что в объявлении именно V3.', 'Стара V2 без захисту IP; перевірте, що в оголошенні саме V3.')] },
-  { id: 'meshpocket', name: 'Heltec MeshPocket', kind: 'ready', flash: 'Heltec Mesh Pocket (5000 or 10000 mAh build)', mcu: 'nRF52840', lp: true, chip: 'SX1262',
+  { id: 'meshpocket', name: 'Heltec MeshPocket', kind: 'ready', flash: 'Heltec MeshPocket', flashNote: L('listed twice, one per battery: 5000 or 10000 mAh', 'в списке дважды, по одному на аккумулятор: 5000 или 10000 мА·ч', 'у списку двічі, по одному на акумулятор: 5000 або 10000 мА·год'), mcu: 'nRF52840', lp: true, chip: 'SX1262',
     bands: ['hf'], ver: HF('863–870 MHz or 902–928 MHz, matching your region', '863–870 или 902–928 МГц, под ваш регион', '863–870 або 902–928 МГц, залежно від регіону'),
     gps: 'no', screen: 'eink', kbd: false, batt: 'in', battNote: L('5000 or 10000 mAh, also a power bank', '5000 или 10000 мА·ч, работает и как пауэрбанк', '5000 або 10000 мА·год, працює і як павербанк'), solar: false, wifi: false, ant: 'int', tx: 21,
     small: true, pop: 0, cable: L('The magnetic pogo cable for flashing; the USB-C port only charges.', 'Магнитный кабель для прошивки; USB-C только заряжает.', 'Магнітний кабель для прошивки; USB-C лише заряджає.'),
@@ -74,13 +78,13 @@ const BOARDS = [
     cav: [L('No 433 MHz version and no GPS.', 'Нет версии на 433 МГц и нет GPS.', 'Немає версії на 433 МГц і немає GPS.'), L('The USB-C port carries no data: flash through the magnetic pogo cable, with the firmware for your battery size.', 'USB-C не передаёт данные: прошивка через магнитный кабель, причём под свой объём батареи.', 'USB-C не передає дані: прошивка через магнітний кабель, причому під ємність вашої батареї.'), L('Wireless charging noticeably worsens the radio, says Heltec.', 'По словам Heltec, беспроводная зарядка заметно ухудшает работу радио.', 'За словами Heltec, бездротове заряджання помітно погіршує роботу радіо.')] },
   { id: 'tdeckplus', name: 'LILYGO T-Deck Plus', kind: 'ready', flash: 'LILYGO T-Deck', mcu: 'ESP32-S3', lp: false, chip: 'SX1262',
     bands: ['lf', 'hf'], ver: { lf: L('433 MHz (external antenna version)', '433 МГц (версия с внешней антенной)', '433 МГц (версія із зовнішньою антеною)'), hf: L('868 MHz or 915 MHz, matching your region', '868 или 915 МГц, под ваш регион', '868 або 915 МГц, залежно від регіону') },
-    gps: 'in', screen: 'tft', kbd: true, batt: 'in', battNote: L('2000 mAh built in', '2000 мА·ч встроен', '2000 мА·год вбудований'), solar: false, wifi: true, ant: 'ufl', conn: L('U.FL (IPEX)', 'U.FL (IPEX)', 'U.FL (IPEX)'), tx: 22,
+    gps: 'in', screen: 'tft', kbd: true, batt: 'in', battNote: L('2000 mAh built in', '2000 мА·ч встроен', '2000 мА·год вбудований'), mah: 2000, solar: false, wifi: true, ant: 'ufl', conn: L('U.FL (IPEX)', 'U.FL (IPEX)', 'U.FL (IPEX)'), tx: 22,
     pop: 1,
     note: L('Keyboard, trackball, 2.8″ touch screen and GPS: a full messenger without a phone.', 'Клавиатура, трекбол, сенсорный экран 2,8″ и GPS: полноценный мессенджер без телефона.', 'Клавіатура, трекбол, сенсорний екран 2,8″ і GPS: повноцінний месенджер без телефона.'),
     cav: [L('The plain T-Deck (not Plus) has no GPS and no battery.', 'Обычный T-Deck (не Plus) без GPS и без аккумулятора.', 'Звичайний T-Deck (не Plus) без GPS і без акумулятора.'), L('ESP32 with a colour screen: expect about a day per charge, not a week.', 'ESP32 с цветным экраном: рассчитывайте примерно на день работы, а не на неделю.', 'ESP32 з кольоровим екраном: розраховуйте приблизно на день роботи, а не на тиждень.')] },
   { id: 'tpager', name: 'LILYGO T-LoRa Pager', kind: 'ready', flash: 'LILYGO T-LoRa Pager', mcu: 'ESP32-S3', lp: false, chip: 'SX1262 / LR1121',
     bands: ['lf', 'hf', 'g24'], ver: { lf: L('433 MHz', '433 МГц', '433 МГц'), hf: L('868 MHz or 915 MHz, matching your region', '868 или 915 МГц, под ваш регион', '868 або 915 МГц, залежно від регіону'), g24: L('LR1121 version (sub-GHz + 2.4 GHz)', 'версия LR1121 (sub-GHz + 2,4 ГГц)', 'версія LR1121 (sub-GHz + 2,4 ГГц)') },
-    gps: 'in', screen: 'tft', kbd: true, batt: 'in', battNote: L('1500 mAh built in', '1500 мА·ч встроен', '1500 мА·год вбудований'), solar: false, wifi: true, ant: 'ext', tx: 0,
+    gps: 'in', screen: 'tft', kbd: true, batt: 'in', battNote: L('1500 mAh built in', '1500 мА·ч встроен', '1500 мА·год вбудований'), mah: 1500, solar: false, wifi: true, ant: 'ext', tx: 0,
     pop: 0,
     note: L('Pager with a QWERTY keyboard, wide screen and GPS.', 'Пейджер с клавиатурой QWERTY, широким экраном и GPS.', 'Пейджер із клавіатурою QWERTY, широким екраном і GPS.'),
     cav: [L('Users report battery life from a few hours to about a day.', 'Пользователи пишут о работе от нескольких часов до суток.', 'Користувачі пишуть про роботу від кількох годин до доби.')] },
@@ -107,13 +111,21 @@ const BOARDS = [
     psu: L('USB-C PD charger that offers 15 V, or 9–19 V DC. On plain 5 V USB the power amplifier stays off.', 'Зарядка USB-C PD с режимом 15 В или 9–19 В DC. От обычных 5 В USB усилитель мощности не включится.', 'Зарядний пристрій USB-C PD з режимом 15 В або 9–19 В DC. Від звичайних 5 В USB підсилювач потужності не ввімкнеться.'),
     note: L('Base station with a 35 dBm amplifier and receive LNA.', 'Базовая станция с усилителем 35 дБм и малошумящим усилителем на приём.', 'Базова станція з підсилювачем 35 дБм і малошумним підсилювачем на прийом.'),
     cav: [L('Discontinued; the Station G3 replaces it. Look for a used G2 or the G3.', 'Снята с производства, ей на смену пришла Station G3. Ищите б/у G2 или G3.', 'Знята з виробництва, їй на зміну прийшла Station G3. Шукайте вживану G2 або G3.'), L('No 433 MHz version.', 'Версии на 433 МГц нет.', 'Версії на 433 МГц немає.')] },
+  { id: 'stationg3', name: 'Station G3', kind: 'ready', flash: 'Station G3', mcu: 'ESP32-S3', lp: false, chip: 'SX1262 + PA and LNA',
+    bands: ['hf'], ver: HF('the only version, 850–930 MHz', 'единственная версия, 850–930 МГц', 'єдина версія, 850–930 МГц'),
+    gps: 'opt', gpsAdd: L('A Grove GPS module for its GPS socket.', 'GPS-модуль Grove в его разъём GPS.', 'GPS-модуль Grove у його роз’єм GPS.'), screen: 'oled', kbd: false, batt: 'no', battNote: L('USB-C PD 15 V or 9–19 V DC, 25 W or more', 'USB-C PD 15 В или 9–19 В DC, от 25 Вт', 'USB-C PD 15 В або 9–19 В DC, від 25 Вт'), solar: false, wifi: true, ant: 'sma', conn: L('SMA', 'SMA', 'SMA'), tx: 31, txText: L('about 31 dBm at the default PA level, more with the PA jumpers', 'около 31 дБм на уровне PA по умолчанию, больше — перемычками PA', 'близько 31 дБм на рівні PA за замовчуванням, більше — перемичками PA'),
+    baseSt: true, fixed: true, pop: 0,
+    psu: L('25 W or more: a USB-C PD charger that offers 15 V, or 9–19 V DC into the DC5521 jack. Never above 19 V.', 'От 25 Вт: зарядка USB-C PD с режимом 15 В или 9–19 В DC в разъём DC5521. Не выше 19 В.', 'Від 25 Вт: зарядний пристрій USB-C PD з режимом 15 В або 9–19 В DC у роз’єм DC5521. Не вище 19 В.'),
+    cable: L('A USB-C data cable into the processor board\'s USB-C, for flashing; that port carries data only, power goes into the main board.', 'Кабель USB-C с передачей данных в разъём USB-C платы процессора, для прошивки; этот разъём только для данных, питание подаётся на основную плату.', 'Кабель USB-C з передаванням даних у роз’єм USB-C плати процесора, для прошивки; цей роз’єм лише для даних, живлення подається на основну плату.'),
+    note: L('Base station with a power amplifier and a receive LNA with gain control; the successor to the Station G2.', 'Базовая станция с усилителем мощности и малошумящим усилителем на приём с регулировкой усиления; преемница Station G2.', 'Базова станція з підсилювачем потужності та малошумним підсилювачем на прийом із регулюванням підсилення; наступниця Station G2.'),
+    cav: [L('No 433 MHz version.', 'Версии на 433 МГц нет.', 'Версії на 433 МГц немає.')] },
   { id: 'heltecv3', name: 'Heltec V3', kind: 'dev', flash: 'Heltec V3', mcu: 'ESP32-S3', lp: false, chip: 'SX1262',
     bands: ['lf', 'cn', 'hf'], ver: { lf: L('433 MHz', '433 МГц', '433 МГц'), cn: L('470–510 MHz', '470–510 МГц', '470–510 МГц'), hf: L('863–870 MHz or 902–928 MHz, matching your region', '863–870 или 902–928 МГц, под ваш регион', '863–870 або 902–928 МГц, залежно від регіону') },
     gps: 'no', screen: 'oled', kbd: false, batt: 'jst', battNote: L('LiPo plug SH 1.25 mm, charger on board', 'разъём LiPo SH 1,25 мм, зарядка на плате', 'роз’єм LiPo SH 1,25 мм, заряджання на платі'), plug: L('Plug: 2-pin SH 1.25 mm.', 'Разъём: 2-контактный SH 1,25 мм.', 'Роз’єм: 2-контактний SH 1,25 мм.'), solar: false, wifi: true, ant: 'ufl', conn: L('U.FL (IPEX)', 'U.FL (IPEX)', 'U.FL (IPEX)'), tx: 21,
     pop: 1, incl: L('Antenna included.', 'Антенна в комплекте.', 'Антена в комплекті.'),
     note: L('The cheap classic: OLED, Wi-Fi and Bluetooth, no GPS.', 'Дешёвая классика: OLED, Wi-Fi и Bluetooth, без GPS.', 'Дешева класика: OLED, Wi-Fi і Bluetooth, без GPS.'),
     cav: [L('Needs a steady 5 V supply of at least 600 mA, or it may reboot on transmit.', 'Нужно стабильное питание 5 В от 600 мА, иначе может перезагружаться при передаче.', 'Потрібне стабільне живлення 5 В від 600 мА, інакше може перезавантажуватися під час передавання.'), L('May not charge from a USB-C to USB-C cable.', 'Может не заряжаться от кабеля USB-C — USB-C.', 'Може не заряджатися від кабелю USB-C — USB-C.')] },
-  { id: 'heltecv4', name: 'Heltec V4', kind: 'dev', flash: 'Heltec V4 (R2 chip) or Heltec V4 R8 (R8 chip)', mcu: 'ESP32-S3', lp: false, chip: 'SX1262 + PA',
+  { id: 'heltecv4', name: 'Heltec V4', kind: 'dev', flash: ['Heltec V4', 'Heltec V4 R8'], flashNote: L('the first for the R2 chip, the second for the R8 chip', 'первое для чипа R2, второе для чипа R8', 'перше для чипа R2, друге для чипа R8'), mcu: 'ESP32-S3', lp: false, chip: 'SX1262 + PA',
     bands: ['lf', 'cn', 'hf'], ver: { lf: L('433–510 MHz low-power version (R2 only)', 'маломощная версия 433–510 МГц (только R2)', 'малопотужна версія 433–510 МГц (лише R2)'), cn: L('433–510 MHz low-power version (R2 only)', 'маломощная версия 433–510 МГц (только R2)', 'малопотужна версія 433–510 МГц (лише R2)'), hf: L('863–928 MHz high-power version, up to 28 dBm', 'мощная версия 863–928 МГц, до 28 дБм', 'потужна версія 863–928 МГц, до 28 дБм') },
     gps: 'opt', gpsAdd: L('Heltec L76K GPS module for the board\'s 8-pin SH 1.25 GPS socket.', 'GPS-модуль Heltec L76K в 8-контактный разъём SH 1,25 на плате.', 'GPS-модуль Heltec L76K у 8-контактний роз’єм SH 1,25 на платі.'), screen: 'oled', kbd: false, batt: 'jst', battNote: L('LiPo plug SH 1.25 mm, solar input', 'разъём LiPo SH 1,25 мм, солнечный вход', 'роз’єм LiPo SH 1,25 мм, сонячний вхід'), plug: L('Plug: 2-pin SH 1.25 mm.', 'Разъём: 2-контактный SH 1,25 мм.', 'Роз’єм: 2-контактний SH 1,25 мм.'), solar: true, solarIn: L('Into the board\'s 2-pin SH 1.25 solar socket. Heltec does not state the input voltage; ask the seller before connecting a panel.', 'В 2-контактный солнечный разъём SH 1,25 на плате. Heltec не указывает входное напряжение; уточните у продавца до подключения панели.', 'У 2-контактний сонячний роз’єм SH 1,25 на платі. Heltec не вказує вхідну напругу; уточніть у продавця до підключення панелі.'), wifi: true, ant: 'ufl', conn: L('U.FL (IPEX)', 'U.FL (IPEX)', 'U.FL (IPEX)'), tx: 28,
     pop: 1, incl: L('Antenna included.', 'Антенна в комплекте.', 'Антена в комплекті.'),
@@ -125,6 +137,12 @@ const BOARDS = [
     pop: -1, gone: true, incl: L('LoRa antenna included.', 'LoRa-антенна в комплекте.', 'LoRa-антена в комплекті.'),
     note: L('Board with GPS and a small colour screen.', 'Плата с GPS и маленьким цветным экраном.', 'Плата з GPS і маленьким кольоровим екраном.'),
     cav: [L('Phased out: Heltec now sells the Tracker V2, which has its own firmware build.', 'Снята с производства: Heltec продаёт Tracker V2, у неё своя сборка прошивки.', 'Знята з виробництва: Heltec продає Tracker V2, у неї своя збірка прошивки.'), L('No 433 MHz version.', 'Версии на 433 МГц нет.', 'Версії на 433 МГц немає.')] },
+  { id: 'trackerv2', name: 'Heltec Wireless Tracker V2', kind: 'dev', flash: 'Heltec Wireless Tracker V2', mcu: 'ESP32-S3', lp: false, chip: 'SX1262 + PA',
+    bands: ['hf'], ver: HF('863–870 MHz or 902–928 MHz, matching your region', '863–870 или 902–928 МГц, под ваш регион', '863–870 або 902–928 МГц, залежно від регіону'),
+    gps: 'in', screen: 'tft', kbd: false, batt: 'jst', battNote: L('LiPo plug SH 1.25 mm', 'разъём LiPo SH 1,25 мм', 'роз’єм LiPo SH 1,25 мм'), plug: L('Plug: 2-pin SH 1.25 mm; the mating plug is in the box.', 'Разъём: 2-контактный SH 1,25 мм; ответная часть в комплекте.', 'Роз’єм: 2-контактний SH 1,25 мм; відповідна частина в комплекті.'), solar: false, wifi: true, ant: 'ufl', conn: L('U.FL (IPEX)', 'U.FL (IPEX)', 'U.FL (IPEX)'), tx: 28,
+    pop: 1, incl: L('Spring LoRa antenna included.', 'Пружинная LoRa-антенна в комплекте.', 'Пружинна LoRa-антена в комплекті.'),
+    note: L('Board with GPS, a small colour screen and up to 28 dBm; the successor to the Tracker V1.1.', 'Плата с GPS, маленьким цветным экраном и мощностью до 28 дБм; преемница Tracker V1.1.', 'Плата з GPS, маленьким кольоровим екраном і потужністю до 28 дБм; наступниця Tracker V1.1.'),
+    cav: [L('No 433 MHz version.', 'Версии на 433 МГц нет.', 'Версії на 433 МГц немає.'), L('Flash the "Heltec Wireless Tracker V2" build: the V1.1 firmware is not for this board.', 'Прошивайте сборку «Heltec Wireless Tracker V2»: прошивка V1.1 для этой платы не годится.', 'Прошивайте збірку «Heltec Wireless Tracker V2»: прошивка V1.1 для цієї плати не годиться.')] },
   { id: 't114', name: 'Heltec Mesh Node T114', kind: 'dev', flash: 'Heltec Mesh Node T114', mcu: 'nRF52840', lp: true, chip: 'SX1262',
     bands: ['lf', 'cn', 'hf'], ver: { lf: L('433 MHz', '433 МГц', '433 МГц'), cn: L('470–510 MHz', '470–510 МГц', '470–510 МГц'), hf: L('863–870 MHz or 902–928 MHz, matching your region', '863–870 или 902–928 МГц, под ваш регион', '863–870 або 902–928 МГц, залежно від регіону') },
     gps: 'opt', gpsAdd: L('Heltec L76K GPS module for the 8-pin 1.25 mm socket.', 'GPS-модуль Heltec L76K в 8-контактный разъём 1,25 мм.', 'GPS-модуль Heltec L76K у 8-контактний роз’єм 1,25 мм.'), screen: 'tft', kbd: false, batt: 'jst', battNote: L('LiPo plug SH 1.25 mm, solar input 5 V', 'разъём LiPo SH 1,25 мм, солнечный вход 5 В', 'роз’єм LiPo SH 1,25 мм, сонячний вхід 5 В'), plug: L('Plug: 2-pin SH 1.25 mm.', 'Разъём: 2-контактный SH 1,25 мм.', 'Роз’єм: 2-контактний SH 1,25 мм.'), solar: true, solarIn: L('Into the 2-pin SH 1.25 solar socket: 5–6.5 V, about 5 V recommended.', 'В 2-контактный солнечный разъём SH 1,25: 5–6,5 В, рекомендуется около 5 В.', 'У 2-контактний сонячний роз’єм SH 1,25: 5–6,5 В, рекомендовано близько 5 В.'), wifi: false, ant: 'ufl', conn: L('U.FL (IPEX)', 'U.FL (IPEX)', 'U.FL (IPEX)'), tx: 21,
@@ -162,6 +180,7 @@ const BOARDS = [
     note: L('Low-power board with GPS, OLED and a solar input.', 'Экономичная плата с GPS, OLED и солнечным входом.', 'Економна плата з GPS, OLED і сонячним входом.'),
     cav: [L('No 433 MHz version.', 'Версии на 433 МГц нет.', 'Версії на 433 МГц немає.'), L('An E-ink version and a cased Pro version with a 2000 mAh battery also exist.', 'Есть также версия с e-ink и версия Pro в корпусе с аккумулятором 2000 мА·ч.', 'Є також версія з e-ink і версія Pro в корпусі з акумулятором 2000 мА·год.')] },
   { id: 'promicro', name: 'Pro Micro nRF52840 + Ebyte E22', kind: 'diy', wire: 'promicro', flash: 'NRF52 Pro-micro DIY', mcu: 'nRF52840', lp: true, chip: 'SX1262 / SX1268 (E22)',
+    boot: L('Most Pro Micro clones have no reset button: short RST to GND twice quickly (tweezers or a wire), and the board appears as a USB drive; copy the .uf2 file the flasher gives you onto it.', 'У большинства клонов Pro Micro нет кнопки reset: дважды быстро замкните RST на GND (пинцетом или проводом), плата появится как USB-диск; скопируйте на неё .uf2-файл из флешера.', 'У більшості клонів Pro Micro немає кнопки reset: двічі швидко замкніть RST на GND (пінцетом або проводом), плата з’явиться як USB-диск; скопіюйте на неї .uf2-файл із флешера.'),
     bands: ['lf', 'hf'], ver: { lf: L('E22-400M30S module (SX1268, 410–493 MHz)', 'модуль E22-400M30S (SX1268, 410–493 МГц)', 'з модулем E22-400M30S (SX1268, 410–493 МГц)'), hf: L('E22-900M22S or E22-900M30S module (SX1262, 850–930 MHz)', 'модуль E22-900M22S или E22-900M30S (SX1262, 850–930 МГц)', 'з модулем E22-900M22S або E22-900M30S (SX1262, 850–930 МГц)') },
     module: { lf: L('Ebyte E22-400M30S: SX1268, 410–493 MHz, 1 W, 2.5–5.5 V, 600–700 mA on transmit.', 'Ebyte E22-400M30S: SX1268, 410–493 МГц, 1 Вт, 2,5–5,5 В, 600–700 мА на передаче.', 'Ebyte E22-400M30S: SX1268, 410–493 МГц, 1 Вт, 2,5–5,5 В, 600–700 мА під час передавання.'), hf: L('Ebyte E22-900M22S (22 dBm, 3.3 V, about 120 mA on transmit) for a pocket node, or E22-900M30S (1 W, 2.5–5.5 V, 600–700 mA) for a fixed one.', 'Ebyte E22-900M22S (22 дБм, 3,3 В, около 120 мА на передаче) для носимого узла или E22-900M30S (1 Вт, 2,5–5,5 В, 600–700 мА) для стационарного.', 'Ebyte E22-900M22S (22 дБм, 3,3 В, близько 120 мА під час передавання) для носимого вузла або E22-900M30S (1 Вт, 2,5–5,5 В, 600–700 мА) для стаціонарного.') },
     gps: 'opt', gpsAdd: L('Any 3.3 V UART GPS module, for example one based on L76K.', 'Любой GPS-модуль с UART на 3,3 В, например на L76K.', 'Будь-який GPS-модуль з UART на 3,3 В, наприклад на L76K.'), screen: 'opt', screenAdd: L('0.96″ SSD1306 or 1.3″ SH1106 I2C OLED.', 'I2C OLED 0,96″ SSD1306 или 1,3″ SH1106.', 'I2C OLED 0,96″ SSD1306 або 1,3″ SH1106.'), kbd: false, batt: 'pads', battNote: L('LiPo on the board\'s battery pads', 'LiPo на контакты аккумулятора платы', 'LiPo на контакти акумулятора плати'), plug: L('Solder to the board\'s battery pads; clones differ, check yours.', 'Припаять к контактам аккумулятора; клоны отличаются, проверьте свою плату.', 'Припаяти до контактів акумулятора; клони відрізняються, перевірте свою плату.'), solar: false, wifi: false, ant: 'sma', conn: L('as on the module, usually U.FL or SMA', 'как у модуля, обычно U.FL или SMA', 'як у модуля, зазвичай U.FL або SMA'), tx: 30, txText: L('22 or 30 dBm, by module', '22 или 30 дБм, по модулю', '22 або 30 дБм, залежно від модуля'),
@@ -174,7 +193,7 @@ const BOARDS = [
     module: { lf: L('Ebyte E22-400M30S: SX1268, 410–493 MHz, 1 W, 2.5–5.5 V, 600–700 mA on transmit.', 'Ebyte E22-400M30S: SX1268, 410–493 МГц, 1 Вт, 2,5–5,5 В, 600–700 мА на передаче.', 'Ebyte E22-400M30S: SX1268, 410–493 МГц, 1 Вт, 2,5–5,5 В, 600–700 мА під час передавання.'), hf: L('Ebyte E22-900M30S: SX1262, 850–930 MHz, 1 W, 2.5–5.5 V, 600–700 mA on transmit.', 'Ebyte E22-900M30S: SX1262, 850–930 МГц, 1 Вт, 2,5–5,5 В, 600–700 мА на передаче.', 'Ebyte E22-900M30S: SX1262, 850–930 МГц, 1 Вт, 2,5–5,5 В, 600–700 мА під час передавання.') },
     gps: 'opt', gpsAdd: L('UART GPS module on GPIO 16/17, enable on GPIO 15.', 'GPS-модуль по UART на GPIO 16/17, включение на GPIO 15.', 'GPS-модуль через UART на GPIO 16/17, увімкнення на GPIO 15.'), screen: 'opt', screenAdd: L('I2C OLED on SDA 8 / SCL 18.', 'I2C OLED на SDA 8 / SCL 18.', 'I2C OLED на виводах SDA 8 / SCL 18.'), kbd: false, batt: 'no', battNote: L('5 V USB or your own supply', '5 В USB или своё питание', '5 В USB або власне живлення'), solar: false, wifi: true, ant: 'sma', conn: L('as on the module, usually U.FL or SMA', 'как у модуля, обычно U.FL или SMA', 'як у модуля, зазвичай U.FL або SMA'), tx: 30,
     psu: L('5 V, 2 A. Feed the module from 5 V: it takes 2.5–5.5 V and draws 600–700 mA on transmit.', '5 В, 2 А. Модуль питайте от 5 В: он принимает 2,5–5,5 В и берёт 600–700 мА на передаче.', '5 В, 2 А. Модуль підключайте до 5 В: він приймає 2,5–5,5 В і бере 600–700 мА під час передавання.'),
-    pop: -1, baseSt: true, badFam: { lf: L('Avoid for 433 MHz for now: current firmware starts the E22-400M30S (SX1268) without its TCXO, and it fails with error −707. A fix is in review: meshtastic/firmware#12658.', 'Для 433 МГц пока не берите: текущая прошивка запускает E22-400M30S (SX1268) без TCXO, и он падает с ошибкой −707. Исправление на рассмотрении: meshtastic/firmware#12658.', 'Для 433 МГц поки не беріть: поточна прошивка запускає E22-400M30S (SX1268) без TCXO, і він падає з помилкою −707. Виправлення на розгляді: meshtastic/firmware#12658.') },
+    pop: -1, baseSt: true, flags: { lf: ['-D TCXO_OPTIONAL', L('The flag makes the firmware start the E22-400M30S (SX1268) with its TCXO; without it the radio does not start (meshtastic/firmware#12657).', 'С этим флагом прошивка запускает E22-400M30S (SX1268) с его TCXO; без него радио не запускается (meshtastic/firmware#12657).', 'З цим прапорцем прошивка запускає E22-400M30S (SX1268) з його TCXO; без нього радіо не запускається (meshtastic/firmware#12657).')] },
     wiring: L('NSS 14, SCK 21, MOSI 38, MISO 39, NRST 40, BUSY 41, DIO1 42, RXEN 10; on the E22 link TXEN to DIO2.', 'NSS 14, SCK 21, MOSI 38, MISO 39, NRST 40, BUSY 41, DIO1 42, RXEN 10; на E22 соедините TXEN с DIO2.', 'NSS 14, SCK 21, MOSI 38, MISO 39, NRST 40, BUSY 41, DIO1 42, RXEN 10; на E22 з’єднайте TXEN з DIO2.'),
     note: L('Mains-powered DIY station with a 1 W Ebyte module and Wi-Fi.', 'Самодельная станция от сети: модуль Ebyte на 1 Вт и Wi-Fi.', 'Саморобна станція з живленням від мережі: модуль Ebyte на 1 Вт і Wi-Fi.'),
     cav: [L('The antenna gets about 8 dB more than the TX power setting. Set TX power to your region\'s limit minus 8 dB.', 'На антенну уходит примерно на 8 дБ больше, чем выставлено в настройке. Ставьте мощность на 8 дБ ниже лимита региона.', 'На антену йде приблизно на 8 дБ більше, ніж виставлено в налаштуванні. Ставте потужність на 8 дБ нижче за ліміт регіону.')] },
@@ -212,6 +231,8 @@ const UI = {
   q4: { en: 'Must have', ru: 'Обязательно', uk: 'Обов’язково' },
   partsH: { en: 'Parts list', ru: 'Список деталей', uk: 'Список деталей' },
   copy: { en: 'Copy list', ru: 'Скопировать список', uk: 'Скопіювати список' },
+  qL: { en: 'Search boards', ru: 'Поиск по платам', uk: 'Пошук за платами' },
+  fbL: { en: 'Parts list', ru: 'Список деталей', uk: 'Список деталей' },
   copied: { en: 'Copied', ru: 'Скопировано', uk: 'Скопійовано' },
   copyFail: { en: 'Select the text below and copy it', ru: 'Выделите текст ниже и скопируйте', uk: 'Виділіть текст нижче й скопіюйте' },
   powH: { en: 'Solar and battery', ru: 'Солнце и аккумулятор', uk: 'Сонце й акумулятор' },
@@ -226,9 +247,9 @@ const UI = {
   foot1: { en: 'Unofficial community tool, not affiliated with or endorsed by Meshtastic LLC or any maker listed. Meshtastic® is a registered trademark of Meshtastic LLC.', ru: 'Неофициальный инструмент сообщества, не связан с Meshtastic LLC и производителями из списка. Meshtastic® — зарегистрированный товарный знак Meshtastic LLC.', uk: 'Неофіційний інструмент спільноти, не пов’язаний з Meshtastic LLC і виробниками зі списку. Meshtastic® — зареєстрована торговельна марка Meshtastic LLC.' },
   foot2: { en: 'Region limits are taken from the firmware region table (src/mesh/RadioInterface.cpp) as of December 2026. Laws differ by country and change: the region setting does not make a power level or band legal where you are.', ru: 'Ограничения регионов взяты из таблицы регионов прошивки (src/mesh/RadioInterface.cpp) на декабрь 2026 года. Законы в разных странах разные и меняются: выбор региона в прошивке не делает мощность или диапазон законными там, где вы находитесь.', uk: 'Обмеження регіонів узято з таблиці регіонів прошивки (src/mesh/RadioInterface.cpp) станом на грудень 2026 року. Закони в різних країнах різні й змінюються: вибір регіону в прошивці не робить потужність чи діапазон законними там, де ви перебуваєте.' },
   src: { en: 'Source code and corrections on GitHub', ru: 'Исходный код и исправления на GitHub', uk: 'Вихідний код і виправлення на GitHub' },
-  doc: { en: 'Node will not start? Boot log doctor', ru: 'Узел не запускается? Boot log doctor', uk: 'Вузол не запускається? Boot log doctor' },
+  doc: { en: 'Node will not start? Boot log doctor', ru: 'Узел не запускается? Разбор лога загрузки', uk: 'Вузол не запускається? Розбір журналу завантаження' },
   docs: { en: 'Official device list', ru: 'Официальный список устройств', uk: 'Офіційний список пристроїв' },
-  regionInfo: { en: (r) => `<b>${r[1]}–${r[2]} MHz</b> · up to <b>${r[4]} dBm</b>${r[3] < 100 ? ` · transmit at most <b>${r[3]}%</b> of the time` : ''} · buy the <b>${T(FAM[r[5]])}</b> version`, ru: (r) => `<b>${String(r[1]).replace('.', ',')}–${String(r[2]).replace('.', ',')} МГц</b> · до <b>${r[4]} дБм</b>${r[3] < 100 ? ` · передача не больше <b>${r[3]}%</b> времени` : ''} · берите версию <b>${T(FAM[r[5]])}</b>`, uk: (r) => `<b>${String(r[1]).replace('.', ',')}–${String(r[2]).replace('.', ',')} МГц</b> · до <b>${r[4]} дБм</b>${r[3] < 100 ? ` · передача не більше <b>${r[3]}%</b> часу` : ''} · беріть версію <b>${T(FAM[r[5]])}</b>` },
+  regionInfo: { en: (r) => `<b>${r[1]}–${r[2]} MHz</b> · up to <b>${r[4]} dBm</b>${r[3] < 100 ? ` · transmit at most <b>${r[3]}%</b> of the time` : ''} · buy the <b>${T(FAM[r[5]])}</b> version`, ru: (r) => `<b>${String(r[1]).replace('.', ',')}–${String(r[2]).replace('.', ',')} МГц</b> · до <b>${r[4]} дБм</b>${r[3] < 100 ? ` · передача не больше <b>${String(r[3]).replace('.', ',')}%</b> времени` : ''} · берите версию <b>${T(FAM[r[5]])}</b>`, uk: (r) => `<b>${String(r[1]).replace('.', ',')}–${String(r[2]).replace('.', ',')} МГц</b> · до <b>${r[4]} дБм</b>${r[3] < 100 ? ` · передача не більше <b>${String(r[3]).replace('.', ',')}%</b> часу` : ''} · беріть версію <b>${T(FAM[r[5]])}</b>` },
   best: { en: 'Best fit', ru: 'Лучше всего подходит', uk: 'Найкраще підходить' },
   yourPick: { en: 'Your pick', ru: 'Ваш выбор', uk: 'Ваш вибір' },
   f_buy: { en: 'Buy this version', ru: 'Какую версию брать', uk: 'Яку версію брати' },
@@ -244,6 +265,11 @@ const UI = {
   altH: { en: 'Also fits', ru: 'Тоже подойдут', uk: 'Також підійдуть' },
   use: { en: 'Use this', ru: 'Выбрать', uk: 'Вибрати' },
   backTop: { en: 'Back to the best fit', ru: 'Вернуть лучший вариант', uk: 'Повернути найкращий варіант' },
+  weakReady: { en: 'No ready device fits this', ru: 'Готового устройства под это нет', uk: 'Готового пристрою під це немає' },
+  weak: { en: 'No board in the list fits this well', ru: 'Ни одна плата из списка для этого толком не подходит', uk: 'Жодна плата зі списку для цього як слід не підходить' },
+  weakLede: { en: (n) => `The closest one, ${n}, is made for other uses, so it is not suggested here.`, ru: (n) => `Ближайший вариант, ${n}, сделан для другого, и конструктор его не предлагает.`, uk: (n) => `Найближчий варіант, ${n}, зроблено для іншого, і конструктор його не пропонує.` },
+  weakTry: { en: (b, n) => `${b} fits better: the planner suggests ${n}.`, ru: (b, n) => `Лучше подойдёт вариант «${b}»: конструктор предлагает ${n}.`, uk: (b, n) => `Краще підійде варіант «${b}»: конструктор пропонує ${n}.` },
+  weakShow: { en: (b) => `Show ${b}`, ru: (b) => `Показать «${b}»`, uk: (b) => `Показати «${b}»` },
   none: { en: 'Nothing in this list fits all of your choices.', ru: 'Ни одна плата из списка не подходит под все условия.', uk: 'Жодна плата зі списку не відповідає всім умовам.' },
   noneWhy: { en: 'What ruled boards out:', ru: 'Что отсеяло платы:', uk: 'Що відсіяло плати:' },
   th: { en: ['Board', 'Type', 'Radio · CPU', 'Bands', 'GPS', 'Screen', 'Power', 'Flasher name', 'For your choices'], ru: ['Плата', 'Тип', 'Радио · CPU', 'Диапазоны', 'GPS', 'Экран', 'Питание', 'Имя во флешере', 'Под ваш выбор'], uk: ['Плата', 'Тип', 'Радіо · CPU', 'Діапазони', 'GPS', 'Екран', 'Живлення', 'Назва у флешері', 'Під ваш вибір'] },
@@ -253,6 +279,7 @@ const UI = {
   topPick: { en: 'Best fit', ru: 'Лучший вариант', uk: 'Найкращий варіант' },
   alt: { en: 'Also fits', ru: 'Подходит', uk: 'Підходить' },
   fits: { en: 'Fits', ru: 'Подходит', uk: 'Підходить' },
+  poor: { en: 'Poor fit', ru: 'Плохо подходит', uk: 'Погано підходить' },
   out: {
     band: { en: (f) => `No ${T(FAM[f])} version`, ru: (f) => `Нет версии ${T(FAM[f])}`, uk: (f) => `Немає версії ${T(FAM[f])}` },
     build: { en: () => 'Other build type', ru: () => 'Другой способ сборки', uk: () => 'Інший спосіб збирання' },
@@ -269,16 +296,21 @@ const UI = {
     panel: { en: 'Solar panel', ru: 'Солнечная панель', uk: 'Сонячна панель' },
     day: { en: 'Used per day', ru: 'Расход в сутки', uk: 'Витрата за добу' },
     life: { en: (d) => `A 3000 mAh battery alone lasts about ${d} at this current.`, ru: (d) => `Одного аккумулятора на 3000 мА·ч хватит примерно на ${d} при таком токе.`, uk: (d) => `Одного акумулятора на 3000 мА·год вистачить приблизно на ${d} за такого струму.` },
+    charge: { en: (n, m, d) => `The ${n}'s built-in ${m} mAh battery lasts about ${d} per charge at this current.`, ru: (n, m, d) => `Встроенного аккумулятора ${n} на ${m} мА·ч хватает примерно на ${d} на одной зарядке при таком токе.`, uk: (n, m, d) => `Вбудованого акумулятора ${n} на ${m} мА·год вистачає приблизно на ${d} на одному заряді за такого струму.` },
+    assumeBatt: { en: 'Assumes 80% of the battery\'s capacity is usable in cold weather.', ru: 'Расчёт исходит из того, что на холоде используется 80% ёмкости аккумулятора.', uk: 'Розрахунок виходить з того, що на холоді використовується 80% ємності акумулятора.' },
+    bad: { en: (a, b, whole) => whole ? `Type a whole number from ${a} to ${b}.` : `Type a number from ${a} to ${b}.`, ru: (a, b, whole) => whole ? `Введите целое число от ${a} до ${b}.` : `Введите число от ${a} до ${b}.`, uk: (a, b, whole) => whole ? `Введіть ціле число від ${a} до ${b}.` : `Введіть число від ${a} до ${b}.` },
     days: { en: (n) => n >= 2 ? `${Math.round(n)} days` : `${Math.round(n * 24)} hours`, ru: (n) => n >= 2 ? `${Math.round(n)} сут.` : `${Math.round(n * 24)} ч`, uk: (n) => n >= 2 ? `${Math.round(n)} доб.` : `${Math.round(n * 24)} год` },
-    assume: { en: 'Assumes a 3.7 V Li-ion battery, 80% of its capacity usable in cold weather, and 60% of the panel\'s rated power reaching the battery. Mount the panel facing the midday sun and steeper in winter.', ru: 'Расчёт для Li-ion 3,7 В, на холоде используется 80% ёмкости, до аккумулятора доходит 60% номинальной мощности панели. Панель ставьте на полуденное солнце, зимой круче.', uk: 'Розрахунок для Li-ion 3,7 В, на холоді використовується 80% ємності, до акумулятора доходить 60% номінальної потужності панелі. Панель ставте на полуденне сонце, узимку крутіше.' },
+    assume: { en: 'Assumes a 3.7 V Li-ion battery, 80% of its capacity usable in cold weather, and 60% of the panel\'s rated power reaching the battery. The panel covers each day\'s use and also refills what the sunless days took within three days. Mount the panel facing the midday sun and steeper in winter.', ru: 'Расчёт для Li-ion 3,7 В, на холоде используется 80% ёмкости, до аккумулятора доходит 60% номинальной мощности панели. Панель покрывает суточный расход и за три дня возвращает то, что ушло за дни без солнца. Панель ставьте на полуденное солнце, зимой круче.', uk: 'Розрахунок для Li-ion 3,7 В, на холоді використовується 80% ємності, до акумулятора доходить 60% номінальної потужності панелі. Панель покриває добову витрату й за три дні повертає те, що пішло за дні без сонця. Панель ставте на полуденне сонце, узимку крутіше.' },
+    sunSrc: { en: 'Sun hours for your site: in <a href="https://re.jrc.ec.europa.eu/pvg_tools/en/">PVGIS</a> open Monthly data and pick the irradiation on a plane at your panel\'s angle, then divide the worst month\'s kWh/m² by its number of days. Near Kyiv in December it comes to about 1 h for a tilted panel.', ru: 'Часы солнца для своего места: в <a href="https://re.jrc.ec.europa.eu/pvg_tools/en/">PVGIS</a> откройте Monthly data, выберите данные для плоскости под углом вашей панели и разделите кВт·ч/м² худшего месяца на число его дней. Под Киевом в декабре выходит около 1 ч для наклонённой панели.', uk: 'Години сонця для свого місця: у <a href="https://re.jrc.ec.europa.eu/pvg_tools/en/">PVGIS</a> відкрийте Monthly data, виберіть дані для площини під кутом вашої панелі й поділіть кВт·год/м² найгіршого місяця на кількість його днів. Під Києвом у грудні виходить близько 1 год для нахиленої панелі.' },
+    small: { en: (n, m, need) => `The ${n}'s built-in battery is ${m} mAh, less than the ${need} mAh above. Cut the current (power saving, screen off), plan for fewer days without sun, or pick a board that takes a bigger battery.`, ru: (n, m, need) => `Встроенный аккумулятор ${n} — ${m} мА·ч, меньше нужных ${need} мА·ч. Снизьте ток (энергосбережение, экран выключен), рассчитывайте на меньше дней без солнца или возьмите плату под аккумулятор побольше.`, uk: (n, m, need) => `Вбудований акумулятор ${n} — ${m} мА·год, менше за потрібні ${need} мА·год. Зменште струм (енергозбереження, екран вимкнено), розраховуйте на менше днів без сонця або візьміть плату під більший акумулятор.` },
     lowNote: { en: (m) => `Starting guess for an nRF52840 board without a screen: ${m} mA. Not a measurement.`, ru: (m) => `Стартовая оценка для платы на nRF52840 без экрана: ${m} мА. Это не замер.`, uk: (m) => `Стартова оцінка для плати на nRF52840 без екрана: ${m} мА. Це не вимірювання.` },
     hiNote: { en: (m) => `Starting guess for an ESP32 board: ${m} mA. ESP32 boards draw several times more than nRF52840 boards. Not a measurement.`, ru: (m) => `Стартовая оценка для платы на ESP32: ${m} мА. Платы на ESP32 потребляют в разы больше, чем на nRF52840. Это не замер.`, uk: (m) => `Стартова оцінка для плати на ESP32: ${m} мА. Плати на ESP32 споживають у рази більше, ніж на nRF52840. Це не вимірювання.` },
   },
 };
 
 // ---- state ----
-const DEF = { r: 'EU_868', u: 'pocket', b: 'ready', m: [] };
-let S = { ...DEF, pick: null, ma: null, sun: 2, days: 3 };
+const DEF = { r: 'EU_433', u: 'pocket', b: 'ready', m: [] };
+let S = { ...DEF, pick: null, ma: null, sun: 1, days: 3 };
 function load() {
   const h = new URLSearchParams(location.hash.slice(1));
   let saved = {};
@@ -294,15 +326,19 @@ function save() {
   try { localStorage.setItem('mnp-state', JSON.stringify(st)); } catch (e) {}
   const h = `r=${S.r}&u=${S.u}&b=${S.b}${S.m.length ? '&m=' + S.m.join(',') : ''}`;
   history.replaceState(null, '', '#' + h);
+  // The jump link scrolls by script; its href carries the settings too, so opening or copying it keeps the plan (#out would drop it).
+  $('#jump').href = '#' + h;
 }
 const region = () => REGIONS.find(r => r[0] === S.r);
 
 // ---- scoring ----
-function judge(b) {
+// Below this score a board is a poor match for the use: the planner says so instead of calling it the best fit.
+const MIN_FIT = 2;
+function judge(b, bt = S.b) {
   const fam = region()[5], why = [], out = [];
   if (!b.bands.includes(fam)) out.push(['band', fam]);
-  if (S.b === 'ready' && b.kind !== 'ready') out.push(['build']);
-  if (S.b === 'kit' && b.kind === 'diy') out.push(['build']);
+  if (bt === 'ready' && b.kind !== 'ready') out.push(['build']);
+  if (bt === 'kit' && b.kind === 'diy') out.push(['build']);
   const m = S.m;
   if ((m.includes('gps') || S.u === 'tracker') && b.gps === 'no') out.push(['gps']);
   if (m.includes('screen') && b.screen === 'no') out.push(['screen']);
@@ -317,13 +353,13 @@ function judge(b) {
     case 'standalone': add(b.kbd ? 5 : 0, b.kbd && 'kbd'); add(battIn ? 2 : 0, battIn && 'battIn'); add(b.gps === 'in' ? 1 : 0, b.gps === 'in' && 'gpsIn'); add(b.lp ? 1 : 0, b.lp && 'lp'); break;
     case 'tracker': add(b.gps === 'in' ? 4 : 1, b.gps === 'in' && 'gpsIn'); add(b.lp ? 3 : 0, b.lp && 'lp'); add(battIn ? 2 : 0, battIn && 'battIn'); add(b.small ? 2 : 0, b.small && 'small'); if (b.fixed) s -= 6; if (b.kbd) s -= 2; break;
     case 'home': add(b.wifi ? 3 : 0, b.wifi && 'wifi'); add(b.screen !== 'no' ? 1 : 0, b.screen !== 'no' && 'screen'); add(b.ant === 'sma' ? 2 : b.ant !== 'int' ? 1 : 0, b.ant !== 'int' && 'ext'); if (b.fixed) s -= 2; if (b.kbd) s -= 3; break;
-    case 'solar': add(b.lp ? 5 : -3, b.lp && 'lpSolar'); add(b.solar ? 3 : 0, b.solar && 'solar'); add(b.rugged ? 3 : 0, b.rugged && 'rugged'); add(b.ant !== 'int' ? 1 : 0, b.ant !== 'int' && 'ext'); if (b.kbd) s -= 3; if (!b.solar) s -= b.kind === 'diy' ? 1 : b.fixed ? 2 : 6; break;
+    case 'solar': add(b.lp ? 5 : -3, b.lp && 'lpSolar'); add(b.solar ? 3 : 0, b.solar && 'solar'); add(b.rugged ? 3 : 0, b.rugged && 'rugged'); add(b.ant !== 'int' ? 1 : 0, b.ant !== 'int' && 'ext'); if (b.kbd) s -= 3; if (!b.solar) s -= b.kind === 'diy' ? 1 : b.fixed ? 2 : b.kind === 'ready' ? 9 : 6; break; // a sealed handheld cannot take a panel
     case 'base': add(b.tx >= 27 ? 3 : 0, b.tx >= 27 && 'tx'); add(b.ant === 'sma' || b.ant === 'n' ? 2 : 0, (b.ant === 'sma' || b.ant === 'n') && 'sma'); add(b.wifi ? 2 : 0, b.wifi && 'wifi'); add(b.baseSt ? 3 : 0); if (b.kbd) s -= 2; if (!b.fixed && b.batt === 'in') s -= 2; break;
   }
-  if (S.b === 'kit') s += b.kind === 'dev' ? 4 : 0;
-  if (S.b === 'diy') { if (b.kind === 'diy') add(6, 'diy'); else if (b.kind === 'ready') s -= 3; }
+  if (bt === 'kit') s += b.kind === 'dev' ? 4 : 0;
+  if (bt === 'diy') { if (b.kind === 'diy') add(6, 'diy'); else if (b.kind === 'ready') s -= 3; }
   if (b.badFam?.[fam]) s -= 5;
-  if (b.kind === 'ready' && S.b === 'ready') why.push('ready');
+  if (b.kind === 'ready' && bt === 'ready') why.push('ready');
   if (b.gone) s -= 4;
   return { b, s, why, out };
 }
@@ -391,11 +427,20 @@ function steps(b, r) {
     const href = `../meshtastic-wiring/#b=${b.wire}&m=${r[5] === 'lf' ? 'e22_400m30s' : 'e22_900m30s'}`;
     st.push([L('Wire it', 'Распаяйте', 'Розпаяйте'), L(`Every wire, the E22's TXEN–DIO2 link and the right power rail are on the <a href="${href}">wiring page</a>, with each pin taken from the firmware source.`, `Каждый провод, перемычка TXEN–DIO2 у E22 и правильное питание — на <a href="${href}">странице распайки</a>, каждый вывод взят из исходников прошивки.`, `Кожен провід, перемичка TXEN–DIO2 на E22 і правильне живлення — на <a href="${href}">сторінці розпаювання</a>, кожен вивід узято з вихідного коду прошивки.`)]);
   }
-  if (b.pio) st.push([L('Build the firmware', 'Соберите прошивку', 'Зберіть прошивку'), L(`This target is not in the web flasher. Build and upload <code>${esc(b.flash)}</code> with PlatformIO from the firmware repository.`, `Этой цели нет в веб-флешере. Соберите и залейте <code>${esc(b.flash)}</code> через PlatformIO из репозитория прошивки.`, `Цієї цілі немає у веб-флешері. Зберіть і залийте <code>${esc(b.flash)}</code> через PlatformIO з репозиторію прошивки.`)]);
-  else st.push([L('Flash Meshtastic', 'Прошейте Meshtastic', 'Прошийте Meshtastic'), L(`Open flasher.meshtastic.org in Chrome or Edge, connect over USB and pick <code>${esc(b.flash)}</code>.${b.lp ? ' On nRF52840 boards: double-press reset so the board appears as a USB drive, then copy the .uf2 file the flasher gives you onto it.' : ''}${b.kind === 'ready' ? ' Ready devices usually ship with Meshtastic; update it anyway.' : ''}`, `Откройте flasher.meshtastic.org в Chrome или Edge, подключите по USB и выберите <code>${esc(b.flash)}</code>.${b.lp ? ' На платах с nRF52840: дважды нажмите reset, плата появится как USB-диск, скопируйте на неё .uf2-файл из флешера.' : ''}${b.kind === 'ready' ? ' Готовые устройства обычно уже с Meshtastic, но обновите прошивку.' : ''}`, `Відкрийте flasher.meshtastic.org у Chrome або Edge, підключіть через USB і виберіть <code>${esc(b.flash)}</code>.${b.lp ? ' На платах з nRF52840: двічі натисніть reset, плата з’явиться як USB-диск, скопіюйте на неї .uf2-файл із флешера.' : ''}${b.kind === 'ready' ? ' Готові пристрої зазвичай уже з Meshtastic, але оновіть прошивку.' : ''}`)]);
-  st.push([L('Pair the app', 'Подключите приложение', 'Підключіть застосунок'), L(`Install the Meshtastic app and pair over Bluetooth. ${b.screen === 'no' ? 'This board has no screen, so the PIN is 123456.' : 'The PIN appears on the screen.'}`, `Установите приложение Meshtastic и подключитесь по Bluetooth. ${b.screen === 'no' ? 'Экрана нет, поэтому PIN — 123456.' : 'PIN появится на экране.'}`, `Встановіть застосунок Meshtastic і підключіться через Bluetooth. ${b.screen === 'no' ? 'Екрана немає, тому PIN — 123456.' : 'PIN з’явиться на екрані.'}`)]);
-  st.push([L(`Set the region to ${r[0]}`, `Выставьте регион ${r[0]}`, `Встановіть регіон ${r[0]}`), L('In LoRa settings. Until the region is set the radio does not transmit at all.', 'В настройках LoRa. Пока регион не задан, радио вообще не передаёт.', 'У налаштуваннях LoRa. Доки регіон не задано, радіо взагалі не передає.')]);
-  st.push([L('Keep the preset and channel', 'Оставьте пресет и канал', 'Залиште пресет і канал'), L('LongFast and the default channel, unless your local mesh uses others. Nodes only hear nodes with the same region, preset and channel.', 'LongFast и канал по умолчанию, если местная сеть не использует другие. Узлы слышат только узлы с тем же регионом, пресетом и каналом.', 'LongFast і канал за замовчуванням, якщо місцева мережа не використовує інших. Вузли чують лише вузли з тим самим регіоном, пресетом і каналом.')]);
+  if (b.pio) {
+    const [flag, why] = b.flags?.[r[5]] || [], cmd = `${flag ? `PLATFORMIO_BUILD_FLAGS="${esc(flag)}" ` : ''}pio run -e ${esc(b.flash)} -t upload`; // quotes left as they are, for the copied plain text
+    st.push([L('Build the firmware', 'Соберите прошивку', 'Зберіть прошивку'), L(`This target is not in the web flasher. Build and upload it with PlatformIO from the firmware repository: <code>${cmd}</code>.${why ? ` ${esc(why.en)}` : ''}`, `Этой цели нет в веб-флешере. Соберите и залейте её через PlatformIO из репозитория прошивки: <code>${cmd}</code>.${why ? ` ${esc(why.ru)}` : ''}`, `Цієї цілі немає у веб-флешері. Зберіть і залийте її через PlatformIO з репозиторію прошивки: <code>${cmd}</code>.${why ? ` ${esc(why.uk)}` : ''}`)]);
+  } else {
+    const boot = b.lp ? b.boot || L('On nRF52840 boards: double-press reset so the board appears as a USB drive, then copy the .uf2 file the flasher gives you onto it.', 'На платах с nRF52840: дважды нажмите reset, плата появится как USB-диск, скопируйте на неё .uf2-файл из флешера.', 'На платах з nRF52840: двічі натисніть reset, плата з’явиться як USB-диск, скопіюйте на неї .uf2-файл із флешера.') : null;
+    st.push([L('Flash Meshtastic', 'Прошейте Meshtastic', 'Прошийте Meshtastic'), L(`Open flasher.meshtastic.org in Chrome or Edge, connect over USB and pick ${flashHtml(b, 'en')}.${boot ? ` ${esc(boot.en)}` : ''}${b.kind === 'ready' ? ' Ready devices usually ship with Meshtastic; update it anyway.' : ''}`, `Откройте flasher.meshtastic.org в Chrome или Edge, подключите по USB и выберите ${flashHtml(b, 'ru')}.${boot ? ` ${esc(boot.ru)}` : ''}${b.kind === 'ready' ? ' Готовые устройства обычно уже с Meshtastic, но обновите прошивку.' : ''}`, `Відкрийте flasher.meshtastic.org у Chrome або Edge, підключіть через USB і виберіть ${flashHtml(b, 'uk')}.${boot ? ` ${esc(boot.uk)}` : ''}${b.kind === 'ready' ? ' Готові пристрої зазвичай уже з Meshtastic, але оновіть прошивку.' : ''}`)]);
+  }
+  st.push([L('Pair the app', 'Подключите приложение', 'Підключіть застосунок'), L(`Install the Meshtastic app and pair over Bluetooth. ${b.screen === 'no' ? 'This board has no screen, so the PIN is 123456.' : b.screen === 'opt' ? 'With a screen fitted, the PIN appears on it; without one, it is 123456.' : 'The PIN appears on the screen.'}`, `Установите приложение Meshtastic и подключитесь по Bluetooth. ${b.screen === 'no' ? 'Экрана нет, поэтому PIN — 123456.' : b.screen === 'opt' ? 'Если экран установлен, PIN появится на нём; если нет, PIN — 123456.' : 'PIN появится на экране.'}`, `Встановіть застосунок Meshtastic і підключіться через Bluetooth. ${b.screen === 'no' ? 'Екрана немає, тому PIN — 123456.' : b.screen === 'opt' ? 'Якщо екран встановлено, PIN з’явиться на ньому; якщо ні, PIN — 123456.' : 'PIN з’явиться на екрані.'}`)]);
+  const since = r[8] ? L(` This region needs firmware ${r[8]} or later.`, ` Этот регион есть в прошивке ${r[8]} и новее.`, ` Цей регіон є в прошивці ${r[8]} і новіших.`) : L('', '', '');
+  st.push([L(`Set the region to ${r[0]}`, `Выставьте регион ${r[0]}`, `Встановіть регіон ${r[0]}`), L(`In LoRa settings.${since.en} Until the region is set the radio does not transmit at all.`, `В настройках LoRa.${since.ru} Пока регион не задан, радио вообще не передаёт.`, `У налаштуваннях LoRa.${since.uk} Доки регіон не задано, радіо взагалі не передає.`)]);
+  // LongFast with no slot set: EU_433 slot 4 of 4, 433.875 MHz; UA_433 slot 6 (of 7 in 2.8, of 6 in 2.7), 434.375 MHz
+  const lfAt = r[0] === 'UA_433' ? ['434.375', '434,375'] : ['433.875', '433,875'];
+  if (r[0] === 'EU_433' || r[0] === 'UA_433') st.push([L('Join the national network', 'Подключитесь к общей сети', 'Приєднайтеся до загальної мережі'), L(`In Ukraine, scan the QR code at meshtastic.kyiv.ua/join, or keep LongFast and set Frequency slot = 1 (433.125 MHz) in LoRa settings. With no slot set, LongFast here sits on ${lfAt[0]} MHz and does not hear the national network.`, `В Украине отсканируйте QR-код на meshtastic.kyiv.ua/join или оставьте LongFast и укажите в настройках LoRa «Частотный слот» = 1 (433,125 МГц). Без слота LongFast здесь работает на ${lfAt[1]} МГц и общую сеть не слышит.`, `В Україні відскануйте QR-код на meshtastic.kyiv.ua/join або залиште LongFast і вкажіть у налаштуваннях LoRa «Частотний слот» = 1 (433,125 МГц). Без слота LongFast тут працює на ${lfAt[1]} МГц і загальної мережі не чує.`)]);
+  st.push([L('Keep the preset and channel', 'Оставьте пресет и канал', 'Залиште пресет і канал'), L(`${r[7] || 'LongFast'} and the default channel, unless your local mesh uses others. Nodes only hear nodes with the same region, preset and channel.`, `${r[7] || 'LongFast'} и канал по умолчанию, если местная сеть не использует другие. Узлы слышат только узлы с тем же регионом, пресетом и каналом.`, `${r[7] || 'LongFast'} і канал за замовчуванням, якщо місцева мережа не використовує інших. Вузли чують лише вузли з тим самим регіоном, пресетом і каналом.`)]);
   const role = {
     pocket: L('Keep CLIENT. It is the default and right for a node you carry.', 'Оставьте CLIENT. Это значение по умолчанию, и оно правильное для носимого узла.', 'Залиште CLIENT. Це значення за замовчуванням, і воно правильне для носимого вузла.'),
     standalone: L('Keep CLIENT.', 'Оставьте CLIENT.', 'Залиште CLIENT.'),
@@ -406,17 +451,23 @@ function steps(b, r) {
   }[S.u];
   st.push([L('Choose the role', 'Выберите роль', 'Виберіть роль'), role]);
   if (b.wifi && (S.u === 'home' || S.u === 'base' || S.m.includes('wifi'))) st.push([L('Wi-Fi, if you want it', 'Wi-Fi, если нужен', 'Wi-Fi, якщо потрібен'), L('Enter your network in Network settings. Bluetooth switches off while Wi-Fi is on; open http://meshtastic.local in a browser instead.', 'Впишите сеть в настройках Network. Пока Wi-Fi включён, Bluetooth выключен; заходите через браузер на http://meshtastic.local.', 'Впишіть мережу в налаштуваннях Network. Поки Wi-Fi увімкнено, Bluetooth вимкнено; заходьте через браузер на http://meshtastic.local.')]);
-  st.push([L('If it will not start', 'Если не запускается', 'Якщо не запускається'), L('Copy the serial log and paste it into the <a href="../meshtastic-boot-log-doctor/">Boot log doctor</a>.', 'Скопируйте лог из последовательного порта и вставьте в <a href="../meshtastic-boot-log-doctor/">Boot log doctor</a>.', 'Скопіюйте лог із послідовного порту та вставте в <a href="../meshtastic-boot-log-doctor/">Boot log doctor</a>.')]);
+  st.push([L('If it will not start', 'Если не запускается', 'Якщо не запускається'), L('Copy the serial log and paste it into the <a href="../meshtastic-boot-log-doctor/">Boot log doctor</a>.', 'Скопируйте лог из последовательного порта и вставьте в <a href="../meshtastic-boot-log-doctor/">Разбор лога загрузки</a>.', 'Скопіюйте лог із послідовного порту та вставте в <a href="../meshtastic-boot-log-doctor/">Розбір журналу завантаження</a>.')]);
   return st;
 }
 
 // ---- power ----
+// The panel covers each day's use and refills what the sunless days took within this many days (UI.pow.assume says three).
+const REFILL_DAYS = 3;
+// The web flasher's name for a board, or two names joined by a translated "or", with a note on which is which
+const OR = { en: 'or', ru: 'или', uk: 'або' };
+const flashHtml = (b, l) => [].concat(b.flash).map(n => `<code>${esc(n)}</code>`).join(` ${OR[l]} `) + (b.flashNote ? ` (${esc(b.flashNote[l])})` : '');
+const flashText = b => [].concat(b.flash).join(` ${OR[lang]} `) + (b.flashNote ? ` (${T(b.flashNote)})` : '');
 function power(b) {
   const ma = S.ma ?? (b.lp ? 10 : 70), sun = S.sun, days = S.days;
   const day = ma * 24;
   const mah = Math.ceil(day * (days + 1) / 0.8 / 500) * 500;
   const cells = Math.max(1, Math.ceil(mah / 3000));
-  const w = Math.max(1, Math.ceil(day / 1000 * 3.7 / (sun * 0.6) * 2) / 2);
+  const w = Math.max(1, Math.ceil((day + day * days / REFILL_DAYS) / 1000 * 3.7 / (sun * 0.6) * 2) / 2);
   return { ma, day, mah, cells, w, life: 3000 * 0.8 / ma / 24 };
 }
 
@@ -425,25 +476,36 @@ let ranked = [];
 function render() {
   const r = region(), fam = r[5];
   $('#rinfo').innerHTML = UI.regionInfo[lang](r);
-  ranked = BOARDS.map(judge);
+  ranked = BOARDS.map(b => judge(b));
   const fit = ranked.filter(j => !j.out.length).sort((a, b) => b.s - a.s);
   let top = fit[0], picked = false;
   if (S.pick) { const j = fit.find(j => j.b.id === S.pick); if (j) { top = j; picked = j !== fit[0]; } }
-  const alts = fit.filter(j => j !== top && j.s > 0 && j.s >= fit[0].s - 6).slice(0, 3);
+  if (top && !picked && top.s < MIN_FIT) top = null;
+  const alts = fit.filter(j => j !== top && j.s >= MIN_FIT && j.s >= fit[0].s - 6).slice(0, 3);
   const useName = T(USES.find(u => u[0] === S.u)[1]), buildName = T(BUILDS.find(x => x[0] === S.b)[1]);
-  $('#kicker').textContent = `${picked ? T(UI.yourPick) : T(UI.best)} · ${r[0]} · ${useName} · ${buildName}`;
+  $('#kicker').textContent = `${top ? `${picked ? T(UI.yourPick) : T(UI.best)} · ` : ''}${r[0]} · ${useName} · ${buildName}`;
   const show = !!top;
   ['#partsband', '#stepsband', '#powerband'].forEach(s => $(s).hidden = !show);
   if (!show) {
-    $('#verdict').textContent = T(UI.none);
+    const weak = fit.length > 0;
     $('#lede').textContent = '';
     $('#facts').innerHTML = '';
-    const counts = {};
-    ranked.forEach(j => j.out.forEach(o => { const k = o[0]; counts[k] = (counts[k] || 0) + 1; }));
-    $('#why').innerHTML = `<div class="empty"><p>${esc(T(UI.noneWhy))}</p><ul>${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<li>${esc(UI.out[k][lang](fam))}: ${n}</li>`).join('')}</ul><p>${esc(T(UI.relax))}</p></div>`;
+    if (weak) {
+      // Boards fit the choices but only poorly: say so and point to the other build type if it has a real fit.
+      const other = { ready: 'kit', kit: 'diy', diy: 'kit' }[S.b], otherName = T(BUILDS.find(x => x[0] === other)[1]);
+      const better = BOARDS.map(b => judge(b, other)).filter(j => !j.out.length).sort((a, b) => b.s - a.s)[0];
+      $('#verdict').textContent = T(S.b === 'ready' ? UI.weakReady : UI.weak);
+      $('#lede').textContent = T(UI.weakLede)(fit[0].b.name);
+      $('#why').innerHTML = `<div class="empty">${better && better.s >= MIN_FIT ? `<p>${esc(T(UI.weakTry)(otherName, better.b.name))}</p><p><button class="btn" type="button" data-build="${other}">${esc(T(UI.weakShow)(otherName))}</button></p>` : `<p>${esc(T(UI.relax))}</p>`}</div>`;
+    } else {
+      $('#verdict').textContent = T(UI.none);
+      const counts = {};
+      ranked.forEach(j => j.out.forEach(o => { const k = o[0]; counts[k] = (counts[k] || 0) + 1; }));
+      $('#why').innerHTML = `<div class="empty"><p>${esc(T(UI.noneWhy))}</p><ul>${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<li>${esc(UI.out[k][lang](fam))}: ${n}</li>`).join('')}</ul><p>${esc(T(UI.relax))}</p></div>`;
+    }
     $('#alts').innerHTML = '';
     table(null, fit, fam);
-    $('#jumpT').textContent = T(UI.none);
+    $('#jumpT').textContent = T(weak ? (S.b === 'ready' ? UI.weakReady : UI.weak) : UI.none);
     jump();
     save();
     return;
@@ -458,7 +520,7 @@ function render() {
     ['f_screen', b.screen === 'no' ? T(UI.screen.no) : T(UI.screen[b.screen]) + (b.kbd ? T(L(' + keyboard', ' + клавиатура', ' + клавіатура')) : '')],
     ['f_power', T(b.battNote)],
     ['f_tx', b.txText ? T(b.txText) : b.tx ? `${b.tx} ${T(L('dBm', 'дБм', 'дБм'))}` : ''],
-    [b.pio ? 'f_pio' : 'f_flash', b.flash],
+    [b.pio ? 'f_pio' : 'f_flash', b.pio ? b.flash : flashText(b)],
   ].filter(f => f[1]);
   $('#facts').innerHTML = facts.map(([k, v, hot]) => `<div${hot ? ' class="hot"' : ''}><dt>${esc(T(UI[k]))}</dt><dd>${esc(v)}</dd></div>`).join('');
   const regionCap = !b.module && r[4] < (b.tx || 0) ? [L(`Your region allows ${r[4]} dBm and the firmware limits output to that, so this board's extra power goes unused here.`, `Ваш регион разрешает ${r[4]} дБм, и прошивка ограничит мощность этим значением: запас платы здесь не используется.`, `Ваш регіон дозволяє ${r[4]} дБм, і прошивка обмежить потужність цим значенням: запас плати тут не використовується.`)] : [];
@@ -471,15 +533,22 @@ function render() {
   const P = bom(b, fam, calc);
   $('#parts').innerHTML = P.map(([t, d, w]) => `<li><b>${esc(T(t))}</b><span>${esc(T(d))}</span>${w ? `<em>${esc(T(w))}</em>` : ''}</li>`).join('');
   $('#steps').innerHTML = steps(b, r).map(([t, d]) => `<li><b>${esc(T(t))}</b><span>${T(d)}</span></li>`).join('');
-  for (const [id, v] of [['#ma', calc.ma], ['#sun', S.sun], ['#days', S.days]]) if (document.activeElement !== $(id)) $(id).value = v;
+  for (const [id, v] of [['#ma', calc.ma], ['#sun', S.sun], ['#days', S.days]]) if (document.activeElement !== $(id)) { $(id).value = v; markPow(id.slice(1), ''); }
   $('#maNote').textContent = S.ma == null ? T(b.lp ? UI.pow.lowNote : UI.pow.hiNote)(calc.ma) : '';
+  $('#sunNote').innerHTML = T(UI.pow.sunSrc);
   const u = { mah: T(L('mAh', 'мА·ч', 'мА·год')), w: T(L('W', 'Вт', 'Вт')) };
+  // Solar and base nodes get the battery and panel sizing; carried and mains nodes only how long a charge lasts
+  const solarUse = ['solar', 'base'].includes(S.u), own = b.batt === 'in' && b.mah;
+  for (const id of ['#sunF', '#daysF', '#sunNote']) $(id).hidden = !solarUse;
   $('#powres').innerHTML = `<div class="row"><span>${esc(T(UI.pow.day))}</span><span class="big">${calc.day.toLocaleString(lang)}<small> ${u.mah}</small></span></div>` +
-    `<div class="row"><span>${esc(T(UI.pow.batt))}</span><span class="big">${calc.mah.toLocaleString(lang)}<small> ${u.mah}</small></span></div>` +
-    `<div class="row"><span>${esc(T(UI.pow.panel))}</span><span class="big">${String(calc.w).replace('.', lang !== 'en' ? ',' : '.')}<small> ${u.w}</small></span></div>` +
-    `<p>${esc(T(UI.pow.cells)(calc.cells))}. ${esc(T(UI.pow.life)(T(UI.pow.days)(calc.life)))}</p><p>${esc(T(UI.pow.assume))}</p>`;
+    (solarUse
+      ? `<div class="row"><span>${esc(T(UI.pow.batt))}</span><span class="big">${calc.mah.toLocaleString(lang)}<small> ${u.mah}</small></span></div>` +
+        `<div class="row"><span>${esc(T(UI.pow.panel))}</span><span class="big">${String(calc.w).replace('.', lang !== 'en' ? ',' : '.')}<small> ${u.w}</small></span></div>` +
+        (own && b.mah < calc.mah ? `<p class="callout warn">${esc(T(UI.pow.small)(b.name, b.mah.toLocaleString(lang), calc.mah.toLocaleString(lang)))}</p>` : '') +
+        `<p>${esc(T(UI.pow.cells)(calc.cells))}. ${esc(T(UI.pow.life)(T(UI.pow.days)(calc.life)))}</p><p>${esc(T(UI.pow.assume))}</p>`
+      : `<p>${esc(own ? T(UI.pow.charge)(b.name, b.mah.toLocaleString(lang), T(UI.pow.days)(b.mah * 0.8 / calc.ma / 24)) : T(UI.pow.life)(T(UI.pow.days)(calc.life)))}</p><p>${esc(T(UI.pow.assumeBatt))}</p>`);
   $('#powerband').hidden = !['solar', 'base', 'home'].includes(S.u) && !S.m.includes('lp') && S.u !== 'tracker';
-  window._text = () => [`Meshtastic node plan · ${r[0]} (${r[1]}–${r[2]} MHz) · ${T(USES.find(x => x[0] === S.u)[1])}`, '', `${b.name} — ${T(b.ver?.[fam] ?? FAM[fam])}`, `${T(b.pio ? UI.f_pio : UI.f_flash)}: ${b.flash}`, '', T(UI.partsH) + ':', ...P.map(([t, d], i) => `${i + 1}. ${T(t)} — ${T(d)}`), '', T(UI.stepsH) + ':', ...steps(b, r).map(([t, d], i) => `${i + 1}. ${T(t)}: ${T(d).replace(/<[^>]+>/g, '')}`), '', location.href].join('\n');
+  window._text = () => [`Meshtastic node plan · ${r[0]} (${r[1]}–${r[2]} MHz) · ${T(USES.find(x => x[0] === S.u)[1])}`, '', `${b.name} — ${T(b.ver?.[fam] ?? FAM[fam])}`, `${T(b.pio ? UI.f_pio : UI.f_flash)}: ${b.pio ? b.flash : flashText(b)}`, '', T(UI.partsH) + ':', ...P.map(([t, d], i) => `${i + 1}. ${T(t)} — ${T(d)}`), '', T(UI.stepsH) + ':', ...steps(b, r).map(([t, d], i) => `${i + 1}. ${T(t)}: ${T(d).replace(/<[^>]+>/g, '')}`), '', location.href].join('\n');
   table(top, fit, fam);
   $('#jumpT').textContent = `${T(UI.best)}: ${b.name}`;
   jump();
@@ -491,10 +560,10 @@ $('#jump').addEventListener('click', e => { e.preventDefault(); $('#out').scroll
 function table(top, fit, fam) {
   const th = T(UI.th), q = ($('#q').value || '').trim().toLowerCase();
   const rows = ranked.filter(j => !q || [j.b.name, j.b.chip, j.b.mcu, j.b.flash, ...j.b.bands.map(famShort), T(UI.kind[j.b.kind])].join(' ').toLowerCase().includes(q));
-  const status = j => j === top ? T(UI.topPick) : j.out.length ? UI.out[j.out[0][0]][lang](fam) : fit.indexOf(j) > 0 && fit.indexOf(j) < 4 ? T(UI.alt) : T(UI.fits);
+  const status = j => j === top ? T(UI.topPick) : j.out.length ? UI.out[j.out[0][0]][lang](fam) : j.s < MIN_FIT ? T(UI.poor) : fit.indexOf(j) > 0 && fit.indexOf(j) < 4 ? T(UI.alt) : T(UI.fits);
   $('#tbl').innerHTML = `<thead><tr>${th.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` + rows.map(j => {
     const b = j.b;
-    return `<tr${j === top ? ' class="pick"' : ''}><td>${esc(b.name)}</td><td>${esc(T(UI.kind[b.kind]))}</td><td>${esc(b.chip)} · ${esc(b.mcu)}</td><td>${esc(b.bands.map(famShort).join(', '))}</td><td>${esc(T(UI.gps[b.gps]))}</td><td>${esc(T(UI.screen[b.screen]))}${b.kbd ? ' + ⌨' : ''}</td><td>${esc(T(b.battNote))}</td><td><code>${esc(b.flash)}</code></td><td${j.out.length ? ' class="no"' : ''}>${esc(status(j))}</td></tr>`;
+    return `<tr${j === top ? ' class="pick"' : ''}><td>${esc(b.name)}</td><td>${esc(T(UI.kind[b.kind]))}</td><td>${esc(b.chip)} · ${esc(b.mcu)}</td><td>${esc(b.bands.map(famShort).join(', '))}</td><td>${esc(T(UI.gps[b.gps]))}</td><td>${esc(T(UI.screen[b.screen]))}${b.kbd ? ' + ⌨' : ''}</td><td>${esc(T(b.battNote))}</td><td>${b.pio ? `<code>${esc(b.flash)}</code>` : flashHtml(b, lang)}</td><td${j.out.length ? ' class="no"' : ''}>${esc(status(j))}</td></tr>`;
   }).join('') + '</tbody>';
 }
 
@@ -512,6 +581,7 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i]').forEach(e => { const v = UI[e.dataset.i]; if (v) e.textContent = T(v); });
   document.querySelectorAll('[data-ip]').forEach(e => e.placeholder = T(UI[e.dataset.ip]));
+  document.querySelectorAll('[data-il]').forEach(e => { const v = UI[e.dataset.il]; if (v) e.setAttribute('aria-label', T(v)); });
   build(); render();
 }
 $('#region').addEventListener('change', e => { S.r = e.target.value; S.pick = null; render(); });
@@ -522,10 +592,26 @@ for (const [el, key] of [['#use', 'u'], ['#build', 'b']]) $(el).addEventListener
   render();
 });
 $('#musts').addEventListener('change', () => { S.m = [...$('#musts').querySelectorAll('input:checked')].map(i => i.value); S.pick = null; render(); });
+$('#why').addEventListener('click', e => {
+  const p = e.target.closest('[data-build]'); if (!p) return;
+  S.b = p.dataset.build; S.pick = null;
+  $('#build').querySelectorAll('.opt').forEach(x => x.setAttribute('aria-checked', String(x.dataset.v === S.b)));
+  render();
+});
 $('#alts').addEventListener('click', e => { const p = e.target.closest('[data-pick]'); if (!p) return; S.pick = p.dataset.pick; render(); $('#out').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+// The power fields' limits, as in body.html; a value outside them is marked and the result keeps the last good one
+const PLIM = { ma: [1, 2000, false], sun: [0.1, 12, false], days: [1, 14, true] };
+function markPow(key, msg) {
+  if (msg) $('#' + key).setAttribute('aria-invalid', 'true'); else $('#' + key).removeAttribute('aria-invalid');
+  $('#' + key + 'Err').textContent = msg; $('#' + key + 'Err').hidden = !msg;
+}
 for (const [id, key] of [['#ma', 'ma'], ['#sun', 'sun'], ['#days', 'days']]) $(id).addEventListener('input', e => {
-  const v = parseFloat(e.target.value); if (!(v > 0)) return;
-  S[key] = v; render();
+  const raw = e.target.value, v = +raw, [lo, hi, whole] = PLIM[key];
+  if (raw === '' || !isFinite(v) || v < lo || v > hi || (whole && !Number.isInteger(v))) {
+    const n = x => String(x).replace('.', lang !== 'en' ? ',' : '.');
+    markPow(key, T(UI.pow.bad)(n(lo), n(hi), whole)); return;
+  }
+  markPow(key, ''); S[key] = v; render();
 });
 $('#q').addEventListener('input', () => render());
 RH.onLang(() => { lang = RH.lang; applyLang(); });

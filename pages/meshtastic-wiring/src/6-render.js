@@ -21,6 +21,7 @@ const UI = {
   tblH: L('Wire by wire', 'Провод за проводом', 'Дріт за дротом'),
   tblSub: L('Tick each wire as you solder it. Board pin on the left, module pin on the right.', 'Отмечайте каждый провод, когда припаяете его. Слева вывод платы, справа вывод модуля.', 'Позначайте кожен дріт, коли припаяєте його. Ліворуч вивід плати, праворуч вивід модуля.'),
   copy: L('Copy list', 'Скопировать список', 'Скопіювати список'),
+  fbL: L('Wire list', 'Список проводов', 'Список проводів'),
   copied: L('Copied', 'Скопировано', 'Скопійовано'),
   copyFail: L('Select the text below and copy it', 'Выделите текст ниже и скопируйте', 'Виділіть текст нижче й скопіюйте'),
   fwH: L('Firmware', 'Прошивка', 'Прошивка'),
@@ -60,6 +61,7 @@ const UI = {
   fw: {
     flash: L(n => `Open <a href="https://flasher.meshtastic.org/">flasher.meshtastic.org</a>, pick <b>${n}</b> and flash it. Then set the region in the app.`, n => `Откройте <a href="https://flasher.meshtastic.org/">flasher.meshtastic.org</a>, выберите <b>${n}</b> и прошейте. Затем выставьте регион в приложении.`, n => `Відкрийте <a href="https://flasher.meshtastic.org/">flasher.meshtastic.org</a>, виберіть <b>${n}</b> і прошийте. Потім виставте регіон у застосунку.`),
     pio: L('This build is not in the web flasher. Build and upload it with PlatformIO from the firmware source:', 'Этой сборки нет в веб-флешере. Соберите и залейте её через PlatformIO из исходников прошивки:', 'Цієї збірки немає у вебфлешері. Зберіть і залийте її через PlatformIO з вихідного коду прошивки:'),
+    pioTcxo: L('The web flasher\'s firmware for this build starts the SX1268 without its TCXO, so build it yourself with PlatformIO; the command below adds -D TCXO_OPTIONAL:', 'Прошивка из веб-флешера для этой сборки запускает SX1268 без TCXO, поэтому соберите её сами в PlatformIO; команда ниже добавляет -D TCXO_OPTIONAL:', 'Прошивка з вебфлешера для цієї збірки запускає SX1268 без TCXO, тому зберіть її самі в PlatformIO; команда нижче додає -D TCXO_OPTIONAL:'),
     pioM33: L('The web flasher\'s firmware for this build does not cap the chip for the M33S, so build it yourself with PlatformIO; the command below adds the cap:', 'Прошивка из веб-флешера для этой сборки не ограничивает чип для M33S, поэтому соберите её сами в PlatformIO; команда ниже добавляет ограничение:', 'Прошивка з вебфлешера для цієї збірки не обмежує чип для M33S, тому зберіть її самі в PlatformIO; команда нижче додає обмеження:'),
     variant: L('Pin map of this build', 'Карта выводов этой сборки', 'Карта виводів цієї збірки'),
     pi1: L('Install meshtasticd (see the official docs), then turn on SPI and the radio config:', 'Установите meshtasticd (по официальной документации), затем включите SPI и конфиг радио:', 'Встановіть meshtasticd (за офіційною документацією), потім увімкніть SPI і конфіг радіо:'),
@@ -154,8 +156,8 @@ function firmware() {
     return;
   }
   const e = ENVS[b.env], url = `${FW_REPO}/blob/${FW.commit}/${e.variant}`;
-  const how = e.flasher && !needsM33Flag(S.b, S.m) ? `<p>${T(UI.fw.flash)(esc(e.display || b.env))}</p>`
-    : `<p>${esc(T(e.flasher ? UI.fw.pioM33 : UI.fw.pio))}</p><pre>git clone --recursive https://github.com/meshtastic/firmware.git\ncd firmware\n${esc(pioCommand(S.b, S.m))}</pre>`;
+  const how = e.flasher && !buildFlags(S.b, S.m).length ? `<p>${T(UI.fw.flash)(esc(e.display || b.env))}</p>`
+    : `<p>${esc(T(e.flasher ? needsM33Flag(S.b, S.m) ? UI.fw.pioM33 : UI.fw.pioTcxo : UI.fw.pio))}</p><pre>git clone --recursive https://github.com/meshtastic/firmware.git\ncd firmware\n${esc(pioCommand(S.b, S.m))}</pre>`;
   $('#fw').innerHTML = how + `<p class="note">${esc(T(UI.fw.variant))}: <a href="${esc(url)}"><code>${esc(e.variant)}</code></a> · <code>${esc(b.env)}</code></p>`;
 }
 function sources(ws) {

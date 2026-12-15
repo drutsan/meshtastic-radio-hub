@@ -23,6 +23,7 @@
   function applyShell() {
     document.documentElement.lang = lang;
     $$('[data-s]').forEach(e => { const v = lookup(e.dataset.s); if (v) e.textContent = T(v); });
+    $$('[data-sl]').forEach(e => { const v = lookup(e.dataset.sl); if (v) e.setAttribute('aria-label', T(v)); });
     $$('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     const t = document.body.dataset.title;
     if (t) { const v = lookup(t); if (v) document.title = `${T(v)} | Perunlight`; }
@@ -41,6 +42,16 @@
     subs.forEach(f => f(l));
   }
   $$('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+
+  // Skip link: focus the main region without going to #main. The tools keep their settings in
+  // location.hash and reread it on hashchange, so a jump to #main would reset them.
+  const skip = $('a.skip'), main = $('#main');
+  if (skip && main) skip.addEventListener('click', e => { e.preventDefault(); main.focus({ preventScroll: true }); main.scrollIntoView(); });
+
+  // Printing: unfold the folded parts of a form, so the printout shows every setting, and fold them back after.
+  let unfolded = [];
+  addEventListener('beforeprint', () => { unfolded = $$('form details').filter(d => !d.open); unfolded.forEach(d => { d.open = true; }); });
+  addEventListener('afterprint', () => { unfolded.forEach(d => { d.open = false; }); unfolded = []; });
 
   async function copyText(text, okEl, fallbackEl, okMsg, failMsg) {
     try {

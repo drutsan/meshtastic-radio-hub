@@ -37,10 +37,10 @@ const PROFILES = {
 // code, enum, start, end, duty %, power dBm, profile, default preset, override slot, wide LoRa, label, flags
 const R = (code, n, a, b, duty, pow, prof, def, slot, label, x = {}) => ({ code, n, a, b, duty, pow, prof, def, slot, label, ...x });
 const REGIONS = [
-  R('EU_868', 3, 869.4, 869.65, 10, 27, 'EU868', 'LONG_FAST', 0, L('Ukraine, EU, UK and most of Europe', 'Украина, ЕС, Великобритания и большая часть Европы', 'Україна, ЄС, Велика Британія й більша частина Європи')),
-  R('EU_433', 2, 433, 434, 10, 10, 'STD', 'LONG_FAST', 0, L('Europe, 433 MHz meshes', 'Европа, сети на 433 МГц', 'Європа, мережі на 433 МГц')),
+  R('EU_868', 3, 869.4, 869.65, 10, 27, 'EU868', 'LONG_FAST', 0, L('EU, UK and most of Europe; Ukraine\'s former UA_868 nodes', 'ЕС, Великобритания и большая часть Европы; бывшие узлы UA_868 в Украине', 'ЄС, Велика Британія й більша частина Європи; колишні вузли UA_868 в Україні')),
+  R('EU_433', 2, 433, 434, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine (the national network, 433.125 MHz) and Europe, 433 MHz', 'Украина (общая сеть, 433,125 МГц) и Европа, 433 МГц', 'Україна (загальна мережа, 433,125 МГц) і Європа, 433 МГц')),
   R('RU', 9, 868.7, 869.2, 100, 20, 'STD', 'LONG_FAST', 0, L('Russia', 'Россия', 'Росія')),
-  R('UA_433', 14, 433, 434.7, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine, 433 MHz', 'Украина, 433 МГц', 'Україна, 433 МГц')),
+  R('UA_433', 14, 433, 434.7, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine, 433 MHz band plan (the national network’s QR code sets it; slot 1 is 433.125 MHz, as in EU_433)', 'Украина, частотный план 433 МГц (его ставит QR-код общей сети; слот 1 — 433,125 МГц, как в EU_433)', 'Україна, частотний план 433 МГц (його ставить QR-код загальної мережі; слот 1 — 433,125 МГц, як в EU_433)')),
   R('KZ_863', 24, 863, 868, 100, 30, 'STD', 'LONG_FAST', 0, L('Kazakhstan, 863 MHz', 'Казахстан, 863 МГц', 'Казахстан, діапазон 863 МГц')),
   R('KZ_433', 23, 433.075, 434.775, 100, 10, 'STD', 'LONG_FAST', 0, L('Kazakhstan, 433 MHz', 'Казахстан, 433 МГц', 'Казахстан, діапазон 433 МГц')),
   R('US', 1, 902, 928, 100, 30, 'STD', 'LONG_FAST', 0, L('USA, Canada, Mexico', 'США, Канада, Мексика', 'США, Канада та Мексика')),
@@ -73,8 +73,11 @@ const REGIONS = [
   R('ITU2_70CM', 35, 420, 450, 100, 30, 'HAM100', 'NARROW_SLOW', 137, L('Amateur 70 cm, ITU Region 2', 'Любительский 70 см, Район 2 МСЭ', 'Аматорський 70 см, Район 2 МСЕ'), { since: '2.8', ham: true }),
   R('ITU3_70CM', 36, 430, 450, 100, 30, 'HAM100', 'NARROW_SLOW', 37, L('Amateur 70 cm, ITU Region 3', 'Любительский 70 см, Район 3 МСЭ', 'Аматорський 70 см, Район 3 МСЕ'), { since: '2.8', ham: true }),
 ];
-// The hub's default: Ukraine. Firmware 2.8 puts Ukraine's 868 MHz nodes on EU_868 (UA_868 was removed).
-const DEFAULT_REGION = 'EU_868';
+// The hub's default: Ukraine's national Meshtastic network, EU_433 at 433.125 MHz with LongFast (meshtastic.kyiv.ua/join).
+const DEFAULT_REGION = 'EU_433';
+// Ukraine's national network as its QR code at meshtastic.kyiv.ua/join sets it: LongFast with Frequency slot 1 pinned,
+// 433.125 MHz. The code itself says UA_433; EU_433 puts slot 1 on the same frequency, so the two hear each other.
+const UA_NET = { region: 'EU_433', regions: ['EU_433', 'UA_433'], preset: 'LONG_FAST', slot: 1, freq: 433.125, url: 'https://meshtastic.kyiv.ua/join' };
 const REGION = Object.fromEntries(REGIONS.map(r => [r.code, r]));
 const REGION_BY_N = Object.fromEntries(REGIONS.map(r => [r.n, r]));
 // Codes a channel link can carry that are not in the table above
@@ -100,50 +103,101 @@ function djb2(str) {
   return h;
 }
 
+// A node keeps 11 bytes of a channel name (channel.pb.h: char name[12]); Cyrillic letters take 2 bytes each.
+// The longest run of whole characters that fits, and the original length in bytes.
+const NAME_BYTES = 11;
+function fitName(str) {
+  const enc = new TextEncoder();
+  const bytes = enc.encode(str).length;
+  if (bytes <= NAME_BYTES) return { name: str, bytes, cut: false };
+  let name = '', n = 0;
+  for (const ch of str) {
+    const k = enc.encode(ch).length;
+    if (n + k > NAME_BYTES) break;
+    name += ch; n += k;
+  }
+  return { name, bytes, cut: true };
+}
+
 // Frequency slots, same arithmetic as the firmware, in 32-bit floats like the C code.
 // 2.8+: RadioInterface::frequencySlotCount / resolveFrequencySlot / applyModemConfig.
 // 2.7:  numChannels = floor(span / bw), slot = (channel_num ? channel_num - 1 : hash) % numChannels.
 // cfg: { fw: '28'|'27', region, usePreset, preset, bw, sf, cr, channelNum, overrideFreq, offset, name }
+// With a preset, cr is the coding_rate setting (0 = none): applyModemConfig still applies a value of 5–8,
+// in 2.8 only above the preset's own rate, in 2.7 whenever it differs.
+// The firmware's own corrections come first and are reported back:
+// 2.8 checkOrClampConfigLora: a preset the region does not list moves an EU_868/EU_866/EU_N_868 node to the sibling
+//   that lists it (swapFrom), otherwise the region's default preset replaces it (fallback, why 'region').
+// 2.7 applyModemConfig: a preset it does not know runs LongFast settings under the name "Invalid" (unknown27), and a
+//   bandwidth wider than the band, preset or custom, falls back to the LongFast preset (fallback, why 'span').
+// Channels::fixupChannel blanks a channel named "Default" (defaultBlanked).
 const f32 = Math.fround;
+const EU_TRIO = ['EU_868', 'EU_866', 'EU_N_868'];
 function radioPlan(cfg) {
-  const r = REGION[cfg.region];
+  let r = REGION[cfg.region];
   const v27 = cfg.fw === '27';
+  let usePreset = cfg.usePreset, preset = cfg.preset, swapFrom = null, fallback = null;
+  if (usePreset && !v27 && !PROFILES[r.prof][0].includes(preset)) {
+    const sib = EU_TRIO.includes(r.code) && EU_TRIO.map(c => REGION[c]).find(x => x !== r && PROFILES[x.prof][0].includes(preset));
+    if (sib) { swapFrom = r.code; r = sib; }
+    else { fallback = { from: preset, why: 'region' }; preset = r.def; }
+  }
+  let unknown27 = v27 && usePreset && (!!PRESETS[preset].since || !!cfg.unknownPreset);
+  if (cfg.unknownPreset && !v27 && !fallback) fallback = { from: null, why: 'unknown', code: cfg.unknownPreset };
   const [, spacing, padding] = v27 ? [null, 0, 0] : PROFILES[r.prof];
-  let params = cfg.usePreset ? presetParams(cfg.preset, r) : { bw: cfg.bw, sf: cfg.sf, cr: cfg.cr };
-  let bwClamped = false;
+  let params = !usePreset ? { bw: cfg.bw, sf: cfg.sf, cr: cfg.cr } : presetParams(unknown27 ? 'LONG_FAST' : preset, r);
   const span = f32(f32(r.b) - f32(r.a));
+  if (v27 && span < params.bw / 1000) {
+    fallback = { from: usePreset ? preset : 'CUSTOM', why: 'span', bw: params.bw };
+    usePreset = true; preset = 'LONG_FAST'; unknown27 = false;
+    params = presetParams(preset, r);
+  }
+  let crIgnored = false;
+  if (usePreset && cfg.cr >= 5 && cfg.cr <= 8 && cfg.cr !== params.cr) {
+    if (v27 || cfg.cr > params.cr) params = { ...params, cr: cfg.cr };
+    else crIgnored = true;
+  }
+  let bwClamped = false;
   const edges = f32(spacing + padding * 2);
-  if (!v27 && !cfg.usePreset && span < edges + params.bw / 1000) {
+  if (!v27 && !usePreset && span < edges + params.bw / 1000) {
     params = { ...params, bw: presetParams(r.def, r).bw };
     bwClamped = true;
   }
   const width = f32(edges + f32(params.bw / 1000));
   const count = v27 ? Math.floor(f32(span / width)) : Math.round(f32(f32(span + spacing) / width));
-  const presetName = cfg.usePreset ? PRESETS[cfg.preset].name : 'Custom';
-  const name = cfg.name || presetName;
+  const presetName = !usePreset ? 'Custom' : unknown27 ? 'Invalid' : PRESETS[preset].name;
+  const fitted = fitName(cfg.name || '').name;
+  const defaultBlanked = fitted === 'Default';
+  const typed = defaultBlanked ? '' : fitted;
+  const name = typed || presetName;
   let slot, how;
   const pinnedBad = !v27 && cfg.channelNum > count;
   if (!count) { slot = 1; how = 'none'; }
   else if (v27) {
     slot = ((cfg.channelNum ? cfg.channelNum - 1 : djb2(name)) % count) + 1;
-    how = cfg.channelNum ? 'pinned' : cfg.name ? 'name' : 'preset';
+    how = cfg.channelNum ? 'pinned' : typed ? 'name' : 'preset';
   } else if (cfg.channelNum > 0 && cfg.channelNum <= count) { slot = cfg.channelNum; how = 'pinned'; }
   else if (r.slot > 0 && r.slot <= count) { slot = r.slot; how = 'region'; }
-  else { slot = (djb2(name) % count) + 1; how = cfg.name ? 'name' : 'preset'; }
+  else { slot = (djb2(name) % count) + 1; how = typed ? 'name' : 'preset'; }
   const centre = r.a + params.bw / 2000 + padding + (slot - 1) * width;
   const freq = (cfg.overrideFreq > 0 ? cfg.overrideFreq : centre) + (cfg.offset || 0);
   // Upper edge of the top slot's occupied bandwidth past the band end, in MHz (round() can add a slot that sticks out)
   const overhang = count ? Math.max(0, r.a + padding + (count - 1) * width + params.bw / 1000 - r.b) : 0;
-  return { r, params, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, overhang };
+  return { r, preset: usePreset ? preset : null, unknownPreset: cfg.unknownPreset || null, swapFrom, fallback, unknown27, defaultBlanked, params, crIgnored, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, overhang };
 }
 
-// Time on air: RadioInterface::computeTimeOnAirMsec (explicit header, CRC on, LDRO above 16 ms symbols)
+// Time on air: RadioInterface::computeTimeOnAirMsec (explicit header, CRC on, LDRO above 16 ms symbols).
+// 2.4 GHz (SX1280) has no LDRO switch but always counts SF11 and SF12 with SF - 2 (datasheet rev 3.3 section 7.4.4,
+// RadioLib SX128x::calculateTimeOnAir).
 function airtime(plBytes, { bw, sf, cr }, wide = false) {
   const preamble = wide ? 12 : 16;
   const tSym = (2 ** sf) / (bw * 1000);
-  const ldro = tSym > 16e-3;
-  const tPre = (preamble + 4.25) * tSym;
-  const nPay = 8 + Math.max(Math.ceil((8 * plBytes - 4 * sf + 28 + 16) / (4 * (sf - 2 * (ldro ? 1 : 0)))) * cr, 0);
+  const ldro = wide ? sf > 10 : tSym > 16e-3;
+  // SF5 and SF6 add 2 more symbols to the preamble and leave the 8 bits out of the payload (Semtech SX126x/SX128x
+  // datasheets, RadioLib getNumSymbols); 16 is the CRC, 20 the explicit header.
+  const low = sf < 7;
+  const tPre = (preamble + (low ? 6.25 : 4.25)) * tSym;
+  const nPay = 8 + Math.max(Math.ceil((8 * plBytes - 4 * sf + (low ? 20 : 28) + 16) / (4 * (sf - 2 * (ldro ? 1 : 0)))) * cr, 0);
   return { ms: (tPre + nPay * tSym) * 1000, tSym: tSym * 1000, pre: tPre * 1000, nPay, ldro, preamble };
 }
 const bitrate = ({ bw, sf, cr }) => sf * (4 / cr) * (bw * 1000) / (2 ** sf);

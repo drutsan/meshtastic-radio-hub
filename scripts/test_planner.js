@@ -1,0 +1,222 @@
+// Headless tests for the node planner. Run: sh scripts/test_planner.sh (JavaScriptCore).
+let fails = 0;
+function t(name, fn) {
+  try { fn(); print('ok   ' + name); } catch (e) { fails++; print('FAIL ' + name + ': ' + e.message); }
+}
+function eq(a, b) { const A = JSON.stringify(a), B = JSON.stringify(b); if (A !== B) throw new Error(A + ' != ' + B); }
+function ok(v, msg) { if (!v) throw new Error(msg || 'expected true'); }
+const text = sel => String(RH.$(sel).textContent);
+const html = sel => String(RH.$(sel).innerHTML);
+// Set the four answers (and nothing else) and render the page.
+const plan = (r, u, b, m = []) => { Object.assign(S, { r, u, b, m, pick: null }); render(); };
+
+// ---- 1: no "Best fit" for a bad match ----
+// Review fixes
+t('the join step gives the no-slot LongFast frequency of the chosen region', () => {
+  plan('UA_433', 'pocket', 'ready'); ok(/434\.375/.test(html('#steps')) && !/433\.875/.test(html('#steps')), html('#steps'));
+  plan('EU_433', 'pocket', 'ready'); ok(/433\.875/.test(html('#steps')), html('#steps'));
+});
+t('Russian and Ukrainian pages have no English "or" between flasher names and name the log tool in their language', () => {
+  for (const [l, or, doc] of [['ru', 'или', 'Разбор лога загрузки'], ['uk', 'або', 'Розбір журналу завантаження']]) {
+    lang = l;
+    plan('EU_868', 'base', 'diy'); S.pick = 'heltecv4'; render();
+    ok(/Heltec V4/.test(text('#verdict')), text('#verdict'));
+    ok(new RegExp('</code> ' + or + ' <code>').test(html('#steps')) && !/ or /.test(html('#steps')), l + ': ' + html('#steps'));
+    ok(html('#steps').includes(doc) && !/Boot log doctor/.test(html('#steps')), l + ': ' + html('#steps'));
+    ok(T(UI.doc).includes(doc), T(UI.doc));
+  }
+  lang = 'en'; render();
+});
+t('the planner speaks Russian and Ukrainian in its result', () => {
+  for (const [l, word] of [['ru', 'Прошейте'], ['uk', 'Прошийте']]) { lang = l; plan('EU_868', 'pocket', 'ready'); ok(html('#steps').includes(word), l + ': ' + html('#steps')); }
+  lang = 'en'; render();
+});
+t('an empty, zero or out-of-range power field is marked and not used', () => {
+  plan('EU_868', 'solar', 'kit');
+  const keep = { ma: S.ma, sun: S.sun, days: S.days }, before = html('#powres');
+  for (const [id, v] of [['sun', '0.05'], ['ma', '0'], ['days', '']]) {
+    const el = RH.$('#' + id); el.value = v; fire('input', '#' + id, { target: el });
+    ok(/#|0\.1|1/.test(text('#' + id + 'Err')) && RH.$('#' + id + 'Err').hidden === false, id + ': ' + text('#' + id + 'Err'));
+  }
+  eq(html('#powres'), before);
+  const el = RH.$('#sun'); el.value = '2'; fire('input', '#sun', { target: el });
+  eq(RH.$('#sunErr').hidden, true); eq(S.sun, 2);
+  Object.assign(S, keep); 
+  render();
+});
+t('the UA_433 label agrees with the national network\'s QR code', () => {
+  const row = REGIONS.find(r => r[0] === 'UA_433');
+  for (const l of ['en', 'ru', 'uk']) ok(!/(uses|работает на|працює на) EU_433/.test(row[6][l]) && /QR/.test(row[6][l]), l + ': ' + row[6][l]);
+});
+t('UA_433 solar repeater, ready device: no best fit', () => {
+  plan('UA_433', 'solar', 'ready');
+  ok(!/T-Echo/.test(text('#verdict')), text('#verdict'));
+  ok(/no ready device/i.test(text('#verdict')), text('#verdict'));
+  ok(!/best fit/i.test(text('#kicker')), text('#kicker'));
+  ok(!/best fit/i.test(text('#jumpT')), text('#jumpT'));
+  ok(RH.$('#partsband').hidden === true, 'parts list hidden');
+  ok(RH.$('#stepsband').hidden === true, 'checklist hidden');
+});
+t('a bad match points to Board + parts and its pick', () => {
+  plan('UA_433', 'solar', 'ready');
+  ok(/Board \+ parts/.test(html('#why')), html('#why'));
+  ok(/Heltec Mesh Node T114|RAK WisBlock/.test(html('#why')), html('#why'));
+  ok(/data-build="kit"/.test(html('#why')), 'a button that switches to Board + parts');
+});
+t('the Board + parts button switches the build', () => {
+  plan('UA_433', 'solar', 'ready');
+  fire('click', '#why', { target: { closest: () => ({ dataset: { build: 'kit' } }) } });
+  eq(S.b, 'kit');
+  ok(!/no ready device/i.test(text('#verdict')), text('#verdict'));
+  ok(RH.$('#partsband').hidden === false, 'parts list shown');
+});
+t('EU_433 base station, ready device: no best fit', () => {
+  plan('EU_433', 'base', 'ready');
+  ok(/no ready device/i.test(text('#verdict')), text('#verdict'));
+});
+t('a sealed pocket device is no solar repeater, even with a screen required', () => {
+  plan('EU_868', 'solar', 'ready', ['screen']);
+  ok(/no ready device/i.test(text('#verdict')), text('#verdict'));
+});
+t('the table does not call a poor match a fit', () => {
+  plan('UA_433', 'solar', 'ready');
+  ok(!/Best fit/.test(html('#tbl')), 'no best fit row');
+  ok(/Poor fit/.test(html('#tbl')), 'poor fit status');
+});
+t('good matches still get a best fit', () => {
+  plan('EU_868', 'solar', 'ready'); eq(text('#verdict'), 'Seeed SenseCAP Solar Node'); ok(/^Best fit/.test(text('#kicker')));
+  plan('EU_433', 'pocket', 'ready'); eq(text('#verdict'), 'LILYGO T-Echo');
+  plan('UA_433', 'solar', 'kit'); eq(text('#verdict'), 'Heltec Mesh Node T114');
+  ok(RH.$('#partsband').hidden === false);
+});
+t('a DIY 2.4 GHz pocket node points to Board + parts', () => {
+  plan('LORA_24', 'pocket', 'diy');
+  ok(/data-build="kit"/.test(html('#why')), html('#why'));
+});
+t('also-fits never lists a poor match', () => {
+  for (const [r] of REGIONS) for (const [u] of USES) for (const [b] of BUILDS) {
+    plan(r, u, b);
+    for (const id of [...html('#alts').matchAll(/data-pick="([^"]+)"/g)].map(m => m[1])) ok(ranked.find(j => j.b.id === id).s >= MIN_FIT, `${r} ${u} ${b}: ${id}`);
+  }
+});
+
+// ---- 2: current boards ----
+t('Base station + Ready on 868/915 picks the Station G3, not the discontinued G2', () => {
+  for (const r of ['EU_868', 'US']) { plan(r, 'base', 'ready'); eq(text('#verdict'), 'Station G3'); }
+});
+t('the Station G3 is in the list with its flasher name', () => {
+  const b = BOARDS.find(b => b.name === 'Station G3'); ok(b, 'missing');
+  eq([b.flash, b.bands, b.kind, b.ant, b.batt], ['Station G3', ['hf'], 'ready', 'sma', 'no']);
+});
+t('the Heltec Wireless Tracker V2 is in the list and ranks above the V1.1', () => {
+  const b = BOARDS.find(b => b.name === 'Heltec Wireless Tracker V2'); ok(b, 'missing');
+  eq([b.flash, b.bands, b.gps, b.tx], ['Heltec Wireless Tracker V2', ['hf'], 'in', 28]);
+  plan('EU_868', 'tracker', 'kit'); const s = id => ranked.find(j => j.b.id === id).s; ok(s(b.id) > s('tracker'));
+});
+
+// ---- 3: solar sizing ----
+t('the default bad-month sun is 1 hour', () => eq(S.sun, 1));
+t('the panel also refills the battery after the sunless days', () => {
+  const b = BOARDS.find(b => b.id === 't114'), keep = { ma: S.ma, sun: S.sun, days: S.days };
+  Object.assign(S, { ma: 10, sun: 1, days: 3 }); const a = power(b);
+  eq([a.day, a.mah], [240, 1500]);
+  // 240 mAh a day plus the 720 mAh of three sunless days refilled within three days, at 3.7 V and 60%
+  eq(a.w, 3);
+  S.days = 6; const c = power(b);
+  ok(c.w > a.w, `${a.w} W for 3 days, ${c.w} W for 6`);
+  Object.assign(S, keep);
+});
+t('the sizing links PVGIS to look up your own sun hours', () => {
+  plan('EU_868', 'solar', 'kit');
+  ok(/href="https:\/\/re\.jrc\.ec\.europa\.eu\/pvg_tools\/[a-z]{2}\/"/.test(html('#sunNote')), html('#sunNote'));
+});
+t('a carried node with a built-in battery gets its runtime per charge, not the solar sizing', () => {
+  plan('EU_433', 'tracker', 'ready'); eq(text('#verdict'), 'LILYGO T-Echo');
+  ok(!/callout warn/.test(html('#powres')) && /850 mAh/.test(html('#powres')) && /3 days/.test(html('#powres')), html('#powres'));
+  ok(!/panel|sun/i.test(html('#powres')), html('#powres'));
+  eq([RH.$('#sunF').hidden, RH.$('#daysF').hidden, RH.$('#sunNote').hidden], [true, true, true]);
+});
+t('a solar node keeps the battery and panel sizing, and a built-in battery too small for it is flagged', () => {
+  plan('EU_868', 'solar', 'kit'); ok(/Solar panel/.test(html('#powres')), html('#powres'));
+  eq([RH.$('#sunF').hidden, RH.$('#daysF').hidden], [false, false]);
+  S.pick = 'techo'; render();
+  ok(text('#verdict') !== 'LILYGO T-Echo' || (/callout warn/.test(html('#powres')) && /850/.test(html('#powres'))), html('#powres'));
+});
+t('a built-in battery big enough is not flagged', () => {
+  plan('EU_868', 'tracker', 'ready'); S.pick = 'pocketv3'; render(); eq(text('#verdict'), 'RAK WisMesh Pocket V3');
+  ok(!/callout warn/.test(html('#powres')), html('#powres'));
+  plan('EU_868', 'solar', 'kit'); ok(!/callout warn/.test(html('#powres')), 'no built-in battery');
+});
+
+// ---- 4: flashing ----
+// Display names in the web flasher's device list (api.meshtastic.org/resource/deviceHardware, 14 Dec 2026).
+const FLASHER = ['Seeed Card Tracker T1000-E', 'LILYGO T-Echo', 'RAK WisMesh Pocket V3', 'Heltec MeshPocket', 'LILYGO T-Deck', 'LILYGO T-LoRa Pager',
+  'RAK WisMesh Repeater', 'Seeed SenseCAP Solar Node', 'Station G2', 'Station G3', 'Heltec V3', 'Heltec V4', 'Heltec V4 R8', 'Heltec Wireless Tracker V1.1',
+  'Heltec Wireless Tracker V2', 'Heltec Mesh Node T114', 'LILYGO T-Beam Supreme', 'LILYGO T-LoRa T3-S3', 'RAK WisBlock 4631', 'Seeed Xiao NRF52840 Kit',
+  'Seeed Wio Tracker L1', 'NRF52 Pro-micro DIY'];
+t('every flasher name is the one the web flasher shows', () => {
+  for (const b of BOARDS) if (!b.pio) for (const n of [].concat(b.flash)) ok(FLASHER.includes(n), `${b.id}: ${n}`);
+});
+const flashStep = id => T(steps(BOARDS.find(b => b.id === id), REGIONS.find(x => x[0] === 'EU_868')).find(([h]) => /Flash Meshtastic/.test(T(h)))[1]);
+t('T1000-E: no reset button, hold its button for 3 s while it starts, bootloader 2.5 or later', () => {
+  const s = flashStep('t1000e');
+  ok(!/double-press reset/i.test(s), s);
+  ok(/hold/i.test(s) && /\b3 s/.test(s) && /2\.5 or later/.test(s) && /Seeed Card Tracker T1000-E/.test(s), s);
+});
+t('Pro Micro: short RST to GND twice', () => { const s = flashStep('promicro'); ok(/RST/.test(s) && /GND/.test(s) && !/double-press reset/i.test(s), s); });
+t('other nRF52840 boards keep the double-press', () => { for (const id of ['techo', 'meshpocket', 't114', 'rak4631', 'xiao', 'wiol1']) ok(/double-press reset/i.test(flashStep(id)), id); });
+t('ESP32 boards get no bootloader text', () => ok(!/reset|bootloader/i.test(flashStep('heltecv3')), flashStep('heltecv3')));
+
+// ---- 5: SX1268 build flag ----
+const stepText = (id, reg) => steps(BOARDS.find(b => b.id === id), REGIONS.find(x => x[0] === reg)).map(([h, d]) => T(h) + ': ' + T(d)).join('\n');
+t('ESP32-S3 + E22-400M30S: the build step adds -D TCXO_OPTIONAL', () => {
+  const s = stepText('ebytes3', 'EU_433');
+  ok(s.includes('PLATFORMIO_BUILD_FLAGS="-D TCXO_OPTIONAL" pio run -e EBYTE_ESP32-S3 -t upload') && /#12657/.test(s), s);
+  ok(!/PLATFORMIO_BUILD_FLAGS/.test(stepText('ebytes3', 'EU_868')), 'not for the 868 MHz module');
+});
+t('no board text sends people to the unmerged PR #12658', () => ok(!/12658/.test(JSON.stringify(BOARDS))));
+t('the ESP32-S3 + E22 is no longer marked down at 433 MHz', () => {
+  const sc = reg => { plan(reg, 'base', 'diy'); return ranked.find(j => j.b.id === 'ebytes3').s; };
+  eq(sc('EU_433'), sc('EU_868'));
+});
+
+// ---- 6: regions new in firmware 2.8 ----
+t('EU_866 and EU_N_868 are in the list, from the firmware table', () => {
+  eq(REGIONS.find(r => r[0] === 'EU_866').slice(0, 6), ['EU_866', 865.6, 867.6, 2.5, 27, 'hf']);
+  eq(REGIONS.find(r => r[0] === 'EU_N_868').slice(0, 6), ['EU_N_868', 869.4, 869.65, 10, 27, 'hf']);
+  for (const c of ['EU_866', 'EU_N_868']) { const r = REGIONS.find(r => r[0] === c); for (const l of ['en', 'ru', 'uk']) ok(/2\.8\+/.test(r[6][l]), c + ' ' + l); }
+});
+t('the region and preset steps name each region\'s own default preset and firmware', () => {
+  const hf = BOARDS.find(b => b.id === 'heltecv3');
+  const keep = c => T(steps(hf, REGIONS.find(r => r[0] === c)).find(([h]) => /Keep the preset/.test(T(h)))[1]);
+  ok(/^LiteFast\b/.test(keep('EU_866')), keep('EU_866'));
+  ok(/^NarrowSlow\b/.test(keep('EU_N_868')), keep('EU_N_868'));
+  ok(/^LongFast\b/.test(keep('EU_868')), keep('EU_868'));
+  const set = c => T(steps(hf, REGIONS.find(r => r[0] === c)).find(([h]) => /Set the region/.test(T(h)))[1]);
+  ok(/firmware 2\.8 or later/.test(set('EU_866')) && /firmware 2\.8 or later/.test(set('EU_N_868')), set('EU_866'));
+  ok(!/2\.8/.test(set('EU_868')), set('EU_868'));
+});
+t('the region line writes 2.5% as 2,5% in Russian and Ukrainian', () => {
+  const r = REGIONS.find(r => r[0] === 'EU_866');
+  ok(/<b>2\.5%<\/b>/.test(UI.regionInfo.en(r)), UI.regionInfo.en(r));
+  ok(/<b>2,5%<\/b>/.test(UI.regionInfo.ru(r)) && /<b>2,5%<\/b>/.test(UI.regionInfo.uk(r)), UI.regionInfo.ru(r));
+});
+t('a link to EU_866 opens on EU_866', () => { location.hash = '#r=EU_866&u=home&b=kit'; load(); eq(S.r, 'EU_866'); location.hash = ''; });
+
+// ---- 7: the jump link keeps the settings ----
+t('the "jump to the result" link carries the settings, not #out', () => {
+  plan('UA_433', 'solar', 'kit', ['gps']); save();
+  eq(RH.$('#jump').href, location.hash);
+  ok(/^#r=UA_433&u=solar&b=kit&m=gps$/.test(location.hash), location.hash);
+});
+
+t('pairing: a board with an optional screen gives both PIN cases', () => {
+  const b = BOARDS.find(b => b.screen === 'opt'); ok(b, 'no board with an optional screen');
+  const r = REGIONS.find(r => r[0] === 'EU_433');
+  const pair = steps(b, r).find(([h]) => h.en === 'Pair the app');
+  ok(/123456/.test(pair[1].en) && /screen/.test(pair[1].en), pair[1].en);
+  for (const l of ['ru', 'uk']) ok(/123456/.test(pair[1][l]), pair[1][l]);
+});
+
+print(fails ? fails + ' failed' : 'all passed');
+if (fails) throw new Error(fails + ' test(s) failed');

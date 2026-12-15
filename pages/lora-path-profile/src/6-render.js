@@ -10,6 +10,8 @@ const D = {
   sideA: L('Point A', 'Точка A', 'Точка A'), sideB: L('Point B', 'Точка B', 'Точка B'),
   where: L('Coordinates, map link or locator', 'Координаты, ссылка на карту или локатор', 'Координати, посилання на карту або локатор'),
   height: L('Antenna height above ground, m', 'Высота антенны над землёй, м', 'Висота антени над землею, м'),
+  clutter: L('Trees or roofs here, m', 'Деревья или крыши здесь, м', 'Дерева чи дахи тут, м'),
+  clutterNote: L('The terrain includes trees and buildings: it is the top of the forest or the roofs, not the ground under them. If an antenna stands among them, enter their height: it is taken off the terrain at that point before the antenna height is added, and the trees or roofs beside the antenna then count as obstacles.', 'Рельеф включает деревья и здания: это верх леса или крыш, а не земля под ними. Если антенна стоит среди них, укажите их высоту: она вычитается из рельефа в этой точке до того, как добавляется высота антенны, а деревья и крыши рядом с антенной тогда считаются препятствиями.', 'Рельєф включає дерева й будівлі: це верх лісу або дахів, а не земля під ними. Якщо антена стоїть серед них, укажіть їхню висоту: її віднімають від рельєфу в цій точці, перш ніж додати висоту антени, а дерева й дахи поруч з антеною тоді вважаються перешкодами.'),
   swap: L('Swap A and B', 'Поменять A и B местами', 'Поміняти A і B місцями'),
   region: L('Region', 'Регион', 'Регіон'), freq: L('Frequency, MHz', 'Частота, МГц', 'Частота, МГц'),
   kH: L('Refraction (k-factor)', 'Рефракция (k-фактор)', 'Рефракція (k-фактор)'),
@@ -23,11 +25,11 @@ const D = {
   uploadNote: L('GLO-90 GeoTIFF tiles from the Copernicus bucket and SRTM .hgt files work. Files are read in your browser and kept until you close the page; nothing is uploaded.', 'Подходят тайлы GLO-90 GeoTIFF из хранилища Copernicus и файлы SRTM .hgt. Файлы читаются в браузере и хранятся, пока открыта страница; ничего никуда не загружается.', 'Підходять тайли GLO-90 GeoTIFF зі сховища Copernicus і файли SRTM .hgt. Файли читаються в браузері й зберігаються, поки відкрита сторінка; нічого нікуди не надсилається.'),
   cutH: L('Terrain cut and Fresnel zone', 'Разрез рельефа и зона Френеля', 'Розріз рельєфу й зона Френеля'),
   ab1h: L('How it is calculated', 'Как считается', 'Як розраховується'),
-  ab1: L('The path follows the great circle between the two points on a sphere of 6371 km, sampled every 45 m (fewer samples on paths over 90 km, at most 2001). Ground height comes from the terrain model by bilinear interpolation. The Earth bulge d1·d2/(2kR) is added to the ground with the chosen k-factor. First Fresnel zone radius = 17.32·√(d1·d2 / (f·d)) m with f in GHz and d in km (ITU-R P.530); the verdict is clear when at least 60% of it stays above the ground over the middle 98% of the path, partial when the line of sight is open but less than 60% is clear, and blocked when the ground rises above the line. The loss behind the worst obstacle is a single knife-edge estimate, J(v) = 6.9 + 20·log10(√((v − 0.1)² + 1) + v − 0.1) dB (ITU-R P.526); several hills in a row cost more. The raise is the extra height at one end, the other end unchanged, that clears 60% of the zone, searched up to 200 m.',
-    'Трасса идёт по дуге большого круга между точками на сфере радиусом 6371 км, шаг 45 м (на трассах длиннее 90 км реже, не больше 2001 точки). Высота земли берётся из модели рельефа билинейной интерполяцией. К земле добавляется выпуклость Земли d1·d2/(2kR) с выбранным k-фактором. Радиус первой зоны Френеля = 17,32·√(d1·d2 / (f·d)) м при f в ГГц и d в км (МСЭ-R P.530); трасса свободна, если на средних 98% пути над землёй остаётся не меньше 60% зоны, частично закрыта, если прямая видимость есть, но свободно меньше 60%, и закрыта, если земля поднимается выше прямой. Потери за худшим препятствием — оценка по одиночному клину, J(v) = 6,9 + 20·lg(√((v − 0,1)² + 1) + v − 0,1) дБ (МСЭ-R P.526); несколько холмов подряд дают больше. Подъём — сколько добавить к высоте антенны с одной стороны, не меняя другую, чтобы освободить 60% зоны; ищется до 200 м.',
-    'Траса йде дугою великого кола між точками на сфері радіусом 6371 км, крок 45 м (на трасах понад 90 км рідше, не більше 2001 точки). Висота землі береться з моделі рельєфу білінійною інтерполяцією. До землі додається опуклість Землі d1·d2/(2kR) з вибраним k-фактором. Радіус першої зони Френеля = 17,32·√(d1·d2 / (f·d)) м при f у ГГц і d у км (МСЕ-R P.530); траса вільна, якщо на середніх 98% шляху над землею залишається щонайменше 60% зони, частково закрита, якщо пряма видимість є, але вільно менше 60%, і закрита, якщо земля піднімається вище прямої. Втрати за найгіршою перешкодою — оцінка за одиночним клином, J(v) = 6,9 + 20·lg(√((v − 0,1)² + 1) + v − 0,1) дБ (МСЕ-R P.526); кілька пагорбів поспіль дають більше. Підйом — скільки додати до висоти антени з одного боку, не змінюючи іншого, щоб звільнити 60% зони; пошук до 200 м.'),
+  ab1: L('The path follows the great circle between the two points on a sphere of 6371 km, sampled every 45 m (fewer samples on paths over 90 km, at most 2001). Ground height comes from the terrain model by bilinear interpolation. The Earth bulge d1·d2/(2kR) is added to the ground with the chosen k-factor. First Fresnel zone radius = 17.32·√(d1·d2 / (f·d)) m with f in GHz and d in km (ITU-R P.530); the verdict is clear when at least 60% of it stays above the ground along the path, apart from the ground right beside each antenna (1% of the path, at most 150 m; at an end with trees or roofs entered it counts, but no higher than the surface at the antenna), partial when the line of sight is open but less than 60% is clear, and blocked when the ground rises above the line. The diffraction loss follows the general-path method of ITU-R P.526-16 § 4.5: the Bullington construction over the real profile, minus the same over a smooth surface fitted to it, plus the spherical-Earth diffraction loss of § 3.2 for the antenna heights above that surface (vertical polarisation, average ground), all with the effective Earth radius k·6371 km. The Bullington part carries the recommendation’s correction (1 − e^(−L/6))·(10 + 0.02·d km), so a single sharp ridge costs about 10 dB more than the textbook knife edge. It counts several hills in a row and the curve of the Earth on long flat paths, and uses the same samples as the verdict. The raise is the extra height at one end, the other end unchanged, that clears 60% of the zone, searched up to 200 m.',
+    'Трасса идёт по дуге большого круга между точками на сфере радиусом 6371 км, шаг 45 м (на трассах длиннее 90 км реже, не больше 2001 точки). Высота земли берётся из модели рельефа билинейной интерполяцией. К земле добавляется выпуклость Земли d1·d2/(2kR) с выбранным k-фактором. Радиус первой зоны Френеля = 17,32·√(d1·d2 / (f·d)) м при f в ГГц и d в км (МСЭ-R P.530); трасса свободна, если по всему пути, кроме земли у самих антенн (1% пути, не больше 150 м; у конца с указанными деревьями или крышами она учитывается, но не выше поверхности в точке антенны), над землёй остаётся не меньше 60% зоны, частично закрыта, если прямая видимость есть, но свободно меньше 60%, и закрыта, если земля поднимается выше прямой. Дифракционные потери считаются методом для произвольной трассы из МСЭ-R P.526-16, § 4.5: построение Буллингтона по реальному профилю минус то же построение по гладкой поверхности, подогнанной к профилю, плюс потери дифракции на сферической Земле по § 3.2 для высот антенн над этой поверхностью (вертикальная поляризация, средний грунт); везде берётся эквивалентный радиус Земли k·6371 км. В часть Буллингтона входит поправка из рекомендации (1 − e^(−L/6))·(10 + 0,02·d км), поэтому один острый хребет даёт примерно на 10 дБ больше, чем учебный «острый край». Так учитываются и несколько холмов подряд, и кривизна Земли на длинных ровных трассах; точки берутся те же, что и для вердикта. Подъём — сколько добавить к высоте антенны с одной стороны, не меняя другую, чтобы освободить 60% зоны; ищется до 200 м.',
+    'Траса йде дугою великого кола між точками на сфері радіусом 6371 км, крок 45 м (на трасах понад 90 км рідше, не більше 2001 точки). Висота землі береться з моделі рельєфу білінійною інтерполяцією. До землі додається опуклість Землі d1·d2/(2kR) з вибраним k-фактором. Радіус першої зони Френеля = 17,32·√(d1·d2 / (f·d)) м при f у ГГц і d у км (МСЕ-R P.530); траса вільна, якщо на всьому шляху, крім землі біля самих антен (1% шляху, не більше 150 м; біля кінця із зазначеними деревами чи дахами вона враховується, але не вище за поверхню в точці антени), над землею залишається щонайменше 60% зони, частково закрита, якщо пряма видимість є, але вільно менше 60%, і закрита, якщо земля піднімається вище прямої. Дифракційні втрати рахуються методом для довільної траси з МСЕ-R P.526-16, § 4.5: побудова Буллінгтона за реальним профілем мінус та сама побудова за гладкою поверхнею, підігнаною до профілю, плюс втрати дифракції на сферичній Землі за § 3.2 для висот антен над цією поверхнею (вертикальна поляризація, середній ґрунт); скрізь береться еквівалентний радіус Землі k·6371 км. До частини Буллінгтона входить поправка з рекомендації (1 − e^(−L/6))·(10 + 0,02·d км), тому один гострий хребет дає приблизно на 10 дБ більше, ніж підручниковий «гострий край». Так враховуються і кілька пагорбів поспіль, і кривина Землі на довгих рівних трасах; точки беруться ті самі, що й для вердикту. Підйом — скільки додати до висоти антени з одного боку, не змінюючи іншого, щоб звільнити 60% зони; пошук до 200 м.'),
   ab2h: L('Limits', 'Ограничения', 'Обмеження'),
-  ab2: L('The terrain is a 90 m surface model: forest canopy and large buildings are roughly in it, small buildings, single trees, masts and the exact spot of your antenna are not. Treat a clear verdict as necessary, not sufficient, and check the near end of the path on the spot. Water surfaces in the model can be noisy.', 'Рельеф — модель поверхности с шагом 90 м: лес и крупные здания в ней примерно учтены, а небольшие дома, отдельные деревья, мачты и точное место вашей антенны — нет. Свободная трасса здесь — необходимое условие, а не достаточное; ближний участок трассы проверьте на месте. Над водой модель бывает шумной.', 'Рельєф — модель поверхні з кроком 90 м: ліс і великі будівлі в ній приблизно враховані, а невеликі будинки, окремі дерева, щогли й точне місце вашої антени — ні. Вільна траса тут — необхідна умова, а не достатня; ближню ділянку траси перевірте на місці. Над водою модель буває шумною.'),
+  ab2: L('The terrain is a 90 m surface model, not bare ground: it includes trees and buildings. Forest canopy and large buildings are roughly in it; small buildings, single trees, masts and the exact spot of your antenna are not. Among trees or buildings the antenna height would be counted from their tops: enter their height in “Trees or roofs here” to count it from the ground. With antennas below trees at both ends, the method joins the two canopy edges into one high edge in the middle of the path, so on longer paths the loss comes out higher than it is; ITU-R P.526 and P.1812 do the same. Treat a clear verdict as necessary, not sufficient, and check the near end of the path on the spot. Water surfaces in the model can be noisy.', 'Рельеф — модель поверхности с шагом 90 м, а не голая земля: в неё входят деревья и здания. Лес и крупные здания в ней учтены примерно, а небольшие дома, отдельные деревья, мачты и точное место вашей антенны — нет. Среди деревьев или домов высота антенны отсчитывалась бы от их верхушек: укажите их высоту в поле «Деревья или крыши здесь», и она будет отсчитываться от земли. Если антенны стоят под деревьями с обеих сторон, метод сводит два края леса в один высокий край посередине трассы, поэтому на длинных трассах потери получаются завышенными; в МСЭ-R P.526 и P.1812 так же. Свободная трасса здесь — необходимое условие, а не достаточное; ближний участок трассы проверьте на месте. Над водой модель бывает шумной.', 'Рельєф — модель поверхні з кроком 90 м, а не гола земля: до неї входять дерева й будівлі. Ліс і великі будівлі в ній враховані приблизно, а невеликі будинки, окремі дерева, щогли й точне місце вашої антени — ні. Серед дерев чи будинків висота антени відраховувалася б від їхніх верхівок: укажіть їхню висоту в полі «Дерева чи дахи тут», і вона відраховуватиметься від землі. Якщо антени стоять під деревами з обох боків, метод зводить два краї лісу в один високий край посередині траси, тому на довгих трасах втрати виходять завищеними; у МСЕ-R P.526 і P.1812 так само. Вільна траса тут — необхідна умова, а не достатня; ближню ділянку траси перевірте на місці. Над водою модель буває шумною.'),
   ab3h: L('Data and sources', 'Данные и источники', 'Дані та джерела'),
   ab3: L(`Built-in terrain covers Ukraine, Crimea included, with a margin of about 10 km, from the <a href="${DEM_URL}">Copernicus GLO-90 digital surface model</a> (3 arc-seconds), used under its <a href="${LICENCE_URL}">licence</a>. Cells were chosen with the <a href="${NE_URL}">Natural Earth</a> admin-0 outline in its Ukrainian point of view. Open-sea cells with no land are taken as 0 m. The code is MIT; the terrain data is not, and anyone passing the terrain files on takes on the same notice:`,
     `Встроенный рельеф покрывает Украину, включая Крым, с запасом около 10 км; источник — <a href="${DEM_URL}">цифровая модель поверхности Copernicus GLO-90</a> (3 угловые секунды), используется по её <a href="${LICENCE_URL}">лицензии</a>. Клетки выбраны по контуру admin-0 <a href="${NE_URL}">Natural Earth</a> в украинской точке зрения. Клетки открытого моря без суши считаются 0 м. Код — под MIT, данные рельефа — нет: кто распространяет файлы рельефа дальше, обязан сохранить ту же пометку:`,
@@ -36,6 +38,16 @@ const D = {
 
 let S = readState(location.hash);
 const TS = makeTerrainSet(SEA_CELLS);
+// Number fields: limits, unit and name. A typed value outside the limits is kept out of S and listed in bad.
+const MHZ = L('MHz', 'МГц', 'МГц'), M = L('m', 'м', 'м');
+const FIELDS = {
+  ha: [0.5, 500, M, L('Antenna height at A', 'Высота антенны в A', 'Висота антени в A')],
+  hb: [0.5, 500, M, L('Antenna height at B', 'Высота антенны в B', 'Висота антени в B')],
+  ca: [0, 100, M, L('Trees or roofs at A', 'Деревья или крыши в A', 'Дерева чи дахи в A')],
+  cb: [0, 100, M, L('Trees or roofs at B', 'Деревья или крыши в B', 'Дерева чи дахи в B')],
+  f: [137, 1000, MHZ, L('Frequency', 'Частота', 'Частота')],
+};
+const bad = new Set();
 const loading = new Set(), failed = new Set(), fileMsgs = [];
 
 const km = v => v >= 100 ? `${fmt(v, 0)} ${T(L('km', 'км', 'км'))}` : v >= 10 ? `${fmt(v, 1)} ${T(L('km', 'км', 'км'))}` : v >= 1 ? `${fmt(v, 2)} ${T(L('km', 'км', 'км'))}` : `${fmt(v * 1000, 0)} ${T(L('m', 'м', 'м'))}`;
@@ -62,7 +74,7 @@ function fetchCell(cell) {
     .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.arrayBuffer(); })
     .then(buf => { const g = readTerrainBin(new Uint8Array(buf)); if (g.cell !== cell) throw new Error('wrong cell'); TS.add(g); })
     .catch(() => failed.add(cell))
-    .finally(() => { loading.delete(cell); update(); });
+    .finally(() => { loading.delete(cell); update(false); });
 }
 
 function readFiles(list) {
@@ -91,7 +103,8 @@ function clearResult(big, verdictHtml) {
 function terrainPanel(upload, holes = false) {
   const st = [];
   if (loading.size) st.push(`<p class="hint">${esc(T(L(`Loading terrain: ${loading.size} ${loading.size === 1 ? 'cell' : 'cells'}…`, `Загрузка рельефа: клеток — ${loading.size}…`, `Завантаження рельєфу: клітинок — ${loading.size}…`)))}</p>`);
-  for (const c of [...failed].filter(c => upload.includes(c))) st.push(callout('warn', esc(T(L(`Built-in cell ${c} could not be loaded. Check your connection and reload, or add the file below.`, `Встроенную клетку ${c} не удалось загрузить. Проверьте соединение и обновите страницу или добавьте файл ниже.`, `Вбудовану клітинку ${c} не вдалося завантажити. Перевірте з’єднання й оновіть сторінку або додайте файл нижче.`)))));
+  const retry = `<button type="button" class="btn btn-ghost btn-sm" data-retry>${esc(T(L('Try again', 'Попробовать ещё раз', 'Спробувати ще раз')))}</button>`;
+  for (const c of [...failed].filter(c => upload.includes(c))) st.push(callout('warn', esc(T(L(`Built-in cell ${c} could not be loaded. Check your connection and try again, or add the file below.`, `Встроенную клетку ${c} не удалось загрузить. Проверьте соединение и попробуйте ещё раз или добавьте файл ниже.`, `Вбудовану клітинку ${c} не вдалося завантажити. Перевірте з’єднання й спробуйте ще раз або додайте файл нижче.`))) + ' ' + retry));
   for (const [cls, msg] of fileMsgs) st.push(callout(cls, esc(T(msg))));
   if (!loading.size && !upload.length) st.push(`<p class="hint">${esc(T(L('All the terrain this path needs is loaded.', 'Весь рельеф для этой трассы загружен.', 'Увесь рельєф для цієї траси завантажено.')))}</p>`);
   $('#tstatus').innerHTML = st.join('');
@@ -103,12 +116,36 @@ function terrainPanel(upload, holes = false) {
     const lead = upload.some(c => !failed.has(c))
       ? T(L('The path leaves the built-in area (Ukraine). Download these cells from Copernicus and add them here:', 'Трасса выходит за встроенную область (Украина). Скачайте эти клетки с Copernicus и добавьте их сюда:', 'Траса виходить за вбудовану область (Україна). Завантажте ці клітинки з Copernicus і додайте їх сюди:'))
       : T(L('Add these cells:', 'Добавьте эти клетки:', 'Додайте ці клітинки:'));
-    $('#cells').innerHTML = `<li class="fine">${esc(lead)}</li>` + upload.map(c => `<li><a href="${cogUrl(c)}" download>${c}</a> <span class="fine">GLO-90 GeoTIFF</span> <button type="button" class="btn btn-ghost btn-sm" data-sea="${c}">${esc(T(L('Open sea: 0 m', 'Открытое море: 0 м', 'Відкрите море: 0 м')))}</button></li>`).join('')
+    $('#cells').innerHTML = `<li class="fine">${esc(lead)}</li>` + upload.map(c => `<li><a href="${cogUrl(c)}" download>${c}</a> <span class="fine">GLO-90 GeoTIFF</span> ${BUILTIN_CELLS.has(c) ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-sea="${c}">${esc(T(L('Open sea: 0 m', 'Открытое море: 0 м', 'Відкрите море: 0 м')))}</button>`}</li>`).join('')
       + `<li class="fine">${esc(T(L('A link that answers "not found" is open sea or a cell Copernicus has not released. For open water press "Open sea" and the cell counts as 0 m; for land, an SRTM .hgt file for the same cell works too.', 'Если ссылка отвечает «не найдено», это открытое море или клетка, которую Copernicus не публиковал. Для открытой воды нажмите «Открытое море», и клетка будет считаться 0 м; для суши подойдёт и файл SRTM .hgt той же клетки.', 'Якщо посилання відповідає «не знайдено», це відкрите море або клітинка, яку Copernicus не публікував. Для відкритої води натисніть «Відкрите море», і клітинка вважатиметься 0 м; для суходолу підійде й файл SRTM .hgt тієї самої клітинки.')))}</li>`;
   }
 }
 
-function update() {
+// Marks the fields in bad, with their limits next to them, and says the result shown is not for what was typed.
+function markBad() {
+  const span = id => `${fmt(FIELDS[id][0], FIELDS[id][0] % 1 ? 1 : 0)}–${fmt(FIELDS[id][1], 0)} ${T(FIELDS[id][2])}`;
+  for (const id of Object.keys(FIELDS)) {
+    const el = $('#' + id), msg = $('#' + id + 'Err');
+    if (bad.has(id)) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
+    msg.hidden = !bad.has(id);
+    msg.innerHTML = bad.has(id) ? `<span class="badge bad">${esc(T(L(`Allowed ${span(id)}`, `Допустимо ${span(id)}`, `Допустимо ${span(id)}`)))}</span>` : '';
+  }
+  if (!bad.size) return;
+  const now = id => id === 'f' ? `${fmt(freqOf(S), 3)} ${T(MHZ)}` : `${fmt(S[id], S[id] % 1 ? 1 : 0)} ${T(M)}`;
+  const lines = [...bad].map(id => T(L(`${T(FIELDS[id][3])} must be ${span(id)}; the result is still for ${now(id)}.`, `${T(FIELDS[id][3])}: допустимо ${span(id)}; результат пока для ${now(id)}.`, `${T(FIELDS[id][3])}: допустимо ${span(id)}; результат поки для ${now(id)}.`)));
+  $('#verdict').innerHTML = callout('warn', `<b>${esc(T(L('Not recalculated: a value is out of range.', 'Не пересчитано: значение вне допустимых пределов.', 'Не перераховано: значення поза допустимими межами.')))}</b> ${esc(lines.join(' '))}`) + $('#verdict').innerHTML;
+  $('#lbWrap').hidden = true;
+}
+
+// retry: built-in cells that failed to load are asked for again. Every calculation the visitor starts retries;
+// the one a finished download starts does not, so a cell that keeps failing does not loop.
+function update(retry = true) {
+  if (retry) failed.clear();
+  show();
+  markBad();
+}
+
+function show() {
   const na = pointNote(S.a), nb = pointNote(S.b);
   $('#aNote').innerHTML = na.html;
   $('#bNote').innerHTML = nb.html;
@@ -125,7 +162,7 @@ function update() {
   terrainPanel(missingUpload);
   if (loading.size) return clearResult('…', `<p class="hint">${esc(T(L('Loading terrain…', 'Загрузка рельефа…', 'Завантаження рельєфу…')))}</p>`);
   if (missingUpload.length) return clearResult('—', callout('warn', esc(T(L(`No terrain yet for ${missingUpload.join(', ')}. Add the ${missingUpload.length === 1 ? 'file' : 'files'} in the Terrain box to draw the profile.`, `Пока нет рельефа для ${missingUpload.join(', ')}. Добавьте ${missingUpload.length === 1 ? 'файл' : 'файлы'} в блоке «Рельеф», чтобы построить профиль.`, `Поки немає рельєфу для ${missingUpload.join(', ')}. Додайте ${missingUpload.length === 1 ? 'файл' : 'файли'} у блоці «Рельєф», щоб побудувати профіль.`)))));
-  const r = profile({ a: na.p, b: nb.p, ha: S.ha, hb: S.hb, f: freqOf(S), k: kOf(S) }, (lat, lon) => TS.height(lat, lon));
+  const r = profile({ a: na.p, b: nb.p, ha: S.ha, hb: S.hb, ca: S.ca, cb: S.cb, f: freqOf(S), k: kOf(S) }, (lat, lon) => TS.height(lat, lon));
   if (r.missing) { terrainPanel(r.missing, true); return clearResult('—', callout('warn', esc(T(L(`The terrain has holes on this path (cells ${r.missing.join(', ')}). Try another file for ${r.missing.length === 1 ? 'that cell' : 'those cells'}.`, `В рельефе на этой трассе есть пропуски (клетки ${r.missing.join(', ')}). Попробуйте другой файл для ${r.missing.length === 1 ? 'этой клетки' : 'этих клеток'}.`, `У рельєфі на цій трасі є пропуски (клітинки ${r.missing.join(', ')}). Спробуйте інший файл для ${r.missing.length === 1 ? 'цієї клітинки' : 'цих клітинок'}.`))))); }
   if (r.error) return clearResult('—', '');
   render(r);
@@ -144,22 +181,23 @@ function render(r) {
   const pct = Math.max(-999, Math.min(999, r.worst.clr * 100));
   $('#clr').innerHTML = `${pct < 0 ? '−' : ''}${fmt(Math.abs(pct), 0)}<small>%</small>`;
   const at = km(r.worst.d);
-  const loss = r.loss > 0 ? T(L(` Expect about ${dB(r.loss)} of extra loss there (single knife-edge estimate).`, ` Там ожидайте около ${dB(r.loss)} дополнительных потерь (оценка по одиночному клину).`, ` Там очікуйте близько ${dB(r.loss)} додаткових втрат (оцінка за одиночним клином).`)) : '';
+  const loss = r.loss >= 0.05 ? T(L(` The diffraction loss on this path is about ${dB(r.loss)} (ITU-R P.526).`, ` Дифракционные потери на трассе — около ${dB(r.loss)} (МСЭ-R P.526).`, ` Дифракційні втрати на трасі — близько ${dB(r.loss)} (МСЕ-R P.526).`)) : '';
   const v = r.verdict === 'clear'
-    ? callout('ok', T(L('<b>Clear line of sight.</b> At least 60% of the first Fresnel zone stays above the terrain along the whole path.', '<b>Прямая видимость, трасса свободна.</b> На всём пути над рельефом остаётся не меньше 60% первой зоны Френеля.', '<b>Пряма видимість, траса вільна.</b> На всьому шляху над рельєфом залишається щонайменше 60% першої зони Френеля.')))
+    ? callout('ok', T(L('<b>Clear line of sight.</b> At least 60% of the first Fresnel zone stays above the terrain along the whole path.', '<b>Прямая видимость, трасса свободна.</b> На всём пути над рельефом остаётся не меньше 60% первой зоны Френеля.', '<b>Пряма видимість, траса вільна.</b> На всьому шляху над рельєфом залишається щонайменше 60% першої зони Френеля.')) + loss)
     : r.verdict === 'partial'
       ? callout('warn', T(L(`<b>Line of sight, but the Fresnel zone is cut.</b> At ${at} from A only ${fmt(pct, 0)}% of the zone is clear.`, `<b>Прямая видимость есть, но зона Френеля перекрыта.</b> В ${at} от A свободно только ${fmt(pct, 0)}% зоны.`, `<b>Пряма видимість є, але зону Френеля перекрито.</b> За ${at} від A вільно лише ${fmt(pct, 0)}% зони.`)) + loss + ' ' + raiseText(r))
+      : r.worst.near ? callout('bad', T(L(`<b>The trees or roofs at ${r.worst.near} block the line of sight.</b> Beside the antenna they stand ${m(r.worst.over)} above the straight line to the other end.`, `<b>Деревья или крыши у ${r.worst.near} закрывают прямую видимость.</b> Рядом с антенной они поднимаются на ${m(r.worst.over)} выше прямой на другой конец.`, `<b>Дерева чи дахи біля ${r.worst.near} закривають пряму видимість.</b> Поруч з антеною вони піднімаються на ${m(r.worst.over)} вище прямої на інший кінець.`)) + loss + ' ' + raiseText(r))
       : callout('bad', T(L(`<b>The terrain blocks the line of sight.</b> At ${at} from A the ground, with the curve of the Earth, rises ${m(r.worst.over)} above the straight line.`, `<b>Рельеф закрывает прямую видимость.</b> В ${at} от A земля вместе с кривизной Земли поднимается на ${m(r.worst.over)} выше прямой.`, `<b>Рельєф закриває пряму видимість.</b> За ${at} від A земля разом із кривизною Землі піднімається на ${m(r.worst.over)} вище прямої.`)) + loss + ' ' + raiseText(r));
-  const caveat = callout('', T(L('From a 90 m surface model: forest canopy and large buildings are roughly in it; small buildings, masts and the exact spot of your antenna are not.', 'По модели поверхности с шагом 90 м: лес и крупные здания в ней примерно учтены, а небольшие дома, мачты и точное место вашей антенны — нет.', 'За моделлю поверхні з кроком 90 м: ліс і великі будівлі в ній приблизно враховані, а невеликі будинки, щогли й точне місце вашої антени — ні.')));
+  const caveat = callout('', T(L('From a 90 m surface model that includes trees and buildings: forest canopy and large buildings are roughly in it; small buildings, masts and the exact spot of your antenna are not. If an antenna stands among trees or buildings, enter their height in “Trees or roofs here”.', 'По модели поверхности с шагом 90 м, в которую входят деревья и здания: лес и крупные здания в ней примерно учтены, а небольшие дома, мачты и точное место вашей антенны — нет. Если антенна стоит среди деревьев или домов, укажите их высоту в поле «Деревья или крыши здесь».', 'За моделлю поверхні з кроком 90 м, до якої входять дерева й будівлі: ліс і великі будівлі в ній приблизно враховані, а невеликі будинки, щогли й точне місце вашої антени — ні. Якщо антена стоїть серед дерев чи будинків, укажіть їхню висоту в полі «Дерева чи дахи тут».')));
   $('#verdict').innerHTML = v + caveat;
   $('#stats').innerHTML = stats([
     [L('Distance', 'Расстояние', 'Відстань'), km(r.D)],
     [L('Azimuth A → B · B → A', 'Азимут A → B · B → A', 'Азимути A → B · B → A'), `${degs(r.az[0])} · ${degs(r.az[1])}`],
     [L('Elevation angle at A · at B', 'Угол места в A · в B', 'Кут місця в A · у B'), `${degs(r.elev[0], 2)} · ${degs(r.elev[1], 2)}`],
-    [L('Ground at A · at B', 'Земля в A · в B', 'Земля в A · у B'), `${m(r.ground[0])} · ${m(r.ground[1])}`],
+    [L('Ground at A · at B', 'Земля в A · в B', 'Земля в A · у B'), [0, 1].map(i => m(r.ground[i]) + (r.ground[i] !== r.surface[i] ? ` (${esc(T(L('surface', 'поверхность', 'поверхня')))} ${m(r.surface[i])})` : '')).join(' · ')],
     [L('Locators', 'Локаторы', 'Локатори'), `${r.loc[0]} · ${r.loc[1]}`],
     [L('Worst point', 'Худшая точка', 'Найгірша точка'), `${at} ${esc(T(L('from A', 'от A', 'від A')))}`],
-    [L('Knife-edge loss, estimate', 'Потери на клине, оценка', 'Втрати на клині, оцінка'), r.loss > 0 ? dB(r.loss) : esc(T(L('none', 'нет', 'немає')))],
+    [L('Diffraction loss (ITU-R P.526)', 'Дифракционные потери (МСЭ-R P.526)', 'Дифракційні втрати (МСЕ-R P.526)'), r.loss >= 0.05 ? dB(r.loss) : esc(T(L('none', 'нет', 'немає')))],
     [L('Raise to clear 60%: A · B', 'Подъём для 60%: A · B', 'Підйом для 60%: A · B'), [r.raiseA, r.raiseB].map(x => x === null ? esc(T(L('over 200 m', 'больше 200 м', 'понад 200 м'))) : x === 0 ? esc(T(L('not needed', 'не нужен', 'не потрібен'))) : '+' + m(x)).join(' · ')],
   ]);
   $('#lb').href = '../lora-link-budget/#' + linkBudgetHash(S, r);
@@ -220,8 +258,10 @@ function buildForm() {
   $('#region').innerHTML = REGS.map(r => `<option value="${r.code}"${r.code === S.r ? ' selected' : ''}>${r.code} — ${esc(T(r.label))}</option>`).join('');
   $('#a').value = S.a; $('#b').value = S.b;
   $('#ha').value = S.ha; $('#hb').value = S.hb;
+  $('#ca').value = S.ca || ''; $('#cb').value = S.cb || '';
   $('#f').value = +freqOf(S).toFixed(3);
   $$('#k input').forEach(i => { i.checked = i.value === S.k; });
+  bad.clear();
 }
 
 function save() { history.replaceState(null, '', '#' + stateHash(S)); }
@@ -231,19 +271,20 @@ $('#form').addEventListener('submit', e => e.preventDefault());
 $('#form').addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'a' || t.id === 'b') { S[t.id] = t.value; clearTimeout(typing); typing = setTimeout(update, 350); return; }
-  const lim = { ha: [0.5, 500], hb: [0.5, 500], f: [137, 1000] }[t.id];
-  if (!lim || !inLim(t.value, lim[0], lim[1])) return;
-  S[t.id] = +t.value;
+  const lim = FIELDS[t.id];
+  if (!lim) return;
+  const v = (t.id === 'ca' || t.id === 'cb') && t.value === '' ? 0 : t.value;   // no trees or roofs: 0
+  if (inLim(v, lim[0], lim[1])) { bad.delete(t.id); S[t.id] = +v; } else bad.add(t.id);
   update();
 });
 $('#form').addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'region') { S.r = t.value; S.f = 0; $('#f').value = +freqOf(S).toFixed(3); }
+  if (t.id === 'region') { S.r = t.value; S.f = 0; $('#f').value = +freqOf(S).toFixed(3); bad.delete('f'); }
   else if (t.name === 'k') S.k = t.value;
   else return;
   update();
 });
-$('#swap').addEventListener('click', () => { S = { ...S, a: S.b, b: S.a, ha: S.hb, hb: S.ha }; buildForm(); update(); });
+$('#swap').addEventListener('click', () => { S = { ...S, a: S.b, b: S.a, ha: S.hb, hb: S.ha, ca: S.cb, cb: S.ca }; buildForm(); update(); });
 $('#reset').addEventListener('click', () => { S = { ...DEFAULTS }; buildForm(); update(); });
 $('#files').addEventListener('change', e => { readFiles(e.target.files); e.target.value = ''; });
 const drop = $('#drop');
@@ -252,6 +293,7 @@ drop.addEventListener('dragleave', () => drop.classList.remove('over'));
 drop.addEventListener('drop', () => drop.classList.remove('over'));
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) readFiles(e.dataTransfer.files); });
+$('#tstatus').addEventListener('click', e => { if (e.target && e.target.dataset && e.target.dataset.retry !== undefined) update(); });
 $('#cells').addEventListener('click', e => { const c = e.target && e.target.dataset && e.target.dataset.sea; if (c) { TS.addSea(c); update(); } });
 addEventListener('hashchange', () => { S = readState(location.hash); buildForm(); update(); });
 RH.onLang(() => { RH.applyDict(D); buildForm(); update(); });

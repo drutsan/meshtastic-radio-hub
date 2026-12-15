@@ -39,10 +39,10 @@ const PROFILES = {
 // code, enum, start, end, duty %, power dBm, profile, default preset, override slot, wide LoRa, label, flags
 const R = (code, n, a, b, duty, pow, prof, def, slot, label, x = {}) => ({ code, n, a, b, duty, pow, prof, def, slot, label, ...x });
 const REGIONS = [
-  R('EU_868', 3, 869.4, 869.65, 10, 27, 'EU868', 'LONG_FAST', 0, L('Ukraine, EU, UK and most of Europe', 'Украина, ЕС, Великобритания и большая часть Европы', 'Україна, ЄС, Велика Британія й більша частина Європи')),
-  R('EU_433', 2, 433, 434, 10, 10, 'STD', 'LONG_FAST', 0, L('Europe, 433 MHz meshes', 'Европа, сети на 433 МГц', 'Європа, мережі на 433 МГц')),
+  R('EU_868', 3, 869.4, 869.65, 10, 27, 'EU868', 'LONG_FAST', 0, L('EU, UK and most of Europe; Ukraine\'s former UA_868 nodes', 'ЕС, Великобритания и большая часть Европы; бывшие узлы UA_868 в Украине', 'ЄС, Велика Британія й більша частина Європи; колишні вузли UA_868 в Україні')),
+  R('EU_433', 2, 433, 434, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine (the national network, 433.125 MHz) and Europe, 433 MHz', 'Украина (общая сеть, 433,125 МГц) и Европа, 433 МГц', 'Україна (загальна мережа, 433,125 МГц) і Європа, 433 МГц')),
   R('RU', 9, 868.7, 869.2, 100, 20, 'STD', 'LONG_FAST', 0, L('Russia', 'Россия', 'Росія')),
-  R('UA_433', 14, 433, 434.7, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine, 433 MHz', 'Украина, 433 МГц', 'Україна, 433 МГц')),
+  R('UA_433', 14, 433, 434.7, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine, 433 MHz band plan (the national network’s QR code sets it; slot 1 is 433.125 MHz, as in EU_433)', 'Украина, частотный план 433 МГц (его ставит QR-код общей сети; слот 1 — 433,125 МГц, как в EU_433)', 'Україна, частотний план 433 МГц (його ставить QR-код загальної мережі; слот 1 — 433,125 МГц, як в EU_433)')),
   R('KZ_863', 24, 863, 868, 100, 30, 'STD', 'LONG_FAST', 0, L('Kazakhstan, 863 MHz', 'Казахстан, 863 МГц', 'Казахстан, діапазон 863 МГц')),
   R('KZ_433', 23, 433.075, 434.775, 100, 10, 'STD', 'LONG_FAST', 0, L('Kazakhstan, 433 MHz', 'Казахстан, 433 МГц', 'Казахстан, діапазон 433 МГц')),
   R('US', 1, 902, 928, 100, 30, 'STD', 'LONG_FAST', 0, L('USA, Canada, Mexico', 'США, Канада, Мексика', 'США, Канада та Мексика')),
@@ -75,8 +75,11 @@ const REGIONS = [
   R('ITU2_70CM', 35, 420, 450, 100, 30, 'HAM100', 'NARROW_SLOW', 137, L('Amateur 70 cm, ITU Region 2', 'Любительский 70 см, Район 2 МСЭ', 'Аматорський 70 см, Район 2 МСЕ'), { since: '2.8', ham: true }),
   R('ITU3_70CM', 36, 430, 450, 100, 30, 'HAM100', 'NARROW_SLOW', 37, L('Amateur 70 cm, ITU Region 3', 'Любительский 70 см, Район 3 МСЭ', 'Аматорський 70 см, Район 3 МСЕ'), { since: '2.8', ham: true }),
 ];
-// The hub's default: Ukraine. Firmware 2.8 puts Ukraine's 868 MHz nodes on EU_868 (UA_868 was removed).
-const DEFAULT_REGION = 'EU_868';
+// The hub's default: Ukraine's national Meshtastic network, EU_433 at 433.125 MHz with LongFast (meshtastic.kyiv.ua/join).
+const DEFAULT_REGION = 'EU_433';
+// Ukraine's national network as its QR code at meshtastic.kyiv.ua/join sets it: LongFast with Frequency slot 1 pinned,
+// 433.125 MHz. The code itself says UA_433; EU_433 puts slot 1 on the same frequency, so the two hear each other.
+const UA_NET = { region: 'EU_433', regions: ['EU_433', 'UA_433'], preset: 'LONG_FAST', slot: 1, freq: 433.125, url: 'https://meshtastic.kyiv.ua/join' };
 const REGION = Object.fromEntries(REGIONS.map(r => [r.code, r]));
 const REGION_BY_N = Object.fromEntries(REGIONS.map(r => [r.n, r]));
 // Codes a channel link can carry that are not in the table above
@@ -102,50 +105,101 @@ function djb2(str) {
   return h;
 }
 
+// A node keeps 11 bytes of a channel name (channel.pb.h: char name[12]); Cyrillic letters take 2 bytes each.
+// The longest run of whole characters that fits, and the original length in bytes.
+const NAME_BYTES = 11;
+function fitName(str) {
+  const enc = new TextEncoder();
+  const bytes = enc.encode(str).length;
+  if (bytes <= NAME_BYTES) return { name: str, bytes, cut: false };
+  let name = '', n = 0;
+  for (const ch of str) {
+    const k = enc.encode(ch).length;
+    if (n + k > NAME_BYTES) break;
+    name += ch; n += k;
+  }
+  return { name, bytes, cut: true };
+}
+
 // Frequency slots, same arithmetic as the firmware, in 32-bit floats like the C code.
 // 2.8+: RadioInterface::frequencySlotCount / resolveFrequencySlot / applyModemConfig.
 // 2.7:  numChannels = floor(span / bw), slot = (channel_num ? channel_num - 1 : hash) % numChannels.
 // cfg: { fw: '28'|'27', region, usePreset, preset, bw, sf, cr, channelNum, overrideFreq, offset, name }
+// With a preset, cr is the coding_rate setting (0 = none): applyModemConfig still applies a value of 5–8,
+// in 2.8 only above the preset's own rate, in 2.7 whenever it differs.
+// The firmware's own corrections come first and are reported back:
+// 2.8 checkOrClampConfigLora: a preset the region does not list moves an EU_868/EU_866/EU_N_868 node to the sibling
+//   that lists it (swapFrom), otherwise the region's default preset replaces it (fallback, why 'region').
+// 2.7 applyModemConfig: a preset it does not know runs LongFast settings under the name "Invalid" (unknown27), and a
+//   bandwidth wider than the band, preset or custom, falls back to the LongFast preset (fallback, why 'span').
+// Channels::fixupChannel blanks a channel named "Default" (defaultBlanked).
 const f32 = Math.fround;
+const EU_TRIO = ['EU_868', 'EU_866', 'EU_N_868'];
 function radioPlan(cfg) {
-  const r = REGION[cfg.region];
+  let r = REGION[cfg.region];
   const v27 = cfg.fw === '27';
+  let usePreset = cfg.usePreset, preset = cfg.preset, swapFrom = null, fallback = null;
+  if (usePreset && !v27 && !PROFILES[r.prof][0].includes(preset)) {
+    const sib = EU_TRIO.includes(r.code) && EU_TRIO.map(c => REGION[c]).find(x => x !== r && PROFILES[x.prof][0].includes(preset));
+    if (sib) { swapFrom = r.code; r = sib; }
+    else { fallback = { from: preset, why: 'region' }; preset = r.def; }
+  }
+  let unknown27 = v27 && usePreset && (!!PRESETS[preset].since || !!cfg.unknownPreset);
+  if (cfg.unknownPreset && !v27 && !fallback) fallback = { from: null, why: 'unknown', code: cfg.unknownPreset };
   const [, spacing, padding] = v27 ? [null, 0, 0] : PROFILES[r.prof];
-  let params = cfg.usePreset ? presetParams(cfg.preset, r) : { bw: cfg.bw, sf: cfg.sf, cr: cfg.cr };
-  let bwClamped = false;
+  let params = !usePreset ? { bw: cfg.bw, sf: cfg.sf, cr: cfg.cr } : presetParams(unknown27 ? 'LONG_FAST' : preset, r);
   const span = f32(f32(r.b) - f32(r.a));
+  if (v27 && span < params.bw / 1000) {
+    fallback = { from: usePreset ? preset : 'CUSTOM', why: 'span', bw: params.bw };
+    usePreset = true; preset = 'LONG_FAST'; unknown27 = false;
+    params = presetParams(preset, r);
+  }
+  let crIgnored = false;
+  if (usePreset && cfg.cr >= 5 && cfg.cr <= 8 && cfg.cr !== params.cr) {
+    if (v27 || cfg.cr > params.cr) params = { ...params, cr: cfg.cr };
+    else crIgnored = true;
+  }
+  let bwClamped = false;
   const edges = f32(spacing + padding * 2);
-  if (!v27 && !cfg.usePreset && span < edges + params.bw / 1000) {
+  if (!v27 && !usePreset && span < edges + params.bw / 1000) {
     params = { ...params, bw: presetParams(r.def, r).bw };
     bwClamped = true;
   }
   const width = f32(edges + f32(params.bw / 1000));
   const count = v27 ? Math.floor(f32(span / width)) : Math.round(f32(f32(span + spacing) / width));
-  const presetName = cfg.usePreset ? PRESETS[cfg.preset].name : 'Custom';
-  const name = cfg.name || presetName;
+  const presetName = !usePreset ? 'Custom' : unknown27 ? 'Invalid' : PRESETS[preset].name;
+  const fitted = fitName(cfg.name || '').name;
+  const defaultBlanked = fitted === 'Default';
+  const typed = defaultBlanked ? '' : fitted;
+  const name = typed || presetName;
   let slot, how;
   const pinnedBad = !v27 && cfg.channelNum > count;
   if (!count) { slot = 1; how = 'none'; }
   else if (v27) {
     slot = ((cfg.channelNum ? cfg.channelNum - 1 : djb2(name)) % count) + 1;
-    how = cfg.channelNum ? 'pinned' : cfg.name ? 'name' : 'preset';
+    how = cfg.channelNum ? 'pinned' : typed ? 'name' : 'preset';
   } else if (cfg.channelNum > 0 && cfg.channelNum <= count) { slot = cfg.channelNum; how = 'pinned'; }
   else if (r.slot > 0 && r.slot <= count) { slot = r.slot; how = 'region'; }
-  else { slot = (djb2(name) % count) + 1; how = cfg.name ? 'name' : 'preset'; }
+  else { slot = (djb2(name) % count) + 1; how = typed ? 'name' : 'preset'; }
   const centre = r.a + params.bw / 2000 + padding + (slot - 1) * width;
   const freq = (cfg.overrideFreq > 0 ? cfg.overrideFreq : centre) + (cfg.offset || 0);
   // Upper edge of the top slot's occupied bandwidth past the band end, in MHz (round() can add a slot that sticks out)
   const overhang = count ? Math.max(0, r.a + padding + (count - 1) * width + params.bw / 1000 - r.b) : 0;
-  return { r, params, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, overhang };
+  return { r, preset: usePreset ? preset : null, unknownPreset: cfg.unknownPreset || null, swapFrom, fallback, unknown27, defaultBlanked, params, crIgnored, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, overhang };
 }
 
-// Time on air: RadioInterface::computeTimeOnAirMsec (explicit header, CRC on, LDRO above 16 ms symbols)
+// Time on air: RadioInterface::computeTimeOnAirMsec (explicit header, CRC on, LDRO above 16 ms symbols).
+// 2.4 GHz (SX1280) has no LDRO switch but always counts SF11 and SF12 with SF - 2 (datasheet rev 3.3 section 7.4.4,
+// RadioLib SX128x::calculateTimeOnAir).
 function airtime(plBytes, { bw, sf, cr }, wide = false) {
   const preamble = wide ? 12 : 16;
   const tSym = (2 ** sf) / (bw * 1000);
-  const ldro = tSym > 16e-3;
-  const tPre = (preamble + 4.25) * tSym;
-  const nPay = 8 + Math.max(Math.ceil((8 * plBytes - 4 * sf + 28 + 16) / (4 * (sf - 2 * (ldro ? 1 : 0)))) * cr, 0);
+  const ldro = wide ? sf > 10 : tSym > 16e-3;
+  // SF5 and SF6 add 2 more symbols to the preamble and leave the 8 bits out of the payload (Semtech SX126x/SX128x
+  // datasheets, RadioLib getNumSymbols); 16 is the CRC, 20 the explicit header.
+  const low = sf < 7;
+  const tPre = (preamble + (low ? 6.25 : 4.25)) * tSym;
+  const nPay = 8 + Math.max(Math.ceil((8 * plBytes - 4 * sf + (low ? 20 : 28) + 16) / (4 * (sf - 2 * (ldro ? 1 : 0)))) * cr, 0);
   return { ms: (tPre + nPay * tSym) * 1000, tSym: tSym * 1000, pre: tPre * 1000, nPay, ldro, preamble };
 }
 const bitrate = ({ bw, sf, cr }) => sf * (4 / cr) * (bw * 1000) / (2 ** sf);
@@ -183,6 +237,7 @@ const D = {
   region: L('Region', 'Регион', 'Регіон'), preset: L('Preset', 'Пресет', 'Пресет'), freq: L('Frequency, MHz', 'Частота, МГц', 'Частота, МГц'),
   chip: L('Radio chip', 'Радиочип', 'Радіочип'), sensIn: L('Receiver sensitivity, dBm', 'Чувствительность приёмника, дБм', 'Чутливість приймача, дБм'),
   tx: L('Transmit power, dBm', 'Мощность передатчика, дБм', 'Потужність передавача, дБм'),
+  ham: L('Licensed (ham) operator: no region power cap', 'Лицензированный радиолюбитель: без предела мощности региона', 'Ліцензований радіоаматор: без обмеження потужності регіону'),
   sideA: L('Node A', 'Узел A', 'Вузол A'), sideB: L('Node B', 'Узел B', 'Вузол B'),
   gain: L('Antenna gain, dBi', 'Усиление антенны, дБи', 'Підсилення антени, дБі'), height: L('Height above ground, m', 'Высота над землёй, м', 'Висота над землею, м'),
   cable: L('Cable', 'Кабель', 'Кабель'), len: L('Cable length, m', 'Длина кабеля, м', 'Довжина кабелю, м'), conn: L('Connector pairs', 'Пар разъёмов', 'Пар роз’ємів'),
@@ -197,17 +252,30 @@ const D = {
   ab1h: L('How it is calculated', 'Как считается', 'Як обчислюється'),
   ab1: L('Link budget = transmit power + both antenna gains − cable and connector losses − receiver sensitivity. Free-space path loss = 32.45 + 20·log10(km) + 20·log10(MHz). Radio horizon = 4.12·(√h1 + √h2) km with heights in metres (ITU-R P.526, k = 4/3). First Fresnel zone radius = 17.32·√(d1·d2 / (f·d)) m with f in GHz and d in km (ITU-R P.530); keep at least 60% of it clear. Free space is the best case: trees, buildings and hills add tens of decibels, so use a terrain tool for real paths.', 'Энергетика линии = мощность передатчика + усиление обеих антенн − потери в кабелях и разъёмах − чувствительность приёмника. Потери в свободном пространстве = 32,45 + 20·lg(км) + 20·lg(МГц). Радиогоризонт = 4,12·(√h1 + √h2) км при высотах в метрах (МСЭ-R P.526, k = 4/3). Радиус первой зоны Френеля = 17,32·√(d1·d2 / (f·d)) м при f в ГГц и d в км (МСЭ-R P.530); свободными должны быть хотя бы 60%. Свободное пространство — лучший случай: деревья, дома и холмы добавляют десятки децибел, поэтому для реальных трасс нужен расчёт по рельефу.', 'Енергетика лінії = потужність передавача + підсилення обох антен − втрати в кабелях і роз’ємах − чутливість приймача. Втрати у вільному просторі = 32,45 + 20·lg(км) + 20·lg(МГц). Радіогоризонт = 4,12·(√h1 + √h2) км для висот у метрах (МСЕ-R P.526, k = 4/3). Радіус першої зони Френеля = 17,32·√(d1·d2 / (f·d)) м для f у ГГц і d у км (МСЕ-R P.530); вільними мають бути щонайменше 60%. Вільний простір — найкращий випадок: дерева, будинки й пагорби додають десятки децибел, тому для реальних трас потрібен розрахунок за рельєфом.'),
   ab2h: L('Sources', 'Источники', 'Джерела'),
-  ab2: L('Sensitivity: Semtech SX1261/2 datasheet Rev 2.1 (SF7 and SF12 points, boosted receive gain, which Meshtastic turns on by default in NodeDB.cpp), SX1276 datasheet Rev 4 (863–1020 MHz table), LR1110 Rev 1.3 and LR1121 Rev 2.0; between the published points the figure is interpolated at 2.5 dB per spreading factor. Cable: Times Microwave LMR datasheets, Belden RG tables, typical reference figures for РК cables. Connectors: 0.15 dB per mated pair, the N-type maximum (Amphenol RF); SMA is lower, a U.FL pair up to 0.24 dB (TE).', 'Чувствительность: даташит Semtech SX1261/2 Rev 2.1 (точки SF7 и SF12, усиленное усиление приёма, которое Meshtastic включает по умолчанию в NodeDB.cpp), даташит SX1276 Rev 4 (таблица 863–1020 МГц), LR1110 Rev 1.3 и LR1121 Rev 2.0; между опубликованными точками значение интерполируется по 2,5 дБ на шаг SF. Кабели: даташиты Times Microwave LMR, таблицы Belden для RG, типовые справочные значения для РК. Разъёмы: 0,15 дБ на пару — максимум для N (Amphenol RF); у SMA меньше, у пары U.FL до 0,24 дБ (TE).', 'Чутливість: даташит Semtech SX1261/2 Rev 2.1 (точки SF7 і SF12, підвищене підсилення приймача, яке Meshtastic вмикає за замовчуванням у NodeDB.cpp), даташит SX1276 Rev 4 (таблиця 863–1020 МГц), LR1110 Rev 1.3 і LR1121 Rev 2.0; між опублікованими точками значення інтерполюється по 2,5 дБ на крок SF. Кабелі: даташити Times Microwave LMR, таблиці Belden для RG, типові довідкові значення для РК. Роз’єми: 0,15 дБ на пару — максимум для N (Amphenol RF); у SMA менше, у пари U.FL до 0,24 дБ (TE).'),
+  ab2: L('Sensitivity: Semtech SX1261/2 datasheet Rev 2.1 (SF7 and SF12 points, boosted receive gain, which Meshtastic turns on by default in NodeDB.cpp; the SX1268 is given the same figures), LLCC68 Rev 1.1 (SF7 and the highest SF at each bandwidth), SX1276 datasheet Rev 4 (863–1020 MHz table), LR1110 Rev 1.3, LR1121 Rev 2.0 and LR2021 Rev 2.2 (full table, 1 dB better with boosted gain); between the published points the figure is interpolated, past the last one extrapolated at 2.5 dB per spreading factor. Chip limits (bandwidths, spreading factors, frequency range): the same datasheets and RadioLib. Transmit power: as RadioInterface.cpp sets it, no higher than the region’s limit unless licensed mode is on. Cable: Times Microwave LMR datasheets, Belden RG tables, typical reference figures for РК cables. Connectors: 0.15 dB per mated pair, the N-type maximum (Amphenol RF); SMA is lower, a U.FL pair up to 0.24 dB (TE).', 'Чувствительность: даташит Semtech SX1261/2 Rev 2.1 (точки SF7 и SF12, усиленное усиление приёма, которое Meshtastic включает по умолчанию в NodeDB.cpp; для SX1268 взяты те же значения), LLCC68 Rev 1.1 (SF7 и наибольший SF для каждой полосы), даташит SX1276 Rev 4 (таблица 863–1020 МГц), LR1110 Rev 1.3, LR1121 Rev 2.0 и LR2021 Rev 2.2 (полная таблица, с усиленным приёмом на 1 дБ лучше); между опубликованными точками значение интерполируется, за последней экстраполируется по 2,5 дБ на шаг SF. Пределы чипов (полосы, SF, диапазон частот): те же даташиты и RadioLib. Мощность передачи — как её задаёт RadioInterface.cpp: не выше предела региона, если не включён режим радиолюбителя. Кабели: даташиты Times Microwave LMR, таблицы Belden для RG, типовые справочные значения для РК. Разъёмы: 0,15 дБ на пару — максимум для N (Amphenol RF); у SMA меньше, у пары U.FL до 0,24 дБ (TE).', 'Чутливість: даташит Semtech SX1261/2 Rev 2.1 (точки SF7 і SF12, підвищене підсилення приймача, яке Meshtastic вмикає за замовчуванням у NodeDB.cpp; для SX1268 узято ті самі значення), LLCC68 Rev 1.1 (SF7 і найбільший SF для кожної смуги), даташит SX1276 Rev 4 (таблиця 863–1020 МГц), LR1110 Rev 1.3, LR1121 Rev 2.0 і LR2021 Rev 2.2 (повна таблиця, з підвищеним підсиленням на 1 дБ краще); між опублікованими точками значення інтерполюється, за останньою екстраполюється по 2,5 дБ на крок SF. Межі чипів (смуги, SF, діапазон частот): ті самі даташити й RadioLib. Потужність передачі — як її задає RadioInterface.cpp: не вище за обмеження регіону, якщо не ввімкнено режим радіоаматора. Кабелі: даташити Times Microwave LMR, таблиці Belden для RG, типові довідкові значення для РК. Роз’єми: 0,15 дБ на пару — максимум для N (Amphenol RF); у SMA менше, у пари U.FL до 0,24 дБ (TE).'),
 };
 
-// Receiver sensitivity, dBm. [SF7, SF12] per bandwidth from the datasheets, or a full SF table for SX1276.
+// Receiver sensitivity, dBm, from the datasheets: [SF7, figure at the top SF, top SF (12 if left out)] per bandwidth,
+// or a full SF table starting at SF sf0 (6 if left out). off is added to every figure (receive gain mode).
+// Limits, from RadioLib and the datasheets: bandwidths in kHz (bws), spreading factors (sf), frequency range in MHz (mhz).
+const SX126X_BW = [7.8, 10.4, 15.6, 20.8, 31.25, 41.7, 62.5, 125, 250, 500];
+const SX126X_TAB = { 10.4: [-134, -148], 125: [-124, -137], 250: [-121, -134], 500: [-117, -129] };
 const CHIPS = {
-  sx126x: { name: L('SX1262 / SX1268, boosted receive gain (Meshtastic default)', 'SX1262 / SX1268, усиленный приём (по умолчанию в Meshtastic)', 'SX1262 / SX1268, посилене приймання (за замовчуванням у Meshtastic)'), tab: { 10.4: [-134, -148], 125: [-124, -137], 250: [-121, -134], 500: [-117, -129] }, off: 0 },
-  sx126x_ps: { name: L('SX1262 / SX1268, power-saving receive gain', 'SX1262 / SX1268, экономичный режим приёма', 'SX1262 / SX1268, економний режим приймання'), tab: { 10.4: [-134, -148], 125: [-124, -137], 250: [-121, -134], 500: [-117, -129] }, off: 4 },
-  sx127x: { name: L('SX1276 / SX1278 (older boards, RFM95, Ra-01)', 'SX1276 / SX1278 (старые платы, RFM95, Ra-01)', 'SX1276 / SX1278 (старі плати, RFM95, Ra-01)'), full: {
+  sx126x: { name: L('SX1262, boosted receive gain (Meshtastic default)', 'SX1262, усиленный приём (по умолчанию в Meshtastic)', 'SX1262, посилене приймання (за замовчуванням у Meshtastic)'), short: 'SX1262', tab: SX126X_TAB, off: 0, bws: SX126X_BW, sf: [5, 12], mhz: [150, 960] },
+  sx1268: { name: L('SX1268 (433 and 470 MHz boards), boosted receive gain', 'SX1268 (платы на 433 и 470 МГц), усиленный приём', 'SX1268 (плати на 433 і 470 МГц), посилене приймання'), short: 'SX1268', tab: SX126X_TAB, off: 0, bws: SX126X_BW, sf: [5, 12], mhz: [410, 810] },
+  llcc68: { name: L('LLCC68, boosted receive gain', 'LLCC68, усиленный приём', 'LLCC68, посилене приймання'), short: 'LLCC68', tab: { 125: [-124, -129, 9], 250: [-121, -129, 10], 500: [-117, -127, 11] }, off: 0, bws: [125, 250, 500], sf: [5, 11], mhz: [150, 960] },
+  sx126x_ps: { name: L('SX1262, power-saving receive gain', 'SX1262, экономичный режим приёма', 'SX1262, економний режим приймання'), short: 'SX1262', tab: SX126X_TAB, off: 4, bws: SX126X_BW, sf: [5, 12], mhz: [150, 960] },
+  sx127x: { name: L('SX1276 / SX1278 (older boards, RFM95, Ra-01)', 'SX1276 / SX1278 (старые платы, RFM95, Ra-01)', 'SX1276 / SX1278 (старі плати, RFM95, Ra-01)'), short: 'SX1276/SX1278', full: {
     62.5: [-121, -126, -129, -132, -135, -137, -139], 125: [-118, -123, -126, -129, -132, -133, -136],
-    250: [-115, -120, -123, -125, -128, -130, -133], 500: [-111, -116, -119, -122, -125, -128, -130] } },
-  lr11xx: { name: L('LR1110 / LR1121, boosted receive gain', 'LR1110 / LR1121, усиленный приём', 'LR1110 / LR1121, посилене приймання'), tab: { 62.5: [-130, -144], 125: [-127, -141], 250: [-124, -138], 500: [-121, -134] }, off: 0 },
+    250: [-115, -120, -123, -125, -128, -130, -133], 500: [-111, -116, -119, -122, -125, -128, -130] }, bws: SX126X_BW, sf: [6, 12], mhz: [137, 1020] },
+  lr11xx: { name: L('LR1110 / LR1121, boosted receive gain', 'LR1110 / LR1121, усиленный приём', 'LR1110 / LR1121, посилене приймання'), short: 'LR1110/LR1121', tab: { 62.5: [-130, -144], 125: [-127, -141], 250: [-124, -138], 500: [-121, -134] }, off: 0, bws: [62.5, 125, 250, 500], sf: [5, 12], mhz: [150, 960] },
+  // Datasheet table is for normal gain; boosted gain, which the firmware turns on, is 1 dB better below 1 GHz
+  lr2021: { name: L('LR2021, boosted receive gain', 'LR2021, усиленный приём', 'LR2021, посилене приймання'), short: 'LR2021', sf0: 5, full: {
+    62.5: [-124.5, -126.5, -129, -132, -135, -137.5, -140.5, -143], 125: [-122, -125, -127.5, -130.5, -133, -136, -138.5, -141.5],
+    250: [-119, -122, -124.5, -127.5, -130, -133, -135.5, -138.5], 500: [-116, -119, -122, -124.5, -127.5, -130, -133, -135.5] }, off: -1,
+    // LR2021::setBandwidth in RadioLib 5878f99, the version the firmware pins (platformio.ini). RadioLib master also takes
+    // 7.8–20.8 kHz, so the Tiny presets will run on the LR2021 once the firmware moves on: update this list then.
+    bws: [31.25, 41.67, 62.5, 83.33, 101.56, 125, 203.125, 250, 406.25, 500, 812.5, 1000], sf: [5, 12], mhz: [150, 960] },
   custom: { name: L('Other: type the sensitivity', 'Другой: ввести чувствительность', 'Інший: ввести чутливість') },
 };
 function sensitivity(chip, bw, sf) {
@@ -216,9 +284,23 @@ function sensitivity(chip, bw, sf) {
   const bws = Object.keys(src).map(Number);
   const b0 = bws.reduce((a, b) => Math.abs(Math.log(b / bw)) < Math.abs(Math.log(a / bw)) ? b : a);
   let v;
-  if (c.full) { const row = src[b0]; v = sf >= 6 ? row[Math.min(sf, 12) - 6] : row[0] + 2.5 * (6 - sf); }
-  else { const [a7, a12] = src[b0]; v = sf >= 7 ? a7 + (a12 - a7) * (Math.min(sf, 12) - 7) / 5 : a7 + 2.5 * (7 - sf); }
+  if (c.full) { const s0 = c.sf0 || 6, row = src[b0]; v = sf >= s0 ? row[Math.min(sf, 12) - s0] : row[0] + 2.5 * (s0 - sf); }
+  else {
+    const [a7, aTop, top = 12] = src[b0];
+    v = sf < 7 ? a7 + 2.5 * (7 - sf) : sf <= top ? a7 + (aTop - a7) * (sf - 7) / (top - 7) : aTop - 2.5 * (Math.min(sf, 12) - top);
+  }
   return v + 10 * Math.log10(bw / b0) + (c.off || 0);
+}
+// Can the chip run this bandwidth, spreading factor and frequency? why: what stops it; top: the datasheet's highest SF
+// at this bandwidth when the setting runs above it (LLCC68: the firmware gets SF11 going at 250 kHz, Semtech lists SF10).
+function chipCheck(chip, bw, sf, f) {
+  const c = CHIPS[chip];
+  if (!c.mhz) return { ok: true };
+  if (f < c.mhz[0] || f > c.mhz[1]) return { ok: false, why: 'mhz' };
+  if (!c.bws.some(b => Math.abs(b - bw) < 0.05)) return { ok: false, why: 'bw' };
+  if (sf < c.sf[0] || sf > c.sf[1]) return { ok: false, why: 'sf' };
+  const top = c.tab && c.tab[bw] && c.tab[bw][2];
+  return { ok: true, top: top && sf > top ? top : 0 };
 }
 const CONN_DB = 0.15;
 const fspl = (km, f) => 32.45 + 20 * Math.log10(km) + 20 * Math.log10(f);
@@ -230,13 +312,25 @@ const fresnel = (d1, d2, f) => 17.32 * Math.sqrt(d1 * d2 / ((f / 1000) * (d1 + d
 const REGS = regionsFor('28').filter(r => r.b < 1000);
 const regDefault = code => radioPlan({ fw: '28', region: code, usePreset: true, preset: REGION[code].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' });
 const defRegion = DEFAULT_REGION;
-const DEFAULTS = { r: defRegion, p: '', f: 0, chip: 'sx126x', sens: -130, tx: 22, ga: 2, gb: 2, ha: 2, hb: 10, ca: '', cb: '', la: 0, lb: 0, na: 0, nb: 0, d: 5, tl: null };
+const DEFAULTS = { r: defRegion, p: '', f: 0, chip: 'sx126x', sens: -130, tx: 22, ham: false, ga: 2, gb: 2, ha: 2, hb: 10, ca: '', cb: '', la: 0, lb: 0, na: 0, nb: 0, d: 5, tl: null };
 const S = { ...DEFAULTS };
+// Number fields and their limits; a value outside them, typed or in the URL, is kept here and not used
+const NUMS = { f: [137, 1000], sens: [-160, -80], tx: [0, 36], ga: [-10, 20], gb: [-10, 20], ha: [0.5, 500], hb: [0.5, 500], la: [0, 200], lb: [0, 200], na: [0, 10], nb: [0, 10], d: [0.05, 500] };
+const badNums = {};
+function setNum(k, v) {
+  const t = String(v).trim(), x = +t, [lo, hi] = NUMS[k];
+  if (t === '' || !isFinite(x) || x < lo || x > hi) { badNums[k] = t; return false; }
+  delete badNums[k]; S[k] = (k === 'na' || k === 'nb') ? Math.round(x) : x; return true;
+}
 function fixDefaults() {
   const r = REGION[S.r];
   if (!regionPresets(r, '28').includes(S.p)) S.p = r.def;
   if (!S.f) S.f = +regDefault(S.r).freq.toFixed(3);
 }
+// The chip's own ceiling after the region's (limitPower in RF95Interface and SX126x/LR11x0/LR20x0Interface): 20 dBm on
+// SX127x, 22 on the others. A board with an amplifier sets the chip lower and reaches more; its power has to be typed.
+const chipMax = chip => (chip === 'sx127x' ? 20 : 22);
+const txDefault = r => Math.min(REGION[r].pow, 22);
 function readHash() {
   const q = new URLSearchParams(location.hash.slice(1));
   Object.assign(S, DEFAULTS);
@@ -244,12 +338,13 @@ function readHash() {
   if (PRESETS[q.get('p')]) S.p = q.get('p');
   if (CHIPS[q.get('chip')]) S.chip = q.get('chip');
   for (const k of ['ca', 'cb']) if (q.has(k) && (q.get(k) === '' || COAX.some(c => c.name === q.get(k)))) S[k] = q.get(k);
-  const lim = { f: [137, 1000], sens: [-160, -80], tx: [0, 36], ga: [-10, 20], gb: [-10, 20], ha: [0.5, 500], hb: [0.5, 500], la: [0, 200], lb: [0, 200], na: [0, 10], nb: [0, 10], d: [0.05, 500] };
-  for (const [k, [lo, hi]] of Object.entries(lim)) { const v = +q.get(k); if (q.has(k) && q.get(k) !== '' && isFinite(v) && v >= lo && v <= hi) S[k] = v; }
+  for (const k in badNums) delete badNums[k];
+  for (const k of Object.keys(NUMS)) if (q.has(k) && q.get(k) !== '') setNum(k, q.get(k));
+  S.ham = q.get('ham') === '1';
   // Terrain loss handed over by the path profile (dB); it only holds for the distance, heights and frequency it came with.
   const tl = q.get('tl');
-  if (tl !== null && tl !== '' && isFinite(+tl) && +tl >= 0 && +tl <= 60) S.tl = +tl;
-  if (!q.has('tx')) S.tx = Math.min(REGION[S.r].pow, 22);
+  if (tl !== null && tl !== '' && isFinite(+tl) && +tl >= 0 && +tl <= 150 && !['d', 'ha', 'hb', 'f'].some(k => k in badNums)) S.tl = +tl;
+  if (!q.has('tx') || 'tx' in badNums) S.tx = txDefault(S.r);
   fixDefaults();
 }
 readHash();
@@ -267,20 +362,45 @@ function sideLoss(cable, len, pairs) {
   return (c ? coaxLoss(c, S.f) * len / 100 : 0) + pairs * CONN_DB;
 }
 function calc(presetKey = S.p) {
-  const pp = presetParams(presetKey, REGION[S.r]);
+  const reg = REGION[S.r];
+  const pp = presetParams(presetKey, reg);
+  const chk = chipCheck(S.chip, pp.bw, pp.sf, S.f);
   const sens = S.chip === 'custom' ? S.sens : sensitivity(S.chip, pp.bw, pp.sf);
+  // RadioInterface: 0, or more than the region's limit without licensed mode, becomes the limit
+  const capped = S.tx > reg.pow && !S.ham;
+  const tx = !S.tx ? Math.min(reg.pow, chipMax(S.chip)) : capped ? reg.pow : S.tx;
   const lossA = sideLoss(S.ca, S.la, S.na), lossB = sideLoss(S.cb, S.lb, S.nb);
-  const eirp = S.tx + S.ga - lossA;
+  const eirp = tx + S.ga - lossA;
   const budget = eirp + S.gb - lossB - sens;
   const pl = fspl(S.d, S.f) + (S.tl ?? 0);
-  return { pp, sens, lossA, lossB, eirp, budget, pl, margin: budget - pl, fs0: fsRange(budget, S.f), fs10: fsRange(budget - 10, S.f) };
+  return { pp, chk, sens, tx, capped, lossA, lossB, eirp, budget, pl, margin: budget - pl, fs0: fsRange(budget, S.f), fs10: fsRange(budget - 10, S.f) };
+}
+// Why the chosen chip cannot run a preset here, and the chips that can
+function chipText(c, presetKey) {
+  const ch = CHIPS[S.chip], name = PRESETS[presetKey].name, bw = fmt(c.pp.bw, c.pp.bw % 1 ? 1 : 0);
+  const why = {
+    mhz: L(`<b>The ${ch.short} does not work on ${fmt(S.f, 3)} MHz.</b> It covers ${ch.mhz[0]}–${ch.mhz[1]} MHz.`, `<b>${ch.short} не работает на ${fmt(S.f, 3)} МГц.</b> Его диапазон — ${ch.mhz[0]}–${ch.mhz[1]} МГц.`, `<b>${ch.short} не працює на ${fmt(S.f, 3)} МГц.</b> Його діапазон — ${ch.mhz[0]}–${ch.mhz[1]} МГц.`),
+    bw: L(`<b>${name} does not run on the ${ch.short}.</b> The chip has no ${bw} kHz bandwidth.`, `<b>${name} не работает на ${ch.short}.</b> У этого чипа нет полосы ${bw} кГц.`, `<b>${name} не працює на ${ch.short}.</b> У цього чипа немає смуги ${bw} кГц.`),
+    sf: L(`<b>${name} does not run on the ${ch.short}.</b> The chip has no SF${c.pp.sf}.`, `<b>${name} не работает на ${ch.short}.</b> У этого чипа нет SF${c.pp.sf}.`, `<b>${name} не працює на ${ch.short}.</b> У цього чипа немає SF${c.pp.sf}.`),
+  }[c.chk.why];
+  const can = [...new Set(Object.keys(CHIPS).filter(k => k !== 'custom' && chipCheck(k, c.pp.bw, c.pp.sf, S.f).ok).map(k => CHIPS[k].short))];
+  return T(why) + ' ' + T(can.length ? L(`Chips that can: ${can.join(', ')}.`, `Подходят: ${can.join(', ')}.`, `Підходять: ${can.join(', ')}.`) : L('None of the chips here can.', 'Ни один чип из списка не подходит.', 'Жоден чип зі списку не підходить.'));
 }
 
 function render() {
   const c = calc(), reg = REGION[S.r];
-  $('#sensNote').textContent = T(L(`${PRESETS[S.p].name}: ${fmt(c.pp.bw, c.pp.bw % 1 ? 1 : 0)} kHz, SF${c.pp.sf} → sensitivity ${fmt(c.sens, 1)} dBm`, `${PRESETS[S.p].name}: ${fmt(c.pp.bw, c.pp.bw % 1 ? 1 : 0)} кГц, SF${c.pp.sf} → чувствительность ${fmt(c.sens, 1)} дБм`, `${PRESETS[S.p].name}: ${fmt(c.pp.bw, c.pp.bw % 1 ? 1 : 0)} кГц, SF${c.pp.sf} → чутливість ${fmt(c.sens, 1)} дБм`));
+  const bwT = fmt(c.pp.bw, c.pp.bw % 1 ? 1 : 0);
+  $('#sensNote').textContent = !c.chk.ok
+    ? T(L(`${PRESETS[S.p].name}: ${bwT} kHz, SF${c.pp.sf} → does not run on this chip`, `${PRESETS[S.p].name}: ${bwT} кГц, SF${c.pp.sf} → на этом чипе не работает`, `${PRESETS[S.p].name}: ${bwT} кГц, SF${c.pp.sf} → на цьому чипі не працює`))
+    : T(L(`${PRESETS[S.p].name}: ${bwT} kHz, SF${c.pp.sf} → sensitivity ${fmt(c.sens, 1)} dBm`, `${PRESETS[S.p].name}: ${bwT} кГц, SF${c.pp.sf} → чувствительность ${fmt(c.sens, 1)} дБм`, `${PRESETS[S.p].name}: ${bwT} кГц, SF${c.pp.sf} → чутливість ${fmt(c.sens, 1)} дБм`))
+      + (c.chk.top ? T(L(`, extrapolated: the ${CHIPS[S.chip].short} datasheet goes up to SF${c.chk.top} at this bandwidth`, `, экстраполяция: даташит ${CHIPS[S.chip].short} доходит до SF${c.chk.top} на этой полосе`, `, екстраполяція: даташит ${CHIPS[S.chip].short} сягає SF${c.chk.top} на цій смузі`)) : '');
   $('#customSens').hidden = S.chip !== 'custom';
-  $('#txNote').textContent = T(L(`Firmware cap in ${reg.code}: ${reg.pow} dBm. Most SX1262 boards top out at 22 dBm; boards with an extra amplifier go higher.`, `Предел прошивки в ${reg.code}: ${reg.pow} дБм. Большинство плат на SX1262 выдают максимум 22 дБм; платы с дополнительным усилителем — больше.`, `Обмеження прошивки в ${reg.code}: ${reg.pow} дБм. Більшість плат на SX1262 видають максимум 22 дБм; плати з додатковим підсилювачем — більше.`));
+  $('#txNote').textContent = T(c.capped
+    ? L(`The firmware caps ${reg.code} at ${reg.pow} dBm, so the node sends ${reg.pow} dBm, not ${fmt(S.tx, S.tx % 1 ? 1 : 0)}. Only licensed (ham) mode lifts the cap.`, `Прошивка ограничивает ${reg.code} до ${reg.pow} дБм, поэтому узел передаёт ${reg.pow} дБм, а не ${fmt(S.tx, S.tx % 1 ? 1 : 0)}. Снять предел можно только в режиме радиолюбителя.`, `Прошивка обмежує ${reg.code} до ${reg.pow} дБм, тому вузол передає ${reg.pow} дБм, а не ${fmt(S.tx, S.tx % 1 ? 1 : 0)}. Зняти обмеження можна лише в режимі радіоаматора.`)
+    : !S.tx && reg.pow > chipMax(S.chip) ? L(`0 means the region maximum, ${reg.pow} dBm in ${reg.code}, but the chip stops at ${chipMax(S.chip)} dBm, so a board without an amplifier sends ${chipMax(S.chip)} dBm. For a board with an amplifier, type its power.`, `0 означает максимум региона, в ${reg.code} это ${reg.pow} дБм, но чип выдаёт не больше ${chipMax(S.chip)} дБм, так что плата без усилителя передаёт ${chipMax(S.chip)} дБм. Для платы с усилителем введите её мощность.`, `0 означає максимум регіону, у ${reg.code} це ${reg.pow} дБм, але чип видає не більше ${chipMax(S.chip)} дБм, тож плата без підсилювача передає ${chipMax(S.chip)} дБм. Для плати з підсилювачем введіть її потужність.`)
+    : !S.tx ? L(`0 means the region maximum: the node sends ${reg.pow} dBm in ${reg.code}.`, `0 означает максимум региона: в ${reg.code} узел передаёт ${reg.pow} дБм.`, `0 означає максимум регіону: у ${reg.code} вузол передає ${reg.pow} дБм.`)
+    : S.ham && S.tx > reg.pow ? L(`Licensed mode lifts the firmware cap of ${reg.pow} dBm in ${reg.code}. The board's own maximum still applies.`, `Режим радиолюбителя снимает предел прошивки в ${reg.code}, ${reg.pow} дБм. Собственный максимум платы остаётся.`, `Режим радіоаматора знімає обмеження прошивки в ${reg.code}, ${reg.pow} дБм. Власний максимум плати лишається.`)
+    : L(`Firmware cap in ${reg.code}: ${reg.pow} dBm. Most SX1262 boards top out at 22 dBm; boards with an extra amplifier go higher.`, `Предел прошивки в ${reg.code}: ${reg.pow} дБм. Большинство плат на SX1262 выдают максимум 22 дБм; платы с дополнительным усилителем — больше.`, `Обмеження прошивки в ${reg.code}: ${reg.pow} дБм. Більшість плат на SX1262 видають максимум 22 дБм; плати з додатковим підсилювачем — більше.`));
   // Margin
   $('#marginH').textContent = S.tl !== null ? T(L(`Margin at ${km(S.d)}, terrain included`, `Запас на ${km(S.d)} с учётом рельефа`, `Запас на ${km(S.d)} з урахуванням рельєфу`))
     : T(L(`Margin at ${km(S.d)}, free space`, `Запас на ${km(S.d)}, свободное пространство`, `Запас на ${km(S.d)}, вільний простір`));
@@ -297,11 +417,14 @@ function render() {
   const pi = pathInfo();
   $('#verdict').innerHTML = callout(v[0], T(v[1])) + (S.tl === null && c.margin >= 0 && (pi.worst < 0.6 || S.d > horizon(S.ha, S.hb))
     ? callout('warn', T(L('This assumes a clear path. Here the antennas are too low for the distance, so expect much less: see the path below.', 'Это при свободной трассе. Здесь антенны слишком низко для такого расстояния, так что реальный запас будет намного меньше: см. трассу ниже.', 'Це для вільної траси. Тут антени надто низько для такої відстані, тож реальний запас буде значно менший: див. трасу нижче.'))) : '');
+  const hamNote = reg.ham && !S.ham ? callout('warn', T(L(`<b>${reg.code} is an amateur band.</b> The firmware accepts it only in licensed (ham) mode; tick “Licensed (ham) operator” if you hold a licence.`, `<b>${reg.code} — любительский диапазон.</b> Прошивка принимает его только в режиме радиолюбителя; отметьте «Лицензированный радиолюбитель», если у вас есть лицензия.`, `<b>${reg.code} — аматорський діапазон.</b> Прошивка приймає його лише в режимі радіоаматора; позначте «Ліцензований радіоаматор», якщо маєте ліцензію.`))) : '';
+  $('#verdict').innerHTML += hamNote;
   $('#bstats').innerHTML = stats([
     [L('Link budget', 'Энергетика линии', 'Енергетика лінії'), dB(c.budget)],
     [L('Path loss at this distance', 'Потери на трассе', 'Втрати на трасі'), dB(c.pl)],
     ...(S.tl !== null ? [[L('Terrain, from the path profile', 'Рельеф, из профиля трассы', 'Рельєф, з профілю траси'), dB(S.tl)]] : []),
     [L('Sensitivity', 'Чувствительность', 'Чутливість'), dBm(c.sens)],
+    [L('Transmit power used', 'Мощность передачи', 'Потужність передачі'), `${dBm(c.tx)}${c.capped ? ` <span class="badge warn">${esc(T(L(`capped from ${fmt(S.tx, S.tx % 1 ? 1 : 0)} dBm`, `снижено с ${fmt(S.tx, S.tx % 1 ? 1 : 0)} дБм`, `знижено з ${fmt(S.tx, S.tx % 1 ? 1 : 0)} дБм`)))}</span>` : ''}`],
     [L('EIRP of node A', 'ЭИИМ узла A', 'ЕІВП вузла A'), `${dBm(c.eirp)} · ${mW(c.eirp)}`],
     [L('ERP of node A', 'ЭИМ узла A', 'ЕВП вузла A'), `${dBm(c.eirp - 2.15)} · ${mW(c.eirp - 2.15)}`],
     [L('Cable and connectors', 'Кабели и разъёмы', 'Кабелі й роз’єми'), `A ${dB(c.lossA)} · B ${dB(c.lossB)}`],
@@ -322,10 +445,40 @@ function render() {
   if (flat && c.fs10 > hz) rn.push(callout('', T(L(`<b>The Earth gets in the way first.</b> On a clear path the signal could reach ${km(c.fs10)}, but from ${m(S.ha)} and ${m(S.hb)} the two antennas lose sight of each other after ${km(hz)}. Height matters more than power: raising the lower antenna is the cheapest upgrade.`, `<b>Раньше мешает Земля.</b> На чистой трассе сигнал дошёл бы на ${km(c.fs10)}, но с высот ${m(S.ha)} и ${m(S.hb)} антенны теряют друг друга из виду через ${km(hz)}. Высота важнее мощности: поднять нижнюю антенну — самое дешёвое улучшение.`, `<b>Спершу заважає Земля.</b> На чистій трасі сигнал дійшов би на ${km(c.fs10)}, але з висот ${m(S.ha)} і ${m(S.hb)} антени втрачають одна одну з поля зору через ${km(hz)}. Висота важливіша за потужність: підняти нижню антену — найдешевше покращення.`))));
   rn.push(callout('warn', T(L('Free space is the best case. In a town or forest, expect a few kilometres between handhelds at street level; mountain tops and tall masts make the long records.', 'Свободное пространство — лучший случай. В городе или лесу между носимыми узлами на уровне улицы ждите несколько километров; рекорды дальности ставят с вершин гор и высоких мачт.', 'Вільний простір — найкращий випадок. У місті чи лісі між портативними вузлами на рівні вулиці розраховуйте на кілька кілометрів; рекорди дальності ставлять із вершин гір і високих щогл.'))));
   $('#rnotes').innerHTML = rn.join('');
+  if (!c.chk.ok) {
+    $('#margin').innerHTML = '—';
+    $('#verdict').innerHTML = callout('bad', chipText(c, S.p)) + hamNote;
+    $('#bstats').innerHTML = stats([
+      [L('Path loss at this distance', 'Потери на трассе', 'Втрати на трасі'), dB(c.pl)],
+      [L('Transmit power used', 'Мощность передачи', 'Потужність передачі'), dBm(c.tx)],
+      [L('EIRP of node A', 'ЭИИМ узла A', 'ЕІВП вузла A'), `${dBm(c.eirp)} · ${mW(c.eirp)}`],
+      [L('Cable and connectors', 'Кабели и разъёмы', 'Кабелі й роз’єми'), `A ${dB(c.lossA)} · B ${dB(c.lossB)}`],
+    ]);
+    $('#range').innerHTML = '—';
+    $('#rangeLbl').textContent = T(L('No range: this chip cannot run these settings.', 'Дальности нет: этот чип не работает с такими настройками.', 'Дальності немає: цей чип не працює з такими налаштуваннями.'));
+    $('#rstats').innerHTML = flat ? stats([[L('Radio horizon', 'Радиогоризонт', 'Радіогоризонт'), km(hz)]]) : '';
+    $('#rnotes').innerHTML = '';
+  }
   renderPath();
   renderCmp();
   renderCoax();
+  markFields();
   save();
+}
+
+// Fields holding a value outside their limits, and a warning over the results while one of them counts
+const NUM_LABELS = { f: [D.freq], sens: [D.sensIn], tx: [D.tx], ga: [D.sideA, D.gain], gb: [D.sideB, D.gain], ha: [D.sideA, D.height], hb: [D.sideB, D.height], la: [D.sideA, D.len], lb: [D.sideB, D.len], na: [D.sideA, D.conn], nb: [D.sideB, D.conn], d: [D.dist] };
+function markFields() {
+  const shown = v => fmt(v, Number.isInteger(v) ? 0 : Math.min(3, (String(v).split('.')[1] || '').length));
+  for (const k of Object.keys(NUMS)) {
+    const on = k in badNums, [lo, hi] = NUMS[k];
+    $('#' + k).ariaInvalid = on ? 'true' : 'false';
+    $(`#${k}Err`).textContent = on ? T(L(`Not used: enter a number from ${shown(lo)} to ${shown(hi)}.`, `Не принято: введите число от ${shown(lo)} до ${shown(hi)}.`, `Не прийнято: введіть число від ${shown(lo)} до ${shown(hi)}.`)) : '';
+    $(`#${k}Err`).hidden = !on;
+  }
+  const used = Object.keys(badNums).filter(k => k !== 'sens' || S.chip === 'custom');
+  const list = used.map(k => `${esc(NUM_LABELS[k].map(x => T(x)).join(' · '))} = ${shown(S[k])}`).join(', ');
+  $('#stale').innerHTML = used.length ? callout('bad', T(L(`<b>The result is not for the value you typed.</b> It still uses ${list}. Correct the marked field to update it.`, `<b>Результат посчитан не для введённого значения.</b> В нём по-прежнему ${list}. Исправьте отмеченное поле, чтобы его обновить.`, `<b>Результат пораховано не для введеного значення.</b> У ньому досі ${list}. Виправте позначене поле, щоб його оновити.`))) : '';
 }
 
 function pathInfo() {
@@ -373,7 +526,7 @@ function renderPath() {
   if (S.tl !== null) {
     const link = `<a href="../lora-path-profile/">${esc(T(L('path profile', 'профиле трассы', 'профілі траси')))}</a>`;
     $('#pnotes').innerHTML = S.tl > 0
-      ? callout('warn', T(L(`<b>Terrain checked in the ${link}.</b> Its knife-edge estimate, ${dB(S.tl)}, is in the path loss above. Change the distance, a height or the frequency here and it no longer applies.`, `<b>Рельеф проверен в ${link}.</b> Оценка потерь на препятствии, ${dB(S.tl)}, уже входит в потери на трассе выше. Если изменить здесь расстояние, высоту или частоту, она перестаёт действовать.`, `<b>Рельєф перевірено в ${link}.</b> Оцінка втрат на перешкоді, ${dB(S.tl)}, уже входить у втрати на трасі вище. Якщо змінити тут відстань, висоту чи частоту, вона перестає діяти.`)))
+      ? callout('warn', T(L(`<b>Terrain checked in the ${link}.</b> Its diffraction loss over that terrain, ${dB(S.tl)}, is in the path loss above. Change the distance, a height or the frequency here and it no longer applies.`, `<b>Рельеф проверен в ${link}.</b> Дифракционные потери на этом рельефе, ${dB(S.tl)}, уже входят в потери на трассе выше. Если изменить здесь расстояние, высоту или частоту, они перестают действовать.`, `<b>Рельєф перевірено в ${link}.</b> Дифракційні втрати на цьому рельєфі, ${dB(S.tl)}, уже входять у втрати на трасі вище. Якщо змінити тут відстань, висоту чи частоту, вони перестають діяти.`)))
       : callout('ok', T(L(`<b>Terrain checked in the ${link}.</b> No obstacle loss over the real ground for these heights, so the flat-ground warnings do not apply.`, `<b>Рельеф проверен в ${link}.</b> Для этих высот препятствия на реальном рельефе не добавляют потерь, так что предупреждения для ровной земли не нужны.`, `<b>Рельєф перевірено в ${link}.</b> Для цих висот перешкоди на реальному рельєфі не додають втрат, тож попередження для рівної землі не потрібні.`)));
     return;
   }
@@ -390,7 +543,8 @@ function renderCmp() {
   const heads = [L('Preset', 'Пресет', 'Пресет'), L('Sensitivity', 'Чувствительность', 'Чутливість'), L('Link budget', 'Энергетика', 'Енергетика'), L(`Margin at ${km(S.d)}`, `Запас на ${km(S.d)}`, `Запас на відстані ${km(S.d)}`), L('Free space, 10 dB reserve', 'Своб. простр., запас 10 дБ', 'Вільний простір, запас 10 дБ')];
   const rows = regionPresets(reg, '28').map(k => {
     const c = calc(k);
-    const cells = [`<b>${PRESETS[k].name}</b>`, dBm(c.sens), dB(c.budget), `<span class="${c.margin < 0 ? 'neg' : c.margin < 10 ? 'thin' : ''}">${c.margin > 0 ? '+' : ''}${dB(c.margin)}</span>`, km(c.fs10)];
+    const cells = !c.chk.ok ? [`<b>${PRESETS[k].name}</b>`, '—', '—', `<span class="fine">${esc(T(L('not on this chip', 'не на этом чипе', 'не на цьому чипі')))}</span>`, '—']
+      : [`<b>${PRESETS[k].name}</b>`, dBm(c.sens) + (c.chk.top ? ` <span class="fine">${esc(T(L('extrapolated', 'экстраполяция', 'екстраполяція')))}</span>` : ''), dB(c.budget), `<span class="${c.margin < 0 ? 'neg' : c.margin < 10 ? 'thin' : ''}">${c.margin > 0 ? '+' : ''}${dB(c.margin)}</span>`, km(c.fs10)];
     return `<tr${k === S.p ? ' class="pick"' : ''}>${cells.map((x, i) => `<td data-label="${esc(T(heads[i]))}"${i ? ' class="num"' : ''}>${x}</td>`).join('')}</tr>`;
   });
   $('#cmp').innerHTML = `<thead><tr>${heads.map((h, i) => `<th${i ? ' class="num"' : ''}>${esc(T(h))}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody>`;
@@ -414,6 +568,8 @@ function buildForm() {
   const cab = sel => `<option value=""${sel === '' ? ' selected' : ''}>${esc(T(L('none', 'нет', 'немає')))}</option>` + COAX.map(c => `<option${c.name === sel ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
   $('#ca').innerHTML = cab(S.ca); $('#cb').innerHTML = cab(S.cb);
   for (const k of ['f', 'sens', 'tx', 'ga', 'gb', 'ha', 'hb', 'la', 'lb', 'na', 'nb', 'd']) $('#' + k).value = S[k];
+  for (const k in badNums) $('#' + k).value = badNums[k];
+  $('#ham').checked = S.ham;
 }
 
 function save() {
@@ -422,30 +578,34 @@ function save() {
   if (S.chip === 'custom') p.set('sens', S.sens);
   for (const k of ['ca', 'cb', 'la', 'lb', 'na', 'nb']) if (S[k]) p.set(k, S[k]);
   if (S.tl !== null) p.set('tl', S.tl);
+  if (S.ham) p.set('ham', '1');
   history.replaceState(null, '', '#' + p.toString());
 }
 
-const NUMS = { f: [137, 1000], sens: [-160, -80], tx: [0, 36], ga: [-10, 20], gb: [-10, 20], ha: [0.5, 500], hb: [0.5, 500], la: [0, 200], lb: [0, 200], na: [0, 10], nb: [0, 10], d: [0.05, 500] };
 $('#form').addEventListener('submit', e => e.preventDefault());
 $('#form').addEventListener('input', e => {
-  const t = e.target, lim = NUMS[t.id];
-  if (!lim) return;
-  const v = +t.value;
-  if (t.value === '' || !isFinite(v) || v < lim[0] || v > lim[1]) return;
-  S[t.id] = (t.id === 'na' || t.id === 'nb') ? Math.round(v) : v;
-  if (['d', 'ha', 'hb', 'f'].includes(t.id)) S.tl = null;
+  const t = e.target;
+  if (!NUMS[t.id]) return;
+  if (setNum(t.id, t.value) && ['d', 'ha', 'hb', 'f'].includes(t.id)) S.tl = null;
   render();
 });
 $('#form').addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'region') { S.r = t.value; S.p = ''; S.f = 0; S.tl = null; S.tx = Math.min(REGION[S.r].pow, S.tx); fixDefaults(); buildForm(); }
+  if (t.id === 'region') {
+    // A power still at the old region's default moves to the new one's; a power typed by hand stays, under the new cap.
+    const atDefault = S.tx === txDefault(S.r);
+    S.r = t.value; S.p = ''; S.f = 0; S.tl = null;
+    if (atDefault) S.tx = txDefault(S.r); else if (!S.ham) S.tx = Math.min(REGION[S.r].pow, S.tx);
+    delete badNums.f; fixDefaults(); buildForm();
+  }
   else if (t.id === 'preset') S.p = t.value;
   else if (t.id === 'chip') S.chip = t.value;
+  else if (t.id === 'ham') S.ham = t.checked;
   else if (t.id === 'ca' || t.id === 'cb') { S[t.id] = t.value; const l = t.id === 'ca' ? 'la' : 'lb'; if (t.value && !S[l]) { S[l] = 5; $('#' + l).value = 5; } }
   else return;
   render();
 });
-$('#reset').addEventListener('click', () => { Object.assign(S, DEFAULTS); S.tx = Math.min(REGION[S.r].pow, 22); fixDefaults(); buildForm(); render(); });
+$('#reset').addEventListener('click', () => { Object.assign(S, DEFAULTS); for (const k in badNums) delete badNums[k]; S.tx = txDefault(S.r); fixDefaults(); buildForm(); render(); });
 addEventListener('hashchange', () => { readHash(); buildForm(); render(); });
 RH.onLang(() => { RH.applyDict(D); buildForm(); render(); });
 

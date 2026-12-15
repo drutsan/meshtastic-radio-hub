@@ -6,23 +6,24 @@ const D = {
   freq: L('Frequency, MHz', 'Частота, МГц', 'Частота, МГц'),
   fromRegion: L('Or take the default channel of a region', 'Или взять канал по умолчанию для региона', 'Або взяти канал за замовчуванням для регіону'),
   type: L('Antenna', 'Антенна', 'Антена'),
-  k: L('Shortening factor for wire and tube', 'Коэффициент укорочения для провода и трубки', 'Коефіцієнт укорочення для дроту й трубки'),
-  kHint: L('A conductor of real thickness resonates a little shorter than the ideal length. 0.95 is a common start for 1–3 mm wire at 433–915 MHz; thicker tube needs less. Cut a little long and trim while you watch the SWR.', 'Проводник реальной толщины резонирует чуть короче идеальной длины. 0,95 — обычное начало для провода 1–3 мм на 433–915 МГц; для толстой трубки меньше. Режьте с запасом и подрезайте, глядя на КСВ.', 'Провідник реальної товщини резонує на трохи меншій довжині, ніж ідеальна. 0,95 — звичне початкове значення для дроту 1–3 мм на 433–915 МГц; для товстої трубки менше. Ріжте із запасом і підрізайте, стежачи за КСХ.'),
+  dia: L('Wire or tube diameter, mm', 'Диаметр провода или трубки, мм', 'Діаметр дроту або трубки, мм'),
+  diaHint: L('Sets the shortening factor k: the thicker the conductor, the shorter its resonant length. k comes from the ARRL Antenna Book formula for bare wire and tube; insulated wire resonates a little shorter still. Cut a little long and trim while you watch the SWR.', 'Задаёт коэффициент укорочения k: чем толще проводник, тем меньше его резонансная длина. k считается по формуле из ARRL Antenna Book для голого провода и трубки; провод в изоляции резонирует ещё чуть короче. Режьте с запасом и подрезайте, глядя на КСВ.', 'Задає коефіцієнт укорочення k: що товщий провідник, то менша його резонансна довжина. k рахується за формулою з ARRL Antenna Book для голого дроту й трубки; дріт в ізоляції резонує ще трохи коротше. Ріжте із запасом і підрізайте, стежачи за КСХ.'),
   cable: L('Coax for the segments', 'Кабель для секций', 'Кабель для секцій'),
   vf: L('Velocity factor', 'Коэффициент укорочения кабеля', 'Коефіцієнт укорочення кабелю'),
   vfHint: L("From the cable's datasheet. Foam cables vary from batch to batch, so measure it if you can.", 'Из паспорта кабеля. У вспененного диэлектрика он гуляет от партии к партии, так что лучше измерить.', 'З паспорта кабелю. У кабелів зі спіненим діелектриком він гуляє від партії до партії, тож краще виміряти.'),
   seg: L('Number of segments', 'Число секций', 'Кількість секцій'),
   reset: L('Reset to defaults', 'Сбросить', 'Скинути'),
   swrH: L('SWR in plain numbers', 'КСВ простыми словами', 'КСХ простими словами'),
-  swrHint: L('Type any one of the three readings; the others follow. A NanoVNA shows SWR and return loss directly.', 'Введите любое из трёх значений, остальные посчитаются. NanoVNA показывает КСВ и обратные потери напрямую.', 'Введіть будь-яке з трьох значень, решта порахується сама. NanoVNA показує КСХ і зворотні втрати напряму.'),
+  swrHint: L("Type any one of the three readings; the others follow. A NanoVNA shows SWR and return loss directly. If the meter is at the radio end of a cable, pick the cable and its length: the cable's loss makes the SWR look better than it is at the antenna. The loss is taken at the frequency set above.", 'Введите любое из трёх значений, остальные посчитаются. NanoVNA показывает КСВ и обратные потери напрямую. Если прибор стоит у радио, на другом конце кабеля, выберите кабель и его длину: потери в кабеле делают КСВ лучше, чем он есть у антенны. Потери берутся на частоте, заданной выше.', 'Введіть будь-яке з трьох значень, решта порахується сама. NanoVNA показує КСХ і зворотні втрати напряму. Якщо прилад стоїть біля радіо, на іншому кінці кабелю, виберіть кабель і його довжину: втрати в кабелі роблять КСХ кращим, ніж він є біля антени. Втрати беруться на частоті, заданій вище.'),
   swrIn: L('SWR', 'КСВ', 'КСХ'), rlIn: L('Return loss, dB', 'Обратные потери, дБ', 'Зворотні втрати, дБ'), reflIn: L('Reflected power, %', 'Отражённая мощность, %', 'Відбита потужність, %'),
+  swcIn: L('Cable between the meter and the antenna', 'Кабель между прибором и антенной', 'Кабель між приладом і антеною'), swlIn: L('Cable length, m', 'Длина кабеля, м', 'Довжина кабелю, м'),
   whipH: L('Which band is this whip for?', 'На какой диапазон эта антенна?', 'На який діапазон ця антена?'),
-  whipHint: L('Measure the straight radiating part, from the connector or feed point to the tip. Whips with a coil or a spring inside are electrically longer than they look, so this only works for straight wire and rod.', 'Измерьте прямую излучающую часть от разъёма или точки питания до кончика. Антенны с катушкой или пружиной внутри электрически длиннее, чем выглядят, поэтому способ подходит только для прямого провода или штыря.', 'Виміряйте пряму випромінювальну частину від роз’єму або точки живлення до кінчика. Антени з котушкою чи пружиною всередині електрично довші, ніж здаються, тому спосіб годиться лише для прямого дроту або штиря.'),
+  whipHint: L('Measure the straight radiating part, from the connector or feed point to the tip. Whips with a coil or a spring inside are electrically longer than they look, so this only works for straight wire and rod. It takes the wire or tube diameter set above.', 'Измерьте прямую излучающую часть от разъёма или точки питания до кончика. Антенны с катушкой или пружиной внутри электрически длиннее, чем выглядят, поэтому способ подходит только для прямого провода или штыря. Берётся диаметр провода или трубки, заданный выше.', 'Виміряйте пряму випромінювальну частину від роз’єму або точки живлення до кінчика. Антени з котушкою чи пружиною всередині електрично довші, ніж здаються, тому спосіб годиться лише для прямого дроту або штиря. Береться діаметр дроту або трубки, заданий вище.'),
   whipIn: L('Length, mm', 'Длина, мм', 'Довжина, мм'),
   tabH: L('Wavelengths on Meshtastic default channels', 'Длины волн на каналах Meshtastic по умолчанию', 'Довжини хвиль на каналах Meshtastic за замовчуванням'),
   tabHint: L('Ideal free-space lengths, before any shortening factor.', 'Идеальные длины в свободном пространстве, без коэффициента укорочения.', 'Ідеальні довжини у вільному просторі, без коефіцієнта укорочення.'),
   ab1h: L('How it is calculated', 'Как считается', 'Як обчислюється'),
-  ab1: L("Wavelength is the speed of light divided by the frequency: λ = 299.792458 / f(MHz) metres. Elements made of wire or tube are the ideal fraction of λ times the shortening factor. Coax segments are electrical half-waves, so their length is λ/2 times the cable's velocity factor. SWR, return loss and mismatch loss follow from the reflection coefficient Γ = (SWR − 1) / (SWR + 1).", 'Длина волны — скорость света, делённая на частоту: λ = 299,792458 / f(МГц) метров. Элементы из провода или трубки — идеальная доля λ, умноженная на коэффициент укорочения. Секции из коаксиала — электрические полуволны, поэтому их длина — λ/2, умноженная на коэффициент укорочения кабеля. КСВ, обратные потери и потери рассогласования выводятся из коэффициента отражения Γ = (КСВ − 1) / (КСВ + 1).', 'Довжина хвилі — швидкість світла, поділена на частоту: λ = 299,792458 / f(МГц) метрів. Елементи з дроту чи трубки — ідеальна частка λ, помножена на коефіцієнт укорочення. Секції з коаксіалу — електричні півхвилі, тому їхня довжина — λ/2, помножена на коефіцієнт укорочення кабелю. КСХ, зворотні втрати й втрати неузгодженості виводяться з коефіцієнта відбиття Γ = (КСХ − 1) / (КСХ + 1).'),
+  ab1: L("Wavelength is the speed of light divided by the frequency: λ = 299.792458 / f(MHz) metres. Elements made of wire or tube are the ideal fraction of λ times the shortening factor k, which depends on the conductor diameter d: k = 1 − 0.2251 / (ln(λ/2d) − 0.4295), the formula in the ARRL Antenna Book (24th edition). It gives about 0.98 for very thin wire and 0.94 for a conductor λ/125 thick, and is not meant for anything thicker than λ/20. The J-pole's matching section is a quarter-wave of air-spaced line, not a radiator, so k does not apply to it: it is λ/4 × 0.96, the velocity factor of the matching section in L. B. Cebik's model of the classic J-pole. Coax segments are electrical half-waves inside the cable, so their length is λ/2 times the cable's velocity factor. SWR, return loss and mismatch loss follow from the reflection coefficient Γ = (SWR − 1) / (SWR + 1). A reflection read through a cable has passed the cable twice, so the SWR at the antenna comes from the measured return loss less twice the cable loss.", 'Длина волны — скорость света, делённая на частоту: λ = 299,792458 / f(МГц) метров. Элементы из провода или трубки — идеальная доля λ, умноженная на коэффициент укорочения k, который зависит от диаметра проводника d: k = 1 − 0,2251 / (ln(λ/2d) − 0,4295), формула из ARRL Antenna Book (24-е издание). Она даёт около 0,98 для очень тонкого провода и 0,94 для проводника толщиной λ/125 и не рассчитана на проводники толще λ/20. Согласующая секция J-pole — четвертьволновый отрезок воздушной линии, а не излучатель, поэтому k к ней не относится: её длина λ/4 × 0,96, такой коэффициент укорочения у согласующей секции в модели классической J-pole из статьи L. B. Cebik. Секции из коаксиала — электрические полуволны внутри кабеля, поэтому их длина — λ/2, умноженная на коэффициент укорочения кабеля. КСВ, обратные потери и потери рассогласования выводятся из коэффициента отражения Γ = (КСВ − 1) / (КСВ + 1). Отражение, измеренное через кабель, прошло кабель дважды, поэтому КСВ у антенны считается из измеренных обратных потерь за вычетом удвоенных потерь кабеля.', 'Довжина хвилі — швидкість світла, поділена на частоту: λ = 299,792458 / f(МГц) метрів. Елементи з дроту чи трубки — ідеальна частка λ, помножена на коефіцієнт укорочення k, що залежить від діаметра провідника d: k = 1 − 0,2251 / (ln(λ/2d) − 0,4295), формула з ARRL Antenna Book (24-те видання). Вона дає близько 0,98 для дуже тонкого дроту й 0,94 для провідника завтовшки λ/125 і не розрахована на провідники, товщі за λ/20. Узгоджувальна секція J-pole — чвертьхвильовий відрізок повітряної лінії, а не випромінювач, тому k до неї не застосовується: її довжина λ/4 × 0,96, такий коефіцієнт укорочення має узгоджувальна секція в моделі класичної J-pole зі статті L. B. Cebik. Секції з коаксіалу — електричні півхвилі всередині кабелю, тому їхня довжина — λ/2, помножена на коефіцієнт укорочення кабелю. КСХ, зворотні втрати й втрати неузгодженості виводяться з коефіцієнта відбиття Γ = (КСХ − 1) / (КСХ + 1). Відбиття, виміряне через кабель, пройшло кабель двічі, тому КСХ біля антени рахується з виміряних зворотних втрат мінус подвоєні втрати кабелю.'),
   ab2h: L('Before you cut', 'Прежде чем резать', 'Перш ніж різати'),
   ab2: L("Every result here is a starting length. Nearby metal, the mast, the enclosure and the cable all detune an antenna. Build it a few percent long, put it where it will live and trim it with an SWR meter or NanoVNA. Never transmit without an antenna attached: it can damage the radio's output stage.", 'Любой результат здесь — стартовая длина. Металл рядом, мачта, корпус и кабель расстраивают антенну. Сделайте её на несколько процентов длиннее, поставьте на место и подрежьте по КСВ-метру или NanoVNA. Никогда не включайте передачу без антенны: можно сжечь выходной каскад радио.', 'Будь-який результат тут — початкова довжина. Метал поруч, щогла, корпус і кабель розстроюють антену. Зробіть її на кілька відсотків довшою, поставте на місце й підріжте за КСХ-метром або NanoVNA. Ніколи не вмикайте передавання без антени: можна спалити вихідний каскад радіо.'),
 };
@@ -31,37 +32,79 @@ const TYPES = {
   gp: { name: L('Ground plane', 'GP (штырь с противовесами)', 'GP (штир із противагами)'), note: L('Quarter-wave vertical, four radials', 'Четвертьволновый штырь, 4 противовеса', 'Чвертьхвильовий штир, 4 противаги') },
   dipole: { name: L('Dipole', 'Диполь', 'Диполь'), note: L('Half-wave, two equal halves', 'Полуволновый, две равные половины', 'Півхвильовий, дві рівні половини') },
   jpole: { name: L('J-pole', 'J-pole', 'J-pole'), note: L('Half-wave fed by a quarter-wave stub', 'Полуволна с четвертьволновым шлейфом', 'Півхвиля з чвертьхвильовим шлейфом') },
-  coco: { name: L('Coaxial collinear', 'Коаксиальный коллинеар', 'Коаксіальний колінеар'), note: L('Stacked coax half-waves, more gain', 'Полуволны из коаксиала, больше усиление', 'Півхвилі з коаксіалу, більше підсилення') },
+  coco: { name: L('Coaxial collinear', 'Коаксиальный коллинеар', 'Коаксіальний колінеар'), note: L('Stacked coax half-waves, some gain if built well', 'Полуволны из коаксиала, усиление — если точно собрать', 'Півхвилі з коаксіалу, підсилення — якщо точно зібрати') },
 };
+// Shortening factor k of a bare wire or tube, from the ARRL Antenna Book (24th edition, chapter 2):
+// k = 1 − 0.2250706 / (ln(λ/2d) − 0.429451), λ/2d being the ratio of the half wavelength to the conductor diameter.
+// It gives the textbook range, about 0.98 for d = 0.00001 λ and 0.94 for d = 0.008 λ, and is not meant for
+// conductors thicker than λ/20, so the ratio is held at 10 or more. A quarter-wave over radials is half of the
+// same dipole and takes the same k.
+const kFor = (l, d) => 1 - 0.2250706 / (Math.log(Math.max(l / (2 * d), 10)) - 0.429451);
+const dMax = f => Math.min(25, Math.floor(C * 500 / f) / 10); // mm: 25 mm, or λ/20 when that is less
+// The J-pole's short element and the bottom quarter of the long one are a shorted quarter-wave of air-spaced
+// two-wire line. Its currents are opposite, so it hardly radiates and the wire's k does not apply. Waves on an air
+// line run at nearly the speed of light, and the open end of the short element makes it a little longer
+// electrically: L. B. Cebik's NEC model of the classic 2 m J-pole ("Some J-Poles That I Have Known") has a
+// matching section of 0.24 λ, a velocity factor of about 0.96.
+const JSTUB_VF = 0.96;
 const CABLES = Object.fromEntries([...COAX.map(c => [c.name, [c.vf, c.name]]), ['custom', [null, L('Other: type the velocity factor', 'Другой: введите коэффициент', 'Інший: введіть коефіцієнт')]]]);
 const BANDS = [[144, 148, L('2 m', '2 м', '2 м')], [220, 225, L('1.25 m', '1,25 м', '1,25 м')], [430, 440, L('433 MHz', '433 МГц', '433 МГц')], [470, 510, L('470–510 MHz', '470–510 МГц', '470–510 МГц')], [863, 870, L('868 MHz', '868 МГц', '868 МГц')], [902, 928, L('915 MHz', '915 МГц', '915 МГц')], [2400, 2483.5, L('2.4 GHz', '2,4 ГГц', '2,4 ГГц')]];
 const WAVE_REGIONS = ['EU_433', 'UA_433', 'EU_866', 'EU_868', 'RU', 'KZ_863', 'IN', 'US', 'ANZ', 'JP', 'KR', 'CN', 'LORA_24', 'ITU1_2M', 'ITU1_70CM'];
 
 const defaultFreq = code => radioPlan({ fw: '28', region: code, usePreset: true, preset: REGION[code].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' }).freq;
 const defRegion = DEFAULT_REGION;
-const DEFAULTS = { f: +defaultFreq(defRegion).toFixed(3), reg: defRegion, t: 'gp', k: 0.95, cab: 'RG-58', vf: 0.66, seg: 4 };
+const DEFAULTS = { f: +defaultFreq(defRegion).toFixed(3), reg: defRegion, t: 'gp', d: 2, cab: 'RG-58', vf: 0.66, seg: 4 };
 const S = { ...DEFAULTS };
+let oldK = null; // the shortening factor an old link carried (k=), until the diameter is edited
 function readHash() {
   const q = new URLSearchParams(location.hash.slice(1));
   Object.assign(S, DEFAULTS);
   const num = (k, lo, hi) => { const v = +q.get(k); return q.has(k) && q.get(k) !== '' && isFinite(v) && v >= lo && v <= hi ? v : null; };
   if (num('f', 100, 2500) != null) { S.f = num('f', 100, 2500); S.reg = REGION[q.get('r')] ? q.get('r') : ''; }
   if (TYPES[q.get('t')]) S.t = q.get('t');
-  if (num('k', 0.85, 1) != null) S.k = num('k', 0.85, 1);
+  oldK = null;
+  if (num('d', 0.2, dMax(S.f)) != null) S.d = num('d', 0.2, dMax(S.f));
+  else if (num('k', 0.85, 1) != null) { // links from before the diameter field carried k itself: kFor solved for d
+    oldK = num('k', 0.85, 1);
+    const l = C / S.f * 1000, d = oldK < 1 ? l / (2 * Math.exp(0.429451 + 0.2250706 / (1 - oldK))) : 0;
+    S.d = Math.min(dMax(S.f), Math.max(0.2, Math.round(d * 100) / 100));
+  }
   if (CABLES[q.get('c')]) S.cab = q.get('c');
   if (num('vf', 0.5, 1) != null) S.vf = num('vf', 0.5, 1);
   if (num('n', 2, 12) != null) S.seg = Math.round(num('n', 2, 12));
 }
 readHash();
-let wl = 82, swr = 1.5;
+let wl = 82, swr = 1.5, swc = '', swl = 5; // whip length, measured SWR, cable to the meter and its length (m)
 
 const mmT = v => `${fmt(v, v < 100 ? 1 : 0)} ${T(L('mm', 'мм', 'мм'))}`;
 const MHZ = () => T(L('MHz', 'МГц', 'МГц'));
 const callout = (cls, html) => `<p class="callout ${cls}">${html.replace(/^<b>/, '<b class="lead">')}</p>`;
 
+// Number fields: [lowest, highest, unit]; the diameter's highest also depends on the frequency (dMax).
+// A field holding a value it cannot take is marked (aria-invalid and a note with its limits); the state keeps the
+// last good value, and each panel says which values its result is for.
+const LIM = { f: [100, 2500, 'MHz'], d: [0.2, 25, 'mm'], vf: [0.5, 1, ''], seg: [2, 12, ''], wl: [10, 3000, 'mm'], swl: [0, 100, 'm'] };
+const UNIT = { MHz: L('MHz', 'МГц', 'МГц'), mm: L('mm', 'мм', 'мм'), m: L('m', 'м', 'м') };
+const BAD = new Set();
+function mark(id, msg) {
+  if (msg) { BAD.add(id); $('#' + id).setAttribute('aria-invalid', 'true'); } else { BAD.delete(id); $('#' + id).removeAttribute('aria-invalid'); }
+  const e = $('#' + id + 'Err');
+  e.textContent = msg || ''; e.hidden = !msg;
+}
+function take(id) { // the field's value if it is in range; otherwise null, and the field is marked
+  const raw = $('#' + id).value, v = +raw, [lo, top, u] = LIM[id], hi = id === 'd' ? dMax(S.f) : top, whole = id === 'seg';
+  if (raw !== '' && isFinite(v) && v >= lo && v <= hi && (!whole || Number.isInteger(v))) { mark(id, null); return v; }
+  const a = fmt(lo, lo % 1 ? 1 : 0), b = fmt(hi, hi % 1 ? 1 : 0), un = u ? ' ' + T(UNIT[u]) : '', fm = fmt(S.f, 3);
+  mark(id, T(whole && isFinite(v) && v >= lo && v <= hi ? L(`Type a whole number from ${a} to ${b}.`, `Введите целое число от ${a} до ${b}.`, `Введіть ціле число від ${a} до ${b}.`)
+    : raw === '' || !isFinite(v) ? L(`Type a number from ${a} to ${b}${un}.`, `Введите число от ${a} до ${b}${un}.`, `Введіть число від ${a} до ${b}${un}.`)
+    : id === 'd' && v > hi && v <= top ? L(`Too thick for ${fm} MHz: the formula for k holds up to λ/20, so use ${a} to ${b}${un}.`, `Слишком толстый проводник для ${fm} МГц: формула для k годится до λ/20, допустимо от ${a} до ${b}${un}.`, `Надто товстий провідник для ${fm} МГц: формула для k придатна до λ/20, допустимо від ${a} до ${b}${un}.`)
+    : L(`Out of range: use ${a} to ${b}${un}.`, `Вне диапазона: допустимо от ${a} до ${b}${un}.`, `Поза діапазоном: допустимо від ${a} до ${b}${un}.`)));
+  return null;
+}
+
 function design() {
   const l = C / S.f * 1000; // wavelength, mm
-  const k = S.k, vf = S.vf, n = S.seg;
+  const k = kFor(l, S.d), vf = S.vf, n = S.seg, js = JSTUB_VF;
   const P = (id, what, len, how) => ({ id, what, len, how });
   switch (S.t) {
     case 'gp': return { l, main: 0, parts: [
@@ -73,8 +116,8 @@ function design() {
       P('A+A', L('Tip to tip, plus a small feed gap', 'От конца до конца, плюс небольшой зазор питания', 'Від кінця до кінця, плюс невеликий зазор живлення'), 0.5 * l * k, 'λ/2 × k'),
     ] };
     case 'jpole': return { l, main: 0, parts: [
-      P('A', L('Long element', 'Длинный элемент', 'Довгий елемент'), 0.75 * l * k, '3λ/4 × k'),
-      P('B', L('Short element (matching stub)', 'Короткий элемент (согласующий шлейф)', 'Короткий елемент (узгоджувальний шлейф)'), 0.25 * l * k, 'λ/4 × k'),
+      P('A', L('Long element', 'Длинный элемент', 'Довгий елемент'), 0.5 * l * k + 0.25 * l * js, `λ/2 × k + λ/4 × ${fmt(js, 2)}`),
+      P('B', L('Short element (matching stub)', 'Короткий элемент (согласующий шлейф)', 'Короткий елемент (узгоджувальний шлейф)'), 0.25 * l * js, `λ/4 × ${fmt(js, 2)}`),
       P('C', L('Feed tap above the shorting bar, to start', 'Точка питания над перемычкой, для начала', 'Точка живлення над перемичкою, для початку'), 0.025 * l, 'λ/40'),
       P('D', L('Spacing between the elements, about', 'Расстояние между элементами, около', 'Відстань між елементами, близько'), l / 80, 'λ/80'),
     ] };
@@ -122,11 +165,29 @@ function figure(d) {
 
 function regionsAt(f) { return regionsFor('28').filter(r => f >= r.a && f <= r.b).map(r => r.code); }
 
+// What became of an old link's k: the diameter that gives it, or the nearest one the field takes
+function oldKNote(l) {
+  if (oldK == null) return '';
+  const ko = fmt(oldK, 3), dm = `${fmt(S.d, Math.round(S.d * 100) % 10 ? 2 : 1)} ${T(L('mm', 'мм', 'мм'))}`;
+  if (Math.abs(kFor(l, S.d) - oldK) < 0.0005) return ' · ' + T(L(`the link's k = ${ko} is now a ${dm} conductor`, `k = ${ko} из ссылки теперь задан проводником ${dm}`, `k = ${ko} з посилання тепер задано провідником ${dm}`));
+  return ' · ' + T(S.d <= 0.2
+    ? L(`the link's k = ${ko} needs a conductor thinner than ${dm}, the thinnest this takes`, `для k = ${ko} из ссылки нужен проводник тоньше ${dm}, а тоньше здесь нельзя`, `для k = ${ko} з посилання потрібен провідник тонший за ${dm}, а тонший тут не можна`)
+    : L(`the link's k = ${ko} needs a conductor thicker than ${dm}, the thickest at this frequency`, `для k = ${ko} из ссылки нужен проводник толще ${dm}, а толще на этой частоте нельзя`, `для k = ${ko} з посилання потрібен провідник товщий за ${dm}, а товщий на цій частоті не можна`));
+}
+
 function render() {
   const d = design();
   const rs = regionsAt(S.f);
   $('#fnote').textContent = `λ = ${mmT(d.l)}` + (rs.length ? ' · ' + T(L(`inside ${rs.join(', ')}`, `входит в ${rs.join(', ')}`, `входить у ${rs.join(', ')}`)) : ' · ' + T(L('not inside any Meshtastic region', 'не входит ни в один регион Meshtastic', 'не входить у жоден регіон Meshtastic')));
   $('#cocoOpts').hidden = S.t !== 'coco';
+  const kf = fmt(kFor(d.l, S.d), 3), fm = fmt(S.f, 3), thick = mmT(d.l / 20);
+  $('#knote').textContent = T(S.d > d.l / 20
+    ? L(`k = ${kf} at ${fm} MHz, taken for ${thick}: the formula holds up to λ/20`, `k = ${kf} на частоте ${fm} МГц, взят для ${thick}: формула годится до λ/20`, `k = ${kf} на частоті ${fm} МГц, узято для ${thick}: формула придатна до λ/20`)
+    : L(`k = ${kf} at ${fm} MHz`, `k = ${kf} на частоте ${fm} МГц`, `k = ${kf} на частоті ${fm} МГц`)) + oldKNote(d.l);
+  $('#fnote').hidden = BAD.has('f'); $('#knote').hidden = BAD.has('d'); // they would show the old value
+  const used = [['f', `${fm} ${MHZ()}`], ['d', mmT(Math.min(S.d, d.l / 20))], ...(S.t === 'coco' ? [['vf', `VF ${fmt(S.vf, 2)}`], ['seg', T(L(`${S.seg} segments`, `число секций ${S.seg}`, `кількість секцій ${S.seg}`))]] : [])]
+    .filter(([id]) => BAD.has(id)).map(u => u[1]).join(', ');
+  $('#stale').innerHTML = used ? callout('bad', T(L(`<b>Not for what you typed.</b> A marked field is out of range, so the cut list is still for the last good values: ${used}.`, `<b>Не для введённых значений.</b> Отмеченное поле вне диапазона, поэтому размеры пока даны для последних верных значений: ${used}.`, `<b>Не для введених значень.</b> Позначене поле поза діапазоном, тому розміри поки що для останніх правильних значень: ${used}.`))) : '';
   const m = d.parts[d.main];
   $('#resH').textContent = T(L(`Cut list for ${fmt(S.f, 3)} MHz`, `Размеры для ${fmt(S.f, 3)} МГц`, `Розміри для ${fmt(S.f, 3)} МГц`));
   $('#lenBig').innerHTML = `${fmt(m.len, m.len < 100 ? 1 : 0)}<small>${T(L('mm', 'мм', 'мм'))}</small>`;
@@ -141,8 +202,11 @@ function render() {
     dipole: [callout('warn', T(L(`<b>Stop the cable from radiating.</b> Lead the coax away at a right angle for at least a quarter wave (${q}) and put a choke at the feed point: a few turns of the coax or a few ferrite beads. Without it the cable becomes part of the antenna and the SWR changes when you touch it.`, `<b>Не дайте кабелю излучать.</b> Отведите кабель под прямым углом хотя бы на четверть волны (${q}) и поставьте дроссель у точки питания: несколько витков кабеля или ферритовые кольца. Без этого кабель становится частью антенны, и КСВ меняется, если его тронуть.`, `<b>Не дайте кабелю випромінювати.</b> Відведіть кабель під прямим кутом хоча б на чверть хвилі (${q}) і поставте дросель біля точки живлення: кілька витків кабелю або феритові кільця. Без цього кабель стає частиною антени, і КСХ змінюється, якщо його торкнутися.`))),
       callout('', T(L('A dipole has about 73 Ω at the feed point in free space, an SWR near 1.5 on 50 Ω cable. That costs under 0.2 dB.', 'В свободном пространстве у диполя около 73 Ом в точке питания, то есть КСВ около 1,5 на кабеле 50 Ом. Это меньше 0,2 дБ потерь.', 'У вільному просторі диполь має близько 73 Ом у точці живлення, тобто КСХ близько 1,5 на кабелі 50 Ом. Це менше ніж 0,2 дБ втрат.')))],
     jpole: [callout('', T(L('<b>Tune it with the feed tap.</b> Slide the two feed connections up or down together until the SWR is lowest; the spacing is not critical. The shorting bar puts the whole antenna at DC ground, which helps with static on a mast.', '<b>Настройка — точкой питания.</b> Двигайте оба подключения кабеля вверх или вниз вместе, пока КСВ не станет минимальным; расстояние между элементами некритично. Перемычка заземляет всю антенну по постоянному току, что полезно против статики на мачте.', '<b>Налаштування — точкою живлення.</b> Пересувайте обидва підключення кабелю разом угору чи вниз, доки КСХ не стане мінімальним; відстань між елементами некритична. Перемичка заземлює всю антену за постійним струмом, що корисно проти статики на щоглі.'))),
-      callout('warn', T(L(`Put a choke on the coax just below the feed point. J-poles are known for feeding current back down the cable.`, `Поставьте дроссель на кабель сразу под точкой питания. J-pole известна тем, что гонит ток по оплётке кабеля.`, `Поставте дросель на кабель одразу під точкою живлення. J-pole відома тим, що жене струм по обплетенню кабелю.`)))],
-    coco: [callout('warn', T(L(`<b>The hardest of these to get right.</b> Cut all ${S.seg} segments to exactly the same length and cross centre conductor and braid at every joint. The velocity factor sets every segment, so a 2% error in it moves the resonance about 2%. Expect to tune, and treat the gain numbers you see online with caution.`, `<b>Самая капризная из четырёх.</b> Все ${S.seg} секций должны быть строго одной длины, а на каждом стыке центральная жила соединяется с оплёткой соседней секции. Коэффициент укорочения задаёт каждую секцию, поэтому ошибка в нём на 2% сдвигает резонанс примерно на 2%. Готовьтесь к настройке и не верьте слепо цифрам усиления из интернета.`, `<b>Найвибагливіша з чотирьох.</b> Усі секції, ${S.seg} шт., мають бути строго однакової довжини, а на кожному стику центральна жила з’єднується з обплетенням сусідньої секції. Коефіцієнт укорочення задає кожну секцію, тому помилка в ньому на 2% зсуває резонанс приблизно на 2%. Готуйтеся до налаштування й не вірте наосліп цифрам підсилення з інтернету.`))),
+      callout('warn', T(L(`Put a choke on the coax just below the feed point. J-poles are known for feeding current back down the cable.`, `Поставьте дроссель на кабель сразу под точкой питания. J-pole известна тем, что гонит ток по оплётке кабеля.`, `Поставте дросель на кабель одразу під точкою живлення. J-pole відома тим, що жене струм по обплетенню кабелю.`))),
+      callout('', T(L(`<b>Why B is not shortened like the radiator.</b> B and the bottom quarter of A form a shorted quarter-wave of air-spaced transmission line. Their currents run in opposite directions, so this part hardly radiates, and the conductor thickness does not shorten it the way it shortens the half-wave above. Waves on an air line travel at nearly the speed of light; the open end of B is a little longer electrically than it is physically, so B is λ/4 × ${fmt(JSTUB_VF, 2)}. If you make the stub from twin-lead or ladder line, use that line's velocity factor instead.`, `<b>Почему B не укорачивается, как излучатель.</b> B и нижняя четверть A образуют короткозамкнутый четвертьволновый отрезок воздушной линии передачи. Токи в них текут навстречу друг другу, поэтому эта часть почти не излучает, и толщина проводника не укорачивает её так, как полуволну над ней. Волна в воздушной линии идёт почти со скоростью света; открытый конец B электрически чуть длиннее, чем физически, поэтому B — это λ/4 × ${fmt(JSTUB_VF, 2)}. Если делаете шлейф из ленточного кабеля или «лесенки», берите коэффициент укорочения этой линии.`, `<b>Чому B не вкорочується, як випромінювач.</b> B і нижня чверть A утворюють закорочений чвертьхвильовий відрізок повітряної лінії передачі. Струми в них течуть назустріч один одному, тому ця частина майже не випромінює, і товщина провідника не вкорочує її так, як півхвилю над нею. Хвиля в повітряній лінії йде майже зі швидкістю світла; відкритий кінець B електрично трохи довший, ніж фізично, тому B — це λ/4 × ${fmt(JSTUB_VF, 2)}. Якщо робите шлейф зі стрічкового кабелю або «драбинки», беріть коефіцієнт укорочення цієї лінії.`)))],
+    coco: [callout('warn', T(L(`<b>The hardest of these to get right.</b> Cut all ${S.seg} segments to exactly the same length and cross centre conductor and braid at every joint. The velocity factor sets every segment, so a 2% error in it moves the resonance about 2%. Expect to tune.`, `<b>Самая капризная из четырёх.</b> Все ${S.seg} секций должны быть строго одной длины, а на каждом стыке центральная жила соединяется с оплёткой соседней секции. Коэффициент укорочения задаёт каждую секцию, поэтому ошибка в нём на 2% сдвигает резонанс примерно на 2%. Готовьтесь к настройке.`, `<b>Найвибагливіша з чотирьох.</b> Усі секції, ${S.seg} шт., мають бути строго однакової довжини, а на кожному стику центральна жила з’єднується з обплетенням сусідньої секції. Коефіцієнт укорочення задає кожну секцію, тому помилка в ньому на 2% зсуває резонанс приблизно на 2%. Готуйтеся до налаштування.`))),
+      callout('warn', T(L(`<b>Choke the feed.</b> Right under the radials, put a few ferrite beads on the feed cable or wind it into several turns. Without a choke, current runs down the outside of the feed cable, the cable becomes part of the antenna and the beam tilts up.`, `<b>Поставьте дроссель на фидер.</b> Сразу под противовесами наденьте на кабель питания несколько ферритовых колец или сверните его в несколько витков. Без дросселя ток течёт по внешней стороне оплётки фидера, кабель становится частью антенны, и диаграмма задирается вверх.`, `<b>Поставте дросель на фідер.</b> Одразу під противагами надіньте на кабель живлення кілька феритових кілець або згорніть його в кілька витків. Без дроселя струм тече зовнішнім боком обплетення фідера, кабель стає частиною антени, і діаграма задирається вгору.`))),
+      callout('', T(L(`<b>Less gain than the textbook figure.</b> The ideal figure assumes every segment carries a half-wave of current in phase with the others, but the segments are half-waves only inside the coax. The current that radiates runs on the outside of the braid, where waves travel at nearly the speed of light, so out there each segment is only about ${fmt(180 * S.vf, 0)}° long instead of 180°: the segments sit closer together than λ/2, and their currents are uneven and not quite in phase. Real coaxial collinears give clearly less than the ideal, so take any gain figure for one as an upper limit.`, `<b>Усиление меньше книжного.</b> Идеальная цифра считается так, будто каждая секция несёт полуволну тока в фазе с остальными, но полуволнами секции являются только внутри кабеля. Излучает ток на внешней стороне оплётки, а там волна идёт почти со скоростью света, поэтому снаружи каждая секция — всего около ${fmt(180 * S.vf, 0)}° вместо 180°: секции стоят чаще, чем через λ/2, а токи в них неравномерны и не вполне синфазны. Реальный коаксиальный коллинеар даёт заметно меньше идеала, так что любую цифру усиления для него считайте верхним пределом.`, `<b>Підсилення менше за книжкове.</b> Ідеальна цифра рахується так, ніби кожна секція несе півхвилю струму у фазі з рештою, але півхвилями секції є лише всередині кабелю. Випромінює струм на зовнішньому боці обплетення, а там хвиля йде майже зі швидкістю світла, тому зовні кожна секція — лише близько ${fmt(180 * S.vf, 0)}° замість 180°: секції стоять частіше, ніж через λ/2, а струми в них нерівномірні й не зовсім синфазні. Реальний коаксіальний колінеар дає помітно менше за ідеал, тож будь-яку цифру підсилення для нього вважайте верхньою межею.`))),
       callout('', T(L(`With this cable each segment is ${mmT(d.parts[0].len)}. Short segments mean the joints themselves are a large part of the length, so keep them tight and identical.`, `С этим кабелем каждая секция ${mmT(d.parts[0].len)}. Чем короче секции, тем большую долю длины занимают сами стыки, поэтому делайте их плотными и одинаковыми.`, `З цим кабелем кожна секція завдовжки ${mmT(d.parts[0].len)}. Що коротші секції, то більшу частку довжини займають самі стики, тому робіть їх щільними й однаковими.`)))],
   }[S.t];
   $('#notes').innerHTML = notes.join('');
@@ -150,40 +214,91 @@ function render() {
   save();
 }
 
+const SWR_LIM = { sw: L('SWR is 1 or more.', 'КСВ не бывает меньше 1.', 'КСХ не буває меншим за 1.'), rl: L('Return loss is more than 0 dB.', 'Обратные потери больше 0 дБ.', 'Зворотні втрати більші за 0 дБ.'), rp: L('Reflected power is from 0 to under 100%.', 'Отражённая мощность — от 0 до менее чем 100%.', 'Відбита потужність — від 0 до менш ніж 100%.') };
 function swrFrom(src) {
-  const v = +$({ sw: '#sw', rl: '#rl', rp: '#rp' }[src]).value;
-  if (!isFinite(v) || $({ sw: '#sw', rl: '#rl', rp: '#rp' }[src]).value === '') return;
-  let g;
-  if (src === 'sw') g = v >= 1 ? (v - 1) / (v + 1) : NaN;
-  if (src === 'rl') g = v >= 0 ? 10 ** (-v / 20) : NaN;
-  if (src === 'rp') g = v >= 0 && v < 100 ? Math.sqrt(v / 100) : NaN;
-  if (!isFinite(g) || g >= 1) return;
+  const raw = $({ sw: '#sw', rl: '#rl', rp: '#rp' }[src]).value, v = +raw;
+  let g = NaN;
+  if (raw !== '' && isFinite(v)) {
+    if (src === 'sw') g = v >= 1 ? (v - 1) / (v + 1) : NaN;
+    if (src === 'rl') g = v >= 0 ? 10 ** (-v / 20) : NaN;
+    if (src === 'rp') g = v >= 0 && v < 100 ? Math.sqrt(v / 100) : NaN;
+  }
+  if (!isFinite(g) || g >= 1) { mark(src, T(SWR_LIM[src])); renderSwr(src); return; }
+  ['sw', 'rl', 'rp'].forEach(id => mark(id, null)); // a good reading replaces all three
   swr = (1 + g) / (1 - g);
   renderSwr(src);
 }
 function renderSwr(src) {
   const g = (swr - 1) / (swr + 1);
   const rl = g > 0 ? -20 * Math.log10(g) : Infinity;
-  const refl = g * g * 100, ml = -10 * Math.log10(1 - g * g);
-  if (src !== 'sw') $('#sw').value = +swr.toFixed(2);
-  if (src !== 'rl') $('#rl').value = isFinite(rl) ? +rl.toFixed(1) : '';
-  if (src !== 'rp') $('#rp').value = +refl.toFixed(1);
-  const st = [[L('Reflection coefficient Γ', 'Коэффициент отражения Γ', 'Коефіцієнт відбиття Γ'), fmt(g, 3)], [L('Mismatch loss', 'Потери рассогласования', 'Втрати неузгодженості'), `${fmt(ml, 2)} ${T(L('dB', 'дБ', 'дБ'))}`], [L('Power reaching the antenna', 'Доходит до антенны', 'Доходить до антени'), `${fmt(100 - refl, 1)}%`]];
+  const refl = g * g * 100;
+  if (src !== 'sw' && !BAD.has('sw')) $('#sw').value = +swr.toFixed(2);
+  if (src !== 'rl' && !BAD.has('rl')) $('#rl').value = isFinite(rl) ? +rl.toFixed(1) : '';
+  if (src !== 'rp' && !BAD.has('rp')) $('#rp').value = +refl.toFixed(1);
+  // Read through a cable, the reflection has passed the cable twice: at the antenna the return loss is the
+  // measured one less twice the cable loss A, so Γ there is Γ × 10^(A/10). The power the antenna takes in is
+  // (1 − Γ²) of what reaches it, and the cable lets 10^(−A/10) of the forward power through.
+  const c = COAX.find(x => x.name === swc), A = c ? coaxLoss(c, S.f) * swl / 100 : 0;
+  const ga = g * 10 ** (A / 10), sa = (1 + ga) / (1 - ga), ml = -10 * Math.log10(1 - ga * ga);
+  const dB = T(L('dB', 'дБ', 'дБ')), len = `${fmt(swl, swl % 1 ? 1 : 0)} ${T(L('m', 'м', 'м'))}`, A1 = `${fmt(A, 2)} ${dB}`, A2 = `${fmt(2 * A, 2)} ${dB}`, fm = fmt(S.f, 3);
+  const cabLoss = [L('Cable loss, each way', 'Потери в кабеле, в одну сторону', 'Втрати в кабелі, в один бік'), A1];
+  const atAnt = L('SWR at the antenna', 'КСВ у антенны', 'КСХ біля антени'), sm = fmt(swr, 2), meter = T(L(`${sm} at the meter`, `на приборе ${sm}`, `на приладі ${sm}`));
+  const used = [...(['sw', 'rl', 'rp'].some(id => BAD.has(id)) ? [T(L(`SWR ${sm}`, `КСВ ${sm}`, `КСХ ${sm}`))] : []), ...(BAD.has('swl') ? [T(L(`${len} of cable`, `${len} кабеля`, `${len} кабелю`))] : [])].join(', ');
+  $('#swrStale').innerHTML = used ? callout('bad', T(L(`<b>Not for what you typed.</b> A marked field is out of range, so the figures below are still for ${used}.`, `<b>Не для введённых значений.</b> Отмеченное поле вне диапазона, поэтому цифры ниже пока для ${used}.`, `<b>Не для введених значень.</b> Позначене поле поза діапазоном, тому цифри нижче поки що для ${used}.`))) : '';
+  const st = !A ? [[L('Reflection coefficient Γ', 'Коэффициент отражения Γ', 'Коефіцієнт відбиття Γ'), fmt(g, 3)], [L('Mismatch loss', 'Потери рассогласования', 'Втрати неузгодженості'), `${fmt(ml, 2)} ${dB}`], [L('Power reaching the antenna', 'Доходит до антенны', 'Доходить до антени'), `${fmt(100 - refl, 1)}%`]]
+    : ga >= 1 ? [[atAnt, `— <small>${meter}</small>`], cabLoss]
+    : [[atAnt, `${fmt(sa, 2)} <small>${meter}</small>`], cabLoss, [L('Mismatch loss at the antenna', 'Потери рассогласования у антенны', 'Втрати неузгодженості біля антени'), `${fmt(ml, 2)} ${dB}`], [L('Power reaching the antenna', 'Доходит до антенны', 'Доходить до антени'), `${fmt((1 - ga * ga) * 10 ** (-A / 10) * 100, 1)}%`]];
   $('#swrOut').innerHTML = st.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${v}</dd></div>`).join('');
-  const lost = `${fmt(ml, 2)} ${T(L('dB', 'дБ', 'дБ'))}`;
-  $('#swrNote').innerHTML = swr <= 1.5 ? callout('ok', T(L(`<b>Good match.</b> You lose ${lost}.`, `<b>Хорошее согласование.</b> Потери ${lost}.`, `<b>Добре узгодження.</b> Втрати ${lost}.`)))
-    : swr <= 2 ? callout('ok', T(L(`<b>Fine for LoRa.</b> You lose ${lost}; fixing it gains little.`, `<b>Для LoRa нормально.</b> Потери ${lost}; исправлять почти нечего.`, `<b>Для LoRa нормально.</b> Втрати ${lost}; виправляти майже нічого.`)))
-    : swr <= 3 ? callout('warn', T(L(`<b>Worth fixing.</b> You lose ${lost}. The antenna is probably cut for another frequency or detuned by metal nearby.`, `<b>Стоит исправить.</b> Потери ${lost}. Скорее всего, антенна рассчитана на другую частоту или её расстраивает металл рядом.`, `<b>Варто виправити.</b> Втрати ${lost}. Найімовірніше, антену розраховано на іншу частоту або її розстроює метал поруч.`)))
-    : callout('bad', T(L(`<b>Poor match.</b> You lose ${lost}, and much of the power goes back into the radio. Check the connector (SMA or RP-SMA), the antenna's band and the cable.`, `<b>Плохое согласование.</b> Потери ${lost}, и большая часть мощности возвращается в радио. Проверьте разъём (SMA или RP-SMA), диапазон антенны и кабель.`, `<b>Погане узгодження.</b> Втрати ${lost}, і значна частина потужності повертається в радіо. Перевірте роз’єм (SMA чи RP-SMA), діапазон антени й кабель.`)));
+  if (ga >= 1) {
+    $('#swrNote').innerHTML = callout('bad', T(L(`<b>This reading does not fit the cable.</b> Through ${len} of ${swc} (${A1} each way at ${fm} MHz) the meter would read a return loss of at least ${A2} even with an open or shorted antenna, and it reads ${fmt(rl, 1)} ${dB}. The reflection comes from nearer the meter: a connector, an adapter or a damaged cable. Or the cable is shorter or better than set here.`, `<b>Показание не сходится с кабелем.</b> Через ${len} кабеля ${swc} (${A1} в одну сторону на ${fm} МГц) прибор показал бы обратные потери не меньше ${A2} даже при обрыве или замыкании антенны, а он показывает ${fmt(rl, 1)} ${dB}. Значит, отражение возникает ближе к прибору: разъём, переходник или повреждённый кабель. Или кабель короче либо лучше, чем указано здесь.`, `<b>Показання не сходиться з кабелем.</b> Через ${len} кабелю ${swc} (${A1} в один бік на ${fm} МГц) прилад показав би зворотні втрати щонайменше ${A2} навіть за обриву чи замикання антени, а він показує ${fmt(rl, 1)} ${dB}. Отже, відбиття виникає ближче до приладу: роз’єм, перехідник або пошкоджений кабель. Або кабель коротший чи кращий, ніж вказано тут.`)));
+    return;
+  }
+  const lost = A ? T(L(`${fmt(ml, 2)} ${dB} to the mismatch and ${A1} in the cable`, `${fmt(ml, 2)} ${dB} на рассогласовании и ${A1} в кабеле`, `${fmt(ml, 2)} ${dB} на неузгодженості та ${A1} у кабелі`)) : `${fmt(ml, 2)} ${dB}`;
+  // Twice the cable loss hides the reflection. Past 10 dB a meter that is off by 0.05 is far off at the antenna,
+  // and a reading near 1 cannot tell a good antenna from a poor one.
+  const atA = s => { const x = (s - 1) / (s + 1) * 10 ** (A / 10); return x < 1 ? (1 + x) / (1 - x) : Infinity; };
+  const blind = 2 * A > 10, lo = fmt(atA(Math.max(1, swr - 0.05)), 2), hi = atA(swr + 0.05), pm = `±${fmt(0.05, 2)}`;
+  if (blind && swr < 1.05) {
+    const one = T(isFinite(hi) ? L(`one with SWR ${fmt(hi, 2)}`, `антенна с КСВ ${fmt(hi, 2)}`, `антена з КСХ ${fmt(hi, 2)}`) : L('an open or shorted one', 'обрыв или замыкание', 'обрив або замикання'));
+    $('#swrNote').innerHTML = callout('warn', T(L(`<b>The meter cannot tell the antenna's match through this cable.</b> ${len} of ${swc} hides ${A2} of the reflection at ${fm} MHz: a perfect antenna and ${one} both read about ${sm}. Measure at the antenna end.`,
+      `<b>Через этот кабель прибор не видит согласования антенны.</b> ${len} кабеля ${swc} прячут ${A2} отражения на ${fm} МГц: идеальная антенна и ${one} покажут на приборе около ${sm}. Меряйте у антенны.`,
+      `<b>Крізь цей кабель прилад не бачить узгодження антени.</b> ${len} кабелю ${swc} ховають ${A2} відбиття на ${fm} МГц: ідеальна антена і ${one} покажуть на приладі близько ${sm}. Міряйте біля антени.`)));
+    return;
+  }
+  if (blind && !isFinite(hi)) {
+    $('#swrNote').innerHTML = callout('warn', T(L(`<b>The meter cannot tell the antenna's match through this cable.</b> ${len} of ${swc} hides ${A2} of the reflection at ${fm} MHz, so a reading of ${sm} that is off by ${pm} means anything from SWR ${lo} to an open or a short at the antenna. Measure at the antenna end.`,
+      `<b>Через этот кабель прибор не видит согласования антенны.</b> ${len} кабеля ${swc} прячут ${A2} отражения на ${fm} МГц, поэтому показание ${sm} с ошибкой ${pm} означает у антенны что угодно от КСВ ${lo} до обрыва или замыкания. Меряйте у антенны.`,
+      `<b>Крізь цей кабель прилад не бачить узгодження антени.</b> ${len} кабелю ${swc} ховають ${A2} відбиття на ${fm} МГц, тому показання ${sm} з похибкою ${pm} означає біля антени будь-що від КСХ ${lo} до обриву чи замикання. Міряйте біля антени.`)));
+    return;
+  }
+  const range = T(isFinite(hi) ? L(`SWR ${lo} to ${fmt(hi, 2)}`, `КСВ от ${lo} до ${fmt(hi, 2)}`, `КСХ від ${lo} до ${fmt(hi, 2)}`) : L(`anything from SWR ${lo} to an open or a short`, `что угодно от КСВ ${lo} до обрыва или замыкания`, `будь-що від КСХ ${lo} до обриву чи замикання`));
+  const cableNote = blind ? callout('warn', T(L(`<b>Through this cable the reading says little.</b> ${len} of ${swc} hides ${A2} of the reflection at ${fm} MHz, so a meter that is off by ${pm} means ${range} at the antenna. Measure at the antenna end.`,
+    `<b>Через этот кабель показание мало что значит.</b> ${len} кабеля ${swc} прячут ${A2} отражения на ${fm} МГц, поэтому ошибка прибора на ${pm} означает у антенны ${range}. Меряйте у антенны.`,
+    `<b>Крізь цей кабель показання мало що означає.</b> ${len} кабелю ${swc} ховають ${A2} відбиття на ${fm} МГц, тому похибка приладу на ${pm} означає біля антени ${range}. Міряйте біля антени.`)))
+    : A ? callout('', T(L(`<b>The cable flatters the reading.</b> ${len} of ${swc} loses ${A1} each way at ${fm} MHz, so the return loss at the meter is ${A2} higher than at the antenna: the meter reads SWR ${sm}, the antenna has ${fmt(sa, 2)}. Measure at the antenna end when you can.`, `<b>Кабель приукрашивает показания.</b> ${len} кабеля ${swc} теряют ${A1} в одну сторону на ${fm} МГц, поэтому обратные потери на приборе на ${A2} больше, чем у антенны: прибор показывает КСВ ${sm}, а у антенны ${fmt(sa, 2)}. Если можете, меряйте у антенны.`, `<b>Кабель прикрашає показання.</b> ${len} кабелю ${swc} втрачають ${A1} в один бік на ${fm} МГц, тому зворотні втрати на приладі на ${A2} більші, ніж біля антени: прилад показує КСХ ${sm}, а біля антени ${fmt(sa, 2)}. Якщо можете, міряйте біля антени.`))) : '';
+  $('#swrNote').innerHTML = (sa <= 1.5 ? callout('ok', T(L(`<b>Good match.</b> You lose ${lost}.`, `<b>Хорошее согласование.</b> Потери ${lost}.`, `<b>Добре узгодження.</b> Втрати ${lost}.`)))
+    : sa <= 2 ? callout('ok', T(L(`<b>Fine for LoRa.</b> You lose ${lost}; fixing it gains little.`, `<b>Для LoRa нормально.</b> Потери ${lost}; исправлять почти нечего.`, `<b>Для LoRa нормально.</b> Втрати ${lost}; виправляти майже нічого.`)))
+    : sa <= 3 ? callout('warn', T(L(`<b>Worth fixing.</b> You lose ${lost}. The antenna is probably cut for another frequency or detuned by metal nearby.`, `<b>Стоит исправить.</b> Потери ${lost}. Скорее всего, антенна рассчитана на другую частоту или её расстраивает металл рядом.`, `<b>Варто виправити.</b> Втрати ${lost}. Найімовірніше, антену розраховано на іншу частоту або її розстроює метал поруч.`)))
+    : callout('bad', T(L(`<b>Poor match.</b> You lose ${lost}, and much of the power goes back into the radio. Check the connector (SMA or RP-SMA), the antenna's band and the cable.`, `<b>Плохое согласование.</b> Потери ${lost}, и большая часть мощности возвращается в радио. Проверьте разъём (SMA или RP-SMA), диапазон антенны и кабель.`, `<b>Погане узгодження.</b> Втрати ${lost}, і значна частина потужності повертається в радіо. Перевірте роз’єм (SMA чи RP-SMA), діапазон антени й кабель.`))))
+    + cableNote;
 }
 
 function renderWhip() {
   const heads = [L('If it is a…', 'Если это…', 'Якщо це…'), L('It resonates near', 'Резонанс около', 'Резонанс близько'), L('Band', 'Диапазон', 'Діапазон')];
   const kinds = [[0.25, L('quarter-wave whip', 'четвертьволновый штырь', 'чвертьхвильовий штир')], [0.5, L('half-wave whip', 'полуволновый штырь', 'півхвильовий штир')], [0.625, L('5/8-wave whip with a base coil', 'штырь 5/8 с катушкой у основания', 'штир 5/8 з котушкою біля основи')]];
+  const wmm = `${fmt(wl, wl % 1 ? 1 : 0)} ${T(L('mm', 'мм', 'мм'))}`;
+  $('#whipStale').innerHTML = BAD.has('wl') ? callout('bad', T(L(`<b>Not for what you typed.</b> The length is out of range, so the table is still for ${wmm}.`, `<b>Не для введённого значения.</b> Длина вне диапазона, поэтому таблица пока для ${wmm}.`, `<b>Не для введеного значення.</b> Довжина поза діапазоном, тому таблиця поки що для ${wmm}.`))) : '';
   const rows = kinds.map(([fr, name]) => {
-    const f = fr * C * 1000 * S.k / wl;
-    const b = BANDS.find(([a, z]) => f > a * 0.93 && f < z * 1.07);
-    const off = b ? (f < b[0] ? (f / b[0] - 1) * 100 : f > b[1] ? (f / b[1] - 1) * 100 : 0) : null;
+    let k = 0.95; // k depends on λ, which is what we are after: a few rounds settle it
+    for (let i = 0; i < 5; i++) k = kFor(wl / (fr * k), S.d);
+    const f = fr * C * 1000 * k / wl;
+    // The ±7% windows overlap (433 and 470–510, 868 and 915), so take the band with the smallest offset
+    let b = null, off = Infinity;
+    for (const band of BANDS) {
+      const o = (f < band[0] ? f / band[0] - 1 : f > band[1] ? f / band[1] - 1 : 0) * 100;
+      if (Math.abs(o) < 7 && Math.abs(o) < Math.abs(off)) { b = band; off = o; }
+    }
+    off = b ? Math.round(off) : 0;
     return { html: `<tr${b ? ' class="pick"' : ''}><td data-label="${esc(T(heads[0]))}">${esc(T(name))}</td><td data-label="${esc(T(heads[1]))}" class="num">${fmt(f, f < 1000 ? 0 : 0)} ${MHZ()}</td><td data-label="${esc(T(heads[2]))}">${b ? `<b>${esc(T(b[2]))}</b>${off ? ` <span class="fine">(${off > 0 ? '+' : ''}${fmt(off, 0)}%)</span>` : ''}` : '—'}</td></tr>`, b };
   });
   $('#whipOut').innerHTML = `<thead><tr>${heads.map((h, i) => `<th${i === 1 ? ' class="num"' : ''}>${esc(T(h))}</th>`).join('')}</tr></thead><tbody>${rows.map(r => r.html).join('')}</tbody>`;
@@ -208,32 +323,42 @@ function buildForm() {
   $('#region').innerHTML = `<option value="">${esc(T(L('— my own frequency —', '— своя частота —', '— власна частота —')))}</option>` + regionsFor('28').map(r =>
     `<option value="${r.code}"${r.code === S.reg ? ' selected' : ''}>${r.code} — ${fmt(defaultFreq(r.code), 3)} ${MHZ()}</option>`).join('');
   $('#types').innerHTML = Object.entries(TYPES).map(([k, t]) => `<button type="button" class="opt" role="radio" data-t="${k}" aria-checked="${k === S.t}"><b>${esc(T(t.name))}</b><small>${esc(T(t.note))}</small></button>`).join('');
-  $('#k').value = S.k;
+  $('#d').value = S.d;
   $('#cable').innerHTML = Object.entries(CABLES).map(([k, [vf, name]]) => `<option value="${esc(k)}"${k === S.cab ? ' selected' : ''}>${esc(T(name))}${vf ? ` · VF ${fmt(vf, 2)}` : ''}</option>`).join('');
   $('#vf').value = S.vf; $('#seg').value = S.seg;
   $('#wl').value = wl;
+  $('#swc').innerHTML = `<option value="">${esc(T(L('none: measured at the antenna', 'нет: измерено у антенны', 'немає: виміряно біля антени')))}</option>` + COAX.map(c => `<option value="${esc(c.name)}"${c.name === swc ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+  $('#swl').value = swl;
+  ['f', 'vf', 'seg', 'wl', 'swl', 'sw', 'rl', 'rp'].forEach(id => mark(id, null));
+  take('d'); // a diameter kept from before can be too thick for the frequency
 }
 
 function save() {
   const p = new URLSearchParams();
   p.set('f', S.f); if (S.reg) p.set('r', S.reg); p.set('t', S.t);
-  if (S.k !== DEFAULTS.k) p.set('k', S.k);
+  if (S.d !== DEFAULTS.d) p.set('d', S.d);
   if (S.t === 'coco') { p.set('c', S.cab); p.set('vf', S.vf); p.set('n', S.seg); }
   history.replaceState(null, '', '#' + p.toString());
 }
 
 $('#form').addEventListener('submit', e => e.preventDefault());
+const takeD = () => { const v = take('d'); if (v != null) S.d = v; }; // its limit moves with the frequency
 $('#form').addEventListener('input', e => {
-  const t = e.target, v = +t.value, ok = t.value !== '' && isFinite(v);
-  if (t.id === 'f' && ok && v >= 100 && v <= 2500) { S.f = v; S.reg = ''; $('#region').value = ''; render(); }
-  if (t.id === 'k' && ok && v >= 0.85 && v <= 1) { S.k = v; render(); }
-  if (t.id === 'vf' && ok && v >= 0.5 && v <= 1) { S.vf = v; S.cab = 'custom'; $('#cable').value = 'custom'; render(); }
-  if (t.id === 'seg' && ok && v >= 2 && v <= 12) { S.seg = Math.round(v); render(); }
+  const id = e.target.id;
+  oldK = null;
+  if (!['f', 'd', 'vf', 'seg'].includes(id)) return;
+  const v = take(id);
+  if (v != null && id === 'f') { S.f = v; S.reg = ''; $('#region').value = ''; takeD(); }
+  if (v != null && id === 'd') S.d = v;
+  if (v != null && id === 'vf') { S.vf = v; S.cab = 'custom'; $('#cable').value = 'custom'; }
+  if (v != null && id === 'seg') S.seg = Math.round(v);
+  render();
 });
 $('#form').addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'region' && t.value) { S.reg = t.value; S.f = +defaultFreq(t.value).toFixed(3); $('#f').value = S.f; render(); }
-  if (t.id === 'cable') { S.cab = t.value; if (CABLES[t.value][0]) { S.vf = CABLES[t.value][0]; $('#vf').value = S.vf; } render(); }
+  oldK = null;
+  if (t.id === 'region' && t.value) { S.reg = t.value; S.f = +defaultFreq(t.value).toFixed(3); $('#f').value = S.f; mark('f', null); takeD(); render(); }
+  if (t.id === 'cable') { S.cab = t.value; if (CABLES[t.value][0]) { S.vf = CABLES[t.value][0]; $('#vf').value = S.vf; mark('vf', null); } render(); }
 });
 $('#types').addEventListener('click', e => {
   const b = e.target.closest('[data-t]');
@@ -250,9 +375,11 @@ $('#types').addEventListener('keydown', e => {
   const n = opts[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : opts.length - 1)) % opts.length];
   n.focus(); n.click();
 });
-$('#reset').addEventListener('click', () => { Object.assign(S, DEFAULTS); buildForm(); render(); });
+$('#reset').addEventListener('click', () => { Object.assign(S, DEFAULTS); oldK = null; buildForm(); render(); });
 ['sw', 'rl', 'rp'].forEach(id => $('#' + id).addEventListener('input', () => swrFrom(id)));
-$('#wl').addEventListener('input', e => { const v = +e.target.value; if (v >= 10 && v <= 3000) { wl = v; renderWhip(); } });
+$('#swc').addEventListener('change', e => { swc = e.target.value; renderSwr(); });
+$('#swl').addEventListener('input', () => { const v = take('swl'); if (v != null) swl = v; renderSwr(); });
+$('#wl').addEventListener('input', () => { const v = take('wl'); if (v != null) wl = v; renderWhip(); });
 addEventListener('hashchange', () => { readHash(); buildForm(); render(); });
 RH.onLang(() => { RH.applyDict(D); buildForm(); render(); });
 
