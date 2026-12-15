@@ -221,16 +221,20 @@ function render() {
   // Range
   const hz = horizon(S.ha, S.hb);
   const flat = S.tl === null;
-  const lim = flat ? Math.min(hz, c.fs10) : c.fs10;
+  // After a terrain hand-off the result holds for the profiled path only: give that path, reached or not
+  const lim = flat ? Math.min(hz, c.fs10) : S.d;
   $('#range').innerHTML = `${km(lim).replace(/ (\S+)$/, '<small>$1</small>')}`;
-  $('#rangeLbl').textContent = flat && hz < c.fs10 ? T(L('Limited by the radio horizon for these antenna heights.', 'Ограничено радиогоризонтом для этих высот антенн.', 'Обмежено радіогоризонтом для цих висот антен.')) : T(L('Free-space range with 10 dB in reserve.', 'Дальность в свободном пространстве с запасом 10 дБ.', 'Дальність у вільному просторі із запасом 10 дБ.'));
+  $('#rangeLbl').textContent = !flat ? T(c.margin >= 0
+    ? L('Length of the path checked over terrain: the signal reaches the far end.', 'Длина трассы, проверенной по рельефу: сигнал её проходит.', 'Довжина траси, перевіреної за рельєфом: сигнал її проходить.')
+    : L('Length of the path checked over terrain: the signal does not reach the far end.', 'Длина трассы, проверенной по рельефу: сигнал её не проходит.', 'Довжина траси, перевіреної за рельєфом: сигнал її не проходить.'))
+    : hz < c.fs10 ? T(L('Limited by the radio horizon for these antenna heights.', 'Ограничено радиогоризонтом для этих высот антенн.', 'Обмежено радіогоризонтом для цих висот антен.')) : T(L('Free-space range with 10 dB in reserve.', 'Дальность в свободном пространстве с запасом 10 дБ.', 'Дальність у вільному просторі із запасом 10 дБ.'));
   $('#rstats').innerHTML = stats([
     ...(flat ? [[L('Radio horizon', 'Радиогоризонт', 'Радіогоризонт'), km(hz)]] : []),
     [L('Free space, 10 dB reserve', 'Своб. пространство, запас 10 дБ', 'Вільний простір, запас 10 дБ'), km(c.fs10)],
     [L('Free space, no reserve', 'Своб. пространство, без запаса', 'Вільний простір, без запасу'), km(c.fs0)],
   ]);
   const rn = [];
-  if (!flat) rn.push(callout('ok', T(L('<b>Your path was checked over real terrain</b> in the path profile, so the flat-ground radio horizon does not apply to it.', '<b>Ваша трасса проверена по реальному рельефу</b> в профиле трассы, поэтому радиогоризонт над ровной землёй к ней не относится.', '<b>Вашу трасу перевірено за реальним рельєфом</b> у профілі траси, тож радіогоризонт над рівною землею її не стосується.'))));
+  if (!flat) rn.push(callout('ok', T(L('<b>Your path was checked over real terrain</b> in the path profile, so the result holds only for this path. The free-space figures are the best case for other paths, before terrain and the curve of the Earth.', '<b>Ваша трасса проверена по реальному рельефу</b> в профиле трассы, поэтому результат верен только для неё. Цифры для свободного пространства — лучший случай для других трасс, без рельефа и кривизны Земли.', '<b>Вашу трасу перевірено за реальним рельєфом</b> у профілі траси, тож результат чинний лише для неї. Цифри для вільного простору — найкращий випадок для інших трас, без рельєфу й кривини Землі.'))));
   if (flat && c.fs10 > hz) rn.push(callout('', T(L(`<b>The Earth gets in the way first.</b> On a clear path the signal could reach ${km(c.fs10)}, but from ${m(S.ha)} and ${m(S.hb)} the two antennas lose sight of each other after ${km(hz)}. Height matters more than power: raising the lower antenna is the cheapest upgrade.`, `<b>Раньше мешает Земля.</b> На чистой трассе сигнал дошёл бы на ${km(c.fs10)}, но с высот ${m(S.ha)} и ${m(S.hb)} антенны теряют друг друга из виду через ${km(hz)}. Высота важнее мощности: поднять нижнюю антенну — самое дешёвое улучшение.`, `<b>Спершу заважає Земля.</b> На чистій трасі сигнал дійшов би на ${km(c.fs10)}, але з висот ${m(S.ha)} і ${m(S.hb)} антени втрачають одна одну з поля зору через ${km(hz)}. Висота важливіша за потужність: підняти нижню антену — найдешевше покращення.`))));
   rn.push(callout('warn', T(L('Free space is the best case. In a town or forest, expect a few kilometres between handhelds at street level; mountain tops and tall masts make the long records.', 'Свободное пространство — лучший случай. В городе или лесу между носимыми узлами на уровне улицы ждите несколько километров; рекорды дальности ставят с вершин гор и высоких мачт.', 'Вільний простір — найкращий випадок. У місті чи лісі між портативними вузлами на рівні вулиці розраховуйте на кілька кілометрів; рекорди дальності ставлять із вершин гір і високих щогл.'))));
   $('#rnotes').innerHTML = rn.join('');

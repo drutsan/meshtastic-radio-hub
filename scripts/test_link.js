@@ -248,6 +248,25 @@ t('an old link with chip=sx127x opens on the SX1276', () => {
   render(); save(); ok(/chip=sx1276/.test(location.hash), location.hash);
 });
 
+// Audit: after a terrain hand-off the Range panel gives the checked path, not a free-space distance
+t('with tl out of reach, the Range panel shows the checked path and that it does not reach', () => {
+  go('#r=EU_433&f=433.875&ha=10&hb=10&d=59.94&tl=52.7');
+  ok(calc().margin < 0, String(calc().margin));
+  ok(html('#range').startsWith('59.94'), html('#range'));
+  ok(!html('#range').includes(String(km(calc().fs10)).split(' ')[0]), html('#range'));
+  ok(/does not reach/i.test(text('#rangeLbl')), text('#rangeLbl'));
+  ok(/only for this path/i.test(html('#rnotes')), html('#rnotes'));
+  ok(/Free space, 10 dB reserve/.test(html('#rstats')), html('#rstats'));
+});
+t('with tl in reach, the Range panel says the checked path is reached', () => {
+  go('#r=UA_433&ha=10&hb=10&d=40&tl=10');
+  ok(calc().margin >= 0);
+  ok(html('#range').startsWith('40'), html('#range'));
+  ok(/reaches/i.test(text('#rangeLbl')) && !/not reach/i.test(text('#rangeLbl')), text('#rangeLbl'));
+  go('#r=UA_433&ha=10&hb=10&d=40');
+  ok(/radio horizon/i.test(text('#rangeLbl')), text('#rangeLbl'));
+});
+
 // Audit: a link naming an Object.prototype member as the chip or preset falls back to the default instead of stopping the page
 t('chip=constructor, __proto__, toString or hasOwnProperty falls back to the default chip', () => {
   for (const k of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
