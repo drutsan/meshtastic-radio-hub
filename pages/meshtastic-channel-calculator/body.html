@@ -6,7 +6,7 @@
     <label class="field"><span data-i="preset">Modem preset</span><select id="preset"></select></label>
     <label class="field" id="pcrField"><span data-i="pcr">Coding rate</span><select id="pcr"></select><small id="pcrNote"></small></label>
     <div id="custom" class="row" hidden>
-      <label class="field"><span data-i="bw">Bandwidth, kHz</span><select id="bw"></select></label>
+      <label class="field"><span data-i="bw">Bandwidth, kHz</span><select id="bw" aria-describedby="bwErr"></select><small id="bwErr" hidden></small></label>
       <label class="field"><span data-i="sf">Spreading factor</span><input id="sf" type="number" min="5" max="12" step="1" inputmode="numeric" aria-describedby="sfErr"><small id="sfErr" hidden></small></label>
       <label class="field"><span data-i="cr">Coding rate 4/x</span><input id="cr" type="number" min="5" max="8" step="1" inputmode="numeric" aria-describedby="crErr"><small id="crErr" hidden></small></label>
     </div>

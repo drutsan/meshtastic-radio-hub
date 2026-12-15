@@ -583,5 +583,39 @@ t('link cards follow the form’s firmware and region', () => {
   ok(/EU_433 from the form/.test(lout()), lout());
 });
 
+// Custom bandwidth: only the values the form offers for the region
+t('a bandwidth in the URL that the list does not have is marked and not used', () => {
+  for (const bw of ['0', '3', '-250', '100', '62', '0.001']) {
+    go('#r=EU_433&p=CUSTOM&bw=' + bw + '&sf=11&cr=5');
+    eq(S.bw, 250);
+    ok(invalid('bw'), 'bw=' + bw + ' not marked');
+    ok(/not for the value you typed/.test(html('#stale')) && /Bandwidth/.test(html('#stale')), html('#stale'));
+    ok(!/Infinity|of -/.test(html('#fstats')), html('#fstats'));
+  }
+  go('#r=EU_433&p=CUSTOM&bw=62.5&sf=11&cr=5');
+  eq(S.bw, 62.5); ok(!invalid('bw')); eq(html('#stale'), '');
+  go('#r=LORA_24&p=CUSTOM&bw=812.5&sf=11&cr=5');
+  eq(S.bw, 812.5); ok(!invalid('bw'));
+  go('#r=EU_433&p=CUSTOM&bw=812.5&sf=11&cr=5');
+  eq(S.bw, 250); ok(invalid('bw'));
+  change('bw', '125');
+  eq(S.bw, 125); ok(!invalid('bw')); eq(html('#stale'), '');
+});
+t('switching to a sub-GHz region drops a 2.4 GHz-only bandwidth', () => {
+  go('#r=LORA_24&p=CUSTOM&bw=812.5&sf=11&cr=5');
+  change('region', 'EU_433');
+  eq(S.bw, 250);
+  ok(/value="250" selected/.test(html('#bw')), html('#bw'));
+});
+t('kHz values have no spurious decimals', () => {
+  FMT = (n, d) => n.toFixed(d);
+  try {
+    go('#fw=28&r=EU_866&p=LITE_FAST');
+    ok(/600 kHz/.test(html('#fstats')) && !/600\.0/.test(html('#fstats')), html('#fstats'));
+    go('#fw=28&r=LORA_24&p=CUSTOM&bw=203.125&sf=7&cr=5');
+    ok(/203\.125 kHz/.test(html('#fstats')), html('#fstats'));
+  } finally { FMT = null; }
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

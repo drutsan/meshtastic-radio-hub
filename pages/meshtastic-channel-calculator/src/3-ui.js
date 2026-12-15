@@ -44,11 +44,16 @@ const NUMS = {
   slot: { k: 's', min: 0, max: Infinity, int: true, empty: 0, short: L('Frequency slot', 'Частотный слот', 'Частотний слот'), msg: L('Not used: the slot is a whole number, 0 or more.', 'Не принято: слот — целое число, 0 или больше.', 'Не прийнято: слот — ціле число, 0 або більше.') },
   ovr: { k: 'o', min: 0, max: Infinity, empty: 0, short: L('Override frequency, MHz', 'Своя частота, МГц', 'Власна частота, МГц'), msg: L('Not used: a frequency in MHz, or 0 for none.', 'Не принято: частота в МГц или 0, если не нужна.', 'Не прийнято: частота в МГц або 0, якщо не потрібна.') },
   off: { k: 'f', min: -Infinity, max: Infinity, empty: 0, short: L('Frequency offset, MHz', 'Сдвиг частоты, МГц', 'Зсув частоти, МГц'), msg: L('Not used: a number of MHz, 0 for none.', 'Не принято: число МГц, 0 — без сдвига.', 'Не прийнято: кількість МГц, 0 — без зсуву.') },
+  // Custom bandwidth: one of the values the list offers for the region (bwOptions)
+  bw: { k: 'bw', list: true, short: L('Bandwidth, kHz', 'Полоса, кГц', 'Смуга, кГц'), msg: L('Not used: pick one of the bandwidths in the list.', 'Не принято: выберите полосу из списка.', 'Не прийнято: виберіть смугу зі списку.') },
 };
+// The custom bandwidths LoRa radios have, plus the 2.4 GHz ones on the SX1280
+const bwOptions = reg => [7.8, 10.4, 15.6, 20.8, 31.25, 41.7, 62.5, 125, 250, 500, ...(reg.wide ? [203.125, 406.25, 812.5, 1625] : [])];
 const bad = {}; // field id -> what was typed there or given in the URL, outside the field's limits
 function setNum(id, v) {
   const n = NUMS[id], t = String(v).trim(), x = t === '' ? n.empty : +t;
-  if (x === undefined || !isFinite(x) || x < n.min || x > n.max || (n.int && !Number.isInteger(x))) { bad[id] = t; return false; }
+  const off = n.list ? !bwOptions(REGION[S.r]).includes(x) : x < n.min || x > n.max || (n.int && !Number.isInteger(x));
+  if (x === undefined || !isFinite(x) || off) { bad[id] = t; return false; }
   delete bad[id]; S[n.k] = x; return true;
 }
 function readHash() {
@@ -60,7 +65,6 @@ function readHash() {
   if (REGION[qs.get('r')]) S.r = qs.get('r');
   if (PRESETS[qs.get('p')] || qs.get('p') === 'CUSTOM') S.p = qs.get('p');
   if (qs.has('n')) setName(qs.get('n'));
-  if (qs.has('bw') && qs.get('bw') !== '' && isFinite(+qs.get('bw'))) S.bw = +qs.get('bw');
   for (const [id, n] of Object.entries(NUMS)) if (qs.has(n.k)) setNum(id, qs.get(n.k));
   if (['5', '6', '7', '8'].includes(qs.get('pcr'))) S.pcr = +qs.get('pcr');
   S.pki = qs.get('pki') === '1'; S.sig = qs.get('sig') === '1';
@@ -74,7 +78,9 @@ function setName(v) {
 readHash();
 let msgEdited = false;
 
-const kHz = n => `${fmt(n, n % 1 ? (n * 10 % 1 ? 2 : 1) : 0)} ${T(L('kHz', 'кГц', 'кГц'))}`;
+// A whole number of kHz or MHz, or up to three decimals without trailing zeros (float32 slot widths come out as 600.0000238)
+const num3 = n => { const v = +n.toFixed(3); return fmt(v, (String(v).split('.')[1] || '').length); };
+const kHz = n => `${num3(n)} ${T(L('kHz', 'кГц', 'кГц'))}`;
 const mhz = (n, d = 3) => `${fmt(n, d)} ${T(MHZ)}`;
 const ms = n => n >= 1000 ? `${fmt(n / 1000, 2)} ${T(L('s', 'с', 'с'))}` : `${fmt(n, n < 100 ? 1 : 0)} ${T(L('ms', 'мс', 'мс'))}`;
 const callout = (cls, html) => `<p class="callout ${cls}">${html.replace(/^<b>/, '<b class="lead">')}</p>`;
@@ -138,8 +144,6 @@ function versionNote(plan, c) {
   return callout('bad', T(L(`<b>Firmware 2.7 and 2.8 disagree here.</b> 2.7.x puts this setup on slot ${p27.slot} of ${p27.count} (${mhz(p27.freq)}); 2.8 counts ${p28.count} slots and uses slot ${p28.slot} (${mhz(p28.freq)}). Nodes on different versions will not hear each other. Set Frequency slot = ${p27.slot} on every node to put them all on ${mhz(p27.freq)}.`, `<b>Прошивки 2.7 и 2.8 здесь расходятся.</b> 2.7.x ставит эту настройку в слот ${p27.slot} из ${p27.count} (${mhz(p27.freq)}), а 2.8 насчитывает ${p28.count} слотов и берёт слот ${p28.slot} (${mhz(p28.freq)}). Узлы на разных версиях не услышат друг друга. Укажите «Частотный слот» = ${p27.slot} на всех узлах, и все будут на ${mhz(p27.freq)}.`, `<b>Прошивки 2.7 і 2.8 тут розходяться.</b> 2.7.x ставить це налаштування в слот ${p27.slot} з ${p27.count} (${mhz(p27.freq)}), а 2.8 нараховує ${p28.count} слотів і бере слот ${p28.slot} (${mhz(p28.freq)}). Вузли на різних версіях не почують один одного. Вкажіть «Частотний слот» = ${p27.slot} на всіх вузлах, і всі будуть на ${mhz(p27.freq)}.`)));
 }
 
-// A whole number of kHz or MHz, or up to three decimals without trailing zeros
-const num3 = n => { const v = +n.toFixed(3); return fmt(v, (String(v).split('.')[1] || '').length); };
 const overrideNote = plan => plan.overridden ? callout('', T(L(`The override frequency replaces the slot: the node transmits on exactly ${mhz(plan.freq)}.`, `Своя частота заменяет слот: узел работает ровно на ${mhz(plan.freq)}.`, `Власна частота замінює слот: вузол працює точно на ${mhz(plan.freq)}.`))) : '';
 // The signal against the band the rules allow (radioPlan edge): out of it entirely, or sticking out at one end
 function edgeNote(plan) {
@@ -204,7 +208,8 @@ function buildForm() {
     const pp = presetParams(k, reg);
     return `<option value="${k}"${k === S.p ? ' selected' : ''}>${PRESETS[k].name} · ${modemText(pp)}${k === reg.def ? ' ' + T(L('(default)', '(по умолчанию)', '(за замовчуванням)')) : ''}</option>`;
   }).join('') + `<option value="CUSTOM"${S.p === 'CUSTOM' ? ' selected' : ''}>${esc(T(L('Custom: bandwidth, SF, CR', 'Свои: полоса, SF, CR', 'Власні: смуга, SF, CR')))}</option>`;
-  $('#bw').innerHTML = [7.8, 10.4, 15.6, 20.8, 31.25, 41.7, 62.5, 125, 250, 500, ...(reg.wide ? [203.125, 406.25, 812.5, 1625] : [])]
+  if (!bwOptions(reg).includes(S.bw)) S.bw = presetParams(reg.def, reg).bw;   // e.g. a 2.4 GHz bandwidth after a region change
+  $('#bw').innerHTML = bwOptions(reg)
     .map(b => `<option value="${b}"${b === S.bw ? ' selected' : ''}>${fmt(b, b % 1 ? (b * 10 % 1 ? 3 : 1) : 0)}</option>`).join('');
   const ownCr = S.p === 'CUSTOM' ? 5 : presetParams(S.p, reg).cr;
   // 2.7.20+ stores a coding rate that was never set as 4/5 (radioPlan cr27)
@@ -217,7 +222,7 @@ function buildForm() {
   $('#name').value = S.n;
   $('#name').placeholder = S.p === 'CUSTOM' ? 'Custom' : PRESETS[S.p].name;
   $('#slot').value = S.s; $('#ovr').value = S.o; $('#off').value = S.f;
-  for (const id in bad) $('#' + id).value = bad[id];
+  for (const id in bad) if (id !== 'bw') $('#' + id).value = bad[id];   // a list shows the value in use
   $('#pki').checked = S.pki; $('#sig').checked = S.sig;
   if (!msgEdited) $('#msg').value = T(MSG_DEFAULT);
   if (S.s || S.o || S.f) $('#adv').open = true;
@@ -360,7 +365,7 @@ function markFields() {
     $(`#${id}Err`).textContent = on ? T(NUMS[id].msg) : '';
     $(`#${id}Err`).hidden = !on;
   }
-  const used = Object.keys(bad).filter(id => S.p === 'CUSTOM' || (id !== 'sf' && id !== 'cr'));
+  const used = Object.keys(bad).filter(id => S.p === 'CUSTOM' || !['sf', 'cr', 'bw'].includes(id));
   const shown = v => fmt(v, Number.isInteger(v) ? 0 : Math.min(6, (String(v).split('.')[1] || '').length));
   const list = used.map(id => `${esc(T(NUMS[id].short))} = ${shown(S[NUMS[id].k])}`).join(', ');
   $('#stale').innerHTML = used.length ? callout('bad', T(L(`<b>The result is not for the value you typed.</b> It still uses ${list}. Correct the marked field to update it.`, `<b>Результат посчитан не для введённого значения.</b> В нём по-прежнему ${list}. Исправьте отмеченное поле, чтобы его обновить.`, `<b>Результат пораховано не для введеного значення.</b> У ньому досі ${list}. Виправте позначене поле, щоб його оновити.`))) : '';
@@ -570,7 +575,7 @@ $('#form').addEventListener('change', e => {
   if (t.id === 'fw') { S.fw = t.value; buildForm(); }
   if (t.id === 'region') { S.r = t.value; buildForm(); }
   if (t.id === 'preset') { S.p = t.value; if (S.p === 'CUSTOM') { const pp = presetParams(REGION[S.r].def, REGION[S.r]); S.bw = pp.bw; S.sf = pp.sf; S.cr = pp.cr; } buildForm(); }
-  if (t.id === 'bw') S.bw = +t.value;
+  if (t.id === 'bw') setNum('bw', t.value);
   if (t.id === 'pcr') S.pcr = +t.value;
   render();
   renderLinks();   // link cards read the form's firmware, region (UNSET links) and preset (add links)
