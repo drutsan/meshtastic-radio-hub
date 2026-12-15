@@ -399,5 +399,41 @@ t('the report is not a live region; a short status is', () => {
   ok(/Nothing on the SPI bus/.test(s) && /fault/.test(s) && !/</.test(s), s);
 });
 
+// ---- 12. several starts in one capture ----
+const HDR = env => ['rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)',
+  'INFO  | ??:??:?? 0 Booted, wake cause 0 (boot count 1), reset_reason=reset',
+  `INFO  | ??:??:?? 0 S:B:43,${env || '2.7.26.54e0d8d'},heltec-v3,meshtastic/firmware`];
+const FAILS = ['INFO  | ??:??:?? 0 SX126x init result -2', 'WARN  | ??:??:?? 0 No SX1262 radio',
+  'INFO  | ??:??:?? 0 SX126x init result -2', 'WARN  | ??:??:?? 0 No SX1268 radio',
+  'ERROR | ??:??:?? 0 NOTE! Record critical error 3 at src/main.cpp:1036'];
+const WORKS = ['INFO  | ??:??:?? 0 SX126x init result 0', 'INFO  | ??:??:?? 0 SX1262 init success'];
+t('a failed start followed by a good one is diagnosed per start', () => {
+  const text = log(...HDR(), ...FAILS, ...HDR(), ...WORKS);
+  const { P, F } = D(text);
+  ok(!find(F, /earlier −2 is normal/), list(F));
+  const f = find(F, /some starts and failed on others/); ok(f && f.sev === 'check', list(F));
+  ok(f.ev.includes(3) && f.ev.includes(12), JSON.stringify(f.ev));
+  ok(find(F, /Critical error 3/).sev !== 'fault', list(F));
+  ok(!/findings above/.test(find(F, /Critical error 3/).means.en), find(F, /Critical error 3/).means.en);
+  ok(F.find(x => x.sev !== 'ok') === f, 'verdict: ' + list(F));
+  eq(probes({ at: P.cur }), ['SX1262 0']);
+  own(text);
+  ok(/^<li>/.test(String(RH.$('#steps').innerHTML)) && String(RH.$('#steps').innerHTML).split('<li>').length === 2, String(RH.$('#steps').innerHTML));
+  ok(/last start/.test(String(RH.$('#ladderH').textContent)), String(RH.$('#ladderH').textContent));
+  ok(/Radio probes \(last start\): SX1262 0 NONE$/m.test(report()), report());
+});
+t('a good start followed by a failed one keeps the fault and adds the hint', () => {
+  const { F } = D(log(...HDR(), ...WORKS, ...HDR(), ...FAILS));
+  ok(find(F, /Nothing on the SPI bus/), list(F));
+  ok(find(F, /some starts and failed on others/), list(F));
+  ok(!find(F, /SX1262 radio started/), list(F));
+});
+t('a different firmware on each start is not called intermittent', () => {
+  const { F } = D(log(...HDR('2.7.15.567b8ea'), ...FAILS, ...HDR(), ...WORKS));
+  ok(!find(F, /some starts and failed on others/), list(F));
+  ok(find(F, /SX1262 radio started/), list(F));
+  ok(find(F, /Critical error 3/).sev !== 'fault', list(F));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

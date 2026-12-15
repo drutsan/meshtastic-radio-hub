@@ -20,6 +20,7 @@ const UI = {
   sampleNote: {en: 'The log shown is a made-up example. Paste your own to replace it.', ru: 'Сейчас показан выдуманный пример. Вставьте свой лог вместо него.', uk: 'Зараз показано вигаданий приклад. Вставте свій журнал замість нього.'},
   ph: {en: 'Paste the log here, or drop a .txt or .log file', ru: 'Вставьте лог сюда или перетащите файл .txt или .log', uk: 'Вставте журнал сюди або перетягніть файл .txt чи .log'},
   ladder: {en: 'Radio probes, in the order the firmware tried them', ru: 'Пробы радио в том порядке, в каком их делала прошивка', uk: 'Спроби запуску радіо в тому порядку, у якому їх робила прошивка'},
+  ladderLast: {en: 'Radio probes of the last start, in the order the firmware tried them', ru: 'Пробы радио при последнем запуске в том порядке, в каком их делала прошивка', uk: 'Спроби запуску радіо під час останнього запуску в тому порядку, у якому їх робила прошивка'},
   copy: {en: 'Copy report (English, for GitHub or a forum)', ru: 'Скопировать отчёт (на английском, для GitHub или форума)', uk: 'Скопіювати звіт (англійською, для GitHub або форуму)'},
   copied: {en: 'Copied', ru: 'Скопировано', uk: 'Скопійовано'},
   copyFail: {en: 'Copying was blocked: select the text below and copy it.', ru: 'Браузер не дал скопировать: выделите текст ниже и скопируйте вручную.', uk: 'Браузер не дав скопіювати: виділіть текст нижче й скопіюйте вручну.'},
@@ -204,7 +205,7 @@ function parse(text) {
       b.why = m[1]; b.lines.push(i);
     }
     if ((m = s.match(/^\s*rst:0x[0-9a-f]+ \(([A-Z0-9_]+)\)/i))) { P.rom.push({i, why: m[1]}); const b = newStart(i); b.rom = m[1]; b.lines.push(i); }
-    if (/S:B:\d+,/.test(s)) { const b = start && start.sb == null ? start : newStart(i); b.sb = i; b.lines.push(i); }
+    if (/S:B:\d+,/.test(s)) { const b = start && start.sb == null ? start : newStart(i); b.sb = i; b.fw = P.fx.fw + ',' + (P.fx.env || ''); b.lines.push(i); }
     // A reboot the firmware asked for: "Reboot in %d seconds" (src/modules/AdminModule.cpp:1858 in develop, :1358 in v2.7.26),
     // "Rebooting in %d seconds" in 2.5.x.
     if (/\bReboot(?:ing)? in \d+ seconds/.test(s)) P.reboot.push(i);
@@ -228,7 +229,7 @@ function parse(text) {
     if ((m = s.match(/\b(SX126x|SX128x|RF95|LR11x0|LR20x0|LR2021|STM32WLx) init result (-?\d+)/)) && rec) rec.push(i);
     else if (m) {
       if (cur && cur.done == null && cur.code === 0) cur.osc = cur.osc || (tcxoSeen ? 'TCXO' : '');
-      cur = {fam: m[1], code: +m[2], lines: [i], tcxo: tcxoSeen};
+      cur = {fam: m[1], code: +m[2], lines: [i], tcxo: tcxoSeen, st: P.starts.length - 1};
       if (dio3) { cur.osc = dio3.osc; cur.dio3 = true; cur.lines.unshift(dio3.i); }
       P.at.push(cur);
       tcxoSeen = false; dio3 = null;
@@ -248,12 +249,12 @@ function parse(text) {
     if ((m = s.match(/\b(No|Failed to find) (\w+) radio(?: with (TCXO|XTAL))?/)) && CHIPS.test(m[2])) {
       const old = m[1] !== 'No';
       if (cur && cur.done == null) { cur.name = m[2]; cur.done = false; cur.osc = m[3] || cur.osc || ''; cur.old = old; cur.lines.push(i); }
-      else P.at.push(cur = {name: m[2], done: false, osc: m[3] || '', old, lines: [i]});
+      else P.at.push(cur = {name: m[2], done: false, osc: m[3] || '', old, lines: [i], st: P.starts.length - 1});
     }
     if ((m = s.match(/\b(\w+) init success(?:, (TCXO|XTAL), Vref ([\d.]+)V)?/)) && CHIPS.test(m[1])) {
       const osc = m[2] || (cur && cur.done == null && cur.osc) || (cur && cur.tcxo ? 'TCXO' : '');
       if (cur && cur.done == null) { cur.name = m[1]; cur.done = true; cur.osc = osc; cur.lines.push(i); }
-      else P.at.push(cur = {name: m[1], done: true, osc, lines: [i]});
+      else P.at.push(cur = {name: m[1], done: true, osc, lines: [i], st: P.starts.length - 1});
     }
     if ((m = s.match(/[Rr]ecord critical error (\d+)/) || s.match(/critical error (\d+)/i))) P.crit.push({code: +m[1], i});
     if (/Region unset/.test(s)) P.unset.push(i);
@@ -263,14 +264,20 @@ function parse(text) {
     if (/XOSC_START_ERR/.test(s)) P.xosc.push(i);
     if (/retrying without TCXO/.test(s)) P.tcxoRetry.push(i);
   });
-  const okA = P.at.find(a => a.done);
+  // Each start of the node probes the radio again: group the probes by start. The diagnosis reads the last start that has
+  // probes (P.cur); the earlier ones only say whether the radio came and went.
+  const byStart = new Map();
+  P.at.forEach(a => { if (!byStart.has(a.st)) byStart.set(a.st, []); byStart.get(a.st).push(a); });
+  P.groups = [...byStart.values()];
+  P.cur = P.groups[P.groups.length - 1] || [];
+  const okA = P.cur.find(a => a.done);
   if (okA) { P.fx.radio = okA.name + (okA.osc ? ' · ' + okA.osc : ''); if (okA.freq) P.fx.freq = okA.freq; if (okA.pwr != null) P.fx.power = okA.pwr; }
   P.fx.reset = (P.boots[P.boots.length - 1] || {}).why;
   return P;
 }
 
 function diagnose(P) {
-  const F = [], at = P.at, ok = at.find(a => a.done);
+  const F = [], at = P.cur, ok = at.find(a => a.done);
   const name = a => a.name || a.fam || '?';
   const hadNF = idx => at.slice(0, idx).some(a => a.code === -2);
   // 2.7.x logs the oscillator of each probe: an earlier probe with the TCXO and this one without it is issue #12657 itself.
@@ -359,6 +366,21 @@ function diagnose(P) {
       ev: at.filter(a => a.code === -2).flatMap(a => a.lines)});
   }
 
+  // The same firmware finds the radio on one start and not on another: not a build setting, but the wiring or the supply.
+  const fwOf = g => (P.starts[g[0].st] || {}).fw;
+  const okG = P.groups.filter(g => g.some(a => a.done)), badG = P.groups.filter(g => !g.some(a => a.done) && g.some(a => a.done === false || a.code));
+  if (okG.length && badG.length && okG.some(g => badG.some(h => !fwOf(g) || !fwOf(h) || fwOf(g) === fwOf(h)))) {
+    const a = okG.length, b = a + badG.length;
+    F.push({sev: 'check', big: a + '/' + b,
+      title: L('The radio worked on some starts and failed on others', 'Радио заработало не при каждом запуске узла', 'Радіо запрацювало не під час кожного запуску вузла'),
+      means: L(`The radio started on ${a} of ${b} starts in this capture. Unless the firmware was changed in between, the build and its pin map were the same each time, so a loose wire or jumper, a bad solder joint or a weak supply is the likely cause.`,
+               `Радио запустилось при ${a} из ${b} ${plural(b, 'запуска', 'запусков', 'запусков')} в этом логе. Если прошивку между ними не меняли, сборка и её распиновка были одни и те же, поэтому вероятная причина — плохой контакт провода или перемычки, непропай или слабое питание.`,
+               `Радіо запустилося під час ${a} з ${b} ${plural(b, 'запуску', 'запусків', 'запусків')} у цьому журналі. Якщо прошивку між ними не змінювали, збірка та її розпіновка були ті самі, тож імовірна причина — поганий контакт дроту чи перемички, погана пайка або слабке живлення.`),
+      todo: [L('Reseat or solder the radio wires (SCK, MISO, MOSI, NSS, RESET, BUSY, DIO1) and check that the grounds are joined.', 'Переподключите или пропаяйте провода радио (SCK, MISO, MOSI, NSS, RESET, BUSY, DIO1) и проверьте, что земли соединены.', 'Перепід’єднайте або пропаяйте дроти радіо (SCK, MISO, MOSI, NSS, RESET, BUSY, DIO1) і перевірте, що землі з’єднано.'),
+             L('Measure the 3.3 V at the radio module while the board starts, and power the board from a solid source, not a long thin USB cable.', 'Измерьте 3,3 В на радиомодуле во время запуска платы и питайте плату от надёжного источника, а не через длинный тонкий USB-кабель.', 'Виміряйте 3,3 В на радіомодулі під час запуску плати й живіть плату від надійного джерела, а не через довгий тонкий USB-кабель.')],
+      ev: [...badG, ...okG].flat().flatMap(x => x.lines)});
+  }
+
   if (P.down.length) F.push({sev: 'fault', big: '↓',
     title: L('The radio went down after start-up', 'Радио отказало после запуска', 'Радіо відмовило після запуску'),
     means: L('The radio stopped accepting settings and a re-initialisation failed. It stays down until reboot.', 'Радио перестало принимать настройки, а повторная инициализация не удалась. До перезагрузки оно не работает.', 'Радіо перестало приймати налаштування, а повторна ініціалізація не вдалася. До перезавантаження воно не працюватиме.'),
@@ -414,9 +436,11 @@ function diagnose(P) {
   P.crit.forEach(c => {
     if (critSeen.has(c.code)) return; critSeen.add(c.code);
     const e = CE[c.code];
-    F.push({sev: c.code === 3 && F.some(f => f.sev === 'fault') ? 'check' : 'fault', big: String(c.code),
+    F.push({sev: c.code === 3 && (ok || F.some(f => f.sev === 'fault')) ? 'check' : 'fault', big: String(c.code),
       title: L(`Critical error ${c.code}: ${e ? e[0] : 'unknown'}`, `Критическая ошибка ${c.code}: ${e ? e[0] : 'неизвестная'}`, `Критична помилка ${c.code}: ${e ? e[0] : 'невідома'}`),
-      means: c.code === 3 && !at.length ? L('No LoRa radio could be found, and this log has no radio start-up lines that would say why.', 'LoRa-радио не найдено, а строк запуска радио, которые объяснили бы причину, в логе нет.', 'LoRa-радіо не знайдено, а рядків запуску радіо, які пояснили б причину, у журналі немає.')
+      // The radio of the last start works, so the NO_RADIO is from an earlier start of this capture.
+      means: c.code === 3 && ok ? L('No LoRa radio was found on an earlier start in this capture; on the last start the radio started.', 'При одном из прежних запусков в этом логе LoRa-радио не нашлось; при последнем запуске оно заработало.', 'Під час одного з попередніх запусків у цьому журналі LoRa-радіо не знайшлося; під час останнього запуску воно запрацювало.')
+        : c.code === 3 && !at.length ? L('No LoRa radio could be found, and this log has no radio start-up lines that would say why.', 'LoRa-радио не найдено, а строк запуска радио, которые объяснили бы причину, в логе нет.', 'LoRa-радіо не знайдено, а рядків запуску радіо, які пояснили б причину, у журналі немає.')
         : e ? e[1] : L('This code is not in the list below.', 'Этого кода нет в списке ниже.', 'Цього коду немає в списку нижче.'),
       ev: P.crit.filter(x => x.code === c.code).map(x => x.i)});
   });
@@ -468,7 +492,8 @@ function render() {
   $('#facts').hidden = empty || !facts.length;
   $('#facts').innerHTML = facts.map(([k, v]) => `<div><dt>${esc(T(UI[k]))}</dt><dd>${esc(v)}</dd></div>`).join('');
 
-  const steps = P.at.filter(a => a.code != null || a.name);
+  const steps = P.cur.filter(a => a.code != null || a.name);
+  $('#ladderH').textContent = T(P.groups.length > 1 ? UI.ladderLast : UI.ladder);
   $('#ladder').hidden = empty || !steps.length;
   $('#steps').innerHTML = steps.map(a => {
     const cls = a.done ? 'ok' : a.done === false || (a.code != null && a.code !== 0) ? 'bad' : '';
@@ -494,7 +519,7 @@ function report() {
   row('Firmware', fx.fw && fx.fw + (fx.env ? ` (${fx.env})` : ''));
   row('Region', fx.region); row('Frequency', fx.freq && fx.freq + ' MHz'); row('Tx power', fx.power != null ? fx.power + ' dBm' : null);
   row('Radio', fx.radio); row('LoRa SPI pins', fx.spi); row('Reset reason', fx.reset);
-  if (P.at.length) row('Radio probes', P.at.map(a => `${a.name || a.fam}${a.osc ? ' ' + a.osc : ''} ${a.code != null ? a.code + ' ' + rlName(a.code) : a.done ? 'ok' : 'failed'}`).join(' → '));
+  if (P.cur.length) row(P.groups.length > 1 ? 'Radio probes (last start)' : 'Radio probes', P.cur.map(a => `${a.name || a.fam}${a.osc ? ' ' + a.osc : ''} ${a.code != null ? a.code + ' ' + rlName(a.code) : a.done ? 'ok' : 'failed'}`).join(' → '));
   F.forEach(f => {
     out.push('', `**${EN(UI[f.sev])}: ${EN(f.title)}**`, EN(f.means));
     if (f.todo && f.todo.length) f.todo.forEach(t => out.push('- ' + EN(t)));
