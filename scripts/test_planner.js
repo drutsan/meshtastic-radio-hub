@@ -400,6 +400,41 @@ t('the use and build groups: one Tab stop on the checked option, arrow keys move
   const body = readFile('pages/meshtastic-node-planner/body.html');
   for (const [id, q] of [['use', 'q2'], ['build', 'q3']]) ok(new RegExp(`id="${id}" role="radiogroup" aria-labelledby="${q}t"`).test(body) && new RegExp(`id="${q}t" data-i="${q}"`).test(body), id);
 });
+// Every text the planner can show in one language: board data, UI strings, and the result for every region, use and build.
+function allText(l) {
+  const out = [], walk = v => { if (typeof v === 'function') return; if (v && typeof v === 'object') { if (typeof v[l] === 'string') out.push(v[l]); else for (const k in v) walk(v[k]); } };
+  walk(BOARDS); walk(UI);
+  lang = l;
+  for (const [r] of REGIONS) for (const [u] of USES) for (const [b] of BUILDS) { plan(r, u, b); out.push(html('#parts'), html('#steps'), html('#why'), html('#powres'), html('#tbl')); }
+  lang = 'en';
+  return out.join('\n');
+}
+t('the board table speaks Ukrainian and Russian: header, chip descriptions and the 2.4 GHz band', () => {
+  for (const [l, head, g24, g2, g3] of [['uk', 'Радіо · процесор', '2,4 ГГц', 'SX1262 + підсилювач 35 дБм', 'SX1262 + PA і LNA'], ['ru', 'Радио · процессор', '2,4 ГГц', 'SX1262 + усилитель 35 дБм', 'SX1262 + PA и LNA']]) {
+    lang = l; plan('EU_868', 'base', 'ready'); const tb = html('#tbl');
+    ok(tb.includes(`<th>${head}</th>`) && !/CPU/.test(tb), l + ': header');
+    ok(tb.includes(g2 + ' · ESP32-S3') && tb.includes(g3 + ' · ESP32-S3') && !/dBm PA|PA and LNA/.test(tb), l + ': ' + tb);
+    ok(/<td>433, 868\/915, 2,4 ГГц<\/td>/.test(tb), l + ': bands');
+  }
+  lang = 'en'; plan('EU_868', 'base', 'ready'); ok(/SX1262 \+ 35 dBm PA/.test(html('#tbl')) && /<td>433, 868\/915, 2\.4 GHz<\/td>/.test(html('#tbl')), html('#tbl'));
+});
+t('Ukrainian: no Russianism "носимий", and "вебфлешер" as one word', () => {
+  const uk = allText('uk');
+  ok(!/носим/i.test(uk), (uk.match(/.{40}носим.{20}/i) || [])[0]);
+  ok(!/веб-флешер/i.test(uk), (uk.match(/.{40}веб-флешер.{20}/i) || [])[0]);
+});
+t('Russian: battery cells are "аккумуляторы", not "ячейки"', () => {
+  const ru = allText('ru');
+  ok(!/ячейк/i.test(ru), (ru.match(/.{40}ячейк.{20}/i) || [])[0]);
+});
+t('one 18650 cell is singular and not "in parallel"', () => {
+  ok(!/cells|parallel/.test(UI.pow.cells.en(1)) && /cell/.test(UI.pow.cells.en(1)), UI.pow.cells.en(1));
+  ok(/cells of 3000 mAh in parallel/.test(UI.pow.cells.en(2)), UI.pow.cells.en(2));
+  ok(!/параллельно/.test(UI.pow.cells.ru(1)) && /параллельно/.test(UI.pow.cells.ru(2)), UI.pow.cells.ru(1));
+  ok(!/паралельно/.test(UI.pow.cells.uk(1)) && /паралельно/.test(UI.pow.cells.uk(2)), UI.pow.cells.uk(1));
+  plan('EU_868', 'solar', 'diy'); eq(power(BOARDS.find(b => b.id === 'promicro')).cells, 1);
+  ok(!/cells of 3000 mAh in parallel/.test(html('#parts')) && !/protected cells/.test(html('#parts')) && /1 × 18650 cell of 3000 mAh, protected/.test(html('#parts')), html('#parts'));
+});
 
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
