@@ -531,5 +531,57 @@ t('the comparison says why only the channels are compared', () => {
   ok(/Neither link/.test(cmp()) && !/One of the links/.test(cmp()), cmp());
 });
 
+// Comparing two links
+const LF1 = 'https://meshtastic.org/e/#CgMSAQESCAgBOAJIAVgB';   // EU_433 LongFast, slot 1
+t('a small crystal offset on one node does not split the comparison; a large one does', () => {
+  go('#r=EU_433');
+  decode('https://meshtastic.org/e/#CgMSAQESDQgBOAJIAVgBNW8SAzs', LF1);   // the same with frequency_offset 0.002
+  ok(/Same frequency and modem/.test(cmp()) && !/cannot hear/.test(cmp()) && /2 kHz/.test(cmp()), cmp());
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 2, channelNum: 1, offset: 0.2 } }), LF1);
+  ok(/Different frequency/.test(cmp()), cmp());
+});
+t('AEAD on only one node is not a shared channel', () => {
+  go('#fw=28&r=EU_433');
+  decode('https://meshtastic.org/e/#CgUSAQFAARIICAE4AlgBSAE', LF1);
+  ok(!/Shared channels/.test(cmp()) && /AEAD/.test(cmp()), cmp());
+});
+t('matching channels on radios that cannot hear each other are not called readable, nor relayed', () => {
+  go('#r=EU_433');
+  decode(LF1, 'https://meshtastic.org/e/#Cg0SAQEaCExvbmdGYXN0EgoIARAEOAJYAUgB');   // a channel named LongFast on MediumFast
+  ok(/Different modem/.test(cmp()) && !/can be read on both nodes/.test(cmp()) && /will not hear each other/.test(cmp()), cmp());
+  decode(linkOf({ channels: [{ psk: [1], name: 'A' }], lora: { preset: 0, region: 2, channelNum: 1 } }), linkOf({ channels: [{ psk: [1], name: 'B' }], lora: { preset: 4, region: 2, channelNum: 1 } }));
+  ok(/No shared channel/.test(cmp()) && !/relay/.test(cmp()), cmp());
+});
+t('two regions are said to differ in limits only where they do', () => {
+  go('#r=EU_433');
+  decode(NET_LIKE, linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 2, channelNum: 1 } }));
+  ok(/Same frequency/.test(cmp()) && !/limits differ/.test(cmp()) && /same power and duty-cycle limits/.test(cmp()), cmp());
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 3, overrideFreq: 869 } }), linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 9, overrideFreq: 869 } }));
+  ok(/power 27 and 20 dBm/.test(cmp()) && /duty cycle 10% and no limit/.test(cmp()), cmp());
+});
+t('TX power and OK to MQTT are the link’s values, which the apps do not apply; no position settings means not shared', () => {
+  go('#r=EU_433');
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 2, txPower: 22, okToMqtt: true } }));
+  eq((lout().match(/the Android and iOS apps keep the node’s own value/g) || []).length, 2);
+  decode('https://meshtastic.org/e/#CgUSAQE6AAoKEgEBGgFBOgIIDRIICAE4AkgBWAE');   // empty module settings, then precision 13
+  ok(/<td data-label="Position">not shared<\/td>/.test(lout()) && /≈2\.9/.test(lout()), lout());
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 2 } }));
+  ok(/<td data-label="Position">not shared<\/td>/.test(lout()), lout());
+});
+t('link cards follow the form’s firmware and region', () => {
+  go('#fw=28&r=EU_433');
+  decode('https://meshtastic.org/e/#CgkSAQEaBEt5aXYSBggBOA5IAQ');   // UA_433 LongFast, primary "Kyiv"
+  ok(/433\.375 MHz<\/b> · slot 2 of 7/.test(lout()), lout());
+  change('fw', '27');
+  ok(/433\.125 MHz<\/b> · slot 1 of 6/.test(lout()), lout());
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 0 } }));
+  change('region', 'EU_868');
+  ok(/EU_868 from the form/.test(lout()), lout());
+  go('#r=UA_433');
+  ok(/UA_433 from the form/.test(lout()), lout());
+  fire('click', '#reset');
+  ok(/EU_433 from the form/.test(lout()), lout());
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

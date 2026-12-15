@@ -49,7 +49,8 @@ const u32le = b => new DataView(b.buffer, b.byteOffset, 4).getUint32(0, true);
 const utf8 = b => new TextDecoder('utf-8', { fatal: false }).decode(b);
 
 function decodeChannelSettings(buf) {
-  const c = { psk: new Uint8Array(0), name: '', uplink: false, downlink: false, precision: null, muted: false, aead: false, id: 0 };
+  // No module settings, or proto3's unwritten 0, is precision 0: the node sends no position on this channel
+  const c = { psk: new Uint8Array(0), name: '', uplink: false, downlink: false, precision: 0, muted: false, aead: false, id: 0 };
   for (const [f, w, v] of pbFields(buf)) {
     if (f === 2 && w === 2) c.psk = v.slice();
     else if (f === 3 && w === 2) c.name = utf8(v);

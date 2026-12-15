@@ -426,14 +426,16 @@ function describeLink(set, label) {
     }
     if (l.hopLimit) rows.push([L('Hop limit', 'Лимит хопов', 'Ліміт хопів'), String(l.hopLimit)]);
     const capR = plan && plan.r.pow && l.txPower > plan.r.pow ? plan.r : null;   // RadioInterface: above the region limit, the limit (unless licensed)
-    rows.push([L('TX power', 'Мощность', 'Потужність'), l.txPower ? `${l.txPower} ${T(L('dBm', 'дБм', 'дБм'))}${capR ? ` <span class="badge warn">${esc(T(L(`sends ${capR.pow}: the ${capR.code} limit`, `передаёт ${capR.pow}: предел ${capR.code}`, `передає ${capR.pow}: межа ${capR.code}`)))}</span>` : ''}` : T(L('region maximum', 'максимум региона', 'максимум регіону'))]);
+    // On import both apps keep the node's own tx_power and config_ok_to_mqtt (Android ChannelImportSummary, iOS saveChannelSet)
+    const kept = ` · <span class="fine">${esc(T(L('in the link; the Android and iOS apps keep the node’s own value', 'в ссылке; приложения для Android и iOS оставляют значение узла', 'у посиланні; застосунки для Android та iOS залишають значення вузла')))}</span>`;
+    rows.push([L('TX power', 'Мощность', 'Потужність'), (l.txPower ? `${l.txPower} ${T(L('dBm', 'дБм', 'дБм'))}${capR ? ` <span class="badge warn">${esc(T(L(`sends ${capR.pow}: the ${capR.code} limit`, `передаёт ${capR.pow}: предел ${capR.code}`, `передає ${capR.pow}: межа ${capR.code}`)))}</span>` : ''}` : T(L('region maximum', 'максимум региона', 'максимум регіону'))) + kept]);
     if (!l.txEnabled) rows.push([L('Transmit', 'Передача', 'Передача'), `<span class="badge bad">${esc(T(L('off', 'выключена', 'вимкнена')))}</span>`]);
     if (l.channelNum) rows.push([L('Pinned slot', 'Закреплённый слот', 'Закріплений слот'), String(l.channelNum)]);
     if (l.overrideFreq) rows.push([L('Override frequency', 'Своя частота', 'Власна частота'), mhz(l.overrideFreq)]);
     if (l.offset) rows.push([L('Frequency offset', 'Сдвиг частоты', 'Зсув частоти'), mhz(l.offset)]);
     if (l.overrideDuty) rows.push([L('Duty-cycle limit', 'Лимит передачи', 'Ліміт передачі'), `<span class="badge warn">${esc(T(L('overridden', 'отключён', 'вимкнено')))}</span>`]);
     if (l.ignoreMqtt) rows.push([L('MQTT', 'MQTT', 'MQTT'), T(L('ignores packets that came through MQTT', 'игнорирует пакеты, пришедшие через MQTT', 'ігнорує пакети, що надійшли через MQTT'))]);
-    if (l.okToMqtt) rows.push([L('OK to MQTT', 'Разрешение MQTT', 'Дозвіл MQTT'), T(L('lets others upload its packets to MQTT', 'разрешает выгружать свои пакеты в MQTT', 'дозволяє вивантажувати свої пакети в MQTT'))]);
+    if (l.okToMqtt) rows.push([L('OK to MQTT', 'Разрешение MQTT', 'Дозвіл MQTT'), T(L('lets others upload its packets to MQTT', 'разрешает выгружать свои пакеты в MQTT', 'дозволяє вивантажувати свої пакети в MQTT')) + kept]);
     if (l.ignoreIncoming) rows.push([L('Ignored nodes', 'Игнорируемые узлы', 'Ігноровані вузли'), String(l.ignoreIncoming)]);
     parts.push(`<dl class="stats">${rows.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${v}</dd></div>`).join('')}</dl>`);
     if (plan) parts.push(...firmwareNotes(plan, c.preset), overrideNote(plan), edgeNote(plan), uaNetNote(plan, c), versionNote(plan, c));
@@ -466,7 +468,7 @@ function describeLink(set, label) {
       [c.uplink && T(L('up', 'вверх', 'вгору')), c.downlink && T(L('down', 'вниз', 'вниз'))].filter(Boolean).join(', ') || '—',
       precisionText(c.precision) + (c.muted ? ' · ' + T(L('muted', 'без звука', 'без звуку')) : ''),
     ];
-    return { html: `<tr>${cells.map((x, j) => `<td data-label="${esc(T(heads[j]))}">${x}</td>`).join('')}</tr>`, name, key, h };
+    return { html: `<tr>${cells.map((x, j) => `<td data-label="${esc(T(heads[j]))}">${x}</td>`).join('')}</tr>`, name, key, h, aead };
   });
   for (const c of set.channels) {
     const fit = fitName(c.name);
@@ -490,14 +492,30 @@ function renderLinks() {
   const [a, b] = res;
   const cmp = [];
   if (a && b && !a.error && !b.error) {
+    // Whether the radios hear each other: null when one link does not set the radio
+    let hear = null;
     if (a.plan && b.plan) {
       const pa = a.plan.params, pb = b.plan.params;
+      // A frequency within a tenth of the bandwidth is the same channel: a crystal correction (offset) is not a split
+      const fa = a.plan.freq, fb = b.plan.freq, df = Math.abs(fa - fb), tol = Math.min(pa.bw, pb.bw) / 10000;
+      hear = pa.bw === pb.bw && pa.sf === pb.sf && df < tol;
       if (pa.bw !== pb.bw || pa.sf !== pb.sf) cmp.push(callout('bad', T(L(`<b>Different modem.</b> A uses ${modemText(pa)}, B uses ${modemText(pb)}. LoRa radios need the same bandwidth and spreading factor to hear each other.`, `<b>Разные настройки модема.</b> У A ${modemText(pa)}, у B ${modemText(pb)}. Чтобы слышать друг друга, нужны одинаковые полоса и SF.`, `<b>Різні налаштування модема.</b> У A ${modemText(pa)}, у B ${modemText(pb)}. Щоб чути один одного, потрібні однакові смуга й SF.`))));
-      else if (Math.abs(a.plan.freq - b.plan.freq) > 0.0005) cmp.push(callout('bad', T(L(`<b>Different frequency.</b> A is on ${mhz(a.plan.freq)}, B on ${mhz(b.plan.freq)}. They cannot hear each other.`, `<b>Разные частоты.</b> A на ${mhz(a.plan.freq)}, B на ${mhz(b.plan.freq)}. Они не слышат друг друга.`, `<b>Різні частоти.</b> A на ${mhz(a.plan.freq)}, B на ${mhz(b.plan.freq)}. Вони не чують один одного.`))));
+      else if (!hear) cmp.push(callout('bad', T(L(`<b>Different frequency.</b> A is on ${mhz(fa)}, B on ${mhz(fb)}. They cannot hear each other.`, `<b>Разные частоты.</b> A на ${mhz(fa)}, B на ${mhz(fb)}. Они не слышат друг друга.`, `<b>Різні частоти.</b> A на ${mhz(fa)}, B на ${mhz(fb)}. Вони не чують один одного.`))));
       else {
-        cmp.push(callout('ok', T(L(`<b>Same frequency and modem.</b> Both use ${mhz(a.plan.freq)}, ${modemText(pa)}, so the radios hear each other.`, `<b>Частота и модем совпадают.</b> Оба на ${mhz(a.plan.freq)}, ${modemText(pa)}, так что радио слышат друг друга.`, `<b>Частота й модем збігаються.</b> Обидва на ${mhz(a.plan.freq)}, ${modemText(pa)}, тож радіо чують одне одного.`))));
+        const k = num3(df * 1000), bw = kHz(Math.min(pa.bw, pb.bw));
+        cmp.push(callout('ok', T(df <= 0.0005
+          ? L(`<b>Same frequency and modem.</b> Both use ${mhz(fa)}, ${modemText(pa)}, so the radios hear each other.`, `<b>Частота и модем совпадают.</b> Оба на ${mhz(fa)}, ${modemText(pa)}, так что радио слышат друг друга.`, `<b>Частота й модем збігаються.</b> Обидва на ${mhz(fa)}, ${modemText(pa)}, тож радіо чують одне одного.`)
+          : L(`<b>Same frequency and modem.</b> A is on ${mhz(fa)} and B on ${mhz(fb)}, only ${k} kHz apart (a frequency offset): less than a tenth of the ${bw} bandwidth, which LoRa receivers tolerate. With ${modemText(pa)} on both, the radios hear each other.`, `<b>Частота и модем совпадают.</b> A на ${mhz(fa)}, B на ${mhz(fb)}, разница всего ${k} кГц (сдвиг частоты): меньше десятой части полосы ${bw}, это приёмники LoRa выдерживают. С ${modemText(pa)} на обоих радио слышат друг друга.`, `<b>Частота й модем збігаються.</b> A на ${mhz(fa)}, B на ${mhz(fb)}, різниця лише ${k} кГц (зсув частоти): менше десятої частини смуги ${bw}, це приймачі LoRa витримують. З ${modemText(pa)} на обох радіо чують одне одного.`))));
         if (pa.cr !== pb.cr) cmp.push(callout('', T(L('Only the coding rate differs. LoRa sends it in each packet header, so this does not stop reception.', 'Отличается только скорость кодирования. LoRa передаёт её в заголовке пакета, так что приёму это не мешает.', 'Відрізняється лише швидкість кодування. LoRa передає її в заголовку пакета, тож прийманню це не заважає.'))));
-        if (a.plan.r.code !== b.plan.r.code) cmp.push(callout('warn', T(L(`The regions differ (${a.plan.r.code} and ${b.plan.r.code}), so power and duty-cycle limits differ too.`, `Регионы разные (${a.plan.r.code} и ${b.plan.r.code}), значит, различаются и мощность, и лимит передачи.`, `Регіони різні (${a.plan.r.code} і ${b.plan.r.code}), отже, різняться й потужність, і ліміт передачі.`))));
+        const ra = a.plan.r, rb = b.plan.r;
+        if (ra.code !== rb.code) {
+          // Name only the limits that differ (RDEF power_limit and duty_cycle)
+          const duty = r => r.duty < 100 ? `${fmt(r.duty, 1)}%` : T(L('no limit', 'без лимита', 'без ліміту'));
+          const diff = [ra.pow !== rb.pow && L(`power ${ra.pow} and ${rb.pow} dBm`, `мощность ${ra.pow} и ${rb.pow} дБм`, `потужність ${ra.pow} і ${rb.pow} дБм`),
+            ra.duty !== rb.duty && L(`duty cycle ${duty(ra)} and ${duty(rb)}`, `лимит передачи ${duty(ra)} и ${duty(rb)}`, `ліміт передачі ${duty(ra)} і ${duty(rb)}`)].filter(Boolean).map(x => T(x)).join('; ');
+          cmp.push(diff ? callout('warn', T(L(`The regions differ (${ra.code} and ${rb.code}), and so do their limits: ${diff}.`, `Регионы разные (${ra.code} и ${rb.code}), и лимиты у них разные: ${diff}.`, `Регіони різні (${ra.code} і ${rb.code}), і ліміти в них різні: ${diff}.`)))
+            : callout('', T(L(`The regions differ (${ra.code} and ${rb.code}) but have the same power and duty-cycle limits: ${ra.pow} dBm, ${duty(ra)}.`, `Регионы разные (${ra.code} и ${rb.code}), но предел мощности и лимит передачи у них одинаковые: ${ra.pow} дБм, ${duty(ra)}.`, `Регіони різні (${ra.code} і ${rb.code}), але межа потужності й ліміт передачі в них однакові: ${ra.pow} дБм, ${duty(ra)}.`))));
+        }
       }
     } else {
       // Why there is no radio to compare: the link keeps the node's own (add, or no LoRa settings), or its region is unknown here
@@ -508,10 +526,18 @@ function renderLinks() {
       cmp.push(callout('', (both ? T(L('Neither link sets the radio: both only add channels.', 'Ни одна ссылка не задаёт настройки радио: обе только добавляют каналы.', 'Жодне посилання не задає налаштувань радіо: обидва лише додають канали.')) : why.map(x => T(x)).join(' '))
         + ' ' + T(L('Only the channels are compared.', 'Сравниваются только каналы.', 'Порівнюються лише канали.'))));
     }
+    // A channel is shared when name, key and (2.8) AEAD all match: AEAD changes both the hash and the cipher
     const known = (x, y) => x.key.bytes && y.key.bytes;
-    const shared = a.chans.filter(x => b.chans.some(y => known(x, y) && y.name === x.name && y.key.bytes.join() === x.key.bytes.join()));
-    if (shared.length) cmp.push(callout('ok', T(L(`Shared channels: ${shared.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Messages on them can be read on both nodes.`, `Общие каналы: ${shared.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Сообщения в них читаются на обоих узлах.`, `Спільні канали: ${shared.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Повідомлення в них читаються на обох вузлах.`))));
-    else cmp.push(callout('warn', T(L('<b>No shared channel.</b> The nodes can relay each other’s packets but cannot read each other’s messages: channel name and key must both match.', '<b>Общих каналов нет.</b> Узлы могут ретранслировать пакеты друг друга, но не прочитают сообщения: должны совпадать и имя канала, и ключ.', '<b>Спільних каналів немає.</b> Вузли можуть ретранслювати пакети один одного, але не прочитають повідомлень: мають збігатися і назва каналу, і ключ.'))));
+    const same = (x, y) => known(x, y) && y.name === x.name && y.key.bytes.join() === x.key.bytes.join();
+    const shared = a.chans.filter(x => b.chans.some(y => same(x, y) && y.aead === x.aead));
+    const aeadDiff = a.chans.filter(x => b.chans.some(y => same(x, y) && y.aead !== x.aead));
+    const names = list => list.map(x => `<b>${esc(x.name)}</b>`).join(', ');
+    if (shared.length && hear === false) cmp.push(callout('warn', T(L(`<b>The channels match, but the radios do not.</b> Shared channels: ${names(shared)}. These radios will not hear each other over the air, so the nodes cannot exchange messages directly.`, `<b>Каналы совпадают, а радио — нет.</b> Общие каналы: ${names(shared)}. Эти радио не услышат друг друга в эфире, так что напрямую узлы сообщениями не обменяются.`, `<b>Канали збігаються, а радіо — ні.</b> Спільні канали: ${names(shared)}. Ці радіо не почують одне одного в ефірі, тож напряму вузли повідомленнями не обміняються.`))));
+    else if (shared.length) cmp.push(callout('ok', T(hear ? L(`Shared channels: ${names(shared)}. Messages on them can be read on both nodes.`, `Общие каналы: ${names(shared)}. Сообщения в них читаются на обоих узлах.`, `Спільні канали: ${names(shared)}. Повідомлення в них читаються на обох вузлах.`)
+      : L(`Shared channels: ${names(shared)}. Messages on them can be read on both nodes once their radios hear each other.`, `Общие каналы: ${names(shared)}. Сообщения в них читаются на обоих узлах, если их радио слышат друг друга.`, `Спільні канали: ${names(shared)}. Повідомлення в них читаються на обох вузлах, якщо їхні радіо чують одне одного.`))));
+    else cmp.push(callout('warn', T(hear ? L('<b>No shared channel.</b> The nodes can relay each other’s packets but cannot read each other’s messages: channel name and key must both match.', '<b>Общих каналов нет.</b> Узлы могут ретранслировать пакеты друг друга, но не прочитают сообщения: должны совпадать и имя канала, и ключ.', '<b>Спільних каналів немає.</b> Вузли можуть ретранслювати пакети один одного, але не прочитають повідомлень: мають збігатися і назва каналу, і ключ.')
+      : L('<b>No shared channel.</b> To read each other’s messages, the nodes need a channel whose name and key both match.', '<b>Общих каналов нет.</b> Чтобы читать сообщения друг друга, узлам нужен канал, у которого совпадают и имя, и ключ.', '<b>Спільних каналів немає.</b> Щоб читати повідомлення один одного, вузлам потрібен канал, у якого збігаються і назва, і ключ.'))));
+    if (aeadDiff.length) cmp.push(callout('bad', T(L(`Same name and key, but AEAD is on for only one node: ${names(aeadDiff)}. Its packets carry another hash and cipher, so the nodes cannot read each other’s messages on it.`, `Имя и ключ совпадают, но AEAD включён только на одном узле: ${names(aeadDiff)}. У его пакетов другой хэш и шифр, так что узлы не прочитают сообщения друг друга в этом канале.`, `Назва й ключ збігаються, але AEAD увімкнено лише на одному вузлі: ${names(aeadDiff)}. Його пакети мають інший хеш і шифр, тож вузли не прочитають повідомлень один одного в цьому каналі.`))));
     const sameNameDiffKey = a.chans.filter(x => b.chans.some(y => known(x, y) && y.name === x.name && y.key.bytes.join() !== x.key.bytes.join()));
     if (sameNameDiffKey.length) cmp.push(callout('bad', T(L(`Same name, different key: ${sameNameDiffKey.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Copy the channel from one node to the other instead of retyping it.`, `Одинаковое имя, но разные ключи: ${sameNameDiffKey.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Перенесите канал ссылкой с одного узла на другой, а не набирайте заново.`, `Однакова назва, але різні ключі: ${sameNameDiffKey.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Перенесіть канал посиланням з одного вузла на інший, а не набирайте заново.`))));
   }
@@ -547,13 +573,14 @@ $('#form').addEventListener('change', e => {
   if (t.id === 'bw') S.bw = +t.value;
   if (t.id === 'pcr') S.pcr = +t.value;
   render();
+  renderLinks();   // link cards read the form's firmware, region (UNSET links) and preset (add links)
 });
 $('#form').addEventListener('submit', e => e.preventDefault());
-addEventListener('hashchange', () => { readHash(); buildForm(); render(); });
+addEventListener('hashchange', () => { readHash(); buildForm(); render(); renderLinks(); });
 $('#reset').addEventListener('click', () => {
   Object.assign(S, DEFAULTS); nameCut = null;
   for (const id in bad) delete bad[id];
-  msgEdited = false; $('#adv').open = false; buildForm(); render();
+  msgEdited = false; $('#adv').open = false; buildForm(); render(); renderLinks();
 });
 ['#la', '#lb'].forEach(s => $(s).addEventListener('input', renderLinks));
 $('#sample').addEventListener('click', () => { $('#la').value = sampleLink(); renderLinks(); });
