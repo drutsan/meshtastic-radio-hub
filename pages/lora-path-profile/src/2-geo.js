@@ -76,6 +76,8 @@ function parseDms(s) {
 
 // Short map links (Google, Yandex) hide the coordinates behind a redirect this page will not follow.
 const shortMapLink = s => /goo\.gl\/|maps\.app\b|yandex\.[a-z]+\/maps\/-\/|\bya\.cc\//i.test(String(s || ''));
+// A Google directions link: its route points sit in the path or in a data blob, and its @ is only the map view.
+const directionsLink = s => /\/maps\/dir\//i.test(String(s || ''));
 
 function parseCoord(text) {
   let s = String(text || '').trim();
@@ -86,6 +88,7 @@ function parseCoord(text) {
   const geo = new RegExp('^geo:\\s*' + num + '\\s*,\\s*' + num, 'i').exec(s);
   if (geo) return inRange({ lat: +geo[1], lon: +geo[2] });
   if (/https?:|maps|yandex|google|goo\.gl/i.test(s)) {
+    s = s.replace(/\+/g, ' ');   // in a query '+' is a space: q=49.8397,+24.0297
     let m = new RegExp('!3d' + num + '!4d' + num).exec(s);
     if (m) return inRange({ lat: +m[1], lon: +m[2] });
     if (/yandex/i.test(s)) {
@@ -95,7 +98,7 @@ function parseCoord(text) {
       }
       return null;
     }
-    m = new RegExp('[?&](?:q|query|ll|center|daddr|destination)=(?:loc:)?' + num + ',\\s*' + num).exec(s) || new RegExp('@' + num + ',' + num).exec(s);
+    m = new RegExp('[?&](?:q|query|ll|center|daddr|destination)=\\s*(?:loc:)?' + num + ',\\s*' + num).exec(s) || (directionsLink(s) ? null : new RegExp('@' + num + ',' + num).exec(s));
     return m ? inRange({ lat: +m[1], lon: +m[2] }) : null;
   }
   const loc = fromLocator(s);

@@ -389,5 +389,18 @@ t('two low antennas: neither raise alone clears the zone, raising both does', ()
   });
 }
 
+t('a Google directions link is not read as its map centre', () => {
+  for (const u of ['https://www.google.com/maps/dir/49.8397,24.0297/50.4501,30.5234/@50.1,27.2,7z', 'https://www.google.com/maps/dir/Lviv/Kyiv/@50.1,27.2,7z/data=!4m2']) {
+    eq(parseCoord(u), null); ok(directionsLink(u), u);
+  }
+  near(parseCoord('https://www.google.com/maps/dir/?api=1&destination=49.8397,24.0297'), 49.8397, 24.0297);
+  ok(!directionsLink('https://www.google.com/maps/@49.8397,24.0297,15z'));
+});
+t('a + in a map link query is a space', () => {
+  near(parseCoord('https://maps.google.com/maps?q=49.8397,+24.0297'), 49.8397, 24.0297);
+  near(parseCoord('https://www.google.com/maps/search/?api=1&query=49.8397,+24.0297'), 49.8397, 24.0297);
+  near(parseCoord('https://maps.google.com/?q=-33.8688,+151.2093'), -33.8688, 151.2093);
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

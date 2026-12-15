@@ -275,5 +275,10 @@ t('a point in longitude, latitude order is pointed out and can be swapped in one
   ok(!/longitude/.test(html('#aNote') + html('#bNote') + html('#verdict')), 'a path that only leaves Ukraine is not swapped');
 });
 
+t('a directions link gets a note to paste each point on its own', () => {
+  go('#a=' + encodeURIComponent('https://www.google.com/maps/dir/49.8397,24.0297/50.4501,30.5234/@50.1,27.2,7z') + '&b=48.9226,24.7108');
+  ok(/directions link/.test(html('#aNote')) && !/50[.,]1/.test(html('#aNote')), html('#aNote'));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
