@@ -381,6 +381,25 @@ t('the copied plan starts with a header in the page language, with decimal comma
   }
   lang = 'en';
 });
+t('the use and build groups: one Tab stop on the checked option, arrow keys move and select, each group named by its question', () => {
+  plan('EU_433', 'pocket', 'ready'); build();
+  for (const [el, key] of [['#use', 'u'], ['#build', 'b']]) {
+    const h = html(el);
+    eq((h.match(/tabindex="0"/g) || []).length, 1);
+    ok(new RegExp(`id="${key}-${S[key]}"[^>]*tabindex="0"`).test(h), h);
+  }
+  const opts = USES.map(([v]) => ({ dataset: { v }, attrs: {}, setAttribute(k, x) { this.attrs[k] = x; } }));
+  RH.$('#use').querySelectorAll = () => opts;
+  let focused = null; for (const [v] of USES) RH.$('#u-' + v).focus = () => { focused = v; };
+  const key = k => fire('keydown', '#use', { key: k, preventDefault() {} });
+  key('ArrowRight'); eq([S.u, focused], ['standalone', 'standalone']);
+  eq(opts.map(o => [o.attrs['aria-checked'], o.tabIndex]), USES.map(([v]) => [String(v === 'standalone'), v === 'standalone' ? 0 : -1]));
+  key('ArrowLeft'); key('ArrowUp'); eq(S.u, 'base');
+  key('ArrowDown'); eq(S.u, 'pocket');
+  key('Enter'); eq(S.u, 'pocket');
+  const body = readFile('pages/meshtastic-node-planner/body.html');
+  for (const [id, q] of [['use', 'q2'], ['build', 'q3']]) ok(new RegExp(`id="${id}" role="radiogroup" aria-labelledby="${q}t"`).test(body) && new RegExp(`id="${q}t" data-i="${q}"`).test(body), id);
+});
 
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

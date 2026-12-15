@@ -204,9 +204,14 @@ function table(top, fit, fam, picked = false) {
 }
 
 // ---- controls ----
+// The use and build questions are radio groups: only the checked option is a Tab stop, arrow keys move and select
 function opts(el, list, key) {
-  $(el).innerHTML = list.map(([v, t, d]) => `<button type="button" class="opt" role="radio" id="${key}-${v}" data-v="${v}" aria-checked="${S[key] === v}"><b>${esc(T(t))}</b><small>${esc(T(d))}</small></button>`).join('');
-  $(el).setAttribute('role', 'radiogroup');
+  $(el).innerHTML = list.map(([v, t, d]) => `<button type="button" class="opt" role="radio" id="${key}-${v}" data-v="${v}" aria-checked="${S[key] === v}" tabindex="${S[key] === v ? 0 : -1}"><b>${esc(T(t))}</b><small>${esc(T(d))}</small></button>`).join('');
+}
+function choose(el, key, v) {
+  S[key] = v; S.pick = null;
+  $(el).querySelectorAll('.opt').forEach(x => { const on = x.dataset.v === v; x.setAttribute('aria-checked', String(on)); x.tabIndex = on ? 0 : -1; });
+  render();
 }
 function build() {
   $('#region').innerHTML = REGIONS.map(r => `<option value="${r[0]}"${r[0] === S.r ? ' selected' : ''}>${r[0]} — ${esc(T(r[6]))}</option>`).join('');
@@ -221,19 +226,17 @@ function applyLang() {
   build(); render();
 }
 $('#region').addEventListener('change', e => { S.r = e.target.value; S.pick = null; render(); });
-for (const [el, key] of [['#use', 'u'], ['#build', 'b']]) $(el).addEventListener('click', e => {
-  const o = e.target.closest('.opt'); if (!o) return;
-  S[key] = o.dataset.v; S.pick = null;
-  $(el).querySelectorAll('.opt').forEach(x => x.setAttribute('aria-checked', String(x === o)));
-  render();
-});
+for (const [el, key, list] of [['#use', 'u', USES], ['#build', 'b', BUILDS]]) {
+  $(el).addEventListener('click', e => { const o = e.target.closest('.opt'); if (o) choose(el, key, o.dataset.v); });
+  $(el).addEventListener('keydown', e => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!step) return;
+    e.preventDefault();
+    const v = list[(list.findIndex(x => x[0] === S[key]) + step + list.length) % list.length][0];
+    choose(el, key, v); $(`#${key}-${v}`).focus();
+  });
+}
 $('#musts').addEventListener('change', () => { S.m = [...$('#musts').querySelectorAll('input:checked')].map(i => i.value); S.pick = null; render(); });
-$('#why').addEventListener('click', e => {
-  const p = e.target.closest('[data-build]'); if (!p) return;
-  S.b = p.dataset.build; S.pick = null;
-  $('#build').querySelectorAll('.opt').forEach(x => x.setAttribute('aria-checked', String(x.dataset.v === S.b)));
-  render();
-});
+$('#why').addEventListener('click', e => { const p = e.target.closest('[data-build]'); if (p) choose('#build', 'b', p.dataset.build); });
 $('#alts').addEventListener('click', e => { const p = e.target.closest('[data-pick]'); if (!p) return; S.pick = p.dataset.pick; render(); toOut(); });
 // The power fields' limits, as in body.html; a value outside them is marked and the result keeps the last good one
 const PLIM = { ma: [1, 2000, false], sun: [0.1, 12, false], days: [1, 14, true] };
