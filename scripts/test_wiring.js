@@ -336,5 +336,20 @@ t('on a numbered header every power and ground wire of the picture starts at a p
   ok(n > 40, 'checked ' + n);
 });
 
+
+t('on the Core1262 the switch issues name its own pads: no RXEN pin means its TXEN, a TXEN pin plus DIO2 means its RXEN', () => {
+  const noRx = switchPlan(fakeCtx('core1262', { SX126X_TXEN: 5, SX126X_DIO2_AS_RF_SWITCH: false })).issues.find(i => /drives no/.test(i.text.en));
+  ok(noRx && /only with TXEN high/.test(noRx.text.en) && /TXEN/.test(noRx.text.ru) && !/RXEN high/.test(noRx.text.en), noRx && noRx.text.en);
+  const both = switchPlan(fakeCtx('core1262', { SX126X_TXEN: 5, SX126X_RXEN: 6, SX126X_DIO2_AS_RF_SWITCH: true })).issues.find(i => /DIO2 as the RF switch/.test(i.text.en));
+  ok(both && /Wire its RXEN pad to the pin only/.test(both.text.en), both && both.text.en);
+  const e22 = switchPlan(fakeCtx('e22_900m30s', { SX126X_TXEN: 5, SX126X_RXEN: 6, SX126X_DIO2_AS_RF_SWITCH: true })).issues.find(i => /DIO2 as the RF switch/.test(i.text.en));
+  ok(e22 && /Wire its TXEN pad to the pin only/.test(e22.text.en), e22 && e22.text.en);
+});
+t('the Core1262 polarity hedge is a warning that says what to swap if range is only a few metres', () => {
+  const w = (MODULES.core1262.warns || []).map(x => x.en).join(' ');
+  ok(/few metres/.test(w) && /DIO2/.test(w) && /swap/.test(w), w);
+  ok(!(MODULES.core1262.notes || []).some(x => /schematic/.test(x.en)), 'the hedge moved out of the grey notes');
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
