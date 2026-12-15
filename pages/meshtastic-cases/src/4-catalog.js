@@ -69,7 +69,8 @@ function renderList() {
   }
   const all = MODELS.filter(m => m.fits.includes(id));
   if (!all.length) {
-    $('#list').innerHTML = `<p class="callout warn">${esc(T(L('The catalog has no cases for this build: its parts sit on a board of your own, so no two are the same.', 'Для этой сборки в каталоге корпусов нет: её детали стоят на вашей собственной плате, и двух одинаковых не бывает.', 'Для цієї збірки в каталозі корпусів немає: її деталі стоять на вашій власній платі, і двох однакових не буває.')))} <a href="#gen" data-go="gen">${esc(T(L('Make a box to its sizes below.', 'Сделайте коробку под её размеры ниже.', 'Зробіть коробку під її розміри нижче.')))}</a></p>`;
+    const ours = id === 'ebytes3' ? `<p class="callout ok">${esc(T(L('Our own flat case below fits this build with the YD-ESP32-S3 board and the E22-400M30S module. Other ESP32-S3 boards have other sizes.', 'Наш плоский корпус ниже подходит для этой сборки на плате YD-ESP32-S3 с модулем E22-400M30S. У других плат ESP32-S3 другие размеры.', 'Наш плаский корпус нижче пасує для цієї збірки на платі YD-ESP32-S3 з модулем E22-400M30S. Інші плати ESP32-S3 мають інші розміри.')))} <a href="#own" data-go="own">${esc(T(L('See the case.', 'Смотреть корпус.', 'Дивитися корпус.')))}</a></p>` : '';
+    $('#list').innerHTML = ours + `<p class="callout warn">${esc(T(L('The catalog has no cases for this build: its parts sit on a board of your own, so no two are the same.', 'Для этой сборки в каталоге корпусов нет: её детали стоят на вашей собственной плате, и двух одинаковых не бывает.', 'Для цієї збірки в каталозі корпусів немає: її деталі стоять на вашій власній платі, і двох однакових не буває.')))} <a href="#gen" data-go="gen">${esc(T(L('Make a box to its sizes below.', 'Сделайте коробку под её размеры ниже.', 'Зробіть коробку під її розміри нижче.')))}</a></p>`;
     return;
   }
   const f = { b: id, bat: S.bat, sell: S.sell, out: S.out, gps: S.gps && !board.gps, sma: S.sma };

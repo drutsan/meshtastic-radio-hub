@@ -14,7 +14,7 @@ Pages open in the visitor's browser language (Ukrainian for `uk`, Russian for `r
 | [Path profile](https://drutsan.github.io/meshtastic-radio-hub/lora-path-profile/) | The real terrain between two points with the Earth bulge and the first Fresnel zone: clear, partly blocked or blocked, the diffraction loss (ITU-R P.526 general-path method) and the antenna raise that clears it. Terrain for Ukraine is built in; other areas take Copernicus or SRTM tiles you add. The result opens in the link budget. |
 | [Antenna calculator](https://drutsan.github.io/meshtastic-radio-hub/lora-antenna-calculator/) | Cut lengths for a ground plane, dipole, J-pole and coaxial collinear from the conductor diameter, SWR to mismatch loss (also at the antenna when read through a cable), and which band a whip is for. |
 | [DIY wiring](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-wiring/) | Every wire for 19 DIY builds (nRF52840, ESP32, ESP32-S3, RP2040/RP2350, Raspberry Pi) with 16 radio modules: the E22 TXEN–DIO2 link, the power rail, known pitfalls, and the 28 ready Raspberry Pi radios. |
-| [Printable cases](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-cases/) | 49 checked Printables models for 11 boards, filtered by battery, GPS, SMA antenna and licence (each licence in plain words), and a generator that writes STL files for a plain box with a push-on lid to your own sizes. |
+| [Printable cases](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-cases/) | 49 checked Printables models for 11 boards, filtered by battery, GPS, SMA antenna and licence (each licence in plain words), a generator that writes STL files for a plain box with a push-on lid to your own sizes, and our own flat case for a YD-ESP32-S3 board with an E22-400M30S module (STL, 3MF, STEP and test pieces). |
 | [Boot log doctor](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-boot-log-doctor/) | Paste a serial boot log and see why the LoRa radio did or did not start. |
 
 ## Where the numbers come from
@@ -82,5 +82,6 @@ Anyone passing the files on is bound by the same obligations.
 ## Licence
 
 The code is MIT, see `LICENSE`. The terrain files in `pages/lora-path-profile/static/terrain/` (and their copies in `docs/`) are not: see [Terrain data](#terrain-data) and the `DATA-LICENSE` there.
+Our own case in `pages/meshtastic-cases/static/models/` (and its copy in `docs/`) is not MIT either: it is CC BY-NC 4.0, © 2026 Perunlight, as `s3-e22-flat-license.txt` there says.
 
 Unofficial community project, not affiliated with or endorsed by Meshtastic LLC. Meshtastic® is a registered trademark of Meshtastic LLC.

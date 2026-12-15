@@ -486,6 +486,24 @@ fieldset.side legend { color: var(--ink); font-size: .9375rem; }
 .case-fig text.cap { font-weight: 600; fill: var(--ink); }
 .case-fig text.mid { text-anchor: middle; fill: var(--ink); }
 .case-fig text.end { text-anchor: end; }
+/* Cases page: our own case, its pictures (white renders on the white panel) and its file table */
+.own-top { display: grid; gap: clamp(1rem, 3vw, 2rem); align-items: center; }
+@media (min-width: 60rem) { .own-top { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); } }
+.own figure { margin: 0; }
+.own-hero img, .own-gallery img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r-card); background: #fff; }
+.own-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+.own-files th[scope="row"] { white-space: normal; min-width: 7rem; vertical-align: middle; }
+.own-gallery figcaption { margin-top: .45rem; color: var(--ink-2); font-size: .875rem; line-height: 1.45; }
+.own-cols { display: grid; gap: 0 2rem; }
+@media (min-width: 48rem) { .own-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+ol.list { margin: .5rem 0 0; padding-left: 1.4rem; }
+ol.list li { margin-bottom: .35rem; }
+.own-lic { margin-top: 1rem; }
+@media print {
+  .own { break-inside: auto; }
+  .own figure, .own-files { break-inside: avoid; }
+  .own-gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 #list .link-card + .link-card { margin-top: 1.25rem; }
 #list .link-card h3 { font-size: 1.125rem; }
 .profile svg { display: block; width: 100%; height: auto; margin: .25rem 0 .5rem; }

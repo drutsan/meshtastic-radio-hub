@@ -382,6 +382,84 @@ class Readme(unittest.TestCase):
             self.assertRegex(intro, r'fw-upstream|MESHTASTIC_FW')
 
 
+def png_size(path):
+    head = path.read_bytes()[:24]
+    assert head[:8] == b'\x89PNG\r\n\x1a\n', path
+    return int.from_bytes(head[16:20], 'big'), int.from_bytes(head[20:24], 'big')
+
+
+class OwnModels(unittest.TestCase):
+    """Our own case on the cases page: the files its table links, the pictures it shows, and nothing else in models/."""
+    DIR = build.ROOT / 'pages' / 'meshtastic-cases' / 'static' / 'models'
+    BODY = (build.ROOT / 'pages' / 'meshtastic-cases' / 'body.html').read_text()
+
+    @classmethod
+    def listed(cls):
+        src = (build.ROOT / 'pages' / 'meshtastic-cases' / 'src' / '1-data.js').read_text()
+        block = re.search(r'\nconst OWN = \{(.*?)\n\};', src, re.S).group(1)
+        return {name: int(size) for name, size in re.findall(r"file: '([^']+)', bytes: (\d+)", block)}
+
+    @classmethod
+    def pictures(cls):
+        return [t for t in Tags(cls.BODY).tags if t['tag'] == 'img']
+
+    def test_every_listed_file_is_there_with_its_size(self):
+        files = self.listed()
+        self.assertEqual(len(files), 9)
+        for name, size in files.items():
+            self.assertTrue((self.DIR / name).is_file(), name)
+            self.assertEqual((self.DIR / name).stat().st_size, size, name)
+
+    def test_every_picture_is_there_at_the_size_the_page_gives_it(self):
+        pics = self.pictures()
+        self.assertEqual(len(pics), 4)
+        for t in pics:
+            a = t['attrs']
+            self.assertTrue(a['src'].startswith('models/'), a['src'])
+            w, h = png_size(self.DIR / a['src'].removeprefix('models/'))
+            self.assertEqual((a.get('width'), a.get('height')), (str(w), str(h)), a['src'])
+            self.assertTrue(a.get('alt', '').strip(), a['src'])
+            self.assertTrue(re.fullmatch(r'oi[1-4]', a.get('id', '')), a['src'])
+        self.assertIn('img', re.findall(r'\.own-[a-z]+ (img)', CSS))
+
+    def test_nothing_else_lies_in_the_folder(self):
+        want = set(self.listed()) | {t['attrs']['src'].removeprefix('models/') for t in self.pictures()} | {'s3-e22-flat-license.txt'}
+        self.assertEqual(sorted(p.name for p in self.DIR.iterdir()), sorted(want))
+
+    def test_the_licence_file_and_the_page_name_the_same_licence(self):
+        lic = (self.DIR / 's3-e22-flat-license.txt').read_text()
+        self.assertIn('CC BY-NC 4.0', lic)
+        self.assertIn('https://creativecommons.org/licenses/by-nc/4.0/', lic)
+        self.assertIn('https://creativecommons.org/licenses/by-nc/4.0/', (build.ROOT / 'pages' / 'meshtastic-cases' / 'src' / '5-page.js').read_text())
+
+    def test_stl_files_are_closed_solids(self):
+        import struct
+        from collections import Counter
+        for name in self.listed():
+            if not name.endswith('.stl'):
+                continue
+            b = (self.DIR / name).read_bytes()
+            n = struct.unpack('<I', b[80:84])[0]
+            self.assertEqual(len(b), 84 + 50 * n, name)
+            edges = Counter()
+            for i in range(n):
+                v = struct.unpack('<9f', b[84 + 50 * i + 12:84 + 50 * i + 48])
+                p = [tuple(round(x, 3) for x in v[k:k + 3]) for k in (0, 3, 6)]
+                for a, c in ((p[0], p[1]), (p[1], p[2]), (p[2], p[0])):
+                    edges[(a, c)] += 1
+            bad = sum(1 for (a, c), k in edges.items() if k != 1 or edges.get((c, a)) != 1)
+            self.assertEqual(bad, 0, name)
+
+    def test_the_build_puts_them_next_to_the_page(self):
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            build.build('github', tmp)
+            for name in self.listed():
+                self.assertEqual((tmp / 'meshtastic-cases' / 'models' / name).read_bytes(), (self.DIR / name).read_bytes(), name)
+        finally:
+            shutil.rmtree(tmp)
+
+
 class HubBar(unittest.TestCase):
     def test_tool_list_wraps_instead_of_hiding_tools(self):
         # On a 375 px phone a scrolling row with a hidden scrollbar showed 2 of 7 tools.
