@@ -320,8 +320,8 @@ function renderWaves() {
 
 function buildForm() {
   $('#f').value = S.f;
-  $('#region').innerHTML = `<option value="">${esc(T(L('— my own frequency —', '— своя частота —', '— власна частота —')))}</option>` + regionsFor('28').map(r =>
-    `<option value="${r.code}"${r.code === S.reg ? ' selected' : ''}>${r.code} — ${fmt(defaultFreq(r.code), 3)} ${MHZ()}</option>`).join('');
+  $('#region').innerHTML = `<option value="">${esc(T(L('— my own frequency —', '— своя частота —', '— власна частота —')))}</option>` + regionsAll().map(r =>
+    `<option value="${r.code}"${r.code === S.reg ? ' selected' : ''}>${r.code} — ${fmt(defaultFreq(r.code), 3)} ${MHZ()}${r.tag ? ` · ${esc(T(r.tag))}` : ''}</option>`).join('');
   $('#types').innerHTML = Object.entries(TYPES).map(([k, t]) => `<button type="button" class="opt" role="radio" data-t="${k}" aria-checked="${k === S.t}"><b>${esc(T(t.name))}</b><small>${esc(T(t.note))}</small></button>`).join('');
   $('#d').value = S.d;
   $('#cable').innerHTML = Object.entries(CABLES).map(([k, [vf, name]]) => `<option value="${esc(k)}"${k === S.cab ? ' selected' : ''}>${esc(T(name))}${vf ? ` · VF ${fmt(vf, 2)}` : ''}</option>`).join('');

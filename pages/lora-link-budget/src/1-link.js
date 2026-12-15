@@ -77,7 +77,7 @@ const horizon = (h1, h2) => 4.12 * (Math.sqrt(h1) + Math.sqrt(h2));
 const bulge = (d1, d2) => d1 * d2 / (12.742 * 4 / 3);
 const fresnel = (d1, d2, f) => 17.32 * Math.sqrt(d1 * d2 / ((f / 1000) * (d1 + d2)));
 
-const REGS = regionsFor('28').filter(r => r.b < 1000);
+const REGS = regionsAll().filter(r => r.b < 1000);
 const regDefault = code => radioPlan({ fw: '28', region: code, usePreset: true, preset: REGION[code].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' });
 const defRegion = DEFAULT_REGION;
 const DEFAULTS = { r: defRegion, p: '', f: 0, chip: 'sx126x', sens: -130, tx: 22, ham: false, ga: 2, gb: 2, ha: 2, hb: 10, ca: '', cb: '', la: 0, lb: 0, na: 0, nb: 0, d: 5, tl: null };
