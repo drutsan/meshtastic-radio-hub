@@ -316,5 +316,25 @@ t('the picture is named after the board it draws', () => {
   ok(/aria-label="Raspberry Pi Pico \/ Pico 2 \+ /.test(pictureSVG('pico', 'e22_900m30s', new Set())), 'Pico');
 });
 
+t('Raspberry Pi: the picture takes 5V from pin 2 and GND from pin 6, as the table and the header do', () => {
+  for (const m of BUILDS.pi_meshadv.modules) {
+    const L = pictureLayout('pi_meshadv', m, new Set());
+    eq([m, L.routes.find(r => r.w.kind === 'power').start.key, L.routes.find(r => r.w.kind === 'gnd').start.key], [m, 2, 6]);
+  }
+});
+t('on a numbered header every power and ground wire of the picture starts at a pin its label names', () => {
+  let n = 0;
+  for (const [id, b] of Object.entries(BUILDS)) for (const m of b.modules) for (const x of [new Set(), new Set(availableExtras(id))]) {
+    const art = ART_BOARDS[b.mcu], L = art && art.num && pictureLayout(id, m, x);
+    if (!L) continue;
+    for (const r of L.routes) if (r.w.kind === 'power' || r.w.kind === 'gnd') {
+      const named = (/pin ([\d or]+)$/.exec(T(r.w.from)) || [, ''])[1].split(' or ').map(Number);
+      ok(named.includes(art.num(r.start.p)), `${id} ${m} ${[...x]} ${r.w.sig}: the label says ${T(r.w.from)}, the picture uses pin ${art.num(r.start.p)}`);
+      n++;
+    }
+  }
+  ok(n > 40, 'checked ' + n);
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

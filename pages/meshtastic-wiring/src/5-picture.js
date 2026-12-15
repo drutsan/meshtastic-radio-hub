@@ -146,9 +146,12 @@ function boardPins(art) {
   (art.inner || []).forEach(([key, x, y, under], k) => out.push({ key, ci: -1, i: k, side: null, x, y, under: !!under }));
   return out;
 }
+// On a numbered header a supply label names its pins ('GND · pin 6'): the wire starts at one of those, so the picture,
+// the table and the header diagram show the same pin.
 function startPins(art, w) {
   const keys = w.kind === 'power' ? art.rails[w.src] : w.kind === 'gnd' ? art.rails.gnd : [art.key(w.pin)];
-  return keys ? boardPins(art).filter(p => keys.includes(p.key)) : [];
+  const named = (w.kind === 'power' || w.kind === 'gnd') && art.num && w.from && w.from.pins;
+  return keys ? boardPins(art).filter(p => keys.includes(p.key) && (!named || named.includes(art.num(p)))) : [];
 }
 function modArt(moduleId, rot) {
   const a = ART_MODULES[MOD_ART[moduleId]];
