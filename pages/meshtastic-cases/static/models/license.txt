@@ -5,6 +5,7 @@ Flat case for a YD-ESP32-S3 and EBYTE E22-400M30S node (version 2, 2026-12-14): 
 Flat case for a Raspberry Pi Zero 2 W and EBYTE E22-400M30S node (version 1, 2026-12-15): pizero2-e22-*
 Flat case for a Heltec Mesh Node T114 (version 1, 2026-12-15): t114-*
 Flat case for a Heltec WiFi LoRa 32 V3 (version 1, 2026-12-15): heltec-v3-*
+Flat case for a RAK19007 base board with a RAK4631 core (version 1, 2026-12-15): rak19007-*
 
 Copyright (c) 2026 Perunlight
 
