@@ -29,8 +29,8 @@ t('a path out to open sea draws once its cells are marked as sea', () => {
 t('a file dropped anywhere on the page is read, not opened by the browser', () => {
   let prevented = 0;
   const file = { name: 'photo.tif', arrayBuffer: () => Promise.resolve(Uint8Array.of(1, 2, 3, 4, 5, 6, 7, 8).buffer) };
-  fire('dragover', 'window', { preventDefault: () => prevented++ });
-  fire('drop', 'window', { preventDefault: () => prevented++, dataTransfer: { files: [file] } });
+  fire('dragover', 'window', { preventDefault: () => prevented++, dataTransfer: { types: ['Files'] } });
+  fire('drop', 'window', { preventDefault: () => prevented++, dataTransfer: { files: [file], types: ['Files'] } });
   settle();
   ok(prevented === 2, 'prevented ' + prevented);
   ok(/photo\.tif/.test(html('#tstatus')), html('#tstatus').slice(0, 200));
@@ -299,6 +299,14 @@ t('the scale of the drawing reads "N times" in Russian and Ukrainian, with the r
   RH.lang = 'en';
   eq2(ru, ['раз', 'раз', 'раз', 'раза', 'раз', 'раз', 'раз', 'раза']);
   eq2(uk, ['разів', 'разів', 'раз', 'рази', 'разів', 'разів', 'раз', 'рази']);
+});
+
+t('text or a map link dragged into a point field is not cancelled', () => {
+  let prevented = 0;
+  const dt = { files: [], types: ['text/plain', 'text/uri-list'] };
+  fire('dragover', 'window', { preventDefault: () => prevented++, target: RH.$('#a'), dataTransfer: dt });
+  fire('drop', 'window', { preventDefault: () => prevented++, target: RH.$('#a'), dataTransfer: dt });
+  eq2(prevented, 0);
 });
 
 print(fails ? fails + ' failed' : 'all passed');
