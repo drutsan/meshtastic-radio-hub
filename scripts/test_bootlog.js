@@ -598,5 +598,15 @@ t('one word for node and pin, as on the other pages', () => {
   ok(!word('[Пп]ін(?:а|у|и|ів|ом|ами|ах)?').test(APP), 'пін');
 });
 
+
+// Ukrainian spelling (2019): 'вебфлешер' is one word.
+t('the Ukrainian text writes вебфлешер as one word', () => {
+  const src = readFile('pages/meshtastic-boot-log-doctor/app.js');
+  const uk = [...src.matchAll(/L\((?:'[^']*'|`[^`]*`),\s*(?:'[^']*'|`[^`]*`),\s*('[^']*'|`[^`]*`)\)/g)].map(m => m[1]);
+  ok(uk.length > 50, 'found ' + uk.length + ' uk strings');
+  const bad = uk.filter(x => /веб-флешер/.test(x));
+  ok(!bad.length, bad.join(' | '));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
