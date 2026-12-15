@@ -34,7 +34,7 @@ const UI = {
   safe3: L('All signal pins are 3.3 V logic: never connect them to 5 V. Only a 1 W module\'s VCC takes the battery or 5 V.', 'Все сигнальные выводы — логика 3,3 В: никогда не подключайте их к 5 В. Только VCC модуля на 1 Вт берёт питание от аккумулятора или 5 В.', 'Усі сигнальні виводи — логіка 3,3 В: ніколи не під’єднуйте їх до 5 В. Лише VCC модуля на 1 Вт бере живлення від акумулятора або 5 В.'),
   lPlan: L('Pick the parts: node planner', 'Подобрать детали: конструктор узла', 'Підібрати деталі: конструктор вузла'),
   lAnt: L('Make an antenna: antenna calculator', 'Сделать антенну: калькулятор антенн', 'Зробити антену: калькулятор антен'),
-  lDoc: L('Radio not found? Boot log doctor', 'Радио не находится? Boot log doctor', 'Радіо не знайдено? Boot log doctor'),
+  lDoc: L('Radio not found? Boot log doctor', 'Радио не находится? Разбор лога загрузки', 'Радіо не знайдено? Розбір журналу завантаження'),
   lPi: L('meshtasticd on Linux (official docs)', 'meshtasticd на Linux (официальная документация)', 'meshtasticd на Linux (офіційна документація)'),
   kind: { power: L('Power', 'Питание', 'Живлення'), gnd: L('Ground', 'Земля', 'Земля'), spi: L('SPI', 'SPI', 'SPI'), ctl: L('Control', 'Управление', 'Керування'), bus: L('Extras', 'Доп. модули', 'Дод. модулі'), jumper: L('Link on the module', 'Перемычка на модуле', 'Перемичка на модулі'), opt: L('Optional', 'Не обязательно', 'Не обов’язково') },
   lead: { bad: L('Will not work as is', 'Так работать не будет', 'Так працювати не буде'), warn: L('Watch out', 'Внимание', 'Увага'), info: L('Good to know', 'Полезно знать', 'Корисно знати') },
@@ -48,6 +48,7 @@ const UI = {
   f_wires: L('To solder', 'Паять', 'Паяти'),
   wiresN: L((n, j) => `${n} wires${j ? ' + a link on the module' : ''}`, (n, j) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'провод' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'провода' : 'проводов'}${j ? ' + перемычка на модуле' : ''}`, (n, j) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'дріт' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'дроти' : 'дротів'}${j ? ' + перемичка на модулі' : ''}`),
   nBuilds: L(n => `${n} build${n > 1 ? 's' : ''}`, n => `сборок: ${n}`, n => `збірок: ${n}`),
+  support: { deprecated: L('deprecated', 'устарел', 'застарілий'), official: L('official', 'официальный', 'офіційний'), community: L('community', 'от сообщества', 'від спільноти') },
   hatNone: L('Plugs on, no wires', 'Надевается, без проводов', 'Встановлюється, без дротів'),
   lede: L((m, ok) => ok ? `How to wire the ${m} to this board. Every pin below is read from the firmware source.` : `The ${m} on this board needs attention: read the warnings below before you solder.`,
     (m, ok) => ok ? `Как подключить ${m} к этой плате. Каждый вывод ниже взят из исходников прошивки.` : `${m} на этой плате требует внимания: прочитайте предупреждения ниже до пайки.`,
@@ -75,9 +76,13 @@ const S = parseHash(location.hash);
 const groupOf = id => BUILDS[id].group;
 let fam = groupOf(S.b);
 
+// The family buttons are one radio group: only the checked one is a Tab stop, the arrow keys move the choice.
 function opts() {
-  $('#fam').innerHTML = GROUPS.map(([g, name]) => `<button type="button" class="opt" role="radio" data-v="${g}" aria-checked="${g === fam}"><b>${esc(T(name))}</b><small>${esc(T(UI.nBuilds)(Object.values(BUILDS).filter(b => b.group === g).length))}</small></button>`).join('');
-  $('#fam').setAttribute('role', 'radiogroup');
+  $('#fam').innerHTML = GROUPS.map(([g, name]) => `<button type="button" class="opt" role="radio" data-v="${g}" aria-checked="${g === fam}" tabindex="${g === fam ? 0 : -1}"><b>${esc(T(name))}</b><small>${esc(T(UI.nBuilds)(Object.values(BUILDS).filter(b => b.group === g).length))}</small></button>`).join('');
+  buildOpts();
+}
+// Everything under the family buttons; the buttons themselves stay, so the one in focus keeps it.
+function buildOpts() {
   $('#build').innerHTML = Object.entries(BUILDS).filter(([, b]) => b.group === fam).map(([id, b]) => `<option value="${id}"${id === S.b ? ' selected' : ''}>${esc(T(b.name))}</option>`).join('');
   $('#module').innerHTML = BUILDS[S.b].modules.map(id => { const m = MODULES[id]; return `<option value="${id}"${id === S.m ? ' selected' : ''}>${esc(m.name)} — ${esc(units(`${m.chip}, ${m.band}, ${m.dbm} dBm`))}</option>`; }).join('');
   const av = availableExtras(S.b);
@@ -116,7 +121,7 @@ function diagram(ws) {
     y += 6 + GAP;
   }
   const H = y - GAP + 6;
-  const board = `<rect class="box mcu" x="${BX}" y="${top}" width="${BW}" height="${H - top - 6}" rx="8"/><text class="h" x="${BX + 12}" y="${top + 20}">${esc(short(mcu.name))}</text>`;
+  const board = `<rect class="box mcu" x="${BX}" y="${top}" width="${BW}" height="${H - top - 6}" rx="8"/><text class="h" x="${BX + 12}" y="${top + 20}">${esc(short(T(mcu.name)))}</text>`;
   $('#diag').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T(b.name))} + ${esc(mod.name)}">${board}${body}</svg>`;
   const kinds = [...new Set(ws.map(w => w.kind))];
   $('#key').innerHTML = kinds.map(k => `<span><i class="k-${k}"></i>${esc(T(UI.kind[k]))}</span>`).join('') + (ws.some(w => w.optional) ? `<span><i class="k-opt"></i>${esc(T(UI.kind.opt))}</span>` : '');
@@ -126,7 +131,7 @@ function diagram(ws) {
 const PICO_FIXED = { 3: 'GND', 8: 'GND', 13: 'GND', 18: 'GND', 23: 'GND', 28: 'GND', 33: 'GND', 38: 'GND', 30: 'RUN', 35: 'ADC_VREF', 36: '3V3(OUT)', 37: '3V3_EN', 39: 'VSYS', 40: 'VBUS' };
 function header(ws, kind) {
   const used = new Map();
-  for (const w of ws) { const m = /pin (\d+)$/.exec(T(w.from) || ''); if (m && w.kind !== 'jumper') used.set(+m[1], [...(used.get(+m[1]) || []), w]); }
+  for (const w of ws) { const p = w.kind !== 'jumper' && w.from && w.from.pins && w.from.pins[0]; if (p) used.set(p, [...(used.get(p) || []), w]); }
   const name = p => {
     if (kind === 'rpi') { if (PI_POWER[p]) return PI_POWER[p]; const g = Object.keys(PI_HEADER).find(k => PI_HEADER[k] === p); return `GPIO ${g}`; }
     if (PICO_FIXED[p]) return PICO_FIXED[p]; const g = Object.keys(PICO_PHYS).find(k => PICO_PHYS[k] === p); return `GP${g}`;
@@ -182,7 +187,7 @@ function hats() {
   $('#hats').innerHTML = `<thead><tr>${th.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` + rows.map(([file, c]) => {
     const l = c.lora || {}, usb = (c.compatible || []).includes('usb') && !(c.compatible || []).includes('raspberry-pi');
     const pins = usb ? 'USB' : ['CS', 'IRQ', 'Busy', 'Reset'].filter(k => k in l).map(k => `${k} ${l[k]}`).join(' · ');
-    return `<tr><td>${esc(c.name)}${c.support ? ` <span class="badge dev">${esc(c.support)}</span>` : ''}</td><td>${esc((c.compatible || []).join(', '))}</td><td>${esc(l.Module || '—')}</td><td class="mono">${esc(pins)}</td><td class="mono">sudo cp /etc/meshtasticd/available.d/${esc(file)} /etc/meshtasticd/config.d/</td></tr>`;
+    return `<tr><td>${esc(c.name)}${c.support ? ` <span class="badge dev">${esc(T(UI.support[c.support] || c.support))}</span>` : ''}</td><td>${esc((c.compatible || []).join(', '))}</td><td>${esc(l.Module || '—')}</td><td class="mono">${esc(pins)}</td><td class="mono">sudo cp /etc/meshtasticd/available.d/${esc(file)} /etc/meshtasticd/config.d/</td></tr>`;
   }).join('') + '</tbody>';
 }
 
@@ -198,7 +203,7 @@ function picture() {
     dont: (Lo.a.dont || []).length > 0, opt: Lo.routes.some(r => r.w.optional), under: Lo.routes.some(r => r.start.p.under) };
   const sw = { solid: '<i class="pk-solid"></i>', dash: '<i class="pk-dash"></i>', bridge: '<i class="pk-bridge"></i>', link: '<i class="pk-link"></i>', cap: '<i class="pk-cap"></i>', dont: '', opt: '', under: '' };
   $('#picKey').innerHTML = Object.keys(K).filter(k => has[k]).map(k => `<span>${sw[k]}${esc(T(K[k]))}</span>`).join('');
-  $('#picNote').textContent = `${T(UI.picNote)} ${Lo.art.note ? T(Lo.art.note) + ' ' : ''}${Lo.extraIds.length ? T(UI.picExtras) + ' ' : ''}${T(UI.picPads)}${Lo.a.src}.`;
+  $('#picNote').textContent = `${T(UI.picNote)} ${Lo.art.note ? T(Lo.art.note) + ' ' : ''}${Lo.extraIds.length ? T(UI.picExtras) + ' ' : ''}${T(UI.picPads)}${T(Lo.a.src)}.`;
 }
 
 function render() {
@@ -209,7 +214,7 @@ function render() {
   $('#kicker').textContent = `${T(GROUPS.find(g => g[0] === b.group)[1])} · ${b.env || b.pi}`;
   $('#title').textContent = `${T(b.name).split(' + ')[0]} + ${mod.name}`;
   $('#lede').textContent = T(UI.lede)(mod.name, !cs.some(c => c.level === 'bad'));
-  const facts = [[UI.f_fw, T(firmwareLine(S.b, S.m))], [UI.f_radio, units(`${mod.chip} · ${mod.band} · ${mod.dbm} dBm`)], [UI.f_board, mcu.name],
+  const facts = [[UI.f_fw, T(firmwareLine(S.b, S.m))], [UI.f_radio, units(`${mod.chip} · ${mod.band} · ${mod.dbm} dBm`)], [UI.f_board, T(mcu.name)],
     [UI.f_wires, mod.sw === 'hat' ? T(UI.hatNone) : T(UI.wiresN)(solder.length, jumper)]];
   $('#facts').innerHTML = facts.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${esc(v)}</dd></div>`).join('');
   $('#checks').innerHTML = [...cs, ...(mcu.notes || []).map(n => ({ level: 'info', text: n }))].map(c =>
@@ -222,7 +227,7 @@ function render() {
   const th = T(UI.th);
   $('#tbl').innerHTML = `<thead><tr>${th.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` + ws.map((w, i) => {
     const to = w.kind === 'jumper' ? `${w.from} ↔ ${w.to} (${T(UI.onMod)})` : `${w.to}${w.pad ? ` · ${T(UI.pad)} ${w.pad}` : ''}`;
-    return `<tr class="${w.optional ? 'opt' : ''}"><td><input type="checkbox" id="w${i}" aria-label="${esc(w.sig)}"></td><td><i class="sw k-${w.kind}"></i><b>${esc(w.sig)}</b></td><td class="mono">${w.kind === 'jumper' ? '—' : esc(T(w.from))}</td><td class="mono">${esc(to)}</td><td>${esc(T(w.why))}</td></tr>`;
+    return `<tr${w.optional ? ' class="optw"' : ''}><td><input type="checkbox" id="w${i}" aria-label="${esc(w.sig)}"></td><td><i class="sw k-${w.kind}"></i><b>${esc(w.sig)}</b></td><td class="mono">${w.kind === 'jumper' ? '—' : esc(T(w.from))}</td><td class="mono">${esc(to)}</td><td>${esc(T(w.why))}</td></tr>`;
   }).join('') + '</tbody>';
   firmware();
   $('#hatsband').hidden = b.group !== 'rpi';
@@ -239,13 +244,22 @@ $('#fam').addEventListener('click', e => {
   fam = o.dataset.v;
   S.b = Object.keys(BUILDS).find(id => BUILDS[id].group === fam);
   S.m = BUILDS[S.b].modules[0]; S.x = new Set();
-  opts(); render();
+  $$('#fam .opt').forEach(b => { const on = b.dataset.v === fam; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+  buildOpts(); render();
+});
+$('#fam').addEventListener('keydown', e => {
+  if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) return;
+  const os = $$('#fam .opt'), i = os.indexOf(document.activeElement);
+  if (i < 0) return;
+  e.preventDefault();
+  const n = os[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : os.length - 1)) % os.length];
+  n.focus(); n.click();
 });
 $('#build').addEventListener('change', e => {
   S.b = e.target.value;
   if (!BUILDS[S.b].modules.includes(S.m)) S.m = BUILDS[S.b].modules[0];
   const av = availableExtras(S.b); S.x = new Set([...S.x].filter(x => av.includes(x)));
-  opts(); render();
+  buildOpts(); render();
 });
 $('#module').addEventListener('change', e => { S.m = e.target.value; render(); });
 $('#extras').addEventListener('change', () => { S.x = new Set($$('#extras input:checked:not(:disabled)').map(i => i.value)); render(); });

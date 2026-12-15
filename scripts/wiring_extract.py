@@ -129,8 +129,10 @@ def env_info(fw, env, cp=None):
     if variant is None:
         raise ValueError(f'{env}: no variant.h on the include path')
     level = option(cp, sec, 'board_level')
-    return {'display': option(cp, sec, 'custom_meshtastic_display_name'), 'level': level,
-            'flasher': level in FLASHER_LEVELS, 'variant': variant}
+    display = option(cp, sec, 'custom_meshtastic_display_name')
+    # The web flasher lists a board only when the build names it (custom_meshtastic_display_name and the rest of
+    # its device entry): a release build without one, such as pico2, is in the release files but not in the flasher.
+    return {'display': display, 'level': level, 'flasher': level in FLASHER_LEVELS and display is not None, 'variant': variant}
 
 
 # ---------- preprocessor ----------

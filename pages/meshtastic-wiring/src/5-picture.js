@@ -56,13 +56,13 @@ const ART_BOARDS = {
   rpi: {
     title: L('Raspberry Pi, header end', 'Raspberry Pi, край с разъёмом', 'Raspberry Pi, край із роз’ємом'), fill: '#2f6b40', w: 9.4, h: 22, y0: 1, key: n => PI_HEADER[n], sides: ['right'], jog: true, plug: true,
     cols: [{ side: 'r', x: 7.6, pins: Array.from({ length: 20 }, (_, i) => 2 * i + 1) }, { side: 'r', x: 8.6, pins: Array.from({ length: 20 }, (_, i) => 2 * i + 2) }],
-    text: () => '', num: p => p.key, short: k => `pin ${k}`,
+    text: () => '', num: p => p.key, short: k => `${T(PIN)} ${k}`,
     rails: { v5: [2, 4], v3: [1, 17], gnd: [6, 9, 14, 20, 25, 30, 34, 39] },
     deco: [['part', 1.6, 5.5, 3.8, 3.8, 'SoC'], ['part', 0.8, 18.8, 2.8, 3.6, 'USB'], ['part', 4.2, 18.8, 3.2, 3.6, 'Ethernet']],
   },
 };
 ART_BOARDS.lilka = {
-  title: L('Lilka v2, extension header (turned)', 'Лілка v2, разъём расширения (повёрнут)', 'Лілка v2, роз’єм розширення (повернутий)'), fill: '#1d1f24', w: 6.4, h: 13, y0: 1, key: n => n, sides: ['right'],
+  title: L('Lilka v2, extension header (turned)', 'Лилка v2, разъём расширения (повёрнут)', 'Лілка v2, роз’єм розширення (повернутий)'), fill: '#1d1f24', w: 6.4, h: 13, y0: 1, key: n => n, sides: ['right'],
   cols: [{ side: 'r', x: 5.8, pins: ['GND', '3V3', 44, 43, 48, 47, 21, 14, 13, 12, '3V3', 'GND'] }],
   text: { 44: 'RX', 43: 'TX' }, num: p => p.i + 1,
   rails: { v3: ['3V3'], gnd: ['GND'] },
@@ -91,7 +91,7 @@ const ART_MODULES = {
   e80: { w: 10.4, fill: '#2e7d32', ant: [['bl', 'IPEX 2.4G'], ['br', 'IPEX 900M']],
     left: [[1, 'GND'], [2, 'NC'], [3, 'MISO'], [4, 'MOSI'], [5, 'SCK'], [6, 'NSS'], [7, 'BUSY'], [8, 'GND'], null, null, [11, 'GND'], [12, 'ANT 2.4G'], [13, 'GND']],
     right: [[26, 'GND'], [25, 'VCC'], [24, 'DIO7'], [23, 'DIO8'], [22, 'DIO9'], [21, 'NRESET'], [20, 'NC'], [19, 'GND'], null, null, [16, 'GND'], [15, 'ANT 900M'], [14, 'GND']],
-    vcc: 25, gnd: 26, dont: [12, 15], src: 'Ebyte E80-xxxM2213S user manual v1.1, ch. 3' },
+    vcc: 25, gnd: 26, dont: [12, 15], src: L('Ebyte E80-xxxM2213S user manual v1.1, ch. 3', 'Ebyte E80-xxxM2213S user manual v1.1, гл. 3', 'Ebyte E80-xxxM2213S user manual v1.1, розд. 3') },
   ra62: { w: 9.4, fill: '#24427a', ant: [['tl', 'IPEX']],
     left: [[1, 'ANT'], [2, 'GND'], [3, '3.3V'], [4, 'RESET'], [5, 'TXEN'], [6, 'DIO1'], [7, 'DIO2'], [8, 'DIO3']],
     right: [[16, 'GND'], [15, 'NSS'], [14, 'MOSI'], [13, 'MISO'], [12, 'SCK'], [11, 'RXEN'], [10, 'BUSY'], [9, 'GND']],
@@ -99,19 +99,19 @@ const ART_MODULES = {
   wio: { w: 9.4, fill: '#24427a', ant: [['br', 'IPEX']],
     left: [[1, 'RF_SW'], [2, 'MISO'], [3, 'MOSI'], [4, 'CLK'], [5, 'RST'], [6, 'NSS'], [7, 'GND'], [8, 'VCC']],
     right: [[12, 'DIO1'], [11, 'BUSY'], [10, 'GND'], [9, 'ANT'], null, null, null, null],
-    vcc: 8, gnd: 7, dont: [9], src: 'Seeed Wio-SX1262 module datasheet v1.1, fig. 8–9 (turned a quarter turn, as on the Seeed wiki)' },
+    vcc: 8, gnd: 7, dont: [9], src: L('Seeed Wio-SX1262 module datasheet v1.1, fig. 8–9 (turned a quarter turn, as on the Seeed wiki)', 'Seeed Wio-SX1262 module datasheet v1.1, рис. 8–9 (повёрнут на четверть оборота, как в вики Seeed)', 'Seeed Wio-SX1262 module datasheet v1.1, рис. 8–9 (повернуто на чверть оберту, як у вікі Seeed)') },
   lora1262: { w: 9.4, fill: '#24427a', ant: [],
     left: [[9, 'ANT'], [10, 'GND'], [11, 'DIO3'], [12, 'NC'], [13, 'VCC'], [14, 'NC'], [15, 'DIO1'], [16, 'BUSY']],
     right: [[8, 'GND'], [7, 'NC'], [6, 'NRESET'], [5, 'NSS'], [4, 'SCK'], [3, 'MOSI'], [2, 'MISO'], [1, 'GND']],
-    vcc: 13, gnd: 10, dont: [], src: 'NiceRF LoRa126X specification rev 2.3, §8 (turned a quarter turn)' },
+    vcc: 13, gnd: 10, dont: [], src: L('NiceRF LoRa126X specification rev 2.3, §8 (turned a quarter turn)', 'NiceRF LoRa126X specification rev 2.3, §8 (повёрнут на четверть оборота)', 'NiceRF LoRa126X specification rev 2.3, §8 (повернуто на чверть оберту)') },
   core1262: { w: 9.4, fill: '#24427a', ant: [['tr', 'IPEX']],
     left: [[1, 'GND'], [2, 'GND'], [3, 'RXEN'], [4, 'TXEN'], [5, 'DIO2'], [6, 'DIO1'], [7, 'GND'], [8, '3V3']],
     right: [[16, 'ANT'], [15, 'GND'], [14, 'CS'], [13, 'CLK'], [12, 'MOSI'], [11, 'MISO'], [10, 'RESET'], [9, 'BUSY']],
-    vcc: 8, gnd: 7, dont: [], src: 'Waveshare Core1262 wiki pinout, seen from the top; pad numbers from the Meshtastic Pro Micro DIY pinout sheet' },
+    vcc: 8, gnd: 7, dont: [], src: L('Waveshare Core1262 wiki pinout, seen from the top; pad numbers from the Meshtastic Pro Micro DIY pinout sheet', 'Waveshare Core1262 wiki, распиновка, вид сверху; номера площадок — из схемы выводов Meshtastic Pro Micro DIY', 'Waveshare Core1262 wiki, розпіновка, вигляд згори; номери площадок — зі схеми виводів Meshtastic Pro Micro DIY') },
   ra02: { w: 9.4, fill: '#24427a', ant: [['tl', 'IPEX']],
     left: [[1, 'GND'], [2, 'GND'], [3, '3.3V'], [4, 'RESET'], [5, 'DIO0'], [6, 'DIO1'], [7, 'DIO2'], [8, 'DIO3']],
     right: [[16, 'GND'], [15, 'NSS'], [14, 'MOSI'], [13, 'MISO'], [12, 'SCK'], [11, 'DIO5'], [10, 'DIO4'], [9, 'GND']],
-    vcc: 3, gnd: 2, dont: [], src: 'Ai-Thinker Ra-02 specification v1.1 and its schematic library v1.4' },
+    vcc: 3, gnd: 2, dont: [], src: L('Ai-Thinker Ra-02 specification v1.1 and its schematic library v1.4', 'Ai-Thinker Ra-02 specification v1.1 и библиотека схем v1.4 к ней', 'Ai-Thinker Ra-02 specification v1.1 і бібліотека схем v1.4 до неї') },
   rfm95: { w: 9.4, fill: '#24427a', ant: [],
     left: [[1, 'GND'], [2, 'MISO'], [3, 'MOSI'], [4, 'SCK'], [5, 'NSS'], [6, 'RESET'], [7, 'DIO5'], [8, 'GND']],
     right: [[16, 'DIO2'], [15, 'DIO1'], [14, 'DIO0'], [13, '3.3V'], [12, 'DIO4'], [11, 'DIO3'], [10, 'GND'], [9, 'ANT']],
@@ -146,9 +146,12 @@ function boardPins(art) {
   (art.inner || []).forEach(([key, x, y, under], k) => out.push({ key, ci: -1, i: k, side: null, x, y, under: !!under }));
   return out;
 }
+// On a numbered header a supply label names its pins ('GND · pin 6'): the wire starts at one of those, so the picture,
+// the table and the header diagram show the same pin.
 function startPins(art, w) {
   const keys = w.kind === 'power' ? art.rails[w.src] : w.kind === 'gnd' ? art.rails.gnd : [art.key(w.pin)];
-  return keys ? boardPins(art).filter(p => keys.includes(p.key)) : [];
+  const named = (w.kind === 'power' || w.kind === 'gnd') && art.num && w.from && w.from.pins;
+  return keys ? boardPins(art).filter(p => keys.includes(p.key) && (!named || named.includes(art.num(p)))) : [];
 }
 function modArt(moduleId, rot) {
   const a = ART_MODULES[MOD_ART[moduleId]];
@@ -440,7 +443,7 @@ function pictureSVG(buildId, moduleId, extras = new Set()) {
     const p = padAt[n1], q = padAt[n2]; if (!p || !q) continue;
     const bx = p.x - p.inward * 15;
     grow(bx, p.y);
-    g += `<path d="M${p.x} ${p.y}C${bx} ${p.y} ${bx} ${q.y} ${q.x} ${q.y}" stroke="#fff" stroke-width="6"/><path d="M${p.x} ${p.y}C${bx} ${p.y} ${bx} ${q.y} ${q.x} ${q.y}" stroke="${WCOL.TXEN}" stroke-width="3.2"/>`;
+    g += `<path d="M${p.x} ${p.y}C${bx} ${p.y} ${bx} ${q.y} ${q.x} ${q.y}" fill="none" stroke="#fff" stroke-width="6"/><path d="M${p.x} ${p.y}C${bx} ${p.y} ${bx} ${q.y} ${q.x} ${q.y}" fill="none" stroke="${WCOL.TXEN}" stroke-width="3.2"/>`;
   }
   if (Lo.cap) {
     const p = padAt[Lo.cap[0]], q = padAt[Lo.cap[1]];
@@ -474,5 +477,5 @@ function pictureSVG(buildId, moduleId, extras = new Set()) {
     g += rect(cx - r.pw / 2, cy - 9, r.pw, 18, ` rx="9" fill="${col}" stroke="#fff" stroke-width="1.5"`) + tx(cx, cy + 4, r.text, ` class="pp" text-anchor="middle" fill="${lum(col) > 0.62 ? '#111' : '#fff'}"`);
   }
   const vb = [box[0] - 14, box[1] - 14, box[2] - box[0] + 28, box[3] - box[1] + 28].map(v => v.toFixed(0)).join(' ');
-  return `<svg viewBox="${vb}" role="img" aria-label="${esc(T(art.title))} + ${esc(mod.name)}">${base}<g fill="none">${wsvg}</g>${g}<g class="halo">${titles}</g></svg>`;
+  return `<svg viewBox="${vb}" role="img" aria-label="${esc(BUILDS[buildId].board || T(art.title))} + ${esc(mod.name)}">${base}<g fill="none">${wsvg}</g>${g}<g class="halo">${titles}</g></svg>`;
 }

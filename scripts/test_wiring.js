@@ -16,9 +16,9 @@ t('ESP32-S3 label of 5 is GPIO 5', () => eq(MCUS.esp32s3.label(5), 'GPIO 5'));
 t('XIAO nRF52840 label of 4 is D4', () => eq(MCUS.xiao_nrf.label(4), 'D4'));
 t('XIAO RP2040 label of GPIO 6 is D4', () => eq(MCUS.xiao_rp2040.label(6), 'D4'));
 t('XIAO RP2350 label of GPIO 5 is D3', () => eq(MCUS.xiao_rp2350.label(5), 'D3'));
-t('Pico label of GP3 names physical pin 5', () => eq(MCUS.pico.label(3), 'GP3 · pin 5'));
+t('Pico label of GP3 names physical pin 5', () => eq(T(MCUS.pico.label(3)), 'GP3 · pin 5'));
 t('Raspberry Pi BCM 21 is header pin 40', () => eq(PI_HEADER[21], 40));
-t('Raspberry Pi label of BCM 8', () => eq(MCUS.rpi.label(8), 'GPIO 8 · pin 24'));
+t('Raspberry Pi label of BCM 8', () => eq(T(MCUS.rpi.label(8)), 'GPIO 8 · pin 24'));
 t('every build firmware enables each listed module chip', () => {
   const flag = { SX1262: 'USE_SX1262', SX1268: 'USE_SX1268', LLCC68: 'USE_LLCC68', SX1276: 'USE_RF95', SX1278: 'USE_RF95', LR1121: 'USE_LR1121' };
   for (const [id, b] of Object.entries(BUILDS)) if (!b.pi) for (const m of b.modules) ok(PINS[b.env][flag[MODULES[m].chip]], id + ' ' + m);
@@ -29,7 +29,7 @@ if (typeof wires === 'function') {
   // ---- Task 3: wires and checks ----
   t('Pro Micro + E22-900M30S radio wires', () => {
     const ws = wires('promicro', 'e22_900m30s', new Set());
-    eq(['NSS', 'SCK', 'MOSI', 'MISO', 'NRST', 'BUSY', 'DIO1', 'RXEN'].map(s => find(ws, s).from), ['P1.13', 'P1.11', 'P1.15', 'P0.02', 'P0.09', 'P0.29', 'P0.10', 'P0.17']);
+    eq(['NSS', 'SCK', 'MOSI', 'MISO', 'NRST', 'BUSY', 'DIO1', 'RXEN'].map(s => T(find(ws, s).from)), ['P1.13', 'P1.11', 'P1.15', 'P0.02', 'P0.09', 'P0.29', 'P0.10', 'P0.17']);
   });
   t('Pro Micro + E22 links TXEN to DIO2 on the module', () => {
     const j = wires('promicro', 'e22_900m30s', new Set()).filter(w => w.kind === 'jumper');
@@ -67,7 +67,7 @@ if (typeof wires === 'function') {
   });
   t('WIZnet build wires E22P EN to GP3 and bridges T/R CTRL to DIO2', () => {
     const ws = wires('w5500_pico2', 'e22p_868m30s', new Set());
-    eq(find(ws, 'EN').from, 'GP3 · pin 5');
+    eq(T(find(ws, 'EN').from), 'GP3 · pin 5');
     eq(ws.filter(w => w.kind === 'jumper').map(w => [w.from, w.to]), [['T/R CTRL', 'DIO2']]);
   });
   t('XIAO M33S build already caps the chip power', () => {
@@ -97,7 +97,7 @@ if (typeof wires === 'function') {
   t('RFM95 on the Pro Micro uses DIO0 on P0.29', () => eq(find(wires('promicro', 'rfm95', new Set()), 'DIO0').from, 'P0.29'));
   t('Raspberry Pi + MeshAdv wiring', () => {
     const ws = wires('pi_meshadv', 'e22_900m30s', new Set());
-    eq(['NSS', 'DIO1', 'BUSY', 'NRST', 'TXEN', 'RXEN', 'SCK'].map(s => find(ws, s).from),
+    eq(['NSS', 'DIO1', 'BUSY', 'NRST', 'TXEN', 'RXEN', 'SCK'].map(s => T(find(ws, s).from)),
        ['GPIO 21 · pin 40', 'GPIO 16 · pin 36', 'GPIO 20 · pin 38', 'GPIO 18 · pin 12', 'GPIO 13 · pin 33', 'GPIO 12 · pin 32', 'GPIO 11 · pin 23']);
   });
 }
@@ -128,7 +128,7 @@ if (typeof parseHash === 'function') {
 
 t('Lilka has no 5 V on its header: a 1 W module takes 3V3 with a warning', () => {
   const vcc = find(wires('lilka', 'e22_400m30s', new Set()), 'VCC');
-  eq([vcc.src, vcc.from], ['v3', '3V3 · pin 2 or 11']);
+  eq([vcc.src, T(vcc.from)], ['v3', '3V3 · pin 2 or 11']);
   ok(checks('lilka', 'e22_400m30s').some(c => c.level === 'warn' && /no 5 V/.test(c.text.en)), 'warning');
 });
 t('M33S on a build without the 8 dBm cap: a "will not work" check and a build flag', () => {
@@ -210,6 +210,131 @@ t('Raspberry Pi: meshtasticd restarts after the config edit, not before', () => 
     for (const [id, m, x] of combos) { const s = pictureSVG(id, m, x); ok(s === null || /^<svg /.test(s), id + ' ' + m); }
   });
 }
+
+// ---- review fixes ----
+t('Core1262-HF switches the other way round: RXEN links to DIO2, the board RXEN signal goes to its TXEN pad', () => {
+  for (const id of ['promicro', 'ebyte_s3', 'lilka']) {
+    const ws = wires(id, 'core1262', new Set());
+    eq([id, ws.filter(w => w.kind === 'jumper').map(w => [w.from, w.to])], [id, [['RXEN', 'DIO2']]]);
+    eq([id, find(ws, 'RXEN').to], [id, 'TXEN']);
+    ok(!ws.some(w => w.kind !== 'jumper' && w.to === 'RXEN'), id + ': nothing wired to the RXEN pad');
+    const L = pictureLayout(id, 'core1262', new Set());
+    eq([id, L.jumpers, L.routes.find(r => r.w.sig === 'RXEN').end.num], [id, [[3, 5]], 4]);
+  }
+  ok(/TXEN/.test(T(find(wires('promicro', 'core1262', new Set()), 'RXEN').why)), 'the why says it goes to TXEN');
+  eq(wires('promicro', 'e22_900m30s', new Set()).filter(w => w.kind === 'jumper').map(w => [w.from, w.to]), [['TXEN', 'DIO2']]);
+});
+const allText = cs => cs.map(c => c.text.en + ' ' + c.text.ru + ' ' + c.text.uk).join(' ');
+t('T-Energy build: needs 16 MB flash and octal PSRAM, other DevKits go to the EBYTE build', () => {
+  const cs = checks('tenergy', 'e22_900m30s'), txt = allText(cs);
+  ok(!/\bany ESP32-S3 DevKit|любая ESP32-S3|будь-яка ESP32-S3/.test(txt), txt);
+  const n = cs.find(c => /16 MB/.test(c.text.en));
+  ok(n && n.level !== 'info' && /PSRAM/.test(n.text.en) && /N16R8/.test(n.text.en) && /EBYTE/.test(n.text.en), 'note: ' + txt);
+  ok(/16 МБ/.test(n.text.ru) && /16 МБ/.test(n.text.uk), 'ru/uk units');
+});
+t('E220 (LLCC68): warns that LongFast and the other SF limits fail, and drops the gone VeryLongSlow', () => {
+  for (const id of ['promicro', 'diy_v1', 'diy_v1_1']) {
+    const cs = checks(id, 'e220_900m22s'), c = cs.find(c => /LLCC68/.test(c.text.en));
+    ok(c && c.level === 'warn', id + ': ' + JSON.stringify(c));
+    for (const p of ['LongFast', 'LongModerate', 'LongSlow', 'LiteSlow', 'SF9', 'SF10', 'SF11', 'Critical Error #3', 'MediumSlow', 'LongTurbo'])
+      ok(c.text.en.includes(p) && c.text.ru.includes(p) && c.text.uk.includes(p), id + ' ' + p);
+    ok(!/VeryLongSlow/.test(allText(cs)), 'VeryLongSlow');
+  }
+});
+t('OLED is not offered on builds whose firmware has HAS_SCREEN 0', () => {
+  ok(!availableExtras('ebyte_s3').includes('oled'), 'ebyte_s3');
+  ok(!availableExtras('tenergy').includes('oled'), 'tenergy');
+  ok(availableExtras('promicro').includes('oled') && availableExtras('diy_v1').includes('oled'), 'others keep it');
+  eq([...parseHash('#b=ebyte_s3&m=e22_900m30s&x=oled,gps').x], ['gps']);
+});
+t('ESP32-S3: GPIO 38 (the RGB LED of DevKitC-1 v1.1) gets a warning on the EBYTE build', () => {
+  const cs = checks('ebyte_s3', 'e22_900m30s'), c = cs.find(c => /GPIO 38/.test(c.text.en));
+  ok(c && c.level === 'warn' && /v1\.1/.test(c.text.en) && /RGB/.test(c.text.en), allText(cs));
+  ok(checks('tenergy', 'e22_900m30s').some(c => /GPIO 48/.test(c.text.en)), 'GPIO 48 warning stays');
+});
+
+t('builds the web flasher does not list get the PlatformIO line, not a web-flasher line', () => {
+  for (const [id, m] of [['pico2', 'ws_pico_hat'], ['pico2w', 'ws_pico_hat'], ['xiao_rp2040', 'wio_sx1262'], ['xiao_rp2350', 'wio_sx1262']])
+    ok(/^Build with PlatformIO: pio run -e /.test(T(firmwareLine(id, m))), id + ': ' + T(firmwareLine(id, m)));
+  for (const id of ['promicro', 'pico', 'picow', 'diy_v1']) ok(/^Web flasher: /.test(T(firmwareLine(id, BUILDS[id].modules[0]))), id);
+  for (const e of Object.values(ENVS)) ok(!e.flasher || e.display, JSON.stringify(e));
+});
+
+t('the TXEN–DIO2 link in the picture is a stroked curve, not a filled shape', () => {
+  for (const [id, m] of [['promicro', 'e22_900m30s'], ['lilka', 'e22_400m30s'], ['promicro', 'core1262']]) {
+    const curves = [...pictureSVG(id, m, new Set()).matchAll(/<path d="M[^"]*C[^"]*"[^>]*>/g)].map(x => x[0]);
+    eq([id, m, curves.length], [id, m, 2]);
+    for (const c of curves) ok(/ fill="none"/.test(c), c);
+  }
+});
+
+// Every {en, ru, uk} text reachable from v.
+function texts(v, out = [], seen = new Set()) {
+  if (!v || typeof v !== 'object' || seen.has(v)) return out;
+  seen.add(v);
+  if (typeof v.en === 'string' && typeof v.ru === 'string') out.push(v);
+  for (const k of Object.keys(v)) texts(v[k], out, seen);
+  return out;
+}
+const fakeCtx = (m, P = {}) => ({ mod: MODULES[m], P, lab: n => `GPIO ${n}` });
+t('pin labels on headers say pin and or in Russian and Ukrainian', () => {
+  eq([MCUS.rpi.label(21).en, MCUS.rpi.label(21).ru, MCUS.rpi.label(21).uk], ['GPIO 21 · pin 40', 'GPIO 21 · вывод 40', 'GPIO 21 · вивід 40']);
+  eq([MCUS.pico.label(3).ru, MCUS.pico.label(3).uk], ['GP3 · вывод 5', 'GP3 · вивід 5']);
+  eq([MCUS.lilka.pwr.v3.ru, MCUS.lilka.pwr.gnd.uk], ['3V3 · вывод 2 или 11', 'GND · вивід 1 або 12']);
+  for (const [id, b] of Object.entries(BUILDS)) for (const m of b.modules) for (const w of wires(id, m, new Set(availableExtras(id)))) {
+    const f = w.from;
+    if (typeof f === 'string') ok(!/\bpin\b|\bor\b/.test(f), `${id} ${m} ${w.sig}: ${f}`);
+    else if (f) ok(!/\bpin\b|\bor\b/.test(f.ru + f.uk) && f.uk, `${id} ${m} ${w.sig}: ${JSON.stringify(f)}`);
+  }
+});
+t('board names and pad sources are translated', () => {
+  eq([T(MCUS.rpi.name), MCUS.rpi.name.ru, MCUS.rpi.name.uk], ['Raspberry Pi (40-pin header)', 'Raspberry Pi (разъём на 40 выводов)', 'Raspberry Pi (роз’єм на 40 виводів)']);
+  ok(/клон nice!nano/.test(MCUS.promicro.name.ru) && /клон nice!nano/.test(MCUS.promicro.name.uk), JSON.stringify(MCUS.promicro.name));
+  eq([MCUS.lilka.name.ru, MCUS.lilka.name.uk], ['Лилка (ESP32-S3)', 'Лілка (ESP32-S3)']);
+  for (const k of ['wio', 'lora1262', 'core1262']) {
+    const src = ART_MODULES[k].src;
+    ok(src.en && !/turned|seen from|pad numbers/.test(src.ru + src.uk), k + ': ' + JSON.stringify(src));
+  }
+});
+t('Russian text has no Ukrainian letters and one word for the RF switch', () => {
+  const all = texts([MODULES, BUILDS, MCUS, ART_BOARDS, ART_MODULES, ART_EXTRAS, EXTRAS, SIG_WHY, GROUPS]);
+  for (const [id, b] of Object.entries(BUILDS)) for (const m of b.modules) texts([checks(id, m, new Set(availableExtras(id))), wires(id, m, new Set(availableExtras(id)))], all);
+  for (const m of Object.keys(MODULES)) texts(switchPlan(fakeCtx(m)).issues, all);
+  ok(all.length > 100, 'found ' + all.length);
+  for (const x of all) ok(!/[іїєґІЇЄҐ]/.test(x.ru) && !/радиопереключ/.test(x.ru), x.ru);
+});
+t('the copied list names the board once, keeps the board notes, and the E22P text reads well in Russian', () => {
+  eq(wireText('promicro', 'core1262', new Set()).split('\n')[0], 'Meshtastic · Pro Micro nRF52840 + Waveshare Core1262-HF');
+  eq(wireText('pi_meshadv', 'e22_900m30s', new Set()).split('\n')[0], 'Meshtastic · Raspberry Pi + Ebyte E22-900M30S');
+  ok(/\[i\] Enable SPI first/.test(wireText('pi_meshadv', 'e22_900m30s', new Set())), 'Pi: board note');
+  ok(/\[i\] The VCC pin is switched by P0\.13/.test(wireText('promicro', 'e22_900m30s', new Set())), 'Pro Micro: board note');
+  const en = switchPlan(fakeCtx('e22p_868m30s')).issues.find(i => /E22P/.test(i.text.en));
+  ok(en && /^Модулю E22P нужен EN/.test(en.text.ru), JSON.stringify(en));
+});
+t('the picture is named after the board it draws', () => {
+  ok(/aria-label="WIZnet W5500-EVB-Pico2 \+ Ebyte E22P-868M30S"/.test(pictureSVG('w5500_pico2', 'e22p_868m30s', new Set())), 'WIZnet');
+  ok(/aria-label="Raspberry Pi Pico \/ Pico 2 \+ /.test(pictureSVG('pico', 'e22_900m30s', new Set())), 'Pico');
+});
+
+t('Raspberry Pi: the picture takes 5V from pin 2 and GND from pin 6, as the table and the header do', () => {
+  for (const m of BUILDS.pi_meshadv.modules) {
+    const L = pictureLayout('pi_meshadv', m, new Set());
+    eq([m, L.routes.find(r => r.w.kind === 'power').start.key, L.routes.find(r => r.w.kind === 'gnd').start.key], [m, 2, 6]);
+  }
+});
+t('on a numbered header every power and ground wire of the picture starts at a pin its label names', () => {
+  let n = 0;
+  for (const [id, b] of Object.entries(BUILDS)) for (const m of b.modules) for (const x of [new Set(), new Set(availableExtras(id))]) {
+    const art = ART_BOARDS[b.mcu], L = art && art.num && pictureLayout(id, m, x);
+    if (!L) continue;
+    for (const r of L.routes) if (r.w.kind === 'power' || r.w.kind === 'gnd') {
+      const named = (/pin ([\d or]+)$/.exec(T(r.w.from)) || [, ''])[1].split(' or ').map(Number);
+      ok(named.includes(art.num(r.start.p)), `${id} ${m} ${[...x]} ${r.w.sig}: the label says ${T(r.w.from)}, the picture uses pin ${art.num(r.start.p)}`);
+      n++;
+    }
+  }
+  ok(n > 40, 'checked ' + n);
+});
 
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

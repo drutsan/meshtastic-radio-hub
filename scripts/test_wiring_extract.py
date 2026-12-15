@@ -76,6 +76,16 @@ class EnvInfo(unittest.TestCase):
     def test_extra_build_is_not_in_web_flasher(self):
         self.assertFalse(wx.env_info(FW, 't-energy-s3_e22')['flasher'])
 
+    def test_release_build_without_a_display_name_is_not_in_web_flasher(self):
+        # The web flasher lists boards by their display name; these release builds have none (api.meshtastic.org
+        # deviceHardware has no pico2, pico2w, seeed_xiao_rp2040 or seeed_xiao_rp2350).
+        for env in ('pico2', 'pico2w', 'seeed_xiao_rp2040', 'seeed_xiao_rp2350'):
+            info = wx.env_info(FW, env)
+            self.assertIsNone(info['display'], env)
+            self.assertFalse(info['flasher'], env)
+        for env in ('pico', 'picow', 'meshtastic-diy-v1'):
+            self.assertTrue(wx.env_info(FW, env)['flasher'], env)
+
 
 class PiConfigs(unittest.TestCase):
     def test_meshadv_pins(self):

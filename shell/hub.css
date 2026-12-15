@@ -561,7 +561,7 @@ td .thin { color: var(--warn); font-weight: 650; }
 .pic-note { margin: .75rem 0 0; font-size: .8125rem; }
 #tbl td:first-child { width: 3rem; }
 #tbl input { width: 1.15rem; height: 1.15rem; accent-color: var(--p); }
-#tbl tr.opt td { color: var(--ink-2); }
+#tbl tr.optw td { color: var(--ink-2); }
 #tbl tr:has(input:checked) td { background: var(--ok-bg); }
 #fw pre { margin: .5rem 0 .75rem; padding: .6rem .75rem; overflow-x: auto; background: var(--ground); border-left: 3px solid var(--line-strong); border-radius: 0 var(--r-btn) var(--r-btn) 0; font: .8125rem/1.55 var(--mono); white-space: pre; }
 #fw p { margin: .5rem 0 0; }
@@ -575,5 +575,9 @@ td .thin { color: var(--warn); font-weight: 650; }
   .tool.even { display: block; }
   .wd svg { min-width: 0; }
   #tbl tr:has(input:checked) td { background: none; }
+  #tbl td.mono { white-space: normal; overflow-wrap: anywhere; }
+  /* The legend samples and colour dots are CSS backgrounds: keep them when the browser drops backgrounds. */
+  .key i, .sw { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+@media (max-width: 40rem) { #tbl td.mono { white-space: normal; overflow-wrap: anywhere; } }
 #tbl td:nth-child(2) { white-space: nowrap; }
