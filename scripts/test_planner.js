@@ -154,6 +154,8 @@ const FLASHER = ['Seeed Card Tracker T1000-E', 'LILYGO T-Echo', 'RAK WisMesh Poc
   'RAK WisMesh Repeater', 'Seeed SenseCAP Solar Node', 'Station G2', 'Station G3', 'Heltec V3', 'Heltec V4', 'Heltec V4 R8', 'Heltec Wireless Tracker V1.1',
   'Heltec Wireless Tracker V2', 'Heltec Mesh Node T114', 'LILYGO T-Beam Supreme', 'LILYGO T-LoRa T3-S3', 'RAK WisBlock 4631', 'Seeed Xiao NRF52840 Kit',
   'Seeed Wio Tracker L1', 'NRF52 Pro-micro DIY'];
+// Other targets in the same list that the board notes name (deviceHardware, 15 Dec 2026).
+const FLASHER_MORE = ['Heltec MeshPocket V2', 'LILYGO T-Echo Plus'];
 t('every flasher name is the one the web flasher shows', () => {
   for (const b of BOARDS) if (!b.pio) for (const n of [].concat(b.flash)) ok(FLASHER.includes(n), `${b.id}: ${n}`);
 });
@@ -265,6 +267,38 @@ t('Heltec V4 at 433 MHz is the 22 dBm low-power version: shown and scored as suc
   }
   plan('EU_868', 'base', 'kit'); S.pick = 'heltecv4'; render();
   ok(/28 dBm/.test(html('#facts')) && /SX1262 \+ PA/.test(html('#facts')) && /High output power/.test(html('#why')), html('#facts'));
+});
+t('RAK4631: the screen offered works with the web flasher\'s RAK WisBlock 4631 build; the RAK14000 e-ink is flagged as needing another build', () => {
+  plan('UA_433', 'solar', 'kit', ['screen']); S.pick = 'rak4631'; render(); eq(text('#verdict'), 'RAK WisBlock RAK4631 + RAK19007');
+  const item = html('#parts').split('<li>').find(li => /<b>Screen<\/b>/.test(li)) || '';
+  ok(/RAK1921/.test(item) && !/or RAK14000/.test(item), item);
+  ok(!/RAK14000/.test(item) || (/rak4631_eink/.test(item) && /web flasher/.test(item)), item);
+});
+t('ESP32-S3 + E22: its EBYTE_ESP32-S3 build has no screen, so it does not pass "Screen" and gets the 123456 PIN', () => {
+  for (const u of ['home', 'base']) for (const r of ['EU_433', 'EU_868']) {
+    plan(r, u, 'diy', ['screen']);
+    ok(ranked.find(j => j.b.id === 'ebytes3').out.some(o => o[0] === 'screen'), `${r} ${u}: ${text('#verdict')}`);
+    ok(!/I2C OLED on SDA 8/.test(html('#parts')), html('#parts'));
+  }
+  const pair = steps(BOARDS.find(b => b.id === 'ebytes3'), REGIONS[0]).find(([h]) => h.en === 'Pair the app')[1].en;
+  ok(/123456/.test(pair) && !/screen fitted/.test(pair), pair);
+});
+t('T3-S3: the antenna socket is SMA, so no U.FL pigtail', () => {
+  plan('UA_433', 'home', 'kit'); S.pick = 't3s3'; render(); eq(text('#verdict'), 'LILYGO T3-S3');
+  ok(/Connector: SMA/.test(html('#parts')) && !/U\.FL \(IPEX\) to SMA bulkhead pigtail/.test(html('#parts')), html('#parts'));
+});
+t('DIY E22 builds: the module has an IPEX (U.FL) socket, not SMA, so the outdoor parts list adds the pigtail', () => {
+  for (const [u, id] of [['base', 'ebytes3'], ['solar', 'promicro'], ['home', 'ebytes3']]) {
+    plan('UA_433', u, 'diy'); S.pick = id; render(); eq(text('#verdict'), BOARDS.find(b => b.id === id).name);
+    ok(!/SMA antenna connector/.test(html('#why')), `${u}: ${html('#why')}`);
+    ok(/U\.FL \(IPEX\) to SMA bulkhead pigtail/.test(html('#parts')), `${u}: ${html('#parts')}`);
+  }
+});
+t('MeshPocket and T-Echo name the build their newer versions need', () => {
+  const cav = id => BOARDS.find(b => b.id === id).cav.map(c => c.en).join(' ');
+  ok(/"Heltec MeshPocket V2"/.test(cav('meshpocket')), cav('meshpocket'));
+  ok(/"LILYGO T-Echo Plus"/.test(cav('techo')), cav('techo'));
+  for (const n of ['Heltec MeshPocket V2', 'LILYGO T-Echo Plus']) ok(FLASHER_MORE.includes(n), n);
 });
 
 print(fails ? fails + ' failed' : 'all passed');
