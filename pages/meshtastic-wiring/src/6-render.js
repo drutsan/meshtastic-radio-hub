@@ -75,9 +75,13 @@ const S = parseHash(location.hash);
 const groupOf = id => BUILDS[id].group;
 let fam = groupOf(S.b);
 
+// The family buttons are one radio group: only the checked one is a Tab stop, the arrow keys move the choice.
 function opts() {
-  $('#fam').innerHTML = GROUPS.map(([g, name]) => `<button type="button" class="opt" role="radio" data-v="${g}" aria-checked="${g === fam}"><b>${esc(T(name))}</b><small>${esc(T(UI.nBuilds)(Object.values(BUILDS).filter(b => b.group === g).length))}</small></button>`).join('');
-  $('#fam').setAttribute('role', 'radiogroup');
+  $('#fam').innerHTML = GROUPS.map(([g, name]) => `<button type="button" class="opt" role="radio" data-v="${g}" aria-checked="${g === fam}" tabindex="${g === fam ? 0 : -1}"><b>${esc(T(name))}</b><small>${esc(T(UI.nBuilds)(Object.values(BUILDS).filter(b => b.group === g).length))}</small></button>`).join('');
+  buildOpts();
+}
+// Everything under the family buttons; the buttons themselves stay, so the one in focus keeps it.
+function buildOpts() {
   $('#build').innerHTML = Object.entries(BUILDS).filter(([, b]) => b.group === fam).map(([id, b]) => `<option value="${id}"${id === S.b ? ' selected' : ''}>${esc(T(b.name))}</option>`).join('');
   $('#module').innerHTML = BUILDS[S.b].modules.map(id => { const m = MODULES[id]; return `<option value="${id}"${id === S.m ? ' selected' : ''}>${esc(m.name)} — ${esc(units(`${m.chip}, ${m.band}, ${m.dbm} dBm`))}</option>`; }).join('');
   const av = availableExtras(S.b);
@@ -239,13 +243,22 @@ $('#fam').addEventListener('click', e => {
   fam = o.dataset.v;
   S.b = Object.keys(BUILDS).find(id => BUILDS[id].group === fam);
   S.m = BUILDS[S.b].modules[0]; S.x = new Set();
-  opts(); render();
+  $$('#fam .opt').forEach(b => { const on = b.dataset.v === fam; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+  buildOpts(); render();
+});
+$('#fam').addEventListener('keydown', e => {
+  if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) return;
+  const os = $$('#fam .opt'), i = os.indexOf(document.activeElement);
+  if (i < 0) return;
+  e.preventDefault();
+  const n = os[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : os.length - 1)) % os.length];
+  n.focus(); n.click();
 });
 $('#build').addEventListener('change', e => {
   S.b = e.target.value;
   if (!BUILDS[S.b].modules.includes(S.m)) S.m = BUILDS[S.b].modules[0];
   const av = availableExtras(S.b); S.x = new Set([...S.x].filter(x => av.includes(x)));
-  opts(); render();
+  buildOpts(); render();
 });
 $('#module').addEventListener('change', e => { S.m = e.target.value; render(); });
 $('#extras').addEventListener('change', () => { S.x = new Set($$('#extras input:checked:not(:disabled)').map(i => i.value)); render(); });

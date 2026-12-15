@@ -38,5 +38,33 @@ t('legend samples and colour dots print with background graphics off', () => {
     ok(media('print').some(b => rules(b, sel).some(d => /(^|[\s;])print-color-adjust:\s*exact/.test(d) && /-webkit-print-color-adjust:\s*exact/.test(d))), sel);
 });
 
+const famOf = v => FAM.find(b => b.dataset.v === v);
+const key = k => fire('keydown', '#fam', { key: k, target: document.activeElement, preventDefault() {} });
+t('choosing a board family keeps focus on the chosen family button', () => {
+  go('#b=promicro&m=e22_900m30s');
+  famOf('esp32').focus(); famOf('esp32').click();
+  ok(FAM.includes(document.activeElement), 'focus fell out of the family buttons');
+  eq(document.activeElement.dataset.v, 'esp32');
+  eq(FAM.map(b => b.getAttribute('aria-checked')), ['false', 'false', 'true', 'false', 'false']);
+  ok(/^#b=diy_v1&/.test(location.hash), location.hash);
+  ok(/value="diy_v1_1"/.test(html('#build')) && !/value="promicro"/.test(html('#build')), 'the build list follows the family');
+});
+t('the family buttons are one radio group: one Tab stop, arrow keys move and select, named by its legend', () => {
+  go('#b=promicro&m=e22_900m30s');
+  eq(FAM.map(b => b.tabIndex), [0, -1, -1, -1, -1]);
+  FAM[0].focus(); key('ArrowRight');
+  eq([document.activeElement.dataset.v, FAM.map(b => b.getAttribute('aria-checked')), FAM.map(b => b.tabIndex)],
+    ['esp32s3', ['false', 'true', 'false', 'false', 'false'], [-1, 0, -1, -1, -1]]);
+  ok(/^#b=ebyte_s3&/.test(location.hash), location.hash);
+  key('ArrowLeft'); key('ArrowLeft');
+  eq(document.activeElement.dataset.v, 'rpi');
+  key('ArrowDown');
+  eq(document.activeElement.dataset.v, 'nrf52');
+  const body = readFile('pages/meshtastic-wiring/body.html'), fam = /<div[^>]*id="fam"[^>]*>/.exec(body)[0];
+  ok(/role="radiogroup"/.test(fam), fam);
+  const by = /aria-labelledby="([^"]+)"/.exec(fam);
+  ok(by && new RegExp(`<legend>.*id="${by[1]}"`).test(body), 'the group is named by its legend: ' + fam);
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
