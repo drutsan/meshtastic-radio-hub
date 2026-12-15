@@ -14,6 +14,9 @@ var document = { documentElement: {}, querySelector: s => RH.$(s), querySelector
 let langHook = null;
 RH.onLang = f => { langHook = f; };
 RH.$('#q').value = ''; // the code search box starts empty
+// RH.fmt as in shell/hub.js: the decimal comma in ru and uk.
+const LOCALE = { en: 'en-US', uk: 'uk-UA', ru: 'ru-RU' };
+RH.fmt = (n, d = 0) => (typeof n === 'number' && isFinite(n)) ? n.toLocaleString(LOCALE[RH.lang], { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
 // #samples as a small DOM: setting innerHTML replaces its buttons with new ones, insertAdjacentHTML adds to them.
 const SAMPLE_BOX = (() => {
   let kids = [];
@@ -560,6 +563,39 @@ t('meshtasticd -707 advice points to config.yaml', () => {
   ok(/config\.yaml/.test(todo) && /DIO3_TCXO_VOLTAGE/.test(todo) && !/variant\.h|TCXO_OPTIONAL/.test(todo), todo);
   const spi = find(D(log(I('S:B:37,2.7.26.54e0d8d,native-tft,meshtastic/firmware'), I('SX126x init result -2'), W('No sx1262 radio'))).F, /Nothing on the SPI bus/);
   ok(/config\.yaml/.test(spi.todo[0].en), spi.todo[0].en);
+});
+
+// ---- 20. texts ----
+t('"pio device monitor" is given with the baud rate', () => {
+  const f = find(D('INFO  | ??:??:?? 0 Not using WIFI').F, /No radio start-up lines/);
+  for (const l of ['en', 'ru', 'uk']) ok(f.todo.some(x => x[l].includes('pio device monitor -b 115200')), l);
+});
+t('Ukrainian and Russian numbers have a decimal comma', () => {
+  for (const l of ['uk', 'ru']) {
+    setLang(l); loadSample('brown');
+    const facts = String(RH.$('#facts').innerHTML), fs = String(RH.$('#findings').innerHTML);
+    ok(facts.includes('869,525 МГц') && !/869\.525/.test(facts), facts);
+    ok(fs.includes('869,525') && fs.includes('250 кГц') && !/869\.525/.test(fs), fs);
+    const f = find(D(log('INFO  | ??:??:?? 0 Radio freq=869.525, config.lora.frequency_offset=0.000', I('SX126x init result -12'), W('No SX1268 radio'))).F, /outside this chip/);
+    ok(f.means[l].includes('869,525') && f.means.en.includes('869.525'), f.means[l]);
+  }
+  setLang('en'); loadSample('brown');
+  ok(String(RH.$('#facts').innerHTML).includes('869.525 MHz'));
+  ok(/Frequency: 869\.525 MHz/.test(report()), report());
+});
+const APP = readFile('pages/meshtastic-boot-log-doctor/app.js');
+t('Russian text says "Известно, что" and "пунктах о радио"', () => {
+  ok(!/Так точно/.test(APP) && !/находках/.test(APP), 'old phrases');
+  setLang('ru'); renderRef();
+  ok(String(RH.$('#ce').innerHTML).includes('Причину ищите в пунктах о радио выше'), String(RH.$('#ce').innerHTML));
+  ok(find(D(SX1268_28).F, /SX1268 was started/).means.ru.includes('Известно, что так ломаются модули EBYTE E22-400M30S'));
+  setLang('en'); renderRef();
+});
+t('one word for node and pin, as on the other pages', () => {
+  const word = re => new RegExp('(?:^|[^а-яёіїєґА-ЯЁІЇЄҐ])(?:' + re + ')(?=[^а-яёіїєґА-ЯЁІЇЄҐ]|$)');
+  ok(!word('[Нн]од[аыуеи]?').test(APP), 'нода');
+  ok(!word('[Пп]ин(?:а|у|ы|ов|ом|ами|ах)?').test(APP), 'пин');
+  ok(!word('[Пп]ін(?:а|у|и|ів|ом|ами|ах)?').test(APP), 'пін');
 });
 
 print(fails ? fails + ' failed' : 'all passed');

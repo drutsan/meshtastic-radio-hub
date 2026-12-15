@@ -9,10 +9,13 @@ const PR = 'https://github.com/meshtastic/firmware/pull/12658';
 let lang = RH.lang;
 const T = x => x == null ? '' : typeof x === 'string' ? x : (x[lang] ?? x.en);
 const EN = x => x == null ? '' : typeof x === 'string' ? x : x.en;
+// A number for the reader, with as many decimals as it has (up to 3) and the decimal comma in ru and uk (RH.fmt). The English
+// text, which also goes into the copied report, keeps the plain number.
+const fnum = n => RH.fmt(+n, Math.min(3, (String(+(+n).toFixed(3)).split('.')[1] || '').length));
 
 const UI = {
-  tag: {en: 'For Meshtastic nodes · unofficial', ru: 'Для нод Meshtastic · неофициально', uk: 'Для вузлів Meshtastic · неофіційно'},
-  sub: {en: "Paste a Meshtastic node's serial boot log. The page explains why the LoRa radio did or did not start. It runs entirely in your browser; nothing is uploaded.", ru: 'Вставьте лог загрузки ноды Meshtastic из последовательного порта. Страница объяснит, почему LoRa-радио запустилось или нет. Всё работает в вашем браузере, лог никуда не отправляется.', uk: 'Вставте журнал завантаження вузла Meshtastic із послідовного порту. Сторінка пояснить, чому LoRa-радіо запустилося чи ні. Усе працює у вашому браузері, журнал нікуди не надсилається.'},
+  tag: {en: 'For Meshtastic nodes · unofficial', ru: 'Для узлов Meshtastic · неофициально', uk: 'Для вузлів Meshtastic · неофіційно'},
+  sub: {en: "Paste a Meshtastic node's serial boot log. The page explains why the LoRa radio did or did not start. It runs entirely in your browser; nothing is uploaded.", ru: 'Вставьте лог загрузки узла Meshtastic из последовательного порта. Страница объяснит, почему LoRa-радио запустилось или нет. Всё работает в вашем браузере, лог никуда не отправляется.', uk: 'Вставте журнал завантаження вузла Meshtastic із послідовного порту. Сторінка пояснить, чому LoRa-радіо запустилося чи ні. Усе працює у вашому браузері, журнал нікуди не надсилається.'},
   logLabel: {en: 'Serial log', ru: 'Лог из порта', uk: 'Журнал із порту'},
   open: {en: 'Open file', ru: 'Открыть файл', uk: 'Відкрити файл'},
   clear: {en: 'Clear', ru: 'Очистить', uk: 'Очистити'},
@@ -48,7 +51,7 @@ const UI = {
   nOk: {en: n => n + ' OK', ru: n => n + ' в порядке', uk: n => n + ' у нормі'},
   f_fw: {en: 'Firmware', ru: 'Прошивка', uk: 'Прошивка'}, f_env: {en: 'Build env', ru: 'Сборка (env)', uk: 'Збірка (env)'}, f_region: {en: 'Region', ru: 'Регион', uk: 'Регіон'},
   f_freq: {en: 'Frequency', ru: 'Частота', uk: 'Частота'}, f_chan: {en: 'Channel · preset', ru: 'Канал · пресет', uk: 'Канал · пресет'}, f_power: {en: 'Tx power', ru: 'Мощность', uk: 'Потужність'},
-  f_radio: {en: 'Radio', ru: 'Радио', uk: 'Радіо'}, f_spi: {en: 'LoRa SPI pins', ru: 'Пины SPI радио', uk: 'Піни SPI радіо'}, f_reset: {en: 'Reset reason', ru: 'Причина сброса', uk: 'Причина скидання'}
+  f_radio: {en: 'Radio', ru: 'Радио', uk: 'Радіо'}, f_spi: {en: 'LoRa SPI pins', ru: 'Выводы SPI радиомодуля', uk: 'Виводи SPI радіомодуля'}, f_reset: {en: 'Reset reason', ru: 'Причина сброса', uk: 'Причина скидання'}
 };
 function plural(n, one, few, many) { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? few : many; }
 
@@ -80,7 +83,7 @@ const RL = {
   // RadioLib 7.6.0 SX126x::setTCXO (src/modules/SX126x/SX126x_config.cpp) takes these eight values and nothing in between.
   '-703': ['INVALID_TCXO_VOLTAGE', {en: 'The TCXO voltage is not one the chip supports: RadioLib accepts only 1.6, 1.7, 1.8, 2.2, 2.4, 2.7, 3.0 or 3.3 V.', ru: 'Такое напряжение TCXO чип не поддерживает: RadioLib принимает только 1,6; 1,7; 1,8; 2,2; 2,4; 2,7; 3,0 или 3,3 В.', uk: 'Такої напруги TCXO чип не підтримує: RadioLib приймає лише 1,6; 1,7; 1,8; 2,2; 2,4; 2,7; 3,0 або 3,3 В.'}],
   '-704': ['INVALID_MODULATION_PARAMETERS', {en: 'Modulation parameters do not fit together.', ru: 'Параметры модуляции несовместимы.', uk: 'Параметри модуляції несумісні.'}],
-  '-705': ['SPI_CMD_TIMEOUT', {en: 'The chip kept BUSY high too long: BUSY pin wrong, chip held in reset, or its oscillator did not start.', ru: 'Чип слишком долго держал BUSY: неверный пин BUSY, чип в сбросе или не запустился генератор.', uk: 'Чип надто довго тримав BUSY: неправильний пін BUSY, чип у стані скидання або не запустився генератор.'}],
+  '-705': ['SPI_CMD_TIMEOUT', {en: 'The chip kept BUSY high too long: BUSY pin wrong, chip held in reset, or its oscillator did not start.', ru: 'Чип слишком долго держал BUSY: неверный вывод BUSY, чип в сбросе или не запустился генератор.', uk: 'Чип надто довго тримав BUSY: неправильний вивід BUSY, чип у стані скидання або не запустився генератор.'}],
   '-706': ['SPI_CMD_INVALID', {en: 'The chip received a garbled command: SPI wiring, swapped MISO and MOSI, long wires.', ru: 'Чип получил искажённую команду: проводка SPI, перепутаны MISO и MOSI, длинные провода.', uk: 'Чип отримав спотворену команду: підключення SPI, переплутані MISO і MOSI, довгі дроти.'}],
   // RadioLib 7.5.0+ SX126x::modSetup() retries config() on the XTAL when it fails with SPI_CMD_FAILED and XOSC_START_ERR;
   // the firmware uses 7.5.0 from v2.7.18 (platformio.ini), 7.6.0 in v2.7.26.
@@ -90,9 +93,9 @@ const RL = {
 };
 
 const CE = {
-  1: ['TX_WATCHDOG', {en: 'A transmit did not complete in time. Check the DIO1 (IRQ) pin and the radio supply.', ru: 'Передача не завершилась вовремя. Проверьте пин DIO1 (IRQ) и питание радио.', uk: 'Передача не завершилася вчасно. Перевірте пін DIO1 (IRQ) і живлення радіо.'}],
+  1: ['TX_WATCHDOG', {en: 'A transmit did not complete in time. Check the DIO1 (IRQ) pin and the radio supply.', ru: 'Передача не завершилась вовремя. Проверьте вывод DIO1 (IRQ) и питание радио.', uk: 'Передача не завершилася вчасно. Перевірте вивід DIO1 (IRQ) і живлення радіо.'}],
   2: ['SLEEP_ENTER_WAIT', {en: 'A software problem when entering sleep.', ru: 'Программная проблема при уходе в сон.', uk: 'Програмна проблема під час переходу в сон.'}],
-  3: ['NO_RADIO', {en: 'No LoRa radio could be found. The radio findings above say why.', ru: 'LoRa-радио не найдено. Причину ищите в находках про радио.', uk: 'LoRa-радіо не знайдено. Причину шукайте у висновках щодо радіо.'}],
+  3: ['NO_RADIO', {en: 'No LoRa radio could be found. The radio findings above say why.', ru: 'LoRa-радио не найдено. Причину ищите в пунктах о радио выше.', uk: 'LoRa-радіо не знайдено. Причину шукайте у висновках щодо радіо.'}],
   4: ['UNSPECIFIED', {en: 'Not normally used.', ru: 'Обычно не используется.', uk: 'Зазвичай не використовується.'}],
   5: ['UBLOX_UNIT_FAILED', {en: 'Configuring a u-blox GPS failed.', ru: 'Не удалось настроить GPS u-blox.', uk: 'Не вдалося налаштувати GPS u-blox.'}],
   6: ['NO_AXP192', {en: 'The power-management chip this board should have is missing or broken. Often a wrong build env.', ru: 'Нет или не отвечает микросхема питания, которая должна быть на этой плате. Часто это неверная сборка (env).', uk: 'Немає мікросхеми живлення, яка має бути на цій платі, або вона не відповідає. Часто це неправильна збірка (env).'}],
@@ -346,7 +349,7 @@ function diagnose(P) {
       F.push({sev: 'fault', big: num(-707),
         title: L('The SX1268 was started without its TCXO', 'SX1268 запущен без своего TCXO', 'SX1268 запущено без свого TCXO'),
         means: L('Your chip identifies itself as SX1268, so the SX1262 probe returns −2 and the firmware falls back to its SX1268 path. Since firmware 2.5.21 that path does not apply the DIO3 TCXO voltage. The chip then waits for a crystal it does not have and returns −707. EBYTE E22-400M30S modules are known to hit this; chips that still identify as SX1261 hide it.' + n.en,
-                 'Чип называет себя SX1268, поэтому проба SX1262 даёт −2, и прошивка переходит к ветке SX1268. Начиная с версии 2.5.21 эта ветка не подаёт напряжение TCXO через DIO3. Чип ждёт кварц, которого на модуле нет, и возвращает −707. Так точно ломаются модули EBYTE E22-400M30S; чипы, которые представляются как SX1261, проблему скрывают.' + n.ru,
+                 'Чип называет себя SX1268, поэтому проба SX1262 даёт −2, и прошивка переходит к ветке SX1268. Начиная с версии 2.5.21 эта ветка не подаёт напряжение TCXO через DIO3. Чип ждёт кварц, которого на модуле нет, и возвращает −707. Известно, что так ломаются модули EBYTE E22-400M30S; чипы, которые представляются как SX1261, проблему скрывают.' + n.ru,
                  'Чип називає себе SX1268, тому спроба SX1262 дає −2, і прошивка переходить до гілки SX1268. Починаючи з версії 2.5.21 ця гілка не подає напругу TCXO через DIO3. Чип чекає на кварц, якого на модулі немає, і повертає −707. Відомо, що так ламаються модулі EBYTE E22-400M30S; чипи, які представляються як SX1261, проблему приховують.' + n.uk),
         todo: [L('Build the firmware yourself with the TCXO_OPTIONAL flag: PLATFORMIO_BUILD_FLAGS="-D TCXO_OPTIONAL" pio run -e <your env> -t upload. The firmware then starts the SX1268 with its TCXO (src/mesh/RadioInterface.cpp). The wiring page gives the full command for each build.',
                  'Соберите прошивку сами с флагом TCXO_OPTIONAL: PLATFORMIO_BUILD_FLAGS="-D TCXO_OPTIONAL" pio run -e <ваша сборка> -t upload. Тогда прошивка запускает SX1268 с его TCXO (src/mesh/RadioInterface.cpp). Полная команда для каждой сборки есть на странице распайки.',
@@ -393,14 +396,14 @@ function diagnose(P) {
       todo: [P.native
         ? L('meshtasticd takes the radio module and its pins from the Lora: section of its config file (/etc/meshtasticd/config.yaml or a file in config.d): check Module:, CS, IRQ, Busy and Reset against your radio board.', 'meshtasticd берёт радиомодуль и его выводы из раздела Lora: своего файла настроек (/etc/meshtasticd/config.yaml или файла в config.d): сверьте Module:, CS, IRQ, Busy и Reset со своей радиоплатой.', 'meshtasticd бере радіомодуль і його виводи з розділу Lora: свого файлу налаштувань (/etc/meshtasticd/config.yaml або файлу в config.d): звірте Module:, CS, IRQ, Busy і Reset зі своєю радіоплатою.')
         : L('Check that the build env matches your board: the pin map comes from it.', 'Проверьте, что сборка (env) соответствует плате: распиновка берётся из неё.', 'Перевірте, що збірка (env) відповідає платі: розпіновка береться з неї.'),
-             L('Compare the pins the firmware used' + (P.fx.spi ? ' (' + P.fx.spi + ')' : '') + ' with your wiring, plus RESET and BUSY.', 'Сравните пины, которые использовала прошивка' + (P.fx.spi ? ' (' + P.fx.spi + ')' : '') + ', со своей проводкой, а также RESET и BUSY.', 'Порівняйте піни, які використала прошивка' + (P.fx.spi ? ' (' + P.fx.spi + ')' : '') + ', зі своїм підключенням, а також RESET і BUSY.'),
+             L('Compare the pins the firmware used' + (P.fx.spi ? ' (' + P.fx.spi + ')' : '') + ' with your wiring, plus RESET and BUSY.', 'Сравните выводы, которые использовала прошивка' + (P.fx.spi ? ' (' + P.fx.spi + ')' : '') + ', со своей проводкой, а также RESET и BUSY.', 'Порівняйте виводи, які використала прошивка' + (P.fx.spi ? ' (' + P.fx.spi + ')' : '') + ', зі своїм підключенням, а також RESET і BUSY.'),
              L('Swapped MISO and MOSI is a common DIY mistake.', 'Перепутанные MISO и MOSI — частая ошибка в самоделках.', 'Переплутані MISO і MOSI — часта помилка в саморобках.'),
              L('Check that the module gets 3.3 V and shares ground with the board; shorten long jumper wires.', 'Проверьте, что на модуль приходит 3,3 В и земля общая с платой; укоротите длинные провода.', 'Перевірте, що на модуль надходить 3,3 В і земля спільна з платою; вкоротіть довгі дроти.')],
       ev: [...(P.fx.spiLine != null ? [P.fx.spiLine] : []), ...tried.flatMap(a => a.lines)]});
   }
 
   const tips = {
-    '-705': [L('The radio held BUSY too long', 'Радио слишком долго держало BUSY', 'Радіо надто довго тримало BUSY'), [L('Check the BUSY pin in your variant against the wiring.', 'Сверьте пин BUSY в variant.h с проводкой.', 'Звірте пін BUSY у variant.h із підключенням.'), L('Check the RESET pin: a chip held in reset never answers.', 'Проверьте пин RESET: чип, удерживаемый в сбросе, не отвечает.', 'Перевірте пін RESET: чип, який утримується в стані скидання, не відповідає.'), L('An oscillator that does not start gives this too: check the TCXO setting as for −707.', 'То же бывает, если не запускается генератор: проверьте настройку TCXO, как для −707.', 'Те саме буває, якщо не запускається генератор: перевірте налаштування TCXO, як для −707.')]],
+    '-705': [L('The radio held BUSY too long', 'Радио слишком долго держало BUSY', 'Радіо надто довго тримало BUSY'), [L('Check the BUSY pin in your variant against the wiring.', 'Сверьте вывод BUSY в variant.h с проводкой.', 'Звірте вивід BUSY у variant.h із підключенням.'), L('Check the RESET pin: a chip held in reset never answers.', 'Проверьте вывод RESET: чип, удерживаемый в сбросе, не отвечает.', 'Перевірте вивід RESET: чип, який утримується в стані скидання, не відповідає.'), L('An oscillator that does not start gives this too: check the TCXO setting as for −707.', 'То же бывает, если не запускается генератор: проверьте настройку TCXO, как для −707.', 'Те саме буває, якщо не запускається генератор: перевірте налаштування TCXO, як для −707.')]],
     '-706': [L('The radio did not understand the SPI commands', 'Радио не поняло команды по SPI', 'Радіо не зрозуміло команд через SPI'), [L('Check SCK, MISO and MOSI; keep wires short.', 'Проверьте SCK, MISO и MOSI; провода должны быть короткими.', 'Перевірте SCK, MISO і MOSI; дроти мають бути короткими.'), L('Make sure no other device on the same bus drives MISO.', 'Убедитесь, что никакое другое устройство на шине не тянет MISO.', 'Переконайтеся, що жоден інший пристрій на шині не тягне MISO.'), L('Check that the grounds are joined.', 'Проверьте, что земли соединены.', 'Перевірте, що землі з’єднано.')]],
     '-703': [L('The TCXO voltage in the build is not valid', 'Напряжение TCXO в сборке недопустимо', 'Напруга TCXO у збірці неприпустима'), [P.native
       ? L('Set DIO3_TCXO_VOLTAGE under Lora: in the meshtasticd config file to one of the values the chip supports: 1.6, 1.7, 1.8, 2.2, 2.4, 2.7, 3.0 or 3.3 V (usually 1.8 V).', 'Задайте DIO3_TCXO_VOLTAGE в разделе Lora: файла настроек meshtasticd одним из значений, которые поддерживает чип: 1,6; 1,7; 1,8; 2,2; 2,4; 2,7; 3,0 или 3,3 В (обычно 1,8 В).', 'Задайте DIO3_TCXO_VOLTAGE у розділі Lora: файлу налаштувань meshtasticd одним зі значень, які підтримує чип: 1,6; 1,7; 1,8; 2,2; 2,4; 2,7; 3,0 або 3,3 В (зазвичай 1,8 В).')
@@ -415,7 +418,7 @@ function diagnose(P) {
     const r = RL[String(a.code)], tip = tips[String(a.code)];
     F.push({sev: 'fault', big: num(a.code),
       title: tip ? tip[0] : L(`Radio start-up returned ${a.code} (${r ? r[0] : 'unknown code'})`, `Запуск радио вернул ${a.code} (${r ? r[0] : 'неизвестный код'})`, `Запуск радіо повернув ${a.code} (${r ? r[0] : 'невідомий код'})`),
-      means: r ? L(`${r[0]}: ${r[1].en}` + (a.code === -12 && P.fx.freq ? ` The firmware asked for ${P.fx.freq} MHz.` : ''), `${r[0]}: ${r[1].ru}` + (a.code === -12 && P.fx.freq ? ` Прошивка запросила ${P.fx.freq} МГц.` : ''), `${r[0]}: ${r[1].uk}` + (a.code === -12 && P.fx.freq ? ` Прошивка задала частоту ${P.fx.freq} МГц.` : '')) : L('This code is not in the reference below.', 'Этого кода нет в справочнике ниже.', 'Цього коду немає в довіднику нижче.'),
+      means: r ? L(`${r[0]}: ${r[1].en}` + (a.code === -12 && P.fx.freq ? ` The firmware asked for ${P.fx.freq} MHz.` : ''), `${r[0]}: ${r[1].ru}` + (a.code === -12 && P.fx.freq ? ` Прошивка запросила ${fnum(P.fx.freq)} МГц.` : ''), `${r[0]}: ${r[1].uk}` + (a.code === -12 && P.fx.freq ? ` Прошивка задала частоту ${fnum(P.fx.freq)} МГц.` : '')) : L('This code is not in the reference below.', 'Этого кода нет в справочнике ниже.', 'Цього коду немає в довіднику нижче.'),
       todo: tip ? tip[1] : [L('Search the code in the RadioLib documentation or post the log with your board details.', 'Поищите код в документации RadioLib или выложите лог с описанием платы.', 'Пошукайте код у документації RadioLib або викладіть журнал з описом плати.')],
       ev: a.lines});
   });
@@ -463,7 +466,7 @@ function diagnose(P) {
   if (brown.length) F.push({sev: 'fault', big: 'Vcc',
     title: L('The board reset on low supply voltage', 'Плата сбрасывается из-за просадки питания', 'Плата перезавантажується через просідання живлення'),
     means: L('A brownout reset means the supply dipped below the CPU minimum. 30 dBm modules such as E22-xxxM30S draw several hundred mA while transmitting.', 'Сброс по brownout значит, что напряжение просело ниже минимума процессора. Модули на 30 дБм вроде E22-xxxM30S потребляют при передаче сотни миллиампер.', 'Скидання через brownout означає, що напруга просіла нижче мінімуму процесора. Модулі на 30 дБм, як-от E22-xxxM30S, під час передачі споживають сотні міліампер.'),
-    todo: [L('Power the node from a solid 5 V source or a charged battery, not a weak USB port or a long thin cable.', 'Питайте ноду от надёжного источника 5 В или заряженного аккумулятора, а не от слабого USB-порта или длинного тонкого кабеля.', 'Подавайте живлення на вузол від надійного джерела 5 В або зарядженого акумулятора, а не від слабкого USB-порту чи довгого тонкого кабелю.'),
+    todo: [L('Power the node from a solid 5 V source or a charged battery, not a weak USB port or a long thin cable.', 'Питайте узел от надёжного источника 5 В или заряженного аккумулятора, а не от слабого USB-порта или длинного тонкого кабеля.', 'Подавайте живлення на вузол від надійного джерела 5 В або зарядженого акумулятора, а не від слабкого USB-порту чи довгого тонкого кабелю.'),
            L('Add a low-ESR capacitor (100–470 µF) close to the radio module’s supply pins.', 'Поставьте конденсатор с низким ESR (100–470 мкФ) у выводов питания радиомодуля.', 'Поставте конденсатор із низьким ESR (100–470 мкФ) біля виводів живлення радіомодуля.'),
            L('To confirm, lower the Tx power: if the resets stop, it is the supply.', 'Для проверки снизьте мощность передачи: если сбросы прекратятся, дело в питании.', 'Для перевірки знизьте потужність передачі: якщо скидання припиняться, причина в живленні.')],
     ev: brown.map(b => b.i)});
@@ -477,14 +480,14 @@ function diagnose(P) {
   const bootEv = [...st.flatMap(b => b.lines), ...P.reboot];
   const why = whys ? {en: ' Reset reasons seen: ' + whys + '.', ru: ' Причины сброса: ' + whys + '.', uk: ' Причини скидання: ' + whys + '.'} : {en: '', ru: '', uk: ''};
   if (nBoots > 2 || nBoots === 2 && (brown.length || wdt || panic)) F.push({sev: brown.length ? 'check' : 'fault', big: '×' + nBoots,
-    title: L(`The node started ${nBoots} times in this capture`, `В этом логе нода стартовала ${nBoots} ${plural(nBoots, 'раз', 'раза', 'раз')}`, `У цьому журналі вузол запускався ${nBoots} ${plural(nBoots, 'раз', 'рази', 'разів')}`),
+    title: L(`The node started ${nBoots} times in this capture`, `В этом логе узел стартовал ${nBoots} ${plural(nBoots, 'раз', 'раза', 'раз')}`, `У цьому журналі вузол запускався ${nBoots} ${plural(nBoots, 'раз', 'рази', 'разів')}`),
     means: nBoots > 2
-      ? L('It keeps rebooting.' + why.en, 'Нода перезагружается по кругу.' + why.ru, 'Вузол перезавантажується знову й знову.' + why.uk)
-      : L('It restarted on its own, not from the reset button or a settings change.' + why.en, 'Нода перезапустилась сама, а не от кнопки сброса или смены настроек.' + why.ru, 'Вузол перезапустився сам, а не від кнопки скидання чи зміни налаштувань.' + why.uk),
-    todo: [L('brownout points to power; a watchdog reason to a hang, often a radio pin the firmware waits on forever; panic to a crash.', 'brownout указывает на питание; watchdog — на зависание, часто из-за пина радио, которого прошивка ждёт вечно; panic — на падение прошивки.', 'brownout вказує на живлення; watchdog — на зависання, часто через пін радіо, на який прошивка чекає вічно; panic — на збій прошивки.')],
+      ? L('It keeps rebooting.' + why.en, 'Узел перезагружается по кругу.' + why.ru, 'Вузол перезавантажується знову й знову.' + why.uk)
+      : L('It restarted on its own, not from the reset button or a settings change.' + why.en, 'Узел перезапустился сам, а не от кнопки сброса или смены настроек.' + why.ru, 'Вузол перезапустився сам, а не від кнопки скидання чи зміни налаштувань.' + why.uk),
+    todo: [L('brownout points to power; a watchdog reason to a hang, often a radio pin the firmware waits on forever; panic to a crash.', 'brownout указывает на питание; watchdog — на зависание, часто из-за вывода радио, которого прошивка ждёт вечно; panic — на падение прошивки.', 'brownout вказує на живлення; watchdog — на зависання, часто через вивід радіо, на який прошивка чекає вічно; panic — на збій прошивки.')],
     ev: bootEv});
   else if (nBoots === 2) F.push({sev: 'ok', big: '×2',
-    title: L('The node started twice in this capture', 'В этом логе нода стартовала дважды', 'У цьому журналі вузол запускався двічі'),
+    title: L('The node started twice in this capture', 'В этом логе узел стартовал дважды', 'У цьому журналі вузол запускався двічі'),
     means: L('One restart is normal: the reset button, a reboot after saving settings, or the power-on after flashing.' + why.en, 'Один перезапуск — это нормально: кнопка сброса, перезагрузка после сохранения настроек или включение после прошивки.' + why.ru, 'Один перезапуск — це нормально: кнопка скидання, перезавантаження після збереження налаштувань або ввімкнення після прошивання.' + why.uk),
     ev: bootEv});
 
@@ -501,7 +504,7 @@ function diagnose(P) {
 
   if (P.unset.length || P.fx.region === 'UNSET') F.push({sev: 'check', big: 'UNSET',
     title: L('The LoRa region is not set', 'Регион LoRa не задан', 'Регіон LoRa не задано'),
-    means: L('With the region UNSET the node neither transmits nor receives, even though the radio itself works.', 'Пока регион UNSET, нода не передаёт и не принимает, хотя само радио исправно.', 'Поки регіон UNSET, вузол не передає й не приймає, хоча саме радіо справне.'),
+    means: L('With the region UNSET the node neither transmits nor receives, even though the radio itself works.', 'Пока регион UNSET, узел не передаёт и не принимает, хотя само радио исправно.', 'Поки регіон UNSET, вузол не передає й не приймає, хоча саме радіо справне.'),
     todo: [L('Set it in the app: Settings → LoRa → Region.', 'Задайте его в приложении: Настройки → LoRa → Регион.', 'Задайте його в застосунку: Налаштування → LoRa → Регіон.'), regionAdvice],
     ev: [...(P.fx.regionLine != null ? [P.fx.regionLine] : []), ...P.unset]});
 
@@ -552,18 +555,18 @@ function diagnose(P) {
       ev: P.crit.filter(x => x.code === c.code && !ce7.includes(x.i)).map(x => x.i)});
   });
 
-  if (ok) F.push({sev: 'ok', big: ok.freq ? String(+ok.freq.toFixed(3)) : 'OK',
+  if (ok) F.push({sev: 'ok', big: ok.freq ? fnum(ok.freq) : 'OK',
     title: L(`The ${ok.name} radio started`, `Радио ${ok.name} запустилось`, `Радіо ${ok.name} запустилося`),
     means: L([ok.osc && ('oscillator: ' + ok.osc), ok.freq && (ok.freq + ' MHz'), ok.bw && ('bandwidth ' + ok.bw + ' kHz'), ok.pwr != null && (ok.pwr + ' dBm')].filter(Boolean).join(' · ') || 'Init success.',
-             [ok.osc && ('генератор: ' + ok.osc), ok.freq && (ok.freq + ' МГц'), ok.bw && ('полоса ' + ok.bw + ' кГц'), ok.pwr != null && (ok.pwr + ' дБм')].filter(Boolean).join(' · ') || 'Инициализация прошла успешно.',
-             [ok.osc && ('генератор: ' + ok.osc), ok.freq && (ok.freq + ' МГц'), ok.bw && ('смуга ' + ok.bw + ' кГц'), ok.pwr != null && (ok.pwr + ' дБм')].filter(Boolean).join(' · ') || 'Ініціалізація пройшла успішно.'),
+             [ok.osc && ('генератор: ' + ok.osc), ok.freq && (fnum(ok.freq) + ' МГц'), ok.bw && ('полоса ' + fnum(ok.bw) + ' кГц'), ok.pwr != null && (ok.pwr + ' дБм')].filter(Boolean).join(' · ') || 'Инициализация прошла успешно.',
+             [ok.osc && ('генератор: ' + ok.osc), ok.freq && (fnum(ok.freq) + ' МГц'), ok.bw && ('смуга ' + fnum(ok.bw) + ' кГц'), ok.pwr != null && (ok.pwr + ' дБм')].filter(Boolean).join(' · ') || 'Ініціалізація пройшла успішно.'),
     ev: ok.lines});
 
   if (!at.length) F.push({sev: 'check', big: '?',
     title: L('No radio start-up lines in this log', 'В логе нет строк запуска радио', 'У журналі немає рядків запуску радіо'),
     means: L('There is no “init result” or “init success” line, so the capture probably started too late.', 'Нет строк «init result» или «init success» — скорее всего, запись начата слишком поздно.', 'Немає рядків «init result» чи «init success» — найімовірніше, запис почато надто пізно.'),
     todo: [L('Open a serial monitor at 115200 baud first, then press the board’s reset button, and copy everything from the first line.', 'Сначала откройте монитор порта на 115200 бод, затем нажмите кнопку сброса на плате и скопируйте всё с первой строки.', 'Спершу відкрийте монітор порту на 115200 бод, потім натисніть кнопку скидання на платі й скопіюйте все з першого рядка.'),
-           L('Some apps filter device logs; a plain serial monitor (for example pio device monitor) shows everything.', 'Некоторые приложения фильтруют логи; обычный монитор порта (например, pio device monitor) показывает всё.', 'Деякі застосунки фільтрують журнали; звичайний монітор порту (наприклад, pio device monitor) показує все.')], ev: []});
+           L('Some apps filter device logs; a plain serial monitor (for example pio device monitor -b 115200) shows everything.', 'Некоторые приложения фильтруют логи; обычный монитор порта (например, pio device monitor -b 115200) показывает всё.', 'Деякі застосунки фільтрують журнали; звичайний монітор порту (наприклад, pio device monitor -b 115200) показує все.')], ev: []});
 
   const rank = {fault: 0, check: 1, ok: 2};
   return F.map((f, i) => ({...f, i})).sort((a, b) => rank[a.sev] - rank[b.sev] || a.i - b.i);
@@ -593,7 +596,7 @@ function render() {
 
   const fx = P.fx, facts = [
     ['f_fw', fx.fw], ['f_env', fx.env], ['f_radio', fx.radio], ['f_region', fx.region],
-    ['f_freq', fx.freq && fx.freq + T(L(' MHz', ' МГц', ' МГц'))], ['f_chan', fx.chan && [...new Set([fx.chan, fx.preset].filter(Boolean))].join(' · ')],
+    ['f_freq', fx.freq && fnum(fx.freq) + T(L(' MHz', ' МГц', ' МГц'))], ['f_chan', fx.chan && [...new Set([fx.chan, fx.preset].filter(Boolean))].join(' · ')],
     ['f_power', fx.power != null && fx.power + T(L(' dBm', ' дБм', ' дБм'))], ['f_spi', fx.spi], ['f_reset', fx.reset]
   ].filter(f => f[1] != null && f[1] !== false && f[1] !== '');
   $('#facts').hidden = empty || !facts.length;
