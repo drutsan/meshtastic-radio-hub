@@ -178,28 +178,66 @@ const BATTERIES = {
   h2x18650: { name: L('Two 18650 in a holder', 'Два 18650 в держателе', 'Два 18650 у тримачі'), l: 78, w: 41, h: 20 },
   own: { name: L('My own sizes', 'Свои размеры', 'Власні розміри'), l: 50, w: 30, h: 8 },
 };
-// Our own case (Perunlight), served from models/ beside the page (pages/meshtastic-cases/static/models/): version 2 of
-// 2026-12-14, exported from its CAD script. bytes: the file's size, checked against the file by scripts/test_build.py.
-const OWN = {
-  files: [
-    { part: 'base', kind: 'STL', file: 's3-e22-flat-base.stl', bytes: 456684 },
-    { part: 'base', kind: '3MF', file: 's3-e22-flat-base.3mf', bytes: 116037 },
-    { part: 'base', kind: 'STEP', file: 's3-e22-flat-base.step', bytes: 339291 },
-    { part: 'lid', kind: 'STL', file: 's3-e22-flat-lid.stl', bytes: 564484 },
-    { part: 'lid', kind: '3MF', file: 's3-e22-flat-lid.3mf', bytes: 142734 },
-    { part: 'lid', kind: 'STEP', file: 's3-e22-flat-lid.step', bytes: 247866 },
-    { part: 'usb', kind: 'STL', file: 's3-e22-flat-test-usb.stl', bytes: 29484 },
-    { part: 'sma', kind: 'STL', file: 's3-e22-flat-test-sma.stl', bytes: 20684 },
-    { part: 'board', kind: 'STL', file: 's3-e22-flat-test-board.stl', bytes: 1290684 },
-  ],
-  parts: {
-    base: L('Base', 'Основание', 'Основа'),
-    lid: L('Lid', 'Крышка', 'Кришка'),
-    usb: L('Test piece: the USB window', 'Проба: окно USB', 'Проба: вікно USB'),
-    sma: L('Test piece: the SMA hole', 'Проба: отверстие SMA', 'Проба: отвір SMA'),
-    board: L('Test piece: the board seat', 'Проба: посадка платы', 'Проба: посадка плати'),
-  },
+// Our own cases (Perunlight), served from models/ beside the page (pages/meshtastic-cases/static/models/), each
+// exported from its CAD script. slug: the file names' prefix; the pictures are <slug>-closed, -open, -exploded and
+// -print .png, 1200 × 800. bytes: the file's size, checked against the file by scripts/test_build.py.
+// board: the catalog board it fits, if the catalog has it. size: length × width × height with the lid on, in mm.
+// grams: PETG for the base and the lid, from the slicer (0.2 mm layers, 3 walls, 15 % infill).
+const OWN_PARTS = {
+  base: L('Base', 'Основание', 'Основа'),
+  lid: L('Lid', 'Крышка', 'Кришка'),
+  usb: L('Test piece: the USB window', 'Проба: окно USB', 'Проба: вікно USB'),
+  sma: L('Test piece: the SMA hole', 'Проба: отверстие SMA', 'Проба: отвір SMA'),
+  board: L('Test piece: the board seat', 'Проба: посадка платы', 'Проба: посадка плати'),
 };
+const OWN = [
+  {
+    id: 's3e22', slug: 's3-e22-flat', board: 'ebytes3', size: [75, 78, 15.5], grams: 33,
+    name: L('ESP32-S3 + E22', 'ESP32-S3 + E22', 'ESP32-S3 + E22'),
+    fits: L('Our own flat case below fits this build with the YD-ESP32-S3 board and the E22-400M30S module. Other ESP32-S3 boards have other sizes.', 'Наш плоский корпус ниже подходит для этой сборки на плате YD-ESP32-S3 с модулем E22-400M30S. У других плат ESP32-S3 другие размеры.', 'Наш плаский корпус нижче пасує для цієї збірки на платі YD-ESP32-S3 з модулем E22-400M30S. Інші плати ESP32-S3 мають інші розміри.'),
+    title: L('A flat case for an ESP32-S3 node with an E22 module', 'Плоский корпус для узла на ESP32-S3 с модулем E22', 'Плаский корпус для вузла на ESP32-S3 з модулем E22'),
+    lede: L('We designed it for a YD-ESP32-S3 N16R8 board (VCC-GND, 27.94 × 57.15 mm, two USB-C ports) and an EBYTE E22-400M30S module on 433 MHz. Two parts that print without supports, an SMA jack in the back wall, and a lid held by four M3 screws. STL and 3MF go straight into a slicer; STEP is for changing the case in CAD.',
+      'Мы сделали его под плату YD-ESP32-S3 N16R8 (VCC-GND, 27,94 × 57,15 мм, два порта USB-C) и модуль EBYTE E22-400M30S на 433 МГц. Две детали печатаются без поддержек, разъём SMA стоит в задней стенке, крышка держится на четырёх винтах M3. STL и 3MF открываются в слайсере, STEP — чтобы менять корпус в CAD.',
+      'Ми зробили його під плату YD-ESP32-S3 N16R8 (VCC-GND, 27,94 × 57,15 мм, два порти USB-C) і модуль EBYTE E22-400M30S на 433 МГц. Дві деталі друкуються без підтримок, роз’єм SMA стоїть у задній стінці, кришка тримається на чотирьох гвинтах M3. STL і 3MF відкриваються в слайсері, STEP — щоб змінювати корпус у CAD.'),
+    alts: [
+      L('The closed case in off-white plastic, seen from the front: the wide USB window, the teardrop hole for a 5 V cable, slots in the lid and a screw lug at each corner.', 'Закрытый корпус из светлого пластика, вид спереди: широкое окно USB, каплевидное отверстие для кабеля 5 В, прорези в крышке и ушко под винт в каждом углу.', 'Закритий корпус зі світлого пластику, вигляд спереду: широке вікно USB, краплеподібний отвір для кабелю 5 В, прорізи в кришці й вушко під гвинт у кожному куті.'),
+      L('The case with the lid off: the green ESP32-S3 board on its rails, the E22 module beside it, the SMA jack behind the module, and a 5 V cable coming in next to the USB window.', 'Корпус без крышки: зелёная плата ESP32-S3 на направляющих, рядом модуль E22, за модулем разъём SMA, а рядом с окном USB входит кабель 5 В.', 'Корпус без кришки: зелена плата ESP32-S3 на напрямних, поруч модуль E22, за модулем роз’єм SMA, а поруч із вікном USB заходить кабель 5 В.'),
+      L('The lid lifted above the base, showing the board and the module inside and the teardrop cable hole in the front wall.', 'Крышка поднята над основанием: внутри видны плата и модуль, в передней стенке — каплевидное отверстие для кабеля.', 'Кришку піднято над основою: усередині видно плату й модуль, у передній стінці — краплеподібний отвір для кабелю.'),
+      L('Both parts as they lie on the print bed: the base on its floor and the lid on its outer face.', 'Обе детали так, как они лежат на столе принтера: основание на дне, крышка на внешней стороне.', 'Обидві деталі так, як вони лежать на столі принтера: основа на дні, кришка на зовнішньому боці.'),
+    ],
+    caps: [
+      L('Inside: the E22 module sits 4.5 mm above the floor, so the wires pass under it.', 'Внутри: модуль E22 стоит на 4,5 мм над дном, и провода проходят под ним.', 'Усередині: модуль E22 стоїть на 4,5 мм над дном, і дроти проходять під ним.'),
+      L('How it goes together.', 'Как он собирается.', 'Як він складається.'),
+      L('On the print bed: no supports.', 'На столе принтера: без поддержек.', 'На столі принтера: без підтримок.'),
+    ],
+    files: [
+      { part: 'base', kind: 'STL', file: 's3-e22-flat-base.stl', bytes: 456684 },
+      { part: 'base', kind: '3MF', file: 's3-e22-flat-base.3mf', bytes: 116037 },
+      { part: 'base', kind: 'STEP', file: 's3-e22-flat-base.step', bytes: 339291 },
+      { part: 'lid', kind: 'STL', file: 's3-e22-flat-lid.stl', bytes: 564484 },
+      { part: 'lid', kind: '3MF', file: 's3-e22-flat-lid.3mf', bytes: 142734 },
+      { part: 'lid', kind: 'STEP', file: 's3-e22-flat-lid.step', bytes: 247866 },
+      { part: 'usb', kind: 'STL', file: 's3-e22-flat-test-usb.stl', bytes: 29484 },
+      { part: 'sma', kind: 'STL', file: 's3-e22-flat-test-sma.stl', bytes: 20684 },
+      { part: 'board', kind: 'STL', file: 's3-e22-flat-test-board.stl', bytes: 1290684 },
+    ],
+    needs: [
+      L('The board without pin headers: the wires are soldered straight into its holes, which keeps the case flat.', 'Плата без штыревых разъёмов: провода припаиваются прямо в её отверстия, поэтому корпус плоский.', 'Плата без штирових роз’ємів: дроти припаюються просто в її отвори, тому корпус плаский.'),
+      L('An SMA female bulkhead jack with a U.FL (IPEX) pigtail, 10–15 cm long, for a 6.8 mm hole and an 8 mm nut.', 'Разъём SMA-female на панель с кабелем U.FL (IPEX) длиной 10–15 см, под отверстие 6,8 мм и гайку 8 мм.', 'Роз’єм SMA-female на панель із кабелем U.FL (IPEX) завдовжки 10–15 см, під отвір 6,8 мм і гайку 8 мм.'),
+      L('Four M3 × 10 screws for the lid. They cut their own thread in the 2.5 mm holes.', 'Четыре винта M3 × 10 для крышки. Резьбу в отверстиях 2,5 мм они нарезают сами.', 'Чотири гвинти M3 × 10 для кришки. Різьбу в отворах 2,5 мм вони нарізають самі.'),
+      L('If you like: double-sided foam tape under the board, and two countersunk screws of 3–3.5 mm to hang the case on a wall.', 'По желанию: двусторонний вспененный скотч под плату и два шурупа с потайной головкой 3–3,5 мм, чтобы повесить корпус на стену.', 'За бажанням: двобічний спінений скотч під плату і два шурупи з потайною головкою 3–3,5 мм, щоб повісити корпус на стіну.'),
+      L('For power without USB: a 5 V supply of 1 A or more on a cable up to 5.5 mm thick, to the board’s 5Vin and GND pins, and a 2.5 mm cable tie that holds the cable at the bar behind its hole.', 'Для питания без USB: блок 5 В на 1 А или больше с кабелем толщиной до 5,5 мм — на контакты 5Vin и GND платы, и стяжка 2,5 мм, которая держит кабель за перемычку позади отверстия.', 'Для живлення без USB: блок 5 В на 1 А або більше з кабелем завтовшки до 5,5 мм — на контакти 5Vin і GND плати, і стяжка 2,5 мм, яка тримає кабель за перемичку позаду отвору.'),
+    ],
+    steps: [
+      L('Fit the SMA jack in the back wall and tighten its nut from inside before the board goes in.', 'Поставьте разъём SMA в заднюю стенку и затяните гайку изнутри, пока платы ещё нет внутри.', 'Поставте роз’єм SMA в задню стінку й затягніть гайку зсередини, поки плати ще немає всередині.'),
+      L('Lay the wires to the E22 first, then the module over them, then the board on its rails.', 'Сначала уложите провода к E22, поверх них модуль, затем плату на направляющие.', 'Спершу покладіть дроти до E22, поверх них модуль, потім плату на напрямні.'),
+      L('Click the pigtail’s U.FL plug onto the module last. Pins under the lid press the board and the module down; the module’s two are at its front end, clear of the plug and its cable.', 'Штекер U.FL кабеля защёлкните на модуле последним. Штырьки под крышкой прижимают плату и модуль; два штырька модуля стоят у его переднего торца, вдали от штекера и кабеля.', 'Штекер U.FL кабелю защелкніть на модулі останнім. Штирки під кришкою притискають плату й модуль; два штирки модуля стоять біля його переднього торця, далеко від штекера й кабелю.'),
+      L('Close the lid with the four screws and stop when they are snug: threads in plastic strip.', 'Закройте крышку четырьмя винтами и не перетягивайте: резьба в пластике срывается.', 'Закрийте кришку чотирма гвинтами й не перетягуйте: різьба в пластику зривається.'),
+    ],
+    warn: L('<b class="lead">Never connect the 5 V supply and a computer at the same time.</b> With the IN-OUT jumper closed on the YD board, its 5Vin pin is joined to the USB power line, and the two supplies would feed each other.', '<b class="lead">Никогда не подключайте блок 5 В и компьютер одновременно.</b> Когда перемычка IN-OUT на плате YD замкнута, её контакт 5Vin соединён с линией питания USB, и два источника начнут питать друг друга.', '<b class="lead">Ніколи не під’єднуйте блок 5 В і комп’ютер одночасно.</b> Коли перемичку IN-OUT на платі YD замкнено, її контакт 5Vin з’єднано з лінією живлення USB, і два джерела почнуть живити одне одного.'),
+    state: L('Version 2 of 14 December 2026. Two nodes were built in version 1; version 2 raises the E22 module 3 mm for the wires under it, moves the lid’s pins on the module away from the antenna plug, and adds the hole for a 5 V cable. Version 2 itself has not been printed yet, so print the test pieces before the whole case.', 'Версия 2 от 14 декабря 2026 года. В версии 1 собраны два узла; версия 2 поднимает модуль E22 на 3 мм ради проводов под ним, уносит штырьки крышки на модуле от антенного штекера и добавляет отверстие для кабеля 5 В. Саму версию 2 ещё не печатали, поэтому перед целым корпусом напечатайте пробы.', 'Версія 2 від 14 грудня 2026 року. У версії 1 зібрано два вузли; версія 2 піднімає модуль E22 на 3 мм заради дротів під ним, відсуває штирки кришки на модулі від антенного штекера й додає отвір для кабелю 5 В. Саму версію 2 ще не друкували, тож перед цілим корпусом надрукуйте проби.'),
+  },
+];
 
 // Closed triangle meshes for the case generator, and the binary STL file a slicer reads.
 // A part is a list of shells; a shell is a list of triangles [a, b, c], points [x, y, z] in mm,
@@ -477,6 +515,12 @@ ${m.terms === 'personal' ? `<p class="callout warn">${esc(T(N.tonyg))}</p>` : ''
 </article>`;
 }
 
+// A pointer to our own case for this board, if we made one.
+function oursFor(id) {
+  const m = OWN.find(x => x.board === id);
+  return m ? `<p class="callout ok">${esc(T(m.fits))} <a href="#own" data-go="own" data-own="${m.id}">${esc(T(L('See the case.', 'Смотреть корпус.', 'Дивитися корпус.')))}</a></p>` : '';
+}
+
 function renderList() {
   const id = S.b, board = BOARDS.find(x => x.id === id);
   if (READY[id]) {
@@ -485,13 +529,13 @@ function renderList() {
   }
   const all = MODELS.filter(m => m.fits.includes(id));
   if (!all.length) {
-    const ours = id === 'ebytes3' ? `<p class="callout ok">${esc(T(L('Our own flat case below fits this build with the YD-ESP32-S3 board and the E22-400M30S module. Other ESP32-S3 boards have other sizes.', 'Наш плоский корпус ниже подходит для этой сборки на плате YD-ESP32-S3 с модулем E22-400M30S. У других плат ESP32-S3 другие размеры.', 'Наш плаский корпус нижче пасує для цієї збірки на платі YD-ESP32-S3 з модулем E22-400M30S. Інші плати ESP32-S3 мають інші розміри.')))} <a href="#own" data-go="own">${esc(T(L('See the case.', 'Смотреть корпус.', 'Дивитися корпус.')))}</a></p>` : '';
+    const ours = oursFor(id);
     $('#list').innerHTML = ours + `<p class="callout warn">${esc(T(L('The catalog has no cases for this build: its parts sit on a board of your own, so no two are the same.', 'Для этой сборки в каталоге корпусов нет: её детали стоят на вашей собственной плате, и двух одинаковых не бывает.', 'Для цієї збірки в каталозі корпусів немає: її деталі стоять на вашій власній платі, і двох однакових не буває.')))} <a href="#gen" data-go="gen">${esc(T(L('Make a box to its sizes below.', 'Сделайте коробку под её размеры ниже.', 'Зробіть коробку під її розміри нижче.')))}</a></p>`;
     return;
   }
   const f = { b: id, bat: S.bat, sell: S.sell, out: S.out, gps: S.gps && !board.gps, sma: S.sma };
   const r = pick(f);
-  let h = board.id === 'promicro' ? `<p class="callout warn">${esc(T(N.faketec))}</p>` : '';
+  let h = oursFor(id) + (board.id === 'promicro' ? `<p class="callout warn">${esc(T(N.faketec))}</p>` : '');
   if (!r.length) {
     const drop = [];
     if (S.bat && pick({ ...f, bat: '' }).length) drop.push(L('the battery type', 'тип аккумулятора', 'тип акумулятора'));
@@ -557,21 +601,10 @@ const D = {
   out3: L('For a node on a mast, a bought IP65 or IP67 junction box with a cable gland is cheaper than a failed print. Print only the insert that holds the board and battery inside it.', 'Для узла на мачте купленная распределительная коробка IP65 или IP67 с кабельным вводом обойдётся дешевле испорченной печати. Напечатайте только вкладыш, который держит в ней плату и аккумулятор.', 'Для вузла на щоглі куплена розподільна коробка IP65 або IP67 з кабельним вводом коштуватиме менше, ніж зіпсований друк. Надрукуйте лише вкладиш, що тримає в ній плату й акумулятор.'),
   out4: L('Mount the box with its openings facing down, and drill a 2 mm hole at the lowest point so condensation can drain.', 'Ставьте коробку отверстиями вниз и просверлите в самой нижней точке отверстие 2 мм, чтобы стекал конденсат.', 'Ставте коробку отворами донизу й просвердліть у найнижчій точці отвір 2 мм, щоб стікав конденсат.'),
   out5: L('A lithium cell in a closed box in the sun gets far hotter than the air. Shade it, and check the charging temperature limits of the cell and the charger.', 'Литиевый элемент в закрытой коробке на солнце нагревается намного сильнее воздуха. Притените его и проверьте, при какой температуре элемент и зарядное устройство разрешают зарядку.', 'Літієвий елемент у закритій коробці на сонці нагрівається значно сильніше за повітря. Затініть його й перевірте, за якої температури елемент і зарядний пристрій дозволяють заряджання.'),
-  ownE: L('Our own model', 'Наша модель', 'Наша модель'),
-  ownH: L('A flat case for an ESP32-S3 node with an E22 module', 'Плоский корпус для узла на ESP32-S3 с модулем E22', 'Плаский корпус для вузла на ESP32-S3 з модулем E22'),
-  ownLede: L('We designed it for a YD-ESP32-S3 N16R8 board (VCC-GND, 27.94 × 57.15 mm, two USB-C ports) and an EBYTE E22-400M30S module on 433 MHz. Two parts that print without supports, an SMA jack in the back wall, and a lid held by four M3 screws. STL and 3MF go straight into a slicer; STEP is for changing the case in CAD.',
-    'Мы сделали его под плату YD-ESP32-S3 N16R8 (VCC-GND, 27,94 × 57,15 мм, два порта USB-C) и модуль EBYTE E22-400M30S на 433 МГц. Две детали печатаются без поддержек, разъём SMA стоит в задней стенке, крышка держится на четырёх винтах M3. STL и 3MF открываются в слайсере, STEP — чтобы менять корпус в CAD.',
-    'Ми зробили його під плату YD-ESP32-S3 N16R8 (VCC-GND, 27,94 × 57,15 мм, два порти USB-C) і модуль EBYTE E22-400M30S на 433 МГц. Дві деталі друкуються без підтримок, роз’єм SMA стоїть у задній стінці, кришка тримається на чотирьох гвинтах M3. STL і 3MF відкриваються в слайсері, STEP — щоб змінювати корпус у CAD.'),
-  ownAlt1: L('The closed case in off-white plastic, seen from the front: the wide USB window, the teardrop hole for a 5 V cable, slots in the lid and a screw lug at each corner.', 'Закрытый корпус из светлого пластика, вид спереди: широкое окно USB, каплевидное отверстие для кабеля 5 В, прорези в крышке и ушко под винт в каждом углу.', 'Закритий корпус зі світлого пластику, вигляд спереду: широке вікно USB, краплеподібний отвір для кабелю 5 В, прорізи в кришці й вушко під гвинт у кожному куті.'),
-  ownAlt2: L('The case with the lid off: the green ESP32-S3 board on its rails, the E22 module beside it, the SMA jack behind the module, and a 5 V cable coming in next to the USB window.', 'Корпус без крышки: зелёная плата ESP32-S3 на направляющих, рядом модуль E22, за модулем разъём SMA, а рядом с окном USB входит кабель 5 В.', 'Корпус без кришки: зелена плата ESP32-S3 на напрямних, поруч модуль E22, за модулем роз’єм SMA, а поруч із вікном USB заходить кабель 5 В.'),
-  ownAlt3: L('The lid lifted above the base, showing the board and the module inside and the teardrop cable hole in the front wall.', 'Крышка поднята над основанием: внутри видны плата и модуль, в передней стенке — каплевидное отверстие для кабеля.', 'Кришку піднято над основою: усередині видно плату й модуль, у передній стінці — краплеподібний отвір для кабелю.'),
-  ownAlt4: L('Both parts as they lie on the print bed: the base on its floor and the lid on its outer face.', 'Обе детали так, как они лежат на столе принтера: основание на дне, крышка на внешней стороне.', 'Обидві деталі так, як вони лежать на столі принтера: основа на дні, кришка на зовнішньому боці.'),
-  ownC2: L('Inside: the E22 module sits 4.5 mm above the floor, so the wires pass under it.', 'Внутри: модуль E22 стоит на 4,5 мм над дном, и провода проходят под ним.', 'Усередині: модуль E22 стоїть на 4,5 мм над дном, і дроти проходять під ним.'),
-  ownC3: L('How it goes together.', 'Как он собирается.', 'Як він складається.'),
-  ownC4: L('On the print bed: no supports.', 'На столе принтера: без поддержек.', 'На столі принтера: без підтримок.'),
+  ownE: L('Our own models', 'Наши модели', 'Наші моделі'),
+  ownPickL: L('Choose a case', 'Выберите корпус', 'Оберіть корпус'),
   ownS1: L('Size with the lid on', 'Размер с крышкой', 'Розмір із кришкою'),
   ownS2: L('Plastic for both parts', 'Пластик на обе детали', 'Пластик на обидві деталі'),
-  ownS2v: L('about 33 g of PETG', 'около 33 г PETG', 'близько 33 г PETG'),
   ownS3: L('Print settings', 'Настройки печати', 'Налаштування друку'),
   ownS3v: L('0.2 mm layers, 3 walls, 15 % infill', 'слой 0,2 мм, 3 стенки, заполнение 15 %', 'шар 0,2 мм, 3 стінки, заповнення 15 %'),
   ownS4: L('Supports', 'Поддержки', 'Підтримки'),
@@ -579,19 +612,8 @@ const D = {
   ownFH: L('Files', 'Файлы', 'Файли'),
   ownFHint: L('New printer or new plastic? Print the three small test pieces first: they check the USB window, the SMA hole and how the board sits, in minutes and a few grams.', 'Новый принтер или новый пластик? Сначала напечатайте три маленькие пробы: они проверяют окно USB, отверстие SMA и посадку платы за минуты и несколько граммов.', 'Новий принтер чи новий пластик? Спершу надрукуйте три маленькі проби: вони перевіряють вікно USB, отвір SMA і посадку плати за хвилини й кілька грамів.'),
   ownNeedH: L('What else you need', 'Что ещё понадобится', 'Що ще знадобиться'),
-  ownN1: L('The board without pin headers: the wires are soldered straight into its holes, which keeps the case flat.', 'Плата без штыревых разъёмов: провода припаиваются прямо в её отверстия, поэтому корпус плоский.', 'Плата без штирових роз’ємів: дроти припаюються просто в її отвори, тому корпус плаский.'),
-  ownN2: L('An SMA female bulkhead jack with a U.FL (IPEX) pigtail, 10–15 cm long, for a 6.8 mm hole and an 8 mm nut.', 'Разъём SMA-female на панель с кабелем U.FL (IPEX) длиной 10–15 см, под отверстие 6,8 мм и гайку 8 мм.', 'Роз’єм SMA-female на панель із кабелем U.FL (IPEX) завдовжки 10–15 см, під отвір 6,8 мм і гайку 8 мм.'),
-  ownN3: L('Four M3 × 10 screws for the lid. They cut their own thread in the 2.5 mm holes.', 'Четыре винта M3 × 10 для крышки. Резьбу в отверстиях 2,5 мм они нарезают сами.', 'Чотири гвинти M3 × 10 для кришки. Різьбу в отворах 2,5 мм вони нарізають самі.'),
-  ownN4: L('If you like: double-sided foam tape under the board, and two countersunk screws of 3–3.5 mm to hang the case on a wall.', 'По желанию: двусторонний вспененный скотч под плату и два шурупа с потайной головкой 3–3,5 мм, чтобы повесить корпус на стену.', 'За бажанням: двобічний спінений скотч під плату і два шурупи з потайною головкою 3–3,5 мм, щоб повісити корпус на стіну.'),
-  ownN5: L('For power without USB: a 5 V supply of 1 A or more on a cable up to 5.5 mm thick, to the board’s 5Vin and GND pins, and a 2.5 mm cable tie that holds the cable at the bar behind its hole.', 'Для питания без USB: блок 5 В на 1 А или больше с кабелем толщиной до 5,5 мм — на контакты 5Vin и GND платы, и стяжка 2,5 мм, которая держит кабель за перемычку позади отверстия.', 'Для живлення без USB: блок 5 В на 1 А або більше з кабелем завтовшки до 5,5 мм — на контакти 5Vin і GND плати, і стяжка 2,5 мм, яка тримає кабель за перемичку позаду отвору.'),
   ownAsmH: L('Putting it together', 'Сборка', 'Складання'),
-  ownA1: L('Fit the SMA jack in the back wall and tighten its nut from inside before the board goes in.', 'Поставьте разъём SMA в заднюю стенку и затяните гайку изнутри, пока платы ещё нет внутри.', 'Поставте роз’єм SMA в задню стінку й затягніть гайку зсередини, поки плати ще немає всередині.'),
-  ownA2: L('Lay the wires to the E22 first, then the module over them, then the board on its rails.', 'Сначала уложите провода к E22, поверх них модуль, затем плату на направляющие.', 'Спершу покладіть дроти до E22, поверх них модуль, потім плату на напрямні.'),
-  ownA3: L('Click the pigtail’s U.FL plug onto the module last. Pins under the lid press the board and the module down; the module’s two are at its front end, clear of the plug and its cable.', 'Штекер U.FL кабеля защёлкните на модуле последним. Штырьки под крышкой прижимают плату и модуль; два штырька модуля стоят у его переднего торца, вдали от штекера и кабеля.', 'Штекер U.FL кабелю защелкніть на модулі останнім. Штирки під кришкою притискають плату й модуль; два штирки модуля стоять біля його переднього торця, далеко від штекера й кабелю.'),
-  ownA4: L('Close the lid with the four screws and stop when they are snug: threads in plastic strip.', 'Закройте крышку четырьмя винтами и не перетягивайте: резьба в пластике срывается.', 'Закрийте кришку чотирма гвинтами й не перетягуйте: різьба в пластику зривається.'),
-  ownWarn: L('<b class="lead">Never connect the 5 V supply and a computer at the same time.</b> With the IN-OUT jumper closed on the YD board, its 5Vin pin is joined to the USB power line, and the two supplies would feed each other.', '<b class="lead">Никогда не подключайте блок 5 В и компьютер одновременно.</b> Когда перемычка IN-OUT на плате YD замкнута, её контакт 5Vin соединён с линией питания USB, и два источника начнут питать друг друга.', '<b class="lead">Ніколи не під’єднуйте блок 5 В і комп’ютер одночасно.</b> Коли перемичку IN-OUT на платі YD замкнено, її контакт 5Vin з’єднано з лінією живлення USB, і два джерела почнуть живити одне одного.'),
-  ownState: L('Version 2 of 14 December 2026. Two nodes were built in version 1; version 2 raises the E22 module 3 mm for the wires under it, moves the lid’s pins on the module away from the antenna plug, and adds the hole for a 5 V cable. Version 2 itself has not been printed yet, so print the test pieces before the whole case.', 'Версия 2 от 14 декабря 2026 года. В версии 1 собраны два узла; версия 2 поднимает модуль E22 на 3 мм ради проводов под ним, уносит штырьки крышки на модуле от антенного штекера и добавляет отверстие для кабеля 5 В. Саму версию 2 ещё не печатали, поэтому перед целым корпусом напечатайте пробы.', 'Версія 2 від 14 грудня 2026 року. У версії 1 зібрано два вузли; версія 2 піднімає модуль E22 на 3 мм заради дротів під ним, відсуває штирки кришки на модулі від антенного штекера й додає отвір для кабелю 5 В. Саму версію 2 ще не друкували, тож перед цілим корпусом надрукуйте проби.'),
-  ownLic: L('Licence: <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener" target="_blank">CC BY-NC 4.0</a>, © 2026 Perunlight. You may print it for yourself, share it and change it if you name Perunlight; you may not sell prints or the files. The same terms are in <a href="models/s3-e22-flat-license.txt">the licence file</a>.', 'Лицензия: <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener" target="_blank">CC BY-NC 4.0</a>, © 2026 Perunlight. Печатать для себя, делиться и изменять можно, если указать Perunlight; продавать отпечатки или файлы нельзя. Те же условия — в <a href="models/s3-e22-flat-license.txt">файле лицензии</a> (на английском).', 'Ліцензія: <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener" target="_blank">CC BY-NC 4.0</a>, © 2026 Perunlight. Друкувати для себе, ділитися й змінювати можна, якщо зазначити Perunlight; продавати надруковані копії чи файли не можна. Ті самі умови — у <a href="models/s3-e22-flat-license.txt">файлі ліцензії</a> (англійською).'),
+  ownLic: L('Licence: <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener" target="_blank">CC BY-NC 4.0</a>, © 2026 Perunlight. For every case here: you may print it for yourself, share it and change it if you name Perunlight; you may not sell prints or the files. The same terms are in <a href="models/license.txt">the licence file</a>.', 'Лицензия: <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener" target="_blank">CC BY-NC 4.0</a>, © 2026 Perunlight. Для каждого корпуса здесь: печатать для себя, делиться и изменять можно, если указать Perunlight; продавать отпечатки или файлы нельзя. Те же условия — в <a href="models/license.txt">файле лицензии</a> (на английском).', 'Ліцензія: <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener" target="_blank">CC BY-NC 4.0</a>, © 2026 Perunlight. Для кожного корпусу тут: друкувати для себе, ділитися й змінювати можна, якщо зазначити Perunlight; продавати надруковані копії чи файли не можна. Ті самі умови — у <a href="models/license.txt">файлі ліцензії</a> (англійською).'),
   ab1h: L('Where the models come from', 'Откуда модели', 'Звідки моделі'),
   ab1: L(`The list holds models from Printables made for the boards in the node planner, as they stood on ${CHECKED}. Each one links to its page, where the files, print settings and the author’s notes are. “Posted prints” counts people who uploaded a photo of their own print: a rough sign that a model works. Nothing here is a copy of anyone’s files.`, `В списке модели с Printables для плат из конструктора узла, данные на ${CHECKED}. Каждая ссылка ведёт на страницу модели: там файлы, настройки печати и заметки автора. «Выложенных отпечатков» — сколько людей загрузили фото своего отпечатка: грубый признак того, что модель удачная. Чужих файлов здесь нет, только ссылки.`, `У списку моделі з Printables для плат із конструктора вузла, дані станом на ${CHECKED}. Кожне посилання веде на сторінку моделі: там файли, налаштування друку й нотатки автора. «Фото надрукованих копій» — скільки людей завантажили фото своєї надрукованої копії: груба ознака того, що модель вдала. Чужих файлів тут немає, лише посилання.`),
   ab2h: L('Licences in plain words', 'Лицензии простыми словами', 'Ліцензії простими словами'),
@@ -617,7 +639,7 @@ const GNAME = {
 const DIMS = ['gp', 'gl', 'gw', 'gh', 'guz', 'gux', 'gwx', 'gwy', 'gww', 'gwh'];
 const GKEYS = ['gp', 'gb', ...Object.keys(GNUM), ...GBOOL];
 
-const S = { b: 'heltecv3', out: false, bat: '', gps: false, sma: false, sell: false, g: {} };
+const S = { b: 'heltecv3', out: false, bat: '', gps: false, sma: false, sell: false, own: '', g: {} };
 const own = (o, k) => k != null && Object.prototype.hasOwnProperty.call(o, k);
 const presetFor = b => (own(PRESETS, b) ? b : b === 'promicro' || b === 'ebytes3' ? 'perf' : 'own');
 const r2 = n => Math.round(n * 100) / 100;
@@ -628,6 +650,7 @@ function readHash() {
   S.out = q.get('use') === 'out';
   S.bat = own(BAT_FILTER, q.get('bat')) ? q.get('bat') : '';
   for (const k of ['gps', 'sma', 'sell']) S[k] = q.get(k) === '1';
+  S.own = OWN.some(m => m.id === q.get('own')) ? q.get('own') : '';
   S.g = {};
   for (const k of GKEYS) if (q.has(k)) S.g[k] = q.get(k);
 }
@@ -637,6 +660,7 @@ function save() {
   if (S.out) q.set('use', 'out');
   if (S.bat) q.set('bat', S.bat);
   for (const k of ['gps', 'sma', 'sell']) if (S[k]) q.set(k, '1');
+  if (S.own) q.set('own', S.own);
   for (const k of GKEYS) if (S.g[k] != null) q.set(k, S.g[k]);
   history.replaceState(null, '', '#' + q);
 }
@@ -698,20 +722,42 @@ function fillGen() {
 
 function render() { renderList(); renderGen(); renderOwn(); }
 
-// Our own case: the file table and the pictures' alt text, both in the page language.
+// Our own cases: the one picked (by its button or a link), else the one for the catalog's board, else the first.
+const ownModel = () => OWN.find(m => m.id === S.own) || OWN.find(m => m.board === S.b) || OWN[0];
 const KB = L('KB', 'КБ', 'КБ'), MB = L('MB', 'МБ', 'МБ');
 // A no-break space keeps the number with its unit when a narrow table wraps the link.
-const sizeText = b => (b < 1000 * 1024 ? `${fmt(b / 1024)}\u00a0${T(KB)}` : `${fmt(b / 1048576, 1)}\u00a0${T(MB)}`);
+const sizeText = b => (b < 1000 * 1024 ? `${fmt(b / 1024)} ${T(KB)}` : `${fmt(b / 1048576, 1)} ${T(MB)}`);
+const mm = n => fmt(n, Number.isInteger(n) ? 0 : 1);
+const sizeOf = m => `${m.size.map(mm).join(' × ')} ${T(L('mm', 'мм', 'мм'))}`;
 function renderOwn() {
-  const kinds = ['STL', '3MF', 'STEP'];
+  const m = ownModel(), kinds = ['STL', '3MF', 'STEP'];
+  const pick = $('#ownPick');
+  pick.hidden = OWN.length < 2;
+  pick.innerHTML = OWN.map(x => `<button type="button" class="opt" role="radio" data-own="${x.id}" aria-checked="${x === m}" tabindex="${x === m ? 0 : -1}"><b>${esc(T(x.name))}</b><small>${esc(sizeOf(x))}</small></button>`).join('');
+  ['closed', 'open', 'exploded', 'print'].forEach((v, i) => {
+    const img = $('#oi' + (i + 1));
+    img.src = `models/${m.slug}-${v}.png`;
+    img.alt = T(m.alts[i]);
+  });
+  m.caps.forEach((c, i) => { $('#oc' + (i + 2)).textContent = T(c); });
+  $('#ownH').textContent = T(m.title);
+  $('#ownLede').textContent = T(m.lede);
+  $('#ownSize').textContent = sizeOf(m);
+  $('#ownGrams').textContent = T(L(`about ${m.grams} g of PETG`, `около ${m.grams} г PETG`, `близько ${m.grams} г PETG`));
+  const parts = [...new Set(m.files.map(f => f.part))];
   const cell = (part, kind) => {
-    const f = OWN.files.find(x => x.part === part && x.kind === kind);
+    const f = m.files.find(x => x.part === part && x.kind === kind);
     return f ? `<td><a href="models/${f.file}" download="${f.file}">${kind}, ${esc(sizeText(f.bytes))}</a></td>` : '<td>—</td>';
   };
+  const label = k => T((m.parts && m.parts[k]) || OWN_PARTS[k]);
   $('#ownFiles').innerHTML = `<thead><tr><th scope="col">${esc(T(L('Part', 'Деталь', 'Деталь')))}</th>${kinds.map(k => `<th scope="col">${k}</th>`).join('')}</tr></thead>`
-    + `<tbody>${Object.entries(OWN.parts).map(([k, name]) => `<tr><th scope="row">${esc(T(name))}</th>${kinds.map(kind => cell(k, kind)).join('')}</tr>`).join('')}</tbody>`;
-  $('#ownSize').textContent = `${fmt(75)} × ${fmt(78)} × ${fmt(15.5, 1)}\u00a0${T(L('mm', 'мм', 'мм'))}`;
-  for (const k of [1, 2, 3, 4]) $('#oi' + k).alt = T(D['ownAlt' + k]);
+    + `<tbody>${parts.map(k => `<tr><th scope="row">${esc(label(k))}</th>${kinds.map(kind => cell(k, kind)).join('')}</tr>`).join('')}</tbody>`;
+  $('#ownNeeds').innerHTML = m.needs.map(x => `<li>${esc(T(x))}</li>`).join('');
+  $('#ownSteps').innerHTML = m.steps.map(x => `<li>${esc(T(x))}</li>`).join('');
+  const w = $('#ownWarn');
+  w.hidden = !m.warn;
+  w.innerHTML = m.warn ? T(m.warn) : '';
+  $('#ownState').textContent = T(m.state);
 }
 
 function renderGen() {
@@ -850,9 +896,24 @@ $('#list').addEventListener('click', e => {
   const a = e.target.closest('[data-go]');
   if (!a) return;
   e.preventDefault();
+  if (a.dataset.own) { S.own = a.dataset.own; save(); renderOwn(); }
   const t = $('#' + a.dataset.go);
   t.scrollIntoView({ block: 'start' });
   t.focus({ preventScroll: true });
+});
+$('#ownPick').addEventListener('click', e => {
+  const b = e.target.closest('[data-own]');
+  if (!b) return;
+  S.own = b.dataset.own;
+  save(); renderOwn();
+  $(`#ownPick [data-own="${S.own}"]`).focus();
+});
+$('#ownPick').addEventListener('keydown', e => {
+  if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) return;
+  const opts = $$('#ownPick .opt'), i = opts.indexOf(document.activeElement);
+  if (i < 0) return;
+  e.preventDefault();
+  opts[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : opts.length - 1)) % opts.length].click();
 });
 addEventListener('hashchange', () => { readHash(); buildForm(); render(); });
 RH.onLang(() => { RH.applyDict(D); buildForm(); render(); });

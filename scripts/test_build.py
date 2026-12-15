@@ -389,47 +389,62 @@ def png_size(path):
 
 
 class OwnModels(unittest.TestCase):
-    """Our own case on the cases page: the files its table links, the pictures it shows, and nothing else in models/."""
+    """Our own cases on the cases page: the files their tables link, the pictures they show, and nothing else in models/."""
     DIR = build.ROOT / 'pages' / 'meshtastic-cases' / 'static' / 'models'
     BODY = (build.ROOT / 'pages' / 'meshtastic-cases' / 'body.html').read_text()
+    SRC = (build.ROOT / 'pages' / 'meshtastic-cases' / 'src' / '1-data.js').read_text()
+    VIEWS = ('closed', 'open', 'exploded', 'print')
+
+    @classmethod
+    def block(cls):
+        return re.search(r'\nconst OWN = \[(.*?)\n\];', cls.SRC, re.S).group(1)
 
     @classmethod
     def listed(cls):
-        src = (build.ROOT / 'pages' / 'meshtastic-cases' / 'src' / '1-data.js').read_text()
-        block = re.search(r'\nconst OWN = \{(.*?)\n\};', src, re.S).group(1)
-        return {name: int(size) for name, size in re.findall(r"file: '([^']+)', bytes: (\d+)", block)}
+        return {name: int(size) for name, size in re.findall(r"file: '([^']+)', bytes: (\d+)", cls.block())}
+
+    @classmethod
+    def slugs(cls):
+        return re.findall(r"slug: '([a-z0-9-]+)'", cls.block())
 
     @classmethod
     def pictures(cls):
-        return [t for t in Tags(cls.BODY).tags if t['tag'] == 'img']
+        """Every case's four renders, as renderOwn() names them."""
+        return [f'{slug}-{v}.png' for slug in cls.slugs() for v in cls.VIEWS]
 
     def test_every_listed_file_is_there_with_its_size(self):
-        files = self.listed()
-        self.assertEqual(len(files), 9)
+        files, slugs = self.listed(), self.slugs()
+        self.assertGreaterEqual(len(slugs), 1)
+        self.assertEqual(len(slugs), len(set(slugs)))
+        self.assertGreaterEqual(len(files), 9 * len(slugs) // 2)
         for name, size in files.items():
+            self.assertTrue(any(name.startswith(slug + '-') for slug in slugs), name)
             self.assertTrue((self.DIR / name).is_file(), name)
             self.assertEqual((self.DIR / name).stat().st_size, size, name)
 
     def test_every_picture_is_there_at_the_size_the_page_gives_it(self):
-        pics = self.pictures()
-        self.assertEqual(len(pics), 4)
-        for t in pics:
+        tags = [t for t in Tags(self.BODY).tags if t['tag'] == 'img']
+        self.assertEqual(len(tags), 4)
+        for t in tags:
             a = t['attrs']
-            self.assertTrue(a['src'].startswith('models/'), a['src'])
-            w, h = png_size(self.DIR / a['src'].removeprefix('models/'))
-            self.assertEqual((a.get('width'), a.get('height')), (str(w), str(h)), a['src'])
+            self.assertTrue(a['src'].removeprefix('models/') in self.pictures(), a['src'])
+            self.assertEqual((a.get('width'), a.get('height')), ('1200', '800'), a['src'])
             self.assertTrue(a.get('alt', '').strip(), a['src'])
             self.assertTrue(re.fullmatch(r'oi[1-4]', a.get('id', '')), a['src'])
+        for name in self.pictures():
+            self.assertEqual(png_size(self.DIR / name), (1200, 800), name)
         self.assertIn('img', re.findall(r'\.own-[a-z]+ (img)', CSS))
 
     def test_nothing_else_lies_in_the_folder(self):
-        want = set(self.listed()) | {t['attrs']['src'].removeprefix('models/') for t in self.pictures()} | {'s3-e22-flat-license.txt'}
+        want = set(self.listed()) | set(self.pictures()) | {'license.txt'}
         self.assertEqual(sorted(p.name for p in self.DIR.iterdir()), sorted(want))
 
-    def test_the_licence_file_and_the_page_name_the_same_licence(self):
-        lic = (self.DIR / 's3-e22-flat-license.txt').read_text()
+    def test_the_licence_file_names_every_case_and_the_same_licence_as_the_page(self):
+        lic = (self.DIR / 'license.txt').read_text()
         self.assertIn('CC BY-NC 4.0', lic)
         self.assertIn('https://creativecommons.org/licenses/by-nc/4.0/', lic)
+        for slug in self.slugs():
+            self.assertIn(f'{slug}-*', lic)
         self.assertIn('https://creativecommons.org/licenses/by-nc/4.0/', (build.ROOT / 'pages' / 'meshtastic-cases' / 'src' / '5-page.js').read_text())
 
     def test_stl_files_are_closed_solids(self):
@@ -454,7 +469,7 @@ class OwnModels(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         try:
             build.build('github', tmp)
-            for name in self.listed():
+            for name in [*self.listed(), *self.pictures(), 'license.txt']:
                 self.assertEqual((tmp / 'meshtastic-cases' / 'models' / name).read_bytes(), (self.DIR / name).read_bytes(), name)
         finally:
             shutil.rmtree(tmp)

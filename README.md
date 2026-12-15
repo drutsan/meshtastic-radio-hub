@@ -82,6 +82,6 @@ Anyone passing the files on is bound by the same obligations.
 ## Licence
 
 The code is MIT, see `LICENSE`. The terrain files in `pages/lora-path-profile/static/terrain/` (and their copies in `docs/`) are not: see [Terrain data](#terrain-data) and the `DATA-LICENSE` there.
-Our own case in `pages/meshtastic-cases/static/models/` (and its copy in `docs/`) is not MIT either: it is CC BY-NC 4.0, © 2026 Perunlight, as `s3-e22-flat-license.txt` there says.
+Our own cases in `pages/meshtastic-cases/static/models/` (and their copy in `docs/`) are not MIT either: they are CC BY-NC 4.0, © 2026 Perunlight, as `license.txt` there says.
 
 Unofficial community project, not affiliated with or endorsed by Meshtastic LLC. Meshtastic® is a registered trademark of Meshtastic LLC.
