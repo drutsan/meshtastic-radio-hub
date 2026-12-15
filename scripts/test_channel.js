@@ -420,5 +420,35 @@ t('2.7 keeps custom 7.8–41.7 kHz as whole kHz: 15.6 is refused, 10.4 and 20.8 
   ok(/critical error/.test(lout()), lout());
 });
 
+// The 433 MHz band the rules allow: 433.05–434.79 MHz (ERC/REC 70-03), 433.04–434.79 MHz in Ukraine (Cabinet
+// resolution 262-2026-п, item 50). The firmware's EU_433 and UA_433 both start at 433.0 MHz.
+t('slot 1 on EU_433 and UA_433 sticks out below the band; UA_433 slot 7 is inside it', () => {
+  go('#fw=28&r=EU_433&p=LONG_FAST&s=1');
+  ok(/50 kHz below 433\.05/.test(fnotes()), fnotes());
+  go('#fw=28&r=UA_433&p=LONG_FAST&s=1');
+  ok(/40 kHz below 433\.04/.test(fnotes()), fnotes());
+  go('#fw=28&r=UA_433&p=LONG_FAST&s=7');
+  ok(!/sticks out|outside the band/.test(fnotes()), fnotes());
+  go('#fw=28&r=EU_433&p=LONG_FAST&s=4');
+  ok(!/sticks out|outside the band/.test(fnotes()), fnotes());
+  go('#fw=28&r=PH_433&p=LONG_FAST&s=7');
+  ok(/50 kHz past 434\.7/.test(fnotes()), fnotes());
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 14, channelNum: 1 } }));
+  ok(/40 kHz below 433\.04/.test(lout()), lout());
+});
+t('an override frequency or offset outside the band is flagged, and an override shows no slot', () => {
+  go('#r=EU_433&p=LONG_FAST&o=435');
+  ok(/outside the band/.test(fnotes()), fnotes());
+  ok(!/4 of 4/.test(html('#fstats')), html('#fstats'));
+  ok(!/yours is slot/.test(html('#strip')), html('#strip'));
+  go('#r=EU_433&p=LONG_FAST&f=1');
+  ok(/210 kHz past 434\.79/.test(fnotes()), fnotes());
+  go('#r=EU_433');
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 2, overrideFreq: 433.5 } }));
+  ok(!/slot 4 of 4/.test(lout()) && /replaces the slot/.test(lout()), lout());
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 2, overrideFreq: 435 } }));
+  ok(/outside the band/.test(lout()), lout());
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

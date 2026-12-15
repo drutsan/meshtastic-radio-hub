@@ -120,6 +120,21 @@ function versionNote(plan, c) {
   return callout('bad', T(L(`<b>Firmware 2.7 and 2.8 disagree here.</b> 2.7.x puts this setup on slot ${p27.slot} of ${p27.count} (${mhz(p27.freq)}); 2.8 counts ${p28.count} slots and uses slot ${p28.slot} (${mhz(p28.freq)}). Nodes on different versions will not hear each other. Set Frequency slot = ${p27.slot} on every node to put them all on ${mhz(p27.freq)}.`, `<b>Прошивки 2.7 и 2.8 здесь расходятся.</b> 2.7.x ставит эту настройку в слот ${p27.slot} из ${p27.count} (${mhz(p27.freq)}), а 2.8 насчитывает ${p28.count} слотов и берёт слот ${p28.slot} (${mhz(p28.freq)}). Узлы на разных версиях не услышат друг друга. Укажите «Частотный слот» = ${p27.slot} на всех узлах, и все будут на ${mhz(p27.freq)}.`, `<b>Прошивки 2.7 і 2.8 тут розходяться.</b> 2.7.x ставить це налаштування в слот ${p27.slot} з ${p27.count} (${mhz(p27.freq)}), а 2.8 нараховує ${p28.count} слотів і бере слот ${p28.slot} (${mhz(p28.freq)}). Вузли на різних версіях не почують один одного. Вкажіть «Частотний слот» = ${p27.slot} на всіх вузлах, і всі будуть на ${mhz(p27.freq)}.`)));
 }
 
+// A whole number of kHz or MHz, or up to three decimals without trailing zeros
+const num3 = n => { const v = +n.toFixed(3); return fmt(v, (String(v).split('.')[1] || '').length); };
+const overrideNote = plan => plan.overridden ? callout('', T(L(`The override frequency replaces the slot: the node transmits on exactly ${mhz(plan.freq)}.`, `Своя частота заменяет слот: узел работает ровно на ${mhz(plan.freq)}.`, `Власна частота замінює слот: вузол працює точно на ${mhz(plan.freq)}.`))) : '';
+// The signal against the band the rules allow (radioPlan edge): out of it entirely, or sticking out at one end
+function edgeNote(plan) {
+  const e = plan.edge;
+  if (!plan.count || (e.below <= 0.0005 && e.above <= 0.0005)) return '';
+  const src = T(e.src || L(`the ${plan.r.code} band in the firmware`, `диапазона ${plan.r.code} в прошивке`, `діапазону ${plan.r.code} у прошивці`));
+  const f = mhz(plan.freq), lo = `${num3(e.a)} ${T(MHZ)}`, hi = `${num3(e.b)} ${T(MHZ)}`, k = fmt(Math.round(Math.max(e.below, e.above) * 1000), 0);
+  if (e.outside) return callout('warn', T(L(`<b>${f} is outside the band.</b> The signal lies beyond ${src}, ${num3(e.a)}–${hi}. Check your local rules.`, `<b>${f} — вне полосы.</b> Сигнал выходит за пределы ${src}, ${num3(e.a)}–${hi}. Сверьтесь с местными правилами.`, `<b>${f} — поза смугою.</b> Сигнал виходить за межі ${src}, ${num3(e.a)}–${hi}. Звіртеся з місцевими правилами.`)));
+  return callout('warn', T(e.below > 0.0005
+    ? L(`<b>The signal sticks out of the band.</b> On ${f} it reaches ${k} kHz below ${lo}, the lower edge of ${src}. Check your local rules.`, `<b>Сигнал выходит за полосу.</b> На ${f} он заходит на ${k} кГц ниже ${lo}, нижнего края ${src}. Сверьтесь с местными правилами.`, `<b>Сигнал виходить за смугу.</b> На ${f} він заходить на ${k} кГц нижче ${lo}, нижнього краю ${src}. Звіртеся з місцевими правилами.`)
+    : L(`<b>The signal sticks out of the band.</b> On ${f} it reaches ${k} kHz past ${hi}, the upper edge of ${src}. Check your local rules.`, `<b>Сигнал выходит за полосу.</b> На ${f} он заходит на ${k} кГц выше ${hi}, верхнего края ${src}. Сверьтесь с местными правилами.`, `<b>Сигнал виходить за смугу.</b> На ${f} він заходить на ${k} кГц вище ${hi}, верхнього краю ${src}. Звіртеся з місцевими правилами.`)));
+}
+
 // What the firmware changes on its own before it tunes (radioPlan swapFrom, fallback, unknown27, defaultBlanked)
 function firmwareNotes(plan, wanted) {
   const out = [], code = plan.r.code, eff = plan.preset ? PRESETS[plan.preset].name : '';
@@ -234,7 +249,7 @@ function render() {
     none: L('—', '—', '—'),
   }[plan.how];
   const fstats = [
-    [L('Slot', 'Слот', 'Слот'), plan.count ? T(L(`${plan.slot} of ${plan.count}`, `${plan.slot} из ${plan.count}`, `${plan.slot} з ${plan.count}`)) : '—'],
+    [L('Slot', 'Слот', 'Слот'), plan.count && !plan.overridden ? T(L(`${plan.slot} of ${plan.count}`, `${plan.slot} из ${plan.count}`, `${plan.slot} з ${plan.count}`)) : '—'],
     [L('Chosen by', 'Как выбран', 'Як вибрано'), plan.overridden ? T(L('the override frequency', 'своя частота', 'власна частота')) : T(howText)],
     [L('Slot width', 'Ширина слота', 'Ширина слота'), kHz(plan.width * 1000)],
     [L('Modem', 'Модем', 'Модем'), modemText(params)],
@@ -251,21 +266,21 @@ function render() {
       const cls = i + 1 === plan.slot && !plan.overridden ? 'on' : i + 1 === def.slot ? 'def' : '';
       return `<rect x="${(i * w + gap / 2).toFixed(2)}" y="4" width="${Math.max(0.6, w - gap).toFixed(2)}" height="28" rx="${w > 8 ? 2 : 0}"${cls ? ` class="${cls}"` : ''}><title>${T(L('Slot', 'Слот', 'Слот'))} ${i + 1}: ${fmt(reg.a + plan.gridBw / 2000 + plan.padding + i * plan.width, 3)} ${T(MHZ)}</title></rect>`;
     }).join('');
-    $('#strip').innerHTML = `<svg viewBox="0 0 1000 36" preserveAspectRatio="none" role="img" aria-label="${esc(T(L(`Band split into ${plan.count} slots; yours is slot ${plan.slot}`, `Полоса разбита на ${plan.count} слотов; ваш — ${plan.slot}`, `Смугу поділено на ${plan.count} слотів; ваш — ${plan.slot}`)))}">${rects}</svg>
+    $('#strip').innerHTML = `<svg viewBox="0 0 1000 36" preserveAspectRatio="none" role="img" aria-label="${esc(T(plan.overridden ? L(`Band split into ${plan.count} slots; the override frequency is used instead`, `Полоса разбита на ${plan.count} слотов; вместо слота — своя частота`, `Смугу поділено на ${plan.count} слотів; замість слота — власна частота`) : L(`Band split into ${plan.count} slots; yours is slot ${plan.slot}`, `Полоса разбита на ${plan.count} слотов; ваш — ${plan.slot}`, `Смугу поділено на ${plan.count} слотів; ваш — ${plan.slot}`)))}">${rects}</svg>
       <div class="strip-scale"><span>${fmt(reg.a, 3)}</span><span class="strip-key"><i class="k-on"></i>${esc(T(L('your slot', 'ваш слот', 'ваш слот')))}${def.slot !== plan.slot ? ` <i class="k-def"></i>${esc(T(L('default channel', 'канал по умолчанию', 'канал за замовчуванням')))}` : ''}</span><span>${fmt(reg.b, 3)} ${T(MHZ)}</span></div>`;
   } else $('#strip').innerHTML = '';
 
   const fn = firmwareNotes(plan, S.p);
   if (!plan.count) fn.push(callout('bad', T(L('This bandwidth does not fit in this region’s band.', 'Эта полоса не помещается в диапазон региона.', 'Ця смуга не вміщається в діапазон регіону.'))));
   if (plan.pinnedBad) fn.push(callout('bad', T(L(`Slot ${S.s} does not exist here: this modem has ${plan.count} slots in ${reg.code}. Firmware 2.8 rejects the setting and keeps the slot from the name.`, `Слота ${S.s} здесь нет: для этого модема в ${reg.code} всего ${plan.count} слотов. Прошивка 2.8 отклонит настройку и оставит слот по имени.`, `Слота ${S.s} тут немає: для цього модема в ${reg.code} лише ${plan.count} слотів. Прошивка 2.8 відхилить налаштування й залишить слот за назвою.`))));
-  if (plan.overridden) fn.push(callout('', T(L(`The override frequency replaces the slot: the node transmits on exactly ${mhz(plan.freq)}.`, `Своя частота заменяет слот: узел работает ровно на ${mhz(plan.freq)}.`, `Власна частота замінює слот: вузол працює точно на ${mhz(plan.freq)}.`))));
+  fn.push(overrideNote(plan));
   if (plan.bwClamped) fn.push(callout('warn', T(L('This custom bandwidth does not fit the region, so the firmware falls back to the default preset’s bandwidth.', 'Такая полоса не помещается в регион, поэтому прошивка возьмёт полосу пресета по умолчанию.', 'Така смуга не вміщається в регіон, тому прошивка візьме смугу пресету за замовчуванням.'))));
   if (plan.how === 'name' && plan.count > 1 && !plan.overridden) {
     if (def.slot !== plan.slot) fn.push(callout('warn', T(L(`<b>Your channel name moves the node.</b> “${esc(plan.name)}” lands on slot ${plan.slot} (${mhz(plan.freq)}). Nodes that keep the default channel stay on slot ${def.slot} (${mhz(def.freq)}) and will not hear you. To stay with them, set Frequency slot = ${def.slot} in the LoRa settings.`, `<b>Имя канала сдвигает узел.</b> «${esc(plan.name)}» попадает в слот ${plan.slot} (${mhz(plan.freq)}). Узлы с каналом по умолчанию остаются в слоте ${def.slot} (${mhz(def.freq)}) и вас не услышат. Чтобы остаться с ними, укажите в настройках LoRa «Частотный слот» = ${def.slot}.`, `<b>Назва каналу зсуває вузол.</b> «${esc(plan.name)}» потрапляє в слот ${plan.slot} (${mhz(plan.freq)}). Вузли з каналом за замовчуванням залишаються в слоті ${def.slot} (${mhz(def.freq)}) і вас не почують. Щоб залишитися з ними, вкажіть у налаштуваннях LoRa «Частотний слот» = ${def.slot}.`))));
     else fn.push(callout('ok', T(L(`“${esc(plan.name)}” happens to land on the same slot as the default channel, so you share its frequency.`, `«${esc(plan.name)}» случайно попадает в тот же слот, что и канал по умолчанию, так что частота общая.`, `«${esc(plan.name)}» випадково потрапляє в той самий слот, що й канал за замовчуванням, тож частота спільна.`))));
   }
   if (plan.count === 1 && !plan.overridden) fn.push(callout('', T(L('This modem has a single slot here, so every channel name uses the same frequency. Channels are told apart only by name and key.', 'Здесь у этого модема один слот, поэтому любое имя канала даёт ту же частоту. Каналы различаются только именем и ключом.', 'Тут у цього модема один слот, тому будь-яка назва каналу дає ту саму частоту. Канали розрізняються лише назвою та ключем.'))));
-  if (plan.overhang > 0.0005 && plan.slot === plan.count && !plan.overridden) fn.push(callout('warn', T(L(`This is the top slot: its signal reaches ${fmt(plan.overhang * 1000, 0)} kHz past the band edge at ${mhz(reg.b)}. Check your local rules.`, `Это верхний слот: сигнал выходит на ${fmt(plan.overhang * 1000, 0)} кГц за край полосы ${mhz(reg.b)}. Сверьтесь с местными правилами.`, `Це верхній слот: сигнал виходить на ${fmt(plan.overhang * 1000, 0)} кГц за край смуги ${mhz(reg.b)}. Звіртеся з місцевими правилами.`))));
+  fn.push(edgeNote(plan));
   fn.push(uaNetNote(plan, cfg()));
   fn.push(versionNote(plan, cfg()));
   if (S.f) fn.push(callout('', T(L(`Offset ${fmt(S.f, 3)} MHz is included in the frequency above.`, `Сдвиг ${fmt(S.f, 3)} МГц уже учтён в частоте выше.`, `Зсув ${fmt(S.f, 3)} МГц уже враховано в частоті вище.`))));
@@ -386,7 +401,7 @@ function describeLink(set, label) {
       rows.push([L('Region', 'Регион', 'Регіон'), c.unset ? `<span class="badge warn">UNSET</span> ${esc(T(L(`not in the link; ${c.region} from the form is used below`, `не задан в ссылке; ниже взят ${c.region} из формы`, `не задано в посиланні; нижче взято ${c.region} з форми`)))}` : `${plan.r.code} · ${esc(T(plan.r.label))}`]);
       rows.push([L('Modem', 'Модем', 'Модем'), `${plan.preset ? `${plan.unknown27 ? 'LongFast' : PRESETS[plan.preset].name} · ` : `${T(L('custom', 'свои', 'власні'))} · `}${modemText(plan.params)}`]);
       if (plan.r.code !== c.region || plan.fallback || plan.unknown27) rows.push([L('In the link', 'В ссылке', 'У посиланні'), `${c.region} · ${c.unknownPreset ? `${T(L('preset', 'пресет', 'пресет'))} #${esc(c.unknownPreset)} · ${esc(T(L('unknown or retired', 'неизвестный или устаревший', 'невідомий або застарілий')))}` : c.usePreset ? PRESETS[c.preset].name : T(L('custom', 'свои', 'власні'))}`]);
-      rows.push([L('Frequency', 'Частота', 'Частота'), plan.count ? `<b>${mhz(plan.freq)}</b> · ${T(L(`slot ${plan.slot} of ${plan.count}`, `слот ${plan.slot} из ${plan.count}`, `слот ${plan.slot} з ${plan.count}`))}` : '—']);
+      rows.push([L('Frequency', 'Частота', 'Частота'), plan.count ? `<b>${mhz(plan.freq)}</b> · ${plan.overridden ? T(L('override frequency', 'своя частота', 'власна частота')) : T(L(`slot ${plan.slot} of ${plan.count}`, `слот ${plan.slot} из ${plan.count}`, `слот ${plan.slot} з ${plan.count}`))}` : '—']);
     }
     if (l.hopLimit) rows.push([L('Hop limit', 'Лимит хопов', 'Ліміт хопів'), String(l.hopLimit)]);
     const capR = plan && plan.r.pow && l.txPower > plan.r.pow ? plan.r : null;   // RadioInterface: above the region limit, the limit (unless licensed)
@@ -400,7 +415,7 @@ function describeLink(set, label) {
     if (l.okToMqtt) rows.push([L('OK to MQTT', 'Разрешение MQTT', 'Дозвіл MQTT'), T(L('lets others upload its packets to MQTT', 'разрешает выгружать свои пакеты в MQTT', 'дозволяє вивантажувати свої пакети в MQTT'))]);
     if (l.ignoreIncoming) rows.push([L('Ignored nodes', 'Игнорируемые узлы', 'Ігноровані вузли'), String(l.ignoreIncoming)]);
     parts.push(`<dl class="stats">${rows.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${v}</dd></div>`).join('')}</dl>`);
-    if (plan) parts.push(...firmwareNotes(plan, c.preset), uaNetNote(plan, c), versionNote(plan, c));
+    if (plan) parts.push(...firmwareNotes(plan, c.preset), overrideNote(plan), edgeNote(plan), uaNetNote(plan, c), versionNote(plan, c));
   } else parts.push(callout('', T(L('This link carries no radio settings, so a node that opens it keeps its own region, preset and frequency.', 'В ссылке нет настроек радио, поэтому узел, открывший её, оставит свой регион, пресет и частоту.', 'У посиланні немає налаштувань радіо, тому вузол, який його відкриє, залишить свій регіон, пресет і частоту.'))));
   const heads = [L('Channel', 'Канал', 'Канал'), L('Name', 'Имя', 'Назва'), L('Key', 'Ключ', 'Ключ'), L('Hash', 'Хэш', 'Хеш'), L('MQTT', 'MQTT', 'MQTT'), L('Position', 'Координаты', 'Координати')];
   // Channels::getKey: a secondary with no key uses the primary's; fixupChannel blanks "Default" and drops AEAD without a key
