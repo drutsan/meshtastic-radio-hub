@@ -346,5 +346,13 @@ t('after Open sea or Try again the keyboard focus goes to the next button, or to
   eq2(FOCUSED, '#tstatus');
 });
 
+
+t('the default frequency is the stable 2.7 one, as in the channel calculator; a 2.8-only region uses 2.8', () => {
+  const f27 = c => radioPlan({ fw: '27', region: c, usePreset: true, preset: REGION[c].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' }).freq;
+  for (const c of ['PH_868', 'LORA_24']) ok(regionFreq(c) === f27(c), c + ': ' + regionFreq(c) + ' vs ' + f27(c));
+  const only28 = REGIONS.find(r => r.since);
+  ok(only28 && isFinite(regionFreq(only28.code)), 'a 2.8-only region still has a frequency');
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

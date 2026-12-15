@@ -44,7 +44,8 @@ function stateHash(S) {
   return p.toString();
 }
 
-const regionFreq = code => radioPlan({ fw: '28', region: code, usePreset: true, preset: REGION[code].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' }).freq;
+// The default frequency follows the stable 2.7 line, as the channel calculator does; a 2.8-only region uses 2.8.
+const regionFreq = code => radioPlan({ fw: REGION[code].since ? '28' : '27', region: code, usePreset: true, preset: REGION[code].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' }).freq;
 const freqOf = S => S.f || regionFreq(S.r);
 
 // The link budget's hash for this path, with the diffraction loss as terrain loss (tl, dB), and this page's own hash

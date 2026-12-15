@@ -348,5 +348,13 @@ t('the antenna type group is one Tab stop and is named by its legend', () => {
   ok(/<legend[^>]*id="typeL"[^>]*>[\s\S]*id="types" role="radiogroup" aria-labelledby="typeL"/.test(readFile('pages/lora-antenna-calculator/body.html')), 'aria-labelledby');
 });
 
+
+t('the default frequency is the stable 2.7 one, as in the channel calculator; a 2.8-only region uses 2.8', () => {
+  const f27 = c => radioPlan({ fw: '27', region: c, usePreset: true, preset: REGION[c].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' }).freq;
+  for (const c of ['PH_868', 'LORA_24']) ok(defaultFreq(c) === f27(c), c + ': ' + defaultFreq(c) + ' vs ' + f27(c));
+  const only28 = REGIONS.find(r => r.since);
+  ok(only28 && isFinite(defaultFreq(only28.code)), 'a 2.8-only region still has a frequency');
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
