@@ -231,7 +231,8 @@ function raiseText(r) {
 }
 
 function render(r) {
-  const pct = Math.max(-999, Math.min(999, r.worst.clr * 100));
+  // A cut zone is under 60% by definition: 59.5–59.99% must not round up to the threshold itself.
+  const raw = Math.max(-999, Math.min(999, r.worst.clr * 100)), pct = r.verdict === 'partial' ? Math.min(Math.round(raw), 59) : raw;
   const clrText = `${pct < 0 ? '−' : ''}${fmt(Math.abs(pct), 0)}`;
   put('#clr', `${clrText}<small>%</small>`);
   const at = km(r.worst.d);

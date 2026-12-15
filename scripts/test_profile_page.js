@@ -321,5 +321,11 @@ t('a point that is not recognised stays in the address and is named, with no ter
   ok(/less than 100 m/.test(html('#verdict')) && !/All the terrain/.test(html('#tstatus')), html('#tstatus'));
 });
 
+t('a cut zone just under 60% is not shown as 60%', () => {
+  go('#a=49.5,34.0&b=49.5,34.5&ha=116.9&hb=57');
+  ok(/Fresnel zone is cut/.test(html('#verdict')), html('#verdict'));
+  ok(/^59<small>%/.test(html('#clr')) && /only 59% of the zone is clear/.test(html('#verdict')), html('#clr') + ' ' + html('#verdict'));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
