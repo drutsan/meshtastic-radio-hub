@@ -127,6 +127,7 @@ function availableExtras(buildId) {
   const P = buildPins(b), mcu = MCUS[b.mcu];
   return Object.keys(EXTRAS).filter(id => {
     if (id === 'eth' && !(b.always || []).includes('eth')) return false;
+    if (id === 'oled' && P.HAS_SCREEN === 0) return false; // the firmware never starts a screen
     return EXTRAS[id].sigs.every(([, macros, , opt]) => { const v = pick(P, macros); return opt || (isPin(v) && mcu.label(v)); });
   });
 }
@@ -203,6 +204,7 @@ function checks(buildId, moduleId, extras = new Set()) {
   for (const wn of mcu.warn || []) if (wn.pins.some(p => used.has(p))) out.push({ level: 'warn', text: wn.text });
   for (const [pin, sigs] of used) if (sigs.length > 1) out.push({ level: 'warn', text: L(`${sigs.join(' and ')} share ${c.lab(pin)}.`, `${sigs.join(' и ')} на одном выводе ${c.lab(pin)}.`, `${sigs.join(' і ')} на одному виводі ${c.lab(pin)}.`) });
 
+  for (const n of [...(mod.warns || []), ...(b.warns || [])]) out.push({ level: 'warn', text: n });
   for (const n of [...(mod.notes || []), ...(b.notes || [])]) out.push({ level: 'info', text: n });
   return out.sort((a, z) => LEVEL_ORDER[a.level] - LEVEL_ORDER[z.level]);
 }

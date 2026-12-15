@@ -224,6 +224,34 @@ t('Core1262-HF switches the other way round: RXEN links to DIO2, the board RXEN 
   ok(/TXEN/.test(T(find(wires('promicro', 'core1262', new Set()), 'RXEN').why)), 'the why says it goes to TXEN');
   eq(wires('promicro', 'e22_900m30s', new Set()).filter(w => w.kind === 'jumper').map(w => [w.from, w.to]), [['TXEN', 'DIO2']]);
 });
+const allText = cs => cs.map(c => c.text.en + ' ' + c.text.ru + ' ' + c.text.uk).join(' ');
+t('T-Energy build: needs 16 MB flash and octal PSRAM, other DevKits go to the EBYTE build', () => {
+  const cs = checks('tenergy', 'e22_900m30s'), txt = allText(cs);
+  ok(!/\bany ESP32-S3 DevKit|любая ESP32-S3|будь-яка ESP32-S3/.test(txt), txt);
+  const n = cs.find(c => /16 MB/.test(c.text.en));
+  ok(n && n.level !== 'info' && /PSRAM/.test(n.text.en) && /N16R8/.test(n.text.en) && /EBYTE/.test(n.text.en), 'note: ' + txt);
+  ok(/16 МБ/.test(n.text.ru) && /16 МБ/.test(n.text.uk), 'ru/uk units');
+});
+t('E220 (LLCC68): warns that LongFast and the other SF limits fail, and drops the gone VeryLongSlow', () => {
+  for (const id of ['promicro', 'diy_v1', 'diy_v1_1']) {
+    const cs = checks(id, 'e220_900m22s'), c = cs.find(c => /LLCC68/.test(c.text.en));
+    ok(c && c.level === 'warn', id + ': ' + JSON.stringify(c));
+    for (const p of ['LongFast', 'LongModerate', 'LongSlow', 'LiteSlow', 'SF9', 'SF10', 'SF11', 'Critical Error #3', 'MediumSlow', 'LongTurbo'])
+      ok(c.text.en.includes(p) && c.text.ru.includes(p) && c.text.uk.includes(p), id + ' ' + p);
+    ok(!/VeryLongSlow/.test(allText(cs)), 'VeryLongSlow');
+  }
+});
+t('OLED is not offered on builds whose firmware has HAS_SCREEN 0', () => {
+  ok(!availableExtras('ebyte_s3').includes('oled'), 'ebyte_s3');
+  ok(!availableExtras('tenergy').includes('oled'), 'tenergy');
+  ok(availableExtras('promicro').includes('oled') && availableExtras('diy_v1').includes('oled'), 'others keep it');
+  eq([...parseHash('#b=ebyte_s3&m=e22_900m30s&x=oled,gps').x], ['gps']);
+});
+t('ESP32-S3: GPIO 38 (the RGB LED of DevKitC-1 v1.1) gets a warning on the EBYTE build', () => {
+  const cs = checks('ebyte_s3', 'e22_900m30s'), c = cs.find(c => /GPIO 38/.test(c.text.en));
+  ok(c && c.level === 'warn' && /v1\.1/.test(c.text.en) && /RGB/.test(c.text.en), allText(cs));
+  ok(checks('tenergy', 'e22_900m30s').some(c => /GPIO 48/.test(c.text.en)), 'GPIO 48 warning stays');
+});
 
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
