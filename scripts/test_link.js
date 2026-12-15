@@ -267,6 +267,25 @@ t('with tl in reach, the Range panel says the checked path is reached', () => {
   ok(/radio horizon/i.test(text('#rangeLbl')), text('#rangeLbl'));
 });
 
+// Audit: with a typed sensitivity (Other chip) the preset table still shows the steps between presets
+t('Other chip: the typed sensitivity holds for the chosen preset, the other rows move by the SX1262 steps', () => {
+  go('#r=EU_433&chip=custom&sens=-130');
+  const reg = REGION[S.r], sel = presetParams(S.p, reg), keys = regionPresets(reg, '28');
+  eq(calc().sens, -130);
+  for (const k of keys) {
+    const pp = presetParams(k, reg);
+    near(calc(k).sens, -130 + sensitivity('sx126x', pp.bw, pp.sf) - sensitivity('sx126x', sel.bw, sel.sf), 1e-9);
+  }
+  ok(new Set(keys.map(k => calc(k).sens)).size > 1, 'all rows the same');
+  const rows = html('#cmp').split('<tr').slice(2);
+  for (const r of rows) ok(/class="pick"/.test(r) ? !/scaled/.test(r) : /scaled/.test(r), r);
+  eq(RH.$('#cmpNote').hidden, false);
+  ok(/SX1262/.test(text('#cmpNote')) && /scaled/.test(text('#cmpNote')), text('#cmpNote'));
+  go('#r=EU_433');
+  eq(RH.$('#cmpNote').hidden, true);
+  ok(!/scaled/.test(html('#cmp')));
+});
+
 // Audit: a link naming an Object.prototype member as the chip or preset falls back to the default instead of stopping the page
 t('chip=constructor, __proto__, toString or hasOwnProperty falls back to the default chip', () => {
   for (const k of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {

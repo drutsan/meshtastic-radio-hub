@@ -143,7 +143,9 @@ function calc(presetKey = S.p) {
   const reg = REGION[S.r];
   const pp = presetParams(presetKey, reg);
   const chk = chipCheck(S.chip, pp.bw, pp.sf, S.f);
-  const sens = S.chip === 'custom' ? S.sens : sensitivity(S.chip, pp.bw, pp.sf);
+  // Other chip: the typed figure is for the chosen preset; another preset moves it by the SX1262's step between the two
+  const sel = presetParams(S.p, reg);
+  const sens = S.chip === 'custom' ? S.sens + (sensitivity('sx126x', pp.bw, pp.sf) - sensitivity('sx126x', sel.bw, sel.sf)) : sensitivity(S.chip, pp.bw, pp.sf);
   // RadioInterface: 0, or more than the region's limit without licensed mode, becomes the limit (asked). Then the chip's
   // own rules; a typed power above the chip's ceiling counts a board with an amplifier, which sends what was asked.
   const capped = S.tx > reg.pow && !S.ham;
@@ -337,9 +339,12 @@ function renderCmp() {
   const rows = regionPresets(reg, '28').map(k => {
     const c = calc(k);
     const cells = !c.chk.ok ? [`<b>${PRESETS[k].name}</b>`, '—', '—', `<span class="fine">${esc(T(L('not on this chip', 'не на этом чипе', 'не на цьому чипі')))}</span>`, '—']
-      : [`<b>${PRESETS[k].name}</b>`, dBm(c.sens) + (c.chk.top ? ` <span class="fine">${esc(T(L('extrapolated', 'экстраполяция', 'екстраполяція')))}</span>` : ''), dB(c.budget), `<span class="${c.margin < 0 ? 'neg' : c.margin < 10 ? 'thin' : ''}">${c.margin > 0 ? '+' : ''}${dB(c.margin)}</span>`, km(c.fs10)];
+      : [`<b>${PRESETS[k].name}</b>`, dBm(c.sens) + (c.chk.top ? ` <span class="fine">${esc(T(L('extrapolated', 'экстраполяция', 'екстраполяція')))}</span>` : '')
+        + (S.chip === 'custom' && k !== S.p ? ` <span class="fine">${esc(T(L('scaled', 'пересчитано', 'перераховано')))}</span>` : ''), dB(c.budget), `<span class="${c.margin < 0 ? 'neg' : c.margin < 10 ? 'thin' : ''}">${c.margin > 0 ? '+' : ''}${dB(c.margin)}</span>`, km(c.fs10)];
     return `<tr${k === S.p ? ' class="pick"' : ''}>${cells.map((x, i) => `<td data-label="${esc(T(heads[i]))}"${i ? ' class="num"' : ''}>${x}</td>`).join('')}</tr>`;
   });
+  $('#cmpNote').hidden = S.chip !== 'custom';
+  $('#cmpNote').textContent = S.chip === 'custom' ? T(L(`Your sensitivity is for ${PRESETS[S.p].name}. Rows marked “scaled” move it by the SX1262’s difference between the presets.`, `Ваша чувствительность указана для ${PRESETS[S.p].name}. В строках с пометкой «пересчитано» она сдвинута на разницу между пресетами у SX1262.`, `Вашу чутливість указано для ${PRESETS[S.p].name}. У рядках із позначкою «перераховано» її зсунуто на різницю між пресетами в SX1262.`)) : '';
   $('#cmp').innerHTML = `<thead><tr>${heads.map((h, i) => `<th${i ? ' class="num"' : ''}>${esc(T(h))}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody>`;
 }
 
