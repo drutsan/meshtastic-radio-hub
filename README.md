@@ -19,8 +19,8 @@ Pages open in the visitor's browser language (Ukrainian for `uk`, Russian for `r
 
 ## Where the numbers come from
 
-- Regions, presets, frequency slots, time on air and duty-cycle limits follow the Meshtastic firmware source (`src/mesh/RadioInterface.cpp`, `src/mesh/MeshRadio.h`, `src/mesh/Channels.cpp`, `src/mesh/NodeDB.cpp`, and `src/mesh/Router.cpp` with `src/airtime.cpp` for the duty-cycle limits), 2.8.x with the 2.7.x slot formula as an option.
-- Receiver sensitivity: Semtech SX1261/2 (the SX1268 is given the same figures), LLCC68, SX1276, LR1110, LR1121 and LR2021 datasheets; chip limits: the same datasheets and RadioLib.
+- Regions, presets, frequency slots, time on air and duty-cycle limits follow the Meshtastic firmware source (`src/mesh/RadioInterface.cpp`, `src/mesh/MeshRadio.h`, `src/mesh/Channels.cpp`, `src/mesh/NodeDB.cpp`, `src/mesh/RF95Interface.cpp` for the SX127x power limit, and `src/mesh/Router.cpp` with `src/airtime.cpp` for the duty-cycle limits): the stable 2.7.x line by default, with 2.8.x (still alpha builds) as an option.
+- Receiver sensitivity: Semtech SX1261/2 (the SX1268 is given the same figures), LLCC68, SX1276 (the SX1278 is given the same figures; its 137–525 MHz range is from Semtech’s SX1278 page), LR1110, LR1121 and LR2021 datasheets; chip limits: the same datasheets and RadioLib.
 - Coax loss: Times Microwave LMR datasheets and Belden RG tables; РК cables use typical reference figures. Connector loss: Amphenol RF (N-type) and TE (U.FL).
 - Radio horizon and Fresnel zone: ITU-R P.526 and P.530; diffraction loss: the general-path method of ITU-R P.526-16 §4.5 (delta-Bullington with the spherical-Earth loss); shortening factor: the formula for a bare wire or tube from the ARRL Antenna Book (24th edition, chapter 2).
 - Terrain: Copernicus GLO-90 digital surface model (90 m grid), see [Terrain data](#terrain-data).
