@@ -167,5 +167,12 @@ t('short Yandex links get the short-link explanation', () => {
   ok(/[Ss]hort map links/.test(html('#aNote')), html('#aNote'));
 });
 
+// Review, December 2026.
+t('#k=constructor does not turn a blocked path into a clear one', () => {
+  go('#a=50.4501,30.5234&b=50.2547,28.6587&ha=10&hb=10&k=constructor');
+  ok(/terrain blocks/.test(html('#verdict')), html('#verdict').slice(0, 200));
+  ok(!/NaN/.test(RH.$('#lb').href) && /k = 4\/3/.test(RH.$('#cutHint').textContent), RH.$('#lb').href + ' ' + RH.$('#cutHint').textContent);
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

@@ -11,7 +11,9 @@ const DEFAULTS = {
   k: '4/3',
 };
 const K_VALUES = { '4/3': 4 / 3, '1': 1, '2/3': 2 / 3 };
-const kOf = S => K_VALUES[S.k] || 4 / 3;
+// Own keys only: a hash such as #k=constructor must not reach Object.prototype.
+const isK = k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(K_VALUES, k);
+const kOf = S => isK(S.k) ? K_VALUES[S.k] : 4 / 3;
 const inLim = (v, lo, hi) => v !== '' && v !== null && isFinite(+v) && +v >= lo && +v <= hi;
 
 function readState(hash) {
@@ -22,7 +24,7 @@ function readState(hash) {
   for (const k of ['ca', 'cb']) if (inLim(q.get(k), 0, 100)) S[k] = +q.get(k);
   if (REGS.some(r => r.code === q.get('r'))) S.r = q.get('r');
   if (inLim(q.get('f'), 137, 1000)) S.f = +q.get('f');
-  if (K_VALUES[q.get('k')]) S.k = q.get('k');
+  if (isK(q.get('k'))) S.k = q.get('k');
   return S;
 }
 

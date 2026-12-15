@@ -315,5 +315,13 @@ t('labels around the numbers', () => {
   ok(parseCoord('Lviv 49.8397, 24.0297') === null, 'other words are still rejected');
 });
 
+// Review, December 2026.
+t('k names that are not own keys of K_VALUES fall back to 4/3', () => {
+  for (const k of ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf']) {
+    eq([k, readState('#k=' + k).k], [k, '4/3']);
+    eq([k, kOf({ k })], [k, 4 / 3]);
+  }
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
