@@ -260,5 +260,13 @@ t('builds the web flasher does not list get the PlatformIO line, not a web-flash
   for (const e of Object.values(ENVS)) ok(!e.flasher || e.display, JSON.stringify(e));
 });
 
+t('the TXEN–DIO2 link in the picture is a stroked curve, not a filled shape', () => {
+  for (const [id, m] of [['promicro', 'e22_900m30s'], ['lilka', 'e22_400m30s'], ['promicro', 'core1262']]) {
+    const curves = [...pictureSVG(id, m, new Set()).matchAll(/<path d="M[^"]*C[^"]*"[^>]*>/g)].map(x => x[0]);
+    eq([id, m, curves.length], [id, m, 2]);
+    for (const c of curves) ok(/ fill="none"/.test(c), c);
+  }
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

@@ -222,7 +222,7 @@ function render() {
   const th = T(UI.th);
   $('#tbl').innerHTML = `<thead><tr>${th.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` + ws.map((w, i) => {
     const to = w.kind === 'jumper' ? `${w.from} ↔ ${w.to} (${T(UI.onMod)})` : `${w.to}${w.pad ? ` · ${T(UI.pad)} ${w.pad}` : ''}`;
-    return `<tr class="${w.optional ? 'opt' : ''}"><td><input type="checkbox" id="w${i}" aria-label="${esc(w.sig)}"></td><td><i class="sw k-${w.kind}"></i><b>${esc(w.sig)}</b></td><td class="mono">${w.kind === 'jumper' ? '—' : esc(T(w.from))}</td><td class="mono">${esc(to)}</td><td>${esc(T(w.why))}</td></tr>`;
+    return `<tr${w.optional ? ' class="optw"' : ''}><td><input type="checkbox" id="w${i}" aria-label="${esc(w.sig)}"></td><td><i class="sw k-${w.kind}"></i><b>${esc(w.sig)}</b></td><td class="mono">${w.kind === 'jumper' ? '—' : esc(T(w.from))}</td><td class="mono">${esc(to)}</td><td>${esc(T(w.why))}</td></tr>`;
   }).join('') + '</tbody>';
   firmware();
   $('#hatsband').hidden = b.group !== 'rpi';

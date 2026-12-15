@@ -440,7 +440,7 @@ function pictureSVG(buildId, moduleId, extras = new Set()) {
     const p = padAt[n1], q = padAt[n2]; if (!p || !q) continue;
     const bx = p.x - p.inward * 15;
     grow(bx, p.y);
-    g += `<path d="M${p.x} ${p.y}C${bx} ${p.y} ${bx} ${q.y} ${q.x} ${q.y}" stroke="#fff" stroke-width="6"/><path d="M${p.x} ${p.y}C${bx} ${p.y} ${bx} ${q.y} ${q.x} ${q.y}" stroke="${WCOL.TXEN}" stroke-width="3.2"/>`;
+    g += `<path d="M${p.x} ${p.y}C${bx} ${p.y} ${bx} ${q.y} ${q.x} ${q.y}" fill="none" stroke="#fff" stroke-width="6"/><path d="M${p.x} ${p.y}C${bx} ${p.y} ${bx} ${q.y} ${q.x} ${q.y}" fill="none" stroke="${WCOL.TXEN}" stroke-width="3.2"/>`;
   }
   if (Lo.cap) {
     const p = padAt[Lo.cap[0]], q = padAt[Lo.cap[1]];
