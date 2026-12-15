@@ -90,23 +90,41 @@ function cfg(extra = {}) {
   return c;
 }
 
-// Ukraine's national network: LongFast with Frequency slot 1 pinned, 433.125 MHz. A frequency within a tenth of the
-// bandwidth counts as on it, so a crystal correction (offset) is not an alarm; the right frequency with another preset is.
+// Ukraine's national network: LongFast with Frequency slot 1 pinned, 433.125 MHz, and channels with their own keys
+// (its QR code at meshtastic.kyiv.ua/join). A frequency within a tenth of the bandwidth counts as on it, so a crystal
+// correction (offset) is not an alarm. Hearing it takes the same frequency, bandwidth and spreading factor; reading its
+// messages also takes its channels and keys, which only the QR code brings.
 function uaNetNote(plan, c) {
   if (!UA_NET.regions.includes(plan.r.code)) return '';
   const site = `<a href="${UA_NET.url}">meshtastic.kyiv.ua</a>`;
+  const lf = presetParams(UA_NET.preset, plan.r);
   const onFreq = plan.count && Math.abs(plan.freq - UA_NET.freq) < plan.params.bw / 10000;
-  const lf = c.usePreset && plan.preset === UA_NET.preset && !plan.unknown27;
-  if (onFreq && lf) return '';
-  if (onFreq) {
-    const name = plan.unknown27 ? 'Invalid' : plan.preset ? PRESETS[plan.preset].name : T(L('custom settings', 'свои настройки', 'власні налаштування'));
-    return callout('warn', T(L(`<b>Ukraine's national network uses LongFast on ${mhz(UA_NET.freq)}.</b> These settings are on that frequency but with ${name}, so the two do not hear each other: choose LongFast, or scan the code at ${site}.`,
-      `<b>Общая сеть Украины работает с LongFast на ${mhz(UA_NET.freq)}.</b> Эти настройки на той же частоте, но с ${name}, так что друг друга они не слышат: выберите LongFast или отсканируйте код на ${site}.`,
-      `<b>Загальна мережа України працює з LongFast на ${mhz(UA_NET.freq)}.</b> Ці налаштування на тій самій частоті, але з ${name}, тож одне одного вони не чують: виберіть LongFast або відскануйте код на ${site}.`)));
+  const lfModem = plan.params.bw === lf.bw && plan.params.sf === lf.sf;
+  const lfName = c.usePreset && plan.preset === UA_NET.preset && !plan.unknown27;
+  if (onFreq && lfModem) {
+    const other = lfName ? '' : T(L(` These settings name the default channel “${esc(plan.presetName)}”, not LongFast.`, ` С этими настройками канал по умолчанию называется «${esc(plan.presetName)}», а не LongFast.`, ` З цими налаштуваннями канал за замовчуванням називається «${esc(plan.presetName)}», а не LongFast.`));
+    return callout('', T(L(`<b>This is the frequency and modem of Ukraine's national network.</b> The node hears and relays it, but reads the network's messages only with its channels and keys, which the QR code at ${site} adds.`,
+      `<b>Это частота и модем общей сети Украины.</b> Узел её слышит и ретранслирует, но прочитает сообщения сети только с её каналами и ключами, которые добавляет QR-код на ${site}.`,
+      `<b>Це частота й модем загальної мережі України.</b> Вузол її чує і ретранслює, але прочитає повідомлення мережі лише з її каналами та ключами, які додає QR-код на ${site}.`)) + other);
   }
-  return callout('warn', T(L(`<b>Ukraine's national network is on ${mhz(UA_NET.freq)}.</b> Its QR code (${site}) sets LongFast and pins Frequency slot 1. These settings put your node on ${plan.count ? mhz(plan.freq) : 'no slot'}, so it will not hear that network: choose LongFast and set Frequency slot = 1 in the LoRa settings, or scan the code.`,
-      `<b>Общая сеть Украины работает на ${mhz(UA_NET.freq)}.</b> Её QR-код (${site}) задаёт LongFast и закрепляет частотный слот 1. С этими настройками ваш узел ${plan.count ? `на ${mhz(plan.freq)}` : 'без слота'} и эту сеть не услышит: выберите LongFast и укажите в настройках LoRa «Частотный слот» = 1 или отсканируйте код.`,
-      `<b>Загальна мережа України працює на ${mhz(UA_NET.freq)}.</b> Її QR-код (${site}) задає LongFast і закріплює частотний слот 1. З цими налаштуваннями ваш вузол ${plan.count ? `на ${mhz(plan.freq)}` : 'без слота'} і цієї мережі не почує: виберіть LongFast і вкажіть у налаштуваннях LoRa «Частотний слот» = 1 або відскануйте код.`)));
+  if (onFreq) {
+    const w = plan.unknown27 || plan.preset ? T(L(`with ${plan.presetName}`, `с ${plan.presetName}`, `з ${plan.presetName}`)) : T(L('with custom settings', 'со своими настройками', 'з власними налаштуваннями'));
+    return callout('warn', T(L(`<b>Ukraine's national network uses LongFast on ${mhz(UA_NET.freq)}.</b> These settings are on that frequency but ${w}, so the two do not hear each other: choose LongFast, or scan the code at ${site}.`,
+      `<b>Общая сеть Украины работает с LongFast на ${mhz(UA_NET.freq)}.</b> Эти настройки на той же частоте, но ${w}, так что друг друга они не слышат: выберите LongFast или отсканируйте код на ${site}.`,
+      `<b>Загальна мережа України працює з LongFast на ${mhz(UA_NET.freq)}.</b> Ці налаштування на тій самій частоті, але ${w}, тож одне одного вони не чують: виберіть LongFast або відскануйте код на ${site}.`)));
+  }
+  // Only the steps this setup needs to reach 433.125 MHz with LongFast
+  const steps = [
+    plan.overridden && L('set Override frequency = 0', 'укажите «Своя частота» = 0', 'вкажіть «Власна частота» = 0'),
+    Math.abs(c.offset || 0) >= plan.params.bw / 10000 && L('set Frequency offset = 0', 'укажите «Сдвиг частоты» = 0', 'вкажіть «Зсув частоти» = 0'),
+    !(lfModem && lfName) && L('choose LongFast', 'выберите LongFast', 'виберіть LongFast'),
+    c.channelNum !== UA_NET.slot && L(`set Frequency slot = ${UA_NET.slot}`, `укажите «Частотный слот» = ${UA_NET.slot}`, `вкажіть «Частотний слот» = ${UA_NET.slot}`),
+  ].filter(Boolean).map(x => T(x));
+  const todo = steps.length > 1 ? steps.slice(0, -1).join(', ') + T(L(' and ', ' и ', ' і ')) + steps[steps.length - 1] : steps[0] || '';
+  const where = plan.count ? T(L(`on ${mhz(plan.freq)}`, `на ${mhz(plan.freq)}`, `на ${mhz(plan.freq)}`)) : T(L('on no slot', 'без слота', 'без слота'));
+  return callout('warn', T(L(`<b>Ukraine's national network is on ${mhz(UA_NET.freq)}.</b> These settings put your node ${where}, so it will not hear that network. To join it, scan the QR code at ${site}: it sets LongFast, pins Frequency slot ${UA_NET.slot} and adds the network's channels with their keys. Doing it by hand (${todo} in the LoRa settings) only puts the node on that frequency: it relays the network's packets but cannot read them.`,
+    `<b>Общая сеть Украины работает на ${mhz(UA_NET.freq)}.</b> С этими настройками ваш узел ${where} и эту сеть не услышит. Чтобы подключиться, отсканируйте QR-код на ${site}: он задаёт LongFast, закрепляет частотный слот ${UA_NET.slot} и добавляет каналы сети с их ключами. Если сделать это вручную (${todo} в настройках LoRa), узел окажется только на той же частоте: он будет ретранслировать пакеты сети, но не прочитает их.`,
+    `<b>Загальна мережа України працює на ${mhz(UA_NET.freq)}.</b> З цими налаштуваннями ваш вузол ${where} і цієї мережі не почує. Щоб підключитися, відскануйте QR-код на ${site}: він задає LongFast, закріплює частотний слот ${UA_NET.slot} і додає канали мережі з їхніми ключами. Якщо зробити це вручну (${todo} у налаштуваннях LoRa), вузол опиниться лише на тій самій частоті: він ретранслюватиме пакети мережі, але не прочитає їх.`)));
 }
 
 // Firmware 2.7 counts slots with floor(), 2.8 with round(): where the counts differ, the same setup lands on another
@@ -276,7 +294,9 @@ function render() {
   fn.push(overrideNote(plan));
   if (plan.bwClamped) fn.push(callout('warn', T(L('This custom bandwidth does not fit the region, so the firmware falls back to the default preset’s bandwidth.', 'Такая полоса не помещается в регион, поэтому прошивка возьмёт полосу пресета по умолчанию.', 'Така смуга не вміщається в регіон, тому прошивка візьме смугу пресету за замовчуванням.'))));
   if (plan.how === 'name' && plan.count > 1 && !plan.overridden) {
-    if (def.slot !== plan.slot) fn.push(callout('warn', T(L(`<b>Your channel name moves the node.</b> “${esc(plan.name)}” lands on slot ${plan.slot} (${mhz(plan.freq)}). Nodes that keep the default channel stay on slot ${def.slot} (${mhz(def.freq)}) and will not hear you. To stay with them, set Frequency slot = ${def.slot} in the LoRa settings.`, `<b>Имя канала сдвигает узел.</b> «${esc(plan.name)}» попадает в слот ${plan.slot} (${mhz(plan.freq)}). Узлы с каналом по умолчанию остаются в слоте ${def.slot} (${mhz(def.freq)}) и вас не услышат. Чтобы остаться с ними, укажите в настройках LoRa «Частотный слот» = ${def.slot}.`, `<b>Назва каналу зсуває вузол.</b> «${esc(plan.name)}» потрапляє в слот ${plan.slot} (${mhz(plan.freq)}). Вузли з каналом за замовчуванням залишаються в слоті ${def.slot} (${mhz(def.freq)}) і вас не почують. Щоб залишитися з ними, вкажіть у налаштуваннях LoRa «Частотний слот» = ${def.slot}.`))));
+    // Where Ukraine's national network applies, the slot advice is its slot 1 (uaNetNote), not the default channel's
+    const stay = UA_NET.regions.includes(reg.code) ? '' : T(L(` To stay with them, set Frequency slot = ${def.slot} in the LoRa settings.`, ` Чтобы остаться с ними, укажите в настройках LoRa «Частотный слот» = ${def.slot}.`, ` Щоб залишитися з ними, вкажіть у налаштуваннях LoRa «Частотний слот» = ${def.slot}.`));
+    if (def.slot !== plan.slot) fn.push(callout('warn', T(L(`<b>Your channel name moves the node.</b> “${esc(plan.name)}” lands on slot ${plan.slot} (${mhz(plan.freq)}). Nodes that keep the default channel stay on slot ${def.slot} (${mhz(def.freq)}) and will not hear you.`, `<b>Имя канала сдвигает узел.</b> «${esc(plan.name)}» попадает в слот ${plan.slot} (${mhz(plan.freq)}). Узлы с каналом по умолчанию остаются в слоте ${def.slot} (${mhz(def.freq)}) и вас не услышат.`, `<b>Назва каналу зсуває вузол.</b> «${esc(plan.name)}» потрапляє в слот ${plan.slot} (${mhz(plan.freq)}). Вузли з каналом за замовчуванням залишаються в слоті ${def.slot} (${mhz(def.freq)}) і вас не почують.`)) + stay));
     else fn.push(callout('ok', T(L(`“${esc(plan.name)}” happens to land on the same slot as the default channel, so you share its frequency.`, `«${esc(plan.name)}» случайно попадает в тот же слот, что и канал по умолчанию, так что частота общая.`, `«${esc(plan.name)}» випадково потрапляє в той самий слот, що й канал за замовчуванням, тож частота спільна.`))));
   }
   if (plan.count === 1 && !plan.overridden) fn.push(callout('', T(L('This modem has a single slot here, so every channel name uses the same frequency. Channels are told apart only by name and key.', 'Здесь у этого модема один слот, поэтому любое имя канала даёт ту же частоту. Каналы различаются только именем и ключом.', 'Тут у цього модема один слот, тому будь-яка назва каналу дає ту саму частоту. Канали розрізняються лише назвою та ключем.'))));

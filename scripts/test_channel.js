@@ -163,7 +163,7 @@ t('a single link on EU_433 LongFast without slot 1 is told about the national ne
   decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 2 } }));
   ok(/national network is on 433\.125/.test(html('#lout')), html('#lout'));
   decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 14, channelNum: 1 } }));
-  ok(!/national network/.test(html('#lout').replace(/the national network’s QR code/g, '')), html('#lout'));
+  ok(!/class="callout (warn|bad)"><b class="lead">[^<]*national network/.test(html('#lout')), html('#lout'));
 });
 t('a channel name too long for the node says the node cannot take it', () => {
   decode(linkOf({ channels: [{ psk: [1], name: 'Україна' }], lora: { preset: 0, region: 2 } }));
@@ -448,6 +448,49 @@ t('an override frequency or offset outside the band is flagged, and an override 
   ok(!/slot 4 of 4/.test(lout()) && /replaces the slot/.test(lout()), lout());
   decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 2, overrideFreq: 435 } }));
   ok(/outside the band/.test(lout()), lout());
+});
+
+// Ukraine's national network: its QR code (meshtastic.kyiv.ua/join) sets LongFast, slot 1 and channels with private keys
+const warnsAboutNet = () => /class="callout (warn|bad)"><b class="lead">[^<]*national network/.test(fnotes());
+t('LongFast’s modem on 433.125 under another name hears the national network; it is not told the opposite', () => {
+  go('#r=EU_433&p=CUSTOM&bw=250&sf=11&cr=5&s=1');
+  ok(!/do not hear/.test(fnotes()) && /relays/.test(fnotes()) && /keys/.test(fnotes()) && /“Custom”/.test(fnotes()), fnotes());
+  ok(!warnsAboutNet(), fnotes());
+  go('#r=EU_433&p=CUSTOM&bw=250&sf=10&cr=5&s=1');
+  ok(/do not hear/.test(fnotes()), fnotes());
+});
+t('slot 1 by hand only matches the national network’s frequency; its QR code brings the keys', () => {
+  go('#r=EU_433&p=LONG_FAST');
+  ok(!/or scan the code\./.test(fnotes()) && /keys/.test(fnotes()) && /cannot read/.test(fnotes()) && /Frequency slot = 1/.test(fnotes()), fnotes());
+  go('#r=EU_433&p=LONG_FAST&s=1');
+  ok(/keys/.test(fnotes()) && /relays/.test(fnotes()), fnotes());
+  ok(!warnsAboutNet(), fnotes());
+});
+t('the Russian and Ukrainian note for other settings on 433.125 is grammatical', () => {
+  inLang('uk', () => { go('#r=EU_433&p=CUSTOM&bw=250&sf=10&cr=5&s=1'); ok(/але з власними налаштуваннями/.test(fnotes()), fnotes()); });
+  inLang('ru', () => { go('#r=EU_433&p=CUSTOM&bw=250&sf=10&cr=5&s=1'); ok(/но со своими настройками/.test(fnotes()), fnotes()); });
+  inLang('uk', () => { go('#r=EU_433&p=MEDIUM_FAST&s=1'); ok(/але з MediumFast/.test(fnotes()), fnotes()); });
+});
+t('a channel name on EU_433 or UA_433 gets no slot advice that contradicts the national network', () => {
+  go('#r=EU_433&p=LONG_FAST&n=Lviv');
+  ok(!/Frequency slot = 4/.test(fnotes()) && /Frequency slot = 1/.test(fnotes()), fnotes());
+  go('#r=EU_433&p=LONG_FAST&n=Kyiv');
+  eq(plan().slot, 1);
+  ok(!/Frequency slot = 4/.test(fnotes()), fnotes());
+  go('#r=UA_433&p=LONG_FAST&n=Lviv');
+  ok(!/To stay with them/.test(fnotes()), fnotes());
+  go('#r=US&p=LONG_FAST&n=Lviv');
+  ok(/To stay with them, set Frequency slot = \d+/.test(fnotes()), fnotes());
+});
+t('with an override or offset, the national-network advice says to clear it, and only what is needed', () => {
+  go('#r=EU_433&p=LONG_FAST&o=433.5');
+  ok(/Override frequency = 0/.test(fnotes()) && /Frequency slot = 1/.test(fnotes()), fnotes());
+  go('#r=EU_433&p=LONG_FAST&o=433.175');
+  ok(/Override frequency = 0/.test(fnotes()) && !/choose LongFast/.test(fnotes()), fnotes());
+  go('#r=EU_433&p=LONG_FAST&s=1&o=433.875');
+  ok(/Override frequency = 0/.test(fnotes()) && !/Frequency slot = 1/.test(fnotes()), fnotes());
+  go('#r=EU_433&p=LONG_FAST&s=1&f=1');
+  ok(/Frequency offset = 0/.test(fnotes()), fnotes());
 });
 
 print(fails ? fails + ' failed' : 'all passed');
