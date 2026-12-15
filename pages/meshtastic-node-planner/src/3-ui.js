@@ -71,7 +71,7 @@ const UI = {
   weakShow: { en: (b) => `Show ${b}`, ru: (b) => `Показать «${b}»`, uk: (b) => `Показати «${b}»` },
   none: { en: 'Nothing in this list fits all of your choices.', ru: 'Ни одна плата из списка не подходит под все условия.', uk: 'Жодна плата зі списку не відповідає всім умовам.' },
   noneWhy: { en: 'What ruled boards out:', ru: 'Что отсеяло платы:', uk: 'Що відсіяло плати:' },
-  th: { en: ['Board', 'Type', 'Radio · CPU', 'Bands', 'GPS', 'Screen', 'Power', 'Flasher name', 'For your choices'], ru: ['Плата', 'Тип', 'Радио · CPU', 'Диапазоны', 'GPS', 'Экран', 'Питание', 'Имя во флешере', 'Под ваш выбор'], uk: ['Плата', 'Тип', 'Радіо · CPU', 'Діапазони', 'GPS', 'Екран', 'Живлення', 'Назва у флешері', 'Під ваш вибір'] },
+  th: { en: ['Board', 'Type', 'Radio · CPU', 'Bands', 'GPS', 'Screen', 'Power', 'Flasher name', 'For your choices'], ru: ['Плата', 'Тип', 'Радио · процессор', 'Диапазоны', 'GPS', 'Экран', 'Питание', 'Имя во флешере', 'Под ваш выбор'], uk: ['Плата', 'Тип', 'Радіо · процесор', 'Діапазони', 'GPS', 'Екран', 'Живлення', 'Назва у флешері', 'Під ваш вибір'] },
   kind: { ready: { en: 'Ready', ru: 'Готовое', uk: 'Готовий' }, dev: { en: 'Board', ru: 'Плата', uk: 'Плата' }, diy: { en: 'DIY', ru: 'Самосбор', uk: 'Саморобка' } },
   gps: { in: { en: 'Built in', ru: 'Встроен', uk: 'Вбудований' }, opt: { en: 'Add-on', ru: 'Докупается', uk: 'Докуповується' }, no: { en: 'No', ru: 'Нет', uk: 'Немає' } },
   screen: { no: { en: 'None', ru: 'Нет', uk: 'Немає' }, oled: { en: 'OLED', ru: 'OLED', uk: 'OLED' }, tft: { en: 'Colour TFT', ru: 'Цветной TFT', uk: 'Кольоровий TFT' }, eink: { en: 'E-ink', ru: 'E-ink', uk: 'E-ink' }, opt: { en: 'Add-on', ru: 'Докупается', uk: 'Докуповується' } },
@@ -88,10 +88,14 @@ const UI = {
     lp: { en: () => 'Power-hungry (ESP32)', ru: () => 'Прожорливая (ESP32)', uk: () => 'Ненажерлива (ESP32)' },
     kbd: { en: () => 'No keyboard', ru: () => 'Нет клавиатуры', uk: () => 'Немає клавіатури' },
   },
+  clash: { en: (a, bs) => `No board in the list meets “${a}” together with ${bs.map(x => `“${x}”`).join(' or ')}, whatever the build type or band.`, ru: (a, bs) => `Ни одна плата из списка не подходит под «${a}» вместе с ${bs.map(x => `«${x}»`).join(' или ')}, при любом способе сборки и диапазоне.`, uk: (a, bs) => `Жодна плата зі списку не відповідає умові «${a}» разом з умовою ${bs.map(x => `«${x}»`).join(' чи ')}, за будь-якого способу збирання й діапазону.` },
+  clashLp: { en: 'Every board here with Wi-Fi or a keyboard uses an ESP32 processor, and the long-battery boards use an nRF52840.', ru: 'Все платы здесь с Wi-Fi или клавиатурой работают на процессоре ESP32, а экономичные — на nRF52840.', uk: 'Усі плати тут із Wi-Fi або клавіатурою працюють на процесорі ESP32, а економні — на nRF52840.' },
+  untick: { en: (a, b, use) => `Untick “${a}”${b ? ` or “${b}”` : use ? ', or pick another use' : ''}.`, ru: (a, b, use) => `Снимите галочку «${a}»${b ? ` или «${b}»` : use ? ' или выберите другое назначение' : ''}.`, uk: (a, b, use) => `Зніміть галочку «${a}»${b ? ` або «${b}»` : use ? ' або виберіть інше призначення' : ''}.` },
+  clashAll: { en: 'No board in the list meets all of these together, whatever the build type or band. Untick a must-have.', ru: 'Ни одна плата из списка не подходит под все эти условия сразу, при любом способе сборки и диапазоне. Снимите одну из галочек.', uk: 'Жодна плата зі списку не відповідає всім цим умовам водночас, за будь-якого способу збирання й діапазону. Зніміть одну з галочок.' },
   relax: { en: 'Try another build type or untick a must-have.', ru: 'Попробуйте другой способ сборки или снимите одну из галочек.', uk: 'Спробуйте інший спосіб збирання або зніміть одну з галочок.' },
   pow: {
     batt: { en: 'Battery', ru: 'Аккумулятор', uk: 'Акумулятор' },
-    cells: { en: (n) => `≈ ${n} × 18650 cells of 3000 mAh in parallel`, ru: (n) => `≈ ${n} × 18650 по 3000 мА·ч параллельно`, uk: (n) => `≈ ${n} × 18650 по 3000 мА·год паралельно` },
+    cells: { en: (n) => n === 1 ? '≈ 1 × 18650 cell of 3000 mAh' : `≈ ${n} × 18650 cells of 3000 mAh in parallel`, ru: (n) => n === 1 ? '≈ 1 × 18650 на 3000 мА·ч' : `≈ ${n} × 18650 по 3000 мА·ч параллельно`, uk: (n) => n === 1 ? '≈ 1 × 18650 на 3000 мА·год' : `≈ ${n} × 18650 по 3000 мА·год паралельно` },
     panel: { en: 'Solar panel', ru: 'Солнечная панель', uk: 'Сонячна панель' },
     day: { en: 'Used per day', ru: 'Расход в сутки', uk: 'Витрата за добу' },
     life: { en: (d) => `A 3000 mAh battery alone lasts about ${d} at this current.`, ru: (d) => `Одного аккумулятора на 3000 мА·ч хватит примерно на ${d} при таком токе.`, uk: (d) => `Одного акумулятора на 3000 мА·год вистачить приблизно на ${d} за такого струму.` },
@@ -114,16 +118,18 @@ function load() {
   const h = new URLSearchParams(location.hash.slice(1));
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem('mnp-state') || '{}'); } catch (e) {}
-  const src = h.has('r') ? { r: h.get('r'), u: h.get('u'), b: h.get('b'), m: (h.get('m') || '').split(',').filter(Boolean) } : saved;
+  const src = h.has('r') ? { r: h.get('r'), u: h.get('u'), b: h.get('b'), m: (h.get('m') || '').split(',').filter(Boolean), p: h.get('p') } : saved;
   if (REGIONS.some(r => r[0] === src.r)) S.r = src.r;
   if (USES.some(u => u[0] === src.u)) S.u = src.u;
   if (BUILDS.some(b => b[0] === src.b)) S.b = src.b;
   if (Array.isArray(src.m)) S.m = src.m.filter(m => MUSTS.some(x => x[0] === m));
+  // A board chosen with "Use this"; render() drops it when it does not fit these answers
+  S.pick = BOARDS.some(b => b.id === src.p) ? src.p : null;
 }
 function save() {
-  const st = { r: S.r, u: S.u, b: S.b, m: S.m };
+  const st = { r: S.r, u: S.u, b: S.b, m: S.m, p: S.pick };
   try { localStorage.setItem('mnp-state', JSON.stringify(st)); } catch (e) {}
-  const h = `r=${S.r}&u=${S.u}&b=${S.b}${S.m.length ? '&m=' + S.m.join(',') : ''}`;
+  const h = `r=${S.r}&u=${S.u}&b=${S.b}${S.m.length ? '&m=' + S.m.join(',') : ''}${S.pick ? '&p=' + S.pick : ''}`;
   history.replaceState(null, '', '#' + h);
   // The jump link scrolls by script; its href carries the settings too, so opening or copying it keeps the plan (#out would drop it).
   $('#jump').href = '#' + h;
@@ -134,7 +140,7 @@ const region = () => REGIONS.find(r => r[0] === S.r);
 // Below this score a board is a poor match for the use: the planner says so instead of calling it the best fit.
 const MIN_FIT = 2;
 function judge(b, bt = S.b) {
-  const fam = region()[5], why = [], out = [];
+  const fam = region()[5], why = [], out = [], tx = byFam(b.tx, fam);
   if (!b.bands.includes(fam)) out.push(['band', fam]);
   if (bt === 'ready' && b.kind !== 'ready') out.push(['build']);
   if (bt === 'kit' && b.kind === 'diy') out.push(['build']);
@@ -153,7 +159,7 @@ function judge(b, bt = S.b) {
     case 'tracker': add(b.gps === 'in' ? 4 : 1, b.gps === 'in' && 'gpsIn'); add(b.lp ? 3 : 0, b.lp && 'lp'); add(battIn ? 2 : 0, battIn && 'battIn'); add(b.small ? 2 : 0, b.small && 'small'); if (b.fixed) s -= 6; if (b.kbd) s -= 2; break;
     case 'home': add(b.wifi ? 3 : 0, b.wifi && 'wifi'); add(b.screen !== 'no' ? 1 : 0, b.screen !== 'no' && 'screen'); add(b.ant === 'sma' ? 2 : b.ant !== 'int' ? 1 : 0, b.ant !== 'int' && 'ext'); if (b.fixed) s -= 2; if (b.kbd) s -= 3; break;
     case 'solar': add(b.lp ? 5 : -3, b.lp && 'lpSolar'); add(b.solar ? 3 : 0, b.solar && 'solar'); add(b.rugged ? 3 : 0, b.rugged && 'rugged'); add(b.ant !== 'int' ? 1 : 0, b.ant !== 'int' && 'ext'); if (b.kbd) s -= 3; if (!b.solar) s -= b.kind === 'diy' ? 1 : b.fixed ? 2 : b.kind === 'ready' ? 9 : 6; break; // a sealed handheld cannot take a panel
-    case 'base': add(b.tx >= 27 ? 3 : 0, b.tx >= 27 && 'tx'); add(b.ant === 'sma' || b.ant === 'n' ? 2 : 0, (b.ant === 'sma' || b.ant === 'n') && 'sma'); add(b.wifi ? 2 : 0, b.wifi && 'wifi'); add(b.baseSt ? 3 : 0); if (b.kbd) s -= 2; if (!b.fixed && b.batt === 'in') s -= 2; break;
+    case 'base': add(tx >= 27 ? 3 : 0, tx >= 27 && 'tx'); add(b.ant === 'sma' || b.ant === 'n' ? 2 : 0, (b.ant === 'sma' || b.ant === 'n') && 'sma'); add(b.wifi ? 2 : 0, b.wifi && 'wifi'); add(b.baseSt ? 3 : 0); if (b.kbd) s -= 2; if (!b.fixed && b.batt === 'in') s -= 2; break;
   }
   if (bt === 'kit') s += b.kind === 'dev' ? 4 : 0;
   if (bt === 'diy') { if (b.kind === 'diy') add(6, 'diy'); else if (b.kind === 'ready') s -= 3; }
@@ -161,6 +167,16 @@ function judge(b, bt = S.b) {
   if (b.kind === 'ready' && bt === 'ready') why.push('ready');
   if (b.gone) s -= 4;
   return { b, s, why, out };
+}
+// Must-haves (and the use's own needs: a keyboard, GPS for a tracker) that no board meets together in any build type or band.
+// null when some build type and band would fit; otherwise [the must-have in every clashing pair, the needs it clashes with], or [] when only all of them together clash.
+function clash() {
+  const fails = BOARDS.map(b => judge(b, 'diy').out.map(o => o[0]).filter(k => k !== 'band'));
+  if (fails.some(f => !f.length)) return null;
+  const keys = [...new Set(fails.flat())], pairs = [];
+  for (const a of keys) for (const c of keys) if (a < c && fails.every(f => f.includes(a) || f.includes(c))) pairs.push([a, c]);
+  const hub = pairs.length ? S.m.find(k => pairs.every(p => p.includes(k))) : null;
+  return hub ? [hub, [...new Set(pairs.flat())].filter(k => k !== hub)] : [];
 }
 const WHY = {
   lp: { en: 'nRF52840 processor: the same battery lasts several times longer than on an ESP32 board', ru: 'Процессор nRF52840: тот же аккумулятор держит в разы дольше, чем на плате с ESP32', uk: 'Процесор nRF52840: той самий акумулятор тримає в рази довше, ніж на платі з ESP32' },

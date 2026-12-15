@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#f6f6f3">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../hub.css?v=23db59bb5067">
+<link rel="stylesheet" href="../hub.css?v=fb084d129b39">
 </head>
 <body data-title="tools.lora-path-profile.title" data-page="lora-path-profile">
 <a class="skip" href="#main" data-s="shell.skip">Skip to content</a>
@@ -32,20 +32,20 @@
   <form class="panel sticky" id="form" autocomplete="off" novalidate>
     <h2 class="panel-h" data-i="setH">The path</h2>
     <fieldset class="side"><legend data-i="sideA">Point A</legend>
-      <label class="field"><span data-i="where">Coordinates, map link or locator</span><input id="a" type="text" spellcheck="false" autocapitalize="off" inputmode="text"><small id="aNote"></small></label>
-      <label class="field"><span data-i="height">Antenna height above ground, m</span><input id="ha" type="number" min="0.5" max="500" step="0.5" inputmode="decimal" aria-describedby="haErr"><small id="haErr" hidden></small></label>
-      <label class="field"><span data-i="clutter">Trees or roofs here, m</span><input id="ca" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="0" aria-describedby="caErr"><small id="caErr" hidden></small></label>
+      <div class="field"><span><label for="a" data-i="where">Coordinates, map link or locator</label></span><input id="a" aria-describedby="aNote" type="text" spellcheck="false" autocapitalize="off" inputmode="text"><small id="aNote"></small></div>
+      <div class="field"><span><label for="ha" data-i="height">Antenna height above ground, m</label></span><input id="ha" type="number" min="0.5" max="500" step="0.5" inputmode="decimal" aria-describedby="haErr"><small id="haErr" hidden></small></div>
+      <div class="field"><span><label for="ca" data-i="clutter">Trees or roofs here, m</label></span><input id="ca" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="0" aria-describedby="caErr"><small id="caErr" hidden></small></div>
     </fieldset>
     <fieldset class="side"><legend data-i="sideB">Point B</legend>
-      <label class="field"><span data-i="where">Coordinates, map link or locator</span><input id="b" type="text" spellcheck="false" autocapitalize="off" inputmode="text"><small id="bNote"></small></label>
-      <label class="field"><span data-i="height">Antenna height above ground, m</span><input id="hb" type="number" min="0.5" max="500" step="0.5" inputmode="decimal" aria-describedby="hbErr"><small id="hbErr" hidden></small></label>
-      <label class="field"><span data-i="clutter">Trees or roofs here, m</span><input id="cb" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="0" aria-describedby="cbErr"><small id="cbErr" hidden></small></label>
+      <div class="field"><span><label for="b" data-i="where">Coordinates, map link or locator</label></span><input id="b" aria-describedby="bNote" type="text" spellcheck="false" autocapitalize="off" inputmode="text"><small id="bNote"></small></div>
+      <div class="field"><span><label for="hb" data-i="height">Antenna height above ground, m</label></span><input id="hb" type="number" min="0.5" max="500" step="0.5" inputmode="decimal" aria-describedby="hbErr"><small id="hbErr" hidden></small></div>
+      <div class="field"><span><label for="cb" data-i="clutter">Trees or roofs here, m</label></span><input id="cb" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="0" aria-describedby="cbErr"><small id="cbErr" hidden></small></div>
     </fieldset>
     <p class="fine" data-i="clutterNote">The terrain includes trees and buildings: it is the top of the forest or the roofs, not the ground under them. If an antenna stands among them, enter their height: it is taken off the terrain at that point before the antenna height is added, and the trees or roofs beside the antenna then count as obstacles.</p>
     <div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="swap" data-i="swap">Swap A and B</button></div>
     <fieldset class="side">
       <label class="field"><span data-i="region">Region</span><select id="region"></select></label>
-      <label class="field"><span data-i="freq">Frequency, MHz</span><input id="f" type="number" min="137" max="1000" step="0.001" inputmode="decimal" aria-describedby="fErr fNote"><small id="fErr" hidden></small><small id="fNote"></small></label>
+      <div class="field"><span><label for="f" data-i="freq">Frequency, MHz</label></span><input id="f" type="number" min="137" max="1000" step="0.001" inputmode="decimal" aria-describedby="fErr fNote"><small id="fErr" hidden></small><small id="fNote"></small></div>
       <fieldset><legend data-i="kH">Refraction (k-factor)</legend>
         <div class="checks" id="k">
           <label><input type="radio" name="k" value="4/3"> <span data-i="k43">4/3, normal</span></label>
@@ -58,16 +58,17 @@
     <p class="fine" data-i="privacy">Coordinates stay in your browser; the part after # is never sent to a server. Built-in terrain loads from this site one 1° cell at a time, so its server logs can show which cells were opened.</p>
   </form>
   <div>
-    <section class="panel" aria-live="polite">
+    <section class="panel">
+      <p class="visually-hidden" id="live" role="status"></p>
       <p class="eyebrow" data-i="resH">Line of sight</p>
       <p class="big" id="clr"></p>
       <div id="verdict"></div>
       <dl class="stats" id="stats"></dl>
       <div class="actions" id="lbWrap" hidden><a class="btn" id="lb" href="../lora-link-budget/"><span data-i="toLb">Open in the link budget</span> →</a></div>
     </section>
-    <section class="panel" id="terrain" aria-live="polite">
+    <section class="panel" id="terrain">
       <p class="eyebrow" data-i="terrH">Terrain</p>
-      <div id="tstatus"></div>
+      <div id="tstatus" tabindex="-1"></div>
       <div id="upload" hidden>
         <ul class="cells" id="cells"></ul>
         <label class="drop" id="drop"><span data-i="dropT">Drop the files here, or choose them</span><input id="files" type="file" multiple accept=".tif,.tiff,.hgt"></label>
@@ -85,7 +86,7 @@
 </div>
 <div class="wrap">
   <div class="about">
-    <section><h2 data-i="ab1h">How it is calculated</h2><p data-i="ab1">The path follows the great circle between the two points on a sphere of 6371 km, sampled every 45 m (fewer samples on paths over 90 km, at most 2001). Ground height comes from the terrain model by bilinear interpolation. The Earth bulge d1·d2/(2kR) is added to the ground with the chosen k-factor. First Fresnel zone radius = 17.32·√(d1·d2 / (f·d)) m with f in GHz and d in km (ITU-R P.530); the verdict is clear when at least 60% of it stays above the ground along the path, apart from the ground right beside each antenna (1% of the path, at most 150 m; at an end with trees or roofs entered it counts, but no higher than the surface at the antenna), partial when the line of sight is open but less than 60% is clear, and blocked when the ground rises above the line. The diffraction loss follows the general-path method of ITU-R P.526-16 § 4.5: the Bullington construction over the real profile, minus the same over a smooth surface fitted to it, plus the spherical-Earth diffraction loss of § 3.2 for the antenna heights above that surface (vertical polarisation, average ground), all with the effective Earth radius k·6371 km. The Bullington part carries the recommendation’s correction (1 − e^(−L/6))·(10 + 0.02·d km), so a single sharp ridge costs about 10 dB more than the textbook knife edge. It counts several hills in a row and the curve of the Earth on long flat paths, and uses the same samples as the verdict. The raise is the extra height at one end, the other end unchanged, that clears 60% of the zone, searched up to 200 m.</p></section>
+    <section><h2 data-i="ab1h">How it is calculated</h2><p data-i="ab1">The path follows the great circle between the two points on a sphere of 6371 km, sampled every 45 m (fewer samples on paths over 90 km, at most 2001). Ground height comes from the terrain model by bilinear interpolation. The Earth bulge d1·d2/(2kR) is added to the ground with the chosen k-factor. First Fresnel zone radius = 17.32·√(d1·d2 / (f·d)) m with f in GHz and d in km (ITU-R P.530); the verdict is clear when at least 60% of it stays above the ground along the path, apart from the ground right beside each antenna (the first 100 m, about one step of the 90 m terrain model, or a quarter of a path under 400 m; at an end with trees or roofs entered it counts, but no higher than the surface at the antenna), partial when the line of sight is open but less than 60% is clear, and blocked when the ground rises above the line. The diffraction loss follows the general-path method of ITU-R P.526-16 § 4.5: the Bullington construction over the real profile, minus the same over a smooth surface fitted to it, plus the spherical-Earth diffraction loss of § 3.2 for the antenna heights above that surface (vertical polarisation, average ground), all with the effective Earth radius k·6371 km. The Bullington part carries the recommendation’s correction (1 − e^(−L/6))·(10 + 0.02·d km), so a single sharp ridge costs about 10 dB more than the textbook knife edge. It counts several hills in a row and the curve of the Earth on long flat paths, and uses the same samples as the verdict. The raise is the extra height at one end, the other end unchanged, or the same extra height at both ends, that clears 60% of the zone, searched up to 200 m.</p></section>
     <section><h2 data-i="ab2h">Limits</h2><p data-i="ab2">The terrain is a 90 m surface model, not bare ground: it includes trees and buildings. Forest canopy and large buildings are roughly in it; small buildings, single trees, masts and the exact spot of your antenna are not. Among trees or buildings the antenna height would be counted from their tops: enter their height in “Trees or roofs here” to count it from the ground. With antennas below trees at both ends, the method joins the two canopy edges into one high edge in the middle of the path, so on longer paths the loss comes out higher than it is; ITU-R P.526 and P.1812 do the same. Treat a clear verdict as necessary, not sufficient, and check the near end of the path on the spot. Water surfaces in the model can be noisy.</p></section>
     <section><h2 data-i="ab3h">Data and sources</h2><p data-ih="ab3">Built-in terrain covers Ukraine, Crimea included, with a margin of about 10 km, from the Copernicus GLO-90 digital surface model (3 arc-seconds). Cells were chosen with the Natural Earth admin-0 outline in its Ukrainian point of view. Open-sea cells with no land are taken as 0 m.</p></section>
   </div>
@@ -96,7 +97,7 @@
 <nav class="foot-nav" aria-label="Radio hub" data-sl="hub.name"><h2 class="foot-h" data-s="hub.name">Radio hub</h2><ul><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.name">Node planner</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.name">Channel calculator</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.name">Link budget</a></li><li><a href="../lora-path-profile/" data-s="tools.lora-path-profile.name">Path profile</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.name">Antenna calculator</a></li><li><a href="../meshtastic-wiring/" data-s="tools.meshtastic-wiring.name">DIY wiring</a></li><li><a href="../meshtastic-cases/" data-s="tools.meshtastic-cases.name">Printable cases</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.name">Boot log doctor</a></li><li><a href="https://github.com/drutsan/meshtastic-radio-hub" data-s="shell.source">Source code (MIT)</a></li></ul></nav>
 <nav class="foot-nav" aria-label="Perunlight"><h2 class="foot-h">Perunlight</h2><ul><li><a href="https://perunlight.com/support/" data-s="shell.support">Support</a></li><li><a href="https://perunlight.com/privacy/" data-s="shell.privacy">Privacy</a></li><li><a href="https://perunlight.com/license/" data-s="shell.license">Licenses</a></li><li><a href="https://perunlight.com/terms/" data-s="shell.terms">Terms</a></li></ul></nav></div>
 <div class="wrap foot-base"><p data-s="shell.tm">Unofficial community tools, not affiliated with or endorsed by Meshtastic LLC. Meshtastic® is a registered trademark of Meshtastic LLC.</p><p data-s="shell.ghBase">© 2026 Perunlight. Source code under the MIT license.</p><p class="fine" lang="en">produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-90.</p></div></footer>
-<script src="../hub.js?v=0cee2aa336c4"></script>
-<script src="app.js?v=31d74e7cc3c6"></script>
+<script src="../hub.js?v=d79f726d628c"></script>
+<script src="app.js?v=b27680d24568"></script>
 </body>
 </html>

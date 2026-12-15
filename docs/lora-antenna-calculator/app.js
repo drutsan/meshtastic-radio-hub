@@ -36,13 +36,17 @@ const PROFILES = {
   HAM100: [['NARROW_FAST', 'NARROW_SLOW'], 0, 0.01875],
 };
 
-// code, enum, start, end, duty %, power dBm, profile, default preset, override slot, wide LoRa, label, flags
+// code, enum, start, end, duty %, power dBm, profile, default preset, override slot, wide LoRa, label, flags.
+// legal: the band the rules allow, where it is narrower than the firmware's: 433.05–434.79 MHz in Europe (ERC/REC
+// 70-03 annex 1), 433.04–434.79 MHz in Ukraine (Cabinet resolution 262-2026-п, item 50).
 const R = (code, n, a, b, duty, pow, prof, def, slot, label, x = {}) => ({ code, n, a, b, duty, pow, prof, def, slot, label, ...x });
 const REGIONS = [
-  R('EU_868', 3, 869.4, 869.65, 10, 27, 'EU868', 'LONG_FAST', 0, L('EU, UK and most of Europe; Ukraine\'s former UA_868 nodes', 'ЕС, Великобритания и большая часть Европы; бывшие узлы UA_868 в Украине', 'ЄС, Велика Британія й більша частина Європи; колишні вузли UA_868 в Україні')),
-  R('EU_433', 2, 433, 434, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine (the national network, 433.125 MHz) and Europe, 433 MHz', 'Украина (общая сеть, 433,125 МГц) и Европа, 433 МГц', 'Україна (загальна мережа, 433,125 МГц) і Європа, 433 МГц')),
+  R('EU_868', 3, 869.4, 869.65, 10, 27, 'EU868', 'LONG_FAST', 0, L('EU, UK and most of Europe; Ukraine\'s UA_868 nodes move here in firmware 2.8', 'ЕС, Великобритания и большая часть Европы; узлы UA_868 в Украине переходят сюда в прошивке 2.8', 'ЄС, Велика Британія й більша частина Європи; вузли UA_868 в Україні переходять сюди в прошивці 2.8')),
+  R('EU_433', 2, 433, 434, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine (the national network, 433.125 MHz) and Europe, 433 MHz', 'Украина (общая сеть, 433,125 МГц) и Европа, 433 МГц', 'Україна (загальна мережа, 433,125 МГц) і Європа, 433 МГц'),
+    { legal: { a: 433.05, b: 434.79, src: L('the 433 MHz band of ERC/REC 70-03', 'полосы 433 МГц по ERC/REC 70-03', 'смуги 433 МГц за ERC/REC 70-03') } }),
   R('RU', 9, 868.7, 869.2, 100, 20, 'STD', 'LONG_FAST', 0, L('Russia', 'Россия', 'Росія')),
-  R('UA_433', 14, 433, 434.7, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine, 433 MHz band plan (the national network’s QR code sets it; slot 1 is 433.125 MHz, as in EU_433)', 'Украина, частотный план 433 МГц (его ставит QR-код общей сети; слот 1 — 433,125 МГц, как в EU_433)', 'Україна, частотний план 433 МГц (його ставить QR-код загальної мережі; слот 1 — 433,125 МГц, як в EU_433)')),
+  R('UA_433', 14, 433, 434.7, 10, 10, 'STD', 'LONG_FAST', 0, L('Ukraine, 433 MHz band plan (the national network’s QR code sets it; slot 1 is 433.125 MHz, as in EU_433)', 'Украина, частотный план 433 МГц (его ставит QR-код общей сети; слот 1 — 433,125 МГц, как в EU_433)', 'Україна, частотний план 433 МГц (його ставить QR-код загальної мережі; слот 1 — 433,125 МГц, як в EU_433)'),
+    { legal: { a: 433.04, b: 434.79, src: L("Ukraine's 433 MHz band plan", 'частотного плана Украины для 433 МГц', 'частотного плану України для 433 МГц') } }),
   R('KZ_863', 24, 863, 868, 100, 30, 'STD', 'LONG_FAST', 0, L('Kazakhstan, 863 MHz', 'Казахстан, 863 МГц', 'Казахстан, діапазон 863 МГц')),
   R('KZ_433', 23, 433.075, 434.775, 100, 10, 'STD', 'LONG_FAST', 0, L('Kazakhstan, 433 MHz', 'Казахстан, 433 МГц', 'Казахстан, діапазон 433 МГц')),
   R('US', 1, 902, 928, 100, 30, 'STD', 'LONG_FAST', 0, L('USA, Canada, Mexico', 'США, Канада, Мексика', 'США, Канада та Мексика')),
@@ -56,7 +60,7 @@ const REGIONS = [
   R('KR', 7, 920, 923, 100, 23, 'STD', 'LONG_FAST', 0, L('South Korea', 'Южная Корея', 'Південна Корея')),
   R('TW', 8, 920, 925, 100, 27, 'STD', 'LONG_FAST', 0, L('Taiwan', 'Тайвань', 'Тайвань')),
   R('TH', 12, 920, 925, 10, 27, 'STD', 'LONG_FAST', 0, L('Thailand', 'Таиланд', 'Таїланд')),
-  R('SG_923', 18, 917, 925, 100, 20, 'STD', 'LONG_FAST', 0, L('Singapore', 'Сингапур', 'Сингапур')),
+  R('SG_923', 18, 917, 925, 100, 20, 'STD', 'LONG_FAST', 0, L('Singapore', 'Сингапур', 'Сінгапур')),
   R('MY_919', 17, 919, 924, 100, 27, 'STD', 'LONG_FAST', 0, L('Malaysia, 919 MHz', 'Малайзия, 919 МГц', 'Малайзія, 919 МГц')),
   R('MY_433', 16, 433, 435, 100, 20, 'STD', 'LONG_FAST', 0, L('Malaysia, 433 MHz', 'Малайзия, 433 МГц', 'Малайзія, 433 МГц')),
   R('PH_915', 21, 915, 918, 100, 24, 'STD', 'LONG_FAST', 0, L('Philippines, 915 MHz', 'Филиппины, 915 МГц', 'Філіппіни, 915 МГц')),
@@ -88,6 +92,10 @@ const OLD_REGIONS = { 0: 'UNSET', 30: 'EU_874', 31: 'EU_917' };
 // Bandwidth codes used by custom LoRa settings (MeshRadio.h bwCodeToKHz)
 const BW_CODES = { 8: 7.8, 10: 10.4, 16: 15.6, 21: 20.8, 31: 31.25, 42: 41.7, 62: 62.5, 200: 203.125, 400: 406.25, 800: 812.5, 1600: 1625 };
 const bwCodeToKHz = c => BW_CODES[c] ?? c;
+// 2.7's bwCodeToKHz maps only 31, 62, 200, 400, 800 and 1600 (v2.7.26 MeshRadio.h): the narrow codes stay whole kHz,
+// so the slots are laid out on that many kHz. RadioLib's SX126x setBandwidth runs 10 and 21 as 10.4 and 20.8 kHz and
+// refuses 8, 16 and 42 (RADIOLIB_ERR_INVALID_BANDWIDTH, a critical error in the firmware); the SX127x refuses all five.
+const BW_CODES27 = { 7.8: 8, 10.4: 10, 15.6: 16, 20.8: 21, 41.7: 42 };
 
 function presetParams(key, region) {
   const p = PRESETS[key];
@@ -97,6 +105,17 @@ function presetParams(key, region) {
 }
 const regionPresets = (r, fw) => fw === '27' ? STD.filter(k => !PRESETS[k].since) : PROFILES[r.prof][0];
 const regionsFor = fw => REGIONS.filter(r => fw === '27' ? !r.since : !r.only27);
+// Every region, for the pages that need only its frequencies and power. A region that only one firmware line has
+// carries a tag saying which, and its label ends with it: UA_868 is in the stable 2.7 line only, and the regions added
+// in 2.8 exist only in its alpha builds (api.meshtastic.org/github/firmware/list).
+const FW_TAGS = {
+  only27: L('firmware 2.7 only', 'только прошивка 2.7', 'лише прошивка 2.7'),
+  since: L('firmware 2.8, alpha builds only', 'прошивка 2.8, только альфа-сборки', 'прошивка 2.8, лише альфа-збірки'),
+};
+const regionsAll = () => REGIONS.map(r => {
+  const tag = r.only27 ? FW_TAGS.only27 : r.since ? FW_TAGS.since : null;
+  return tag ? { ...r, tag, label: L(`${r.label.en} · ${tag.en}`, `${r.label.ru} · ${tag.ru}`, `${r.label.uk} · ${tag.uk}`) } : r;
+});
 
 // djb2 over the UTF-8 bytes, as RadioInterface.cpp hash()
 function djb2(str) {
@@ -126,7 +145,8 @@ function fitName(str) {
 // 2.7:  numChannels = floor(span / bw), slot = (channel_num ? channel_num - 1 : hash) % numChannels.
 // cfg: { fw: '28'|'27', region, usePreset, preset, bw, sf, cr, channelNum, overrideFreq, offset, name }
 // With a preset, cr is the coding_rate setting (0 = none): applyModemConfig still applies a value of 5–8,
-// in 2.8 only above the preset's own rate, in 2.7 whenever it differs.
+// in 2.8 only above the preset's own rate, in 2.7 whenever it differs. 2.7.20 and later store a 0 as 5 whenever the
+// LoRa settings are saved (AdminModule set_config: clampCodingRate), so a 2.7 node sends a 4/8 preset at 4/5 (cr27).
 // The firmware's own corrections come first and are reported back:
 // 2.8 checkOrClampConfigLora: a preset the region does not list moves an EU_868/EU_866/EU_N_868 node to the sibling
 //   that lists it (swapFrom), otherwise the region's default preset replaces it (fallback, why 'region').
@@ -155,8 +175,11 @@ function radioPlan(cfg) {
     params = presetParams(preset, r);
   }
   let crIgnored = false;
-  if (usePreset && cfg.cr >= 5 && cfg.cr <= 8 && cfg.cr !== params.cr) {
-    if (v27 || cfg.cr > params.cr) params = { ...params, cr: cfg.cr };
+  // clampCodingRate stores anything outside 4–8 as 5 and keeps 4, which applyModemConfig then ignores (it uses 5–8).
+  const crSet = v27 && usePreset && !(cfg.cr >= 4 && cfg.cr <= 8) ? 5 : cfg.cr;
+  const cr27 = crSet !== cfg.cr && crSet !== params.cr;
+  if (usePreset && crSet >= 5 && crSet <= 8 && crSet !== params.cr) {
+    if (v27 || crSet > params.cr) params = { ...params, cr: crSet };
     else crIgnored = true;
   }
   let bwClamped = false;
@@ -165,7 +188,10 @@ function radioPlan(cfg) {
     params = { ...params, bw: presetParams(r.def, r).bw };
     bwClamped = true;
   }
-  const width = f32(edges + f32(params.bw / 1000));
+  // The bandwidth the slots are laid out with: 2.7 takes a narrow custom one as whole kHz (bw27)
+  const gridBw = v27 && !usePreset && BW_CODES27[params.bw] ? BW_CODES27[params.bw] : params.bw;
+  const bw27 = gridBw !== params.bw ? { kHz: gridBw, refused: gridBw !== 10 && gridBw !== 21 } : null;
+  const width = f32(edges + f32(gridBw / 1000));
   const count = v27 ? Math.floor(f32(span / width)) : Math.round(f32(f32(span + spacing) / width));
   const presetName = !usePreset ? 'Custom' : unknown27 ? 'Invalid' : PRESETS[preset].name;
   const fitted = fitName(cfg.name || '').name;
@@ -181,11 +207,14 @@ function radioPlan(cfg) {
   } else if (cfg.channelNum > 0 && cfg.channelNum <= count) { slot = cfg.channelNum; how = 'pinned'; }
   else if (r.slot > 0 && r.slot <= count) { slot = r.slot; how = 'region'; }
   else { slot = (djb2(name) % count) + 1; how = typed ? 'name' : 'preset'; }
-  const centre = r.a + params.bw / 2000 + padding + (slot - 1) * width;
+  const centre = r.a + gridBw / 2000 + padding + (slot - 1) * width;
   const freq = (cfg.overrideFreq > 0 ? cfg.overrideFreq : centre) + (cfg.offset || 0);
-  // Upper edge of the top slot's occupied bandwidth past the band end, in MHz (round() can add a slot that sticks out)
-  const overhang = count ? Math.max(0, r.a + padding + (count - 1) * width + params.bw / 1000 - r.b) : 0;
-  return { r, preset: usePreset ? preset : null, unknownPreset: cfg.unknownPreset || null, swapFrom, fallback, unknown27, defaultBlanked, params, crIgnored, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, overhang };
+  // The occupied bandwidth against the band, the legal one where the table has it, in MHz: round() can add a top slot
+  // that sticks out, slot 1 of a 433 MHz region starts below 433.05, and an override or offset can land anywhere.
+  const band = r.legal || r, half = params.bw / 2000;
+  const edge = { a: band.a, b: band.b, src: r.legal ? r.legal.src : null, below: count ? Math.max(0, band.a - (freq - half)) : 0,
+    above: count ? Math.max(0, freq + half - band.b) : 0, outside: !!count && (freq - half >= band.b || freq + half <= band.a) };
+  return { r, preset: usePreset ? preset : null, unknownPreset: cfg.unknownPreset || null, swapFrom, fallback, unknown27, defaultBlanked, params, crIgnored, cr27, bw27, gridBw, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, edge };
 }
 
 // Time on air: RadioInterface::computeTimeOnAirMsec (explicit header, CRC on, LDRO above 16 ms symbols).
@@ -273,27 +302,45 @@ const TYPES = {
 // same dipole and takes the same k.
 const kFor = (l, d) => 1 - 0.2250706 / (Math.log(Math.max(l / (2 * d), 10)) - 0.429451);
 const dMax = f => Math.min(25, Math.floor(C * 500 / f) / 10); // mm: 25 mm, or λ/20 when that is less
+// The diameter everything is computed with. A frequency change can leave the field too thick for the new frequency;
+// the field is marked then, and the page and its link both take the thickest diameter that frequency allows.
+const dia = () => Math.min(S.d, dMax(S.f));
 // The J-pole's short element and the bottom quarter of the long one are a shorted quarter-wave of air-spaced
 // two-wire line. Its currents are opposite, so it hardly radiates and the wire's k does not apply. Waves on an air
 // line run at nearly the speed of light, and the open end of the short element makes it a little longer
 // electrically: L. B. Cebik's NEC model of the classic 2 m J-pole ("Some J-Poles That I Have Known") has a
 // matching section of 0.24 λ, a velocity factor of about 0.96.
 const JSTUB_VF = 0.96;
+// The J-pole's elements are λ/80 apart centre to centre, or three conductor diameters when that is more, so a tube
+// leaves a gap of at least two diameters. The 50 Ω tap rises with the spacing. Cebik's "The J-Pole, part 3" models
+// 3/8 in elements at 146 MHz: 1, 2, 3 and 4 in apart, the standard tap is 1.20, 1.50, 1.95 and 2.80 in above the
+// shorting bar; the element diameter hardly moves it. JTAP holds that table as fractions of λ. Past 4 in (about
+// λ/20) there is no model, so the tap is held at the last one and the note says to move it up from there.
+const jSpace = (l, d) => Math.max(l / 80, 3 * d);
+const JTAP = (() => { const l = C / 146 * 1000 / 25.4; return [[1, 1.2], [2, 1.5], [3, 1.95], [4, 2.8]].map(([s, a]) => [s / l, a / l]); })();
+function jTap(l, s) {
+  const x = s / l, i = Math.max(1, JTAP.findIndex(p => p[0] >= x));
+  if (x >= JTAP[JTAP.length - 1][0]) return JTAP[JTAP.length - 1][1] * l;
+  const [x0, y0] = JTAP[i - 1], [x1, y1] = JTAP[i];
+  return (y0 + (y1 - y0) * Math.max(0, x - x0) / (x1 - x0)) * l;
+}
 const CABLES = Object.fromEntries([...COAX.map(c => [c.name, [c.vf, c.name]]), ['custom', [null, L('Other: type the velocity factor', 'Другой: введите коэффициент', 'Інший: введіть коефіцієнт')]]]);
 const BANDS = [[144, 148, L('2 m', '2 м', '2 м')], [220, 225, L('1.25 m', '1,25 м', '1,25 м')], [430, 440, L('433 MHz', '433 МГц', '433 МГц')], [470, 510, L('470–510 MHz', '470–510 МГц', '470–510 МГц')], [863, 870, L('868 MHz', '868 МГц', '868 МГц')], [902, 928, L('915 MHz', '915 МГц', '915 МГц')], [2400, 2483.5, L('2.4 GHz', '2,4 ГГц', '2,4 ГГц')]];
 const WAVE_REGIONS = ['EU_433', 'UA_433', 'EU_866', 'EU_868', 'RU', 'KZ_863', 'IN', 'US', 'ANZ', 'JP', 'KR', 'CN', 'LORA_24', 'ITU1_2M', 'ITU1_70CM'];
 
-const defaultFreq = code => radioPlan({ fw: '28', region: code, usePreset: true, preset: REGION[code].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' }).freq;
+// The default frequency follows the stable 2.7 line, as the channel calculator does; a 2.8-only region uses 2.8.
+const defaultFreq = code => radioPlan({ fw: REGION[code].since ? '28' : '27', region: code, usePreset: true, preset: REGION[code].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' }).freq;
 const defRegion = DEFAULT_REGION;
 const DEFAULTS = { f: +defaultFreq(defRegion).toFixed(3), reg: defRegion, t: 'gp', d: 2, cab: 'RG-58', vf: 0.66, seg: 4 };
 const S = { ...DEFAULTS };
 let oldK = null; // the shortening factor an old link carried (k=), until the diameter is edited
+const own = (o, k) => k != null && Object.prototype.hasOwnProperty.call(o, k); // not constructor, __proto__ and the like
 function readHash() {
   const q = new URLSearchParams(location.hash.slice(1));
   Object.assign(S, DEFAULTS);
   const num = (k, lo, hi) => { const v = +q.get(k); return q.has(k) && q.get(k) !== '' && isFinite(v) && v >= lo && v <= hi ? v : null; };
-  if (num('f', 100, 2500) != null) { S.f = num('f', 100, 2500); S.reg = REGION[q.get('r')] ? q.get('r') : ''; }
-  if (TYPES[q.get('t')]) S.t = q.get('t');
+  if (num('f', 100, 2500) != null) { S.f = num('f', 100, 2500); S.reg = own(REGION, q.get('r')) ? q.get('r') : ''; }
+  if (own(TYPES, q.get('t'))) S.t = q.get('t');
   oldK = null;
   if (num('d', 0.2, dMax(S.f)) != null) S.d = num('d', 0.2, dMax(S.f));
   else if (num('k', 0.85, 1) != null) { // links from before the diameter field carried k itself: kFor solved for d
@@ -301,7 +348,7 @@ function readHash() {
     const l = C / S.f * 1000, d = oldK < 1 ? l / (2 * Math.exp(0.429451 + 0.2250706 / (1 - oldK))) : 0;
     S.d = Math.min(dMax(S.f), Math.max(0.2, Math.round(d * 100) / 100));
   }
-  if (CABLES[q.get('c')]) S.cab = q.get('c');
+  if (own(CABLES, q.get('c'))) S.cab = q.get('c');
   if (num('vf', 0.5, 1) != null) S.vf = num('vf', 0.5, 1);
   if (num('n', 2, 12) != null) S.seg = Math.round(num('n', 2, 12));
 }
@@ -336,7 +383,7 @@ function take(id) { // the field's value if it is in range; otherwise null, and 
 
 function design() {
   const l = C / S.f * 1000; // wavelength, mm
-  const k = kFor(l, S.d), vf = S.vf, n = S.seg, js = JSTUB_VF;
+  const k = kFor(l, dia()), vf = S.vf, n = S.seg, js = JSTUB_VF;
   const P = (id, what, len, how) => ({ id, what, len, how });
   switch (S.t) {
     case 'gp': return { l, main: 0, parts: [
@@ -347,12 +394,15 @@ function design() {
       P('A', L('Each half, 2 pieces', 'Каждая половина, 2 шт.', 'Кожна половина, 2 шт.'), 0.25 * l * k, 'λ/4 × k'),
       P('A+A', L('Tip to tip, plus a small feed gap', 'От конца до конца, плюс небольшой зазор питания', 'Від кінця до кінця, плюс невеликий зазор живлення'), 0.5 * l * k, 'λ/2 × k'),
     ] };
-    case 'jpole': return { l, main: 0, parts: [
-      P('A', L('Long element', 'Длинный элемент', 'Довгий елемент'), 0.5 * l * k + 0.25 * l * js, `λ/2 × k + λ/4 × ${fmt(js, 2)}`),
-      P('B', L('Short element (matching stub)', 'Короткий элемент (согласующий шлейф)', 'Короткий елемент (узгоджувальний шлейф)'), 0.25 * l * js, `λ/4 × ${fmt(js, 2)}`),
-      P('C', L('Feed tap above the shorting bar, to start', 'Точка питания над перемычкой, для начала', 'Точка живлення над перемичкою, для початку'), 0.025 * l, 'λ/40'),
-      P('D', L('Spacing between the elements, about', 'Расстояние между элементами, около', 'Відстань між елементами, близько'), l / 80, 'λ/80'),
-    ] };
+    case 'jpole': {
+      const s = jSpace(l, dia()), c = jTap(l, s);
+      return { l, main: 0, parts: [
+        P('A', L('Long element', 'Длинный элемент', 'Довгий елемент'), 0.5 * l * k + 0.25 * l * js, `λ/2 × k + λ/4 × ${fmt(js, 2)}`),
+        P('B', L('Short element (matching stub)', 'Короткий элемент (согласующий шлейф)', 'Короткий елемент (узгоджувальний шлейф)'), 0.25 * l * js, `λ/4 × ${fmt(js, 2)}`),
+        P('C', L('Feed tap above the shorting bar, to start', 'Точка питания над перемычкой, для начала', 'Точка живлення над перемичкою, для початку'), c, `λ/${fmt(l / c, 0)}`),
+        P('D', L('Spacing between the elements, centre to centre, about', 'Расстояние между осями элементов, около', 'Відстань між осями елементів, близько'), s, s > l / 80 ? '3 × d' : 'λ/80'),
+      ] };
+    }
     default: return { l, main: 0, parts: [
       P('S', T(L(`Coax segments, ${n} pieces, braid end to braid end`, `Секции кабеля, ${n} шт., от края оплётки до края оплётки`, `Секції кабелю, ${n} шт., від краю обплетення до краю обплетення`)), 0.5 * l * vf, 'λ/2 × VF'),
       P('T', L('Top whip (centre conductor or wire)', 'Верхний штырь (центральная жила или провод)', 'Верхній штир (центральна жила або дріт)'), 0.25 * l * k, 'λ/4 × k'),
@@ -395,7 +445,7 @@ function figure(d) {
   return `<svg viewBox="0 0 320 300" role="img" aria-label="${esc(T(TYPES[S.t].name))}">${g}</svg>`;
 }
 
-function regionsAt(f) { return regionsFor('28').filter(r => f >= r.a && f <= r.b).map(r => r.code); }
+function regionsAt(f) { return regionsAll().filter(r => f >= r.a && f <= r.b).map(r => r.code); }
 
 // What became of an old link's k: the diameter that gives it, or the nearest one the field takes
 function oldKNote(l) {
@@ -412,12 +462,12 @@ function render() {
   const rs = regionsAt(S.f);
   $('#fnote').textContent = `λ = ${mmT(d.l)}` + (rs.length ? ' · ' + T(L(`inside ${rs.join(', ')}`, `входит в ${rs.join(', ')}`, `входить у ${rs.join(', ')}`)) : ' · ' + T(L('not inside any Meshtastic region', 'не входит ни в один регион Meshtastic', 'не входить у жоден регіон Meshtastic')));
   $('#cocoOpts').hidden = S.t !== 'coco';
-  const kf = fmt(kFor(d.l, S.d), 3), fm = fmt(S.f, 3), thick = mmT(d.l / 20);
-  $('#knote').textContent = T(S.d > d.l / 20
+  const kf = fmt(kFor(d.l, dia()), 3), fm = fmt(S.f, 3), thick = mmT(dia());
+  $('#knote').textContent = T(S.d > dia()
     ? L(`k = ${kf} at ${fm} MHz, taken for ${thick}: the formula holds up to λ/20`, `k = ${kf} на частоте ${fm} МГц, взят для ${thick}: формула годится до λ/20`, `k = ${kf} на частоті ${fm} МГц, узято для ${thick}: формула придатна до λ/20`)
     : L(`k = ${kf} at ${fm} MHz`, `k = ${kf} на частоте ${fm} МГц`, `k = ${kf} на частоті ${fm} МГц`)) + oldKNote(d.l);
   $('#fnote').hidden = BAD.has('f'); $('#knote').hidden = BAD.has('d'); // they would show the old value
-  const used = [['f', `${fm} ${MHZ()}`], ['d', mmT(Math.min(S.d, d.l / 20))], ...(S.t === 'coco' ? [['vf', `VF ${fmt(S.vf, 2)}`], ['seg', T(L(`${S.seg} segments`, `число секций ${S.seg}`, `кількість секцій ${S.seg}`))]] : [])]
+  const used = [['f', `${fm} ${MHZ()}`], ['d', mmT(dia())], ...(S.t === 'coco' ? [['vf', `VF ${fmt(S.vf, 2)}`], ['seg', T(L(`${S.seg} segments`, `число секций ${S.seg}`, `кількість секцій ${S.seg}`))]] : [])]
     .filter(([id]) => BAD.has(id)).map(u => u[1]).join(', ');
   $('#stale').innerHTML = used ? callout('bad', T(L(`<b>Not for what you typed.</b> A marked field is out of range, so the cut list is still for the last good values: ${used}.`, `<b>Не для введённых значений.</b> Отмеченное поле вне диапазона, поэтому размеры пока даны для последних верных значений: ${used}.`, `<b>Не для введених значень.</b> Позначене поле поза діапазоном, тому розміри поки що для останніх правильних значень: ${used}.`))) : '';
   const m = d.parts[d.main];
@@ -429,14 +479,17 @@ function render() {
   $('#cut').innerHTML = `<thead><tr>${heads.map((h, i) => `<th${i === 2 ? ' class="num"' : ''}>${esc(T(h))}</th>`).join('')}</tr></thead><tbody>${d.parts.map(p =>
     `<tr><td data-label="${esc(T(heads[0]))}"><b>${esc(p.id)}</b></td><td data-label="${esc(T(heads[1]))}">${esc(T(p.what))}</td><td data-label="${esc(T(heads[2]))}" class="num"><b>${mmT(p.len)}</b></td><td data-label="${esc(T(heads[3]))}" class="mono">${esc(p.how)}</td></tr>`).join('')}</tbody>`;
   const q = mmT(d.l / 4);
+  const jS = S.t === 'jpole' ? d.parts.find(p => p.id === 'D').len : 0, jMax = JTAP[JTAP.length - 1][0] * d.l;
+  const jWide = jS > jMax, jdm = mmT(dia()), jsm = mmT(jS), jtop = mmT(jMax); // J-pole spacing past Cebik's models
   const notes = {
     gp: [callout('', T(L('<b>Why the radials slope down.</b> With flat radials the feed impedance is about 36 Ω; sloping them 30–45° brings it close to the 50 Ω of the radio and the cable. Radials are not critical, so they are left at a full quarter wave, a little longer than the radiator.', '<b>Почему противовесы наклонены.</b> С горизонтальными противовесами сопротивление в точке питания около 36 Ом; наклон на 30–45° приближает его к 50 Ом радио и кабеля. Противовесы некритичны, поэтому они полные λ/4, чуть длиннее штыря.', '<b>Чому противаги нахилені.</b> З горизонтальними противагами опір у точці живлення близько 36 Ом; нахил на 30–45° наближає його до 50 Ом радіо й кабелю. Противаги некритичні, тому вони повні λ/4, трохи довші за штир.')))],
     dipole: [callout('warn', T(L(`<b>Stop the cable from radiating.</b> Lead the coax away at a right angle for at least a quarter wave (${q}) and put a choke at the feed point: a few turns of the coax or a few ferrite beads. Without it the cable becomes part of the antenna and the SWR changes when you touch it.`, `<b>Не дайте кабелю излучать.</b> Отведите кабель под прямым углом хотя бы на четверть волны (${q}) и поставьте дроссель у точки питания: несколько витков кабеля или ферритовые кольца. Без этого кабель становится частью антенны, и КСВ меняется, если его тронуть.`, `<b>Не дайте кабелю випромінювати.</b> Відведіть кабель під прямим кутом хоча б на чверть хвилі (${q}) і поставте дросель біля точки живлення: кілька витків кабелю або феритові кільця. Без цього кабель стає частиною антени, і КСХ змінюється, якщо його торкнутися.`))),
       callout('', T(L('A dipole has about 73 Ω at the feed point in free space, an SWR near 1.5 on 50 Ω cable. That costs under 0.2 dB.', 'В свободном пространстве у диполя около 73 Ом в точке питания, то есть КСВ около 1,5 на кабеле 50 Ом. Это меньше 0,2 дБ потерь.', 'У вільному просторі диполь має близько 73 Ом у точці живлення, тобто КСХ близько 1,5 на кабелі 50 Ом. Це менше ніж 0,2 дБ втрат.')))],
-    jpole: [callout('', T(L('<b>Tune it with the feed tap.</b> Slide the two feed connections up or down together until the SWR is lowest; the spacing is not critical. The shorting bar puts the whole antenna at DC ground, which helps with static on a mast.', '<b>Настройка — точкой питания.</b> Двигайте оба подключения кабеля вверх или вниз вместе, пока КСВ не станет минимальным; расстояние между элементами некритично. Перемычка заземляет всю антенну по постоянному току, что полезно против статики на мачте.', '<b>Налаштування — точкою живлення.</b> Пересувайте обидва підключення кабелю разом угору чи вниз, доки КСХ не стане мінімальним; відстань між елементами некритична. Перемичка заземлює всю антену за постійним струмом, що корисно проти статики на щоглі.'))),
+    jpole: [callout('', T(L("<b>Tune it with the feed tap.</b> Slide the two feed connections up or down together until the SWR is lowest; the spacing is not critical. C is the height at which L. B. Cebik's models of the classic J-pole give 50 Ω at this spacing: the wider the spacing, the higher the tap. The shorting bar puts the whole antenna at DC ground, which helps with static on a mast.", '<b>Настройка — точкой питания.</b> Двигайте оба подключения кабеля вверх или вниз вместе, пока КСВ не станет минимальным; расстояние между элементами некритично. C — высота, на которой модели классической J-pole из статей L. B. Cebik дают 50 Ом при таком расстоянии: чем больше расстояние, тем выше точка питания. Перемычка заземляет всю антенну по постоянному току, что полезно против статики на мачте.', '<b>Налаштування — точкою живлення.</b> Пересувайте обидва підключення кабелю разом угору чи вниз, доки КСХ не стане мінімальним; відстань між елементами некритична. C — висота, на якій моделі класичної J-pole зі статей L. B. Cebik дають 50 Ом за такої відстані: що більша відстань, то вища точка живлення. Перемичка заземлює всю антену за постійним струмом, що корисно проти статики на щоглі.'))),
+      ...(jWide ? [callout('warn', T(L(`<b>Wider than the models.</b> With ${jdm} elements the spacing is ${jsm} centre to centre, and the models the starting tap comes from go up to about λ/20 (${jtop}). Start the tap at C and move it up until the SWR is lowest. A thinner conductor lets the elements sit closer.`, `<b>Шире, чем в моделях.</b> С элементами диаметром ${jdm} расстояние между осями ${jsm}, а модели, из которых взята начальная точка питания, доходят только примерно до λ/20 (${jtop}). Начните с C и поднимайте точку питания, пока КСВ не станет минимальным. С более тонким проводником элементы можно поставить ближе.`, `<b>Ширше, ніж у моделях.</b> З елементами ${jdm} відстань між осями ${jsm}, а моделі, з яких узято початкову точку живлення, доходять лише приблизно до λ/20 (${jtop}). Почніть із C й піднімайте точку живлення, доки КСХ не стане мінімальним. З тоншим провідником елементи можна поставити ближче.`)))] : []),
       callout('warn', T(L(`Put a choke on the coax just below the feed point. J-poles are known for feeding current back down the cable.`, `Поставьте дроссель на кабель сразу под точкой питания. J-pole известна тем, что гонит ток по оплётке кабеля.`, `Поставте дросель на кабель одразу під точкою живлення. J-pole відома тим, що жене струм по обплетенню кабелю.`))),
       callout('', T(L(`<b>Why B is not shortened like the radiator.</b> B and the bottom quarter of A form a shorted quarter-wave of air-spaced transmission line. Their currents run in opposite directions, so this part hardly radiates, and the conductor thickness does not shorten it the way it shortens the half-wave above. Waves on an air line travel at nearly the speed of light; the open end of B is a little longer electrically than it is physically, so B is λ/4 × ${fmt(JSTUB_VF, 2)}. If you make the stub from twin-lead or ladder line, use that line's velocity factor instead.`, `<b>Почему B не укорачивается, как излучатель.</b> B и нижняя четверть A образуют короткозамкнутый четвертьволновый отрезок воздушной линии передачи. Токи в них текут навстречу друг другу, поэтому эта часть почти не излучает, и толщина проводника не укорачивает её так, как полуволну над ней. Волна в воздушной линии идёт почти со скоростью света; открытый конец B электрически чуть длиннее, чем физически, поэтому B — это λ/4 × ${fmt(JSTUB_VF, 2)}. Если делаете шлейф из ленточного кабеля или «лесенки», берите коэффициент укорочения этой линии.`, `<b>Чому B не вкорочується, як випромінювач.</b> B і нижня чверть A утворюють закорочений чвертьхвильовий відрізок повітряної лінії передачі. Струми в них течуть назустріч один одному, тому ця частина майже не випромінює, і товщина провідника не вкорочує її так, як півхвилю над нею. Хвиля в повітряній лінії йде майже зі швидкістю світла; відкритий кінець B електрично трохи довший, ніж фізично, тому B — це λ/4 × ${fmt(JSTUB_VF, 2)}. Якщо робите шлейф зі стрічкового кабелю або «драбинки», беріть коефіцієнт укорочення цієї лінії.`)))],
-    coco: [callout('warn', T(L(`<b>The hardest of these to get right.</b> Cut all ${S.seg} segments to exactly the same length and cross centre conductor and braid at every joint. The velocity factor sets every segment, so a 2% error in it moves the resonance about 2%. Expect to tune.`, `<b>Самая капризная из четырёх.</b> Все ${S.seg} секций должны быть строго одной длины, а на каждом стыке центральная жила соединяется с оплёткой соседней секции. Коэффициент укорочения задаёт каждую секцию, поэтому ошибка в нём на 2% сдвигает резонанс примерно на 2%. Готовьтесь к настройке.`, `<b>Найвибагливіша з чотирьох.</b> Усі секції, ${S.seg} шт., мають бути строго однакової довжини, а на кожному стику центральна жила з’єднується з обплетенням сусідньої секції. Коефіцієнт укорочення задає кожну секцію, тому помилка в ньому на 2% зсуває резонанс приблизно на 2%. Готуйтеся до налаштування.`))),
+    coco: [callout('warn', T(L(`<b>The hardest of these to get right.</b> Cut all ${S.seg} segments to exactly the same length and cross centre conductor and braid at every joint. The velocity factor sets every segment, so a 2% error in it moves the resonance about 2%. Expect to tune.`, `<b>Самая капризная из четырёх.</b> Все секции, ${S.seg} шт., должны быть строго одной длины, а на каждом стыке центральная жила соединяется с оплёткой соседней секции. Коэффициент укорочения задаёт каждую секцию, поэтому ошибка в нём на 2% сдвигает резонанс примерно на 2%. Готовьтесь к настройке.`, `<b>Найвибагливіша з чотирьох.</b> Усі секції, ${S.seg} шт., мають бути строго однакової довжини, а на кожному стику центральна жила з’єднується з обплетенням сусідньої секції. Коефіцієнт укорочення задає кожну секцію, тому помилка в ньому на 2% зсуває резонанс приблизно на 2%. Готуйтеся до налаштування.`))),
       callout('warn', T(L(`<b>Choke the feed.</b> Right under the radials, put a few ferrite beads on the feed cable or wind it into several turns. Without a choke, current runs down the outside of the feed cable, the cable becomes part of the antenna and the beam tilts up.`, `<b>Поставьте дроссель на фидер.</b> Сразу под противовесами наденьте на кабель питания несколько ферритовых колец или сверните его в несколько витков. Без дросселя ток течёт по внешней стороне оплётки фидера, кабель становится частью антенны, и диаграмма задирается вверх.`, `<b>Поставте дросель на фідер.</b> Одразу під противагами надіньте на кабель живлення кілька феритових кілець або згорніть його в кілька витків. Без дроселя струм тече зовнішнім боком обплетення фідера, кабель стає частиною антени, і діаграма задирається вгору.`))),
       callout('', T(L(`<b>Less gain than the textbook figure.</b> The ideal figure assumes every segment carries a half-wave of current in phase with the others, but the segments are half-waves only inside the coax. The current that radiates runs on the outside of the braid, where waves travel at nearly the speed of light, so out there each segment is only about ${fmt(180 * S.vf, 0)}° long instead of 180°: the segments sit closer together than λ/2, and their currents are uneven and not quite in phase. Real coaxial collinears give clearly less than the ideal, so take any gain figure for one as an upper limit.`, `<b>Усиление меньше книжного.</b> Идеальная цифра считается так, будто каждая секция несёт полуволну тока в фазе с остальными, но полуволнами секции являются только внутри кабеля. Излучает ток на внешней стороне оплётки, а там волна идёт почти со скоростью света, поэтому снаружи каждая секция — всего около ${fmt(180 * S.vf, 0)}° вместо 180°: секции стоят чаще, чем через λ/2, а токи в них неравномерны и не вполне синфазны. Реальный коаксиальный коллинеар даёт заметно меньше идеала, так что любую цифру усиления для него считайте верхним пределом.`, `<b>Підсилення менше за книжкове.</b> Ідеальна цифра рахується так, ніби кожна секція несе півхвилю струму у фазі з рештою, але півхвилями секції є лише всередині кабелю. Випромінює струм на зовнішньому боці обплетення, а там хвиля йде майже зі швидкістю світла, тому зовні кожна секція — лише близько ${fmt(180 * S.vf, 0)}° замість 180°: секції стоять частіше, ніж через λ/2, а струми в них нерівномірні й не зовсім синфазні. Реальний коаксіальний колінеар дає помітно менше за ідеал, тож будь-яку цифру підсилення для нього вважайте верхньою межею.`))),
       callout('', T(L(`With this cable each segment is ${mmT(d.parts[0].len)}. Short segments mean the joints themselves are a large part of the length, so keep them tight and identical.`, `С этим кабелем каждая секция ${mmT(d.parts[0].len)}. Чем короче секции, тем большую долю длины занимают сами стыки, поэтому делайте их плотными и одинаковыми.`, `З цим кабелем кожна секція завдовжки ${mmT(d.parts[0].len)}. Що коротші секції, то більшу частку довжини займають самі стики, тому робіть їх щільними й однаковими.`)))],
@@ -511,7 +564,7 @@ function renderSwr(src) {
   $('#swrNote').innerHTML = (sa <= 1.5 ? callout('ok', T(L(`<b>Good match.</b> You lose ${lost}.`, `<b>Хорошее согласование.</b> Потери ${lost}.`, `<b>Добре узгодження.</b> Втрати ${lost}.`)))
     : sa <= 2 ? callout('ok', T(L(`<b>Fine for LoRa.</b> You lose ${lost}; fixing it gains little.`, `<b>Для LoRa нормально.</b> Потери ${lost}; исправлять почти нечего.`, `<b>Для LoRa нормально.</b> Втрати ${lost}; виправляти майже нічого.`)))
     : sa <= 3 ? callout('warn', T(L(`<b>Worth fixing.</b> You lose ${lost}. The antenna is probably cut for another frequency or detuned by metal nearby.`, `<b>Стоит исправить.</b> Потери ${lost}. Скорее всего, антенна рассчитана на другую частоту или её расстраивает металл рядом.`, `<b>Варто виправити.</b> Втрати ${lost}. Найімовірніше, антену розраховано на іншу частоту або її розстроює метал поруч.`)))
-    : callout('bad', T(L(`<b>Poor match.</b> You lose ${lost}, and much of the power goes back into the radio. Check the connector (SMA or RP-SMA), the antenna's band and the cable.`, `<b>Плохое согласование.</b> Потери ${lost}, и большая часть мощности возвращается в радио. Проверьте разъём (SMA или RP-SMA), диапазон антенны и кабель.`, `<b>Погане узгодження.</b> Втрати ${lost}, і значна частина потужності повертається в радіо. Перевірте роз’єм (SMA чи RP-SMA), діапазон антени й кабель.`))))
+    : callout('bad', T(L(`<b>Poor match.</b> You lose ${lost}, and much of the power goes back into the radio. Check the connector (SMA or RP-SMA), the antenna's band and the cable.`, `<b>Плохое согласование.</b> Потери ${lost}, и значительная часть мощности возвращается в радио. Проверьте разъём (SMA или RP-SMA), диапазон антенны и кабель.`, `<b>Погане узгодження.</b> Втрати ${lost}, і значна частина потужності повертається в радіо. Перевірте роз’єм (SMA чи RP-SMA), діапазон антени й кабель.`))))
     + cableNote;
 }
 
@@ -522,7 +575,7 @@ function renderWhip() {
   $('#whipStale').innerHTML = BAD.has('wl') ? callout('bad', T(L(`<b>Not for what you typed.</b> The length is out of range, so the table is still for ${wmm}.`, `<b>Не для введённого значения.</b> Длина вне диапазона, поэтому таблица пока для ${wmm}.`, `<b>Не для введеного значення.</b> Довжина поза діапазоном, тому таблиця поки що для ${wmm}.`))) : '';
   const rows = kinds.map(([fr, name]) => {
     let k = 0.95; // k depends on λ, which is what we are after: a few rounds settle it
-    for (let i = 0; i < 5; i++) k = kFor(wl / (fr * k), S.d);
+    for (let i = 0; i < 5; i++) k = kFor(wl / (fr * k), dia());
     const f = fr * C * 1000 * k / wl;
     // The ±7% windows overlap (433 and 470–510, 868 and 915), so take the band with the smallest offset
     let b = null, off = Infinity;
@@ -552,9 +605,9 @@ function renderWaves() {
 
 function buildForm() {
   $('#f').value = S.f;
-  $('#region').innerHTML = `<option value="">${esc(T(L('— my own frequency —', '— своя частота —', '— власна частота —')))}</option>` + regionsFor('28').map(r =>
-    `<option value="${r.code}"${r.code === S.reg ? ' selected' : ''}>${r.code} — ${fmt(defaultFreq(r.code), 3)} ${MHZ()}</option>`).join('');
-  $('#types').innerHTML = Object.entries(TYPES).map(([k, t]) => `<button type="button" class="opt" role="radio" data-t="${k}" aria-checked="${k === S.t}"><b>${esc(T(t.name))}</b><small>${esc(T(t.note))}</small></button>`).join('');
+  $('#region').innerHTML = `<option value="">${esc(T(L('— my own frequency —', '— своя частота —', '— власна частота —')))}</option>` + regionsAll().map(r =>
+    `<option value="${r.code}"${r.code === S.reg ? ' selected' : ''}>${r.code} — ${fmt(defaultFreq(r.code), 3)} ${MHZ()}${r.tag ? ` · ${esc(T(r.tag))}` : ''}</option>`).join('');
+  $('#types').innerHTML = Object.entries(TYPES).map(([k, t]) => `<button type="button" class="opt" role="radio" data-t="${k}" aria-checked="${k === S.t}" tabindex="${k === S.t ? 0 : -1}"><b>${esc(T(t.name))}</b><small>${esc(T(t.note))}</small></button>`).join('');
   $('#d').value = S.d;
   $('#cable').innerHTML = Object.entries(CABLES).map(([k, [vf, name]]) => `<option value="${esc(k)}"${k === S.cab ? ' selected' : ''}>${esc(T(name))}${vf ? ` · VF ${fmt(vf, 2)}` : ''}</option>`).join('');
   $('#vf').value = S.vf; $('#seg').value = S.seg;
@@ -568,7 +621,7 @@ function buildForm() {
 function save() {
   const p = new URLSearchParams();
   p.set('f', S.f); if (S.reg) p.set('r', S.reg); p.set('t', S.t);
-  if (S.d !== DEFAULTS.d) p.set('d', S.d);
+  if (dia() !== DEFAULTS.d) p.set('d', dia());
   if (S.t === 'coco') { p.set('c', S.cab); p.set('vf', S.vf); p.set('n', S.seg); }
   history.replaceState(null, '', '#' + p.toString());
 }
@@ -596,7 +649,7 @@ $('#types').addEventListener('click', e => {
   const b = e.target.closest('[data-t]');
   if (!b) return;
   S.t = b.dataset.t;
-  $$('#types .opt').forEach(o => o.setAttribute('aria-checked', String(o === b)));
+  $$('#types .opt').forEach(o => { o.setAttribute('aria-checked', String(o === b)); o.tabIndex = o === b ? 0 : -1; });
   render();
 });
 $('#types').addEventListener('keydown', e => {

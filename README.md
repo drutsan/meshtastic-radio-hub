@@ -19,12 +19,13 @@ Pages open in the visitor's browser language (Ukrainian for `uk`, Russian for `r
 
 ## Where the numbers come from
 
-- Regions, presets, frequency slots, time on air and duty-cycle limits follow the Meshtastic firmware source (`src/mesh/RadioInterface.cpp`, `src/mesh/MeshRadio.h`, `src/mesh/Channels.cpp`, `src/mesh/NodeDB.cpp`), 2.8.x with the 2.7.x slot formula as an option.
-- Receiver sensitivity: Semtech SX1261/2, SX1276, LR1110 and LR1121 datasheets.
-- Coax loss: Times Microwave LMR datasheets and Belden RG tables; РК cables use typical reference figures.
+- Regions, presets, frequency slots, time on air and duty-cycle limits follow the Meshtastic firmware source (`src/mesh/RadioInterface.cpp`, `src/mesh/MeshRadio.h`, `src/mesh/Channels.cpp`, `src/mesh/NodeDB.cpp`, `src/mesh/RF95Interface.cpp` for the SX127x power limit, and `src/mesh/Router.cpp` with `src/airtime.cpp` for the duty-cycle limits): the stable 2.7.x line by default, with 2.8.x (still alpha builds) as an option.
+- Receiver sensitivity: Semtech SX1261/2 (the SX1268 is given the same figures), LLCC68, SX1276 (the SX1278 is given the same figures; its 137–525 MHz range is from Semtech’s SX1278 page), LR1110, LR1121 and LR2021 datasheets; chip limits: the same datasheets and RadioLib.
+- Coax loss: Times Microwave LMR datasheets and Belden RG tables; РК cables use typical reference figures. Connector loss: Amphenol RF (N-type) and TE (U.FL).
 - Radio horizon and Fresnel zone: ITU-R P.526 and P.530; diffraction loss: the general-path method of ITU-R P.526-16 §4.5 (delta-Bullington with the spherical-Earth loss); shortening factor: the formula for a bare wire or tube from the ARRL Antenna Book (24th edition, chapter 2).
 - Terrain: Copernicus GLO-90 digital surface model (90 m grid), see [Terrain data](#terrain-data).
 - Wiring: pin numbers are read from each build's `variant.h` in the Meshtastic firmware, and Raspberry Pi pins from `bin/config.d/*.yaml`; the commit is recorded in `pages/meshtastic-wiring/src/2-pins.js`.
+- Boot log diagnoses: the firmware's `src/mesh/RadioInterface.cpp`, `src/mesh/SX126xInterface.cpp` and `mesh.proto` (critical error codes), and RadioLib's `src/TypeDef.h` (result codes).
 
 - Cases: models, licences and print counts are read from Printables on the date set in `pages/meshtastic-cases/src/1-data.js`; board sizes come from the makers' pages, each linked on the page.
 
@@ -51,11 +52,12 @@ python3 -m unittest scripts/test_wiring_extract.py
 sh scripts/test_wiring.sh
 ```
 
-`scripts/test_wiring.sh` runs the page logic under JavaScriptCore (`jsc`, part of macOS). The whole suite:
+`scripts/test_wiring.sh` runs the page logic under JavaScriptCore (`jsc`, part of macOS). The whole suite; its last line needs the firmware checkout above, at `../fw-upstream` (or set `MESHTASTIC_FW` to another checkout), and fails without one:
 
 ```
 for t in scripts/test_*.sh; do sh "$t" || echo "FAILED $t"; done
-python3 -m unittest scripts/test_terrain_build.py scripts/test_wiring_extract.py scripts/test_build.py scripts/test_i18n.py
+python3 -m unittest scripts/test_terrain_build.py scripts/test_build.py scripts/test_i18n.py
+python3 -m unittest scripts/test_wiring_extract.py
 ```
 
 ### Terrain data

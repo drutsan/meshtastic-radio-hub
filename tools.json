@@ -11,16 +11,16 @@
    "ru": "Радиохаб: бесплатные инструменты для Meshtastic и LoRa",
    "uk": "Радіохаб: безкоштовні інструменти для Meshtastic і LoRa"
   },
-  "desc": "Free browser tools for Meshtastic and LoRa radio: pick a board and wire it, find your channel frequency and airtime, work out a link budget, a terrain profile and antenna lengths, and read a boot log. Nothing is uploaded.",
+  "desc": "Free browser tools for Meshtastic and LoRa radio: pick a board, wire it and print a case for it, find your channel frequency and airtime, work out a link budget, a terrain profile and antenna lengths, and read a boot log. Nothing is uploaded.",
   "kicker": {
    "en": "Free tools · Meshtastic and LoRa",
    "ru": "Бесплатные инструменты · Meshtastic и LoRa",
    "uk": "Безкоштовні інструменти · Meshtastic і LoRa"
   },
   "lede": {
-   "en": "Pick the hardware and wire it up, work out the channel, the link and the antenna, and read the boot log when a node will not start. Every calculation runs in your browser; nothing is uploaded.",
-   "ru": "Подберите железо и распаяйте его, рассчитайте канал, радиолинию и антенну, а если узел не запускается, разберите его лог загрузки. Всё считается в браузере, ничего никуда не отправляется.",
-   "uk": "Підберіть залізо й розпаяйте його, розрахуйте канал, радіолінію та антену, а якщо вузол не запускається, розберіть його журнал завантаження. Усе рахується в браузері, нічого нікуди не надсилається."
+   "en": "Pick the hardware, wire it up and print a case, work out the channel, the link and the antenna, and read the boot log when a node will not start. Every calculation runs in your browser; nothing is uploaded.",
+   "ru": "Подберите железо, распаяйте его и напечатайте корпус, рассчитайте канал, радиолинию и антенну, а если узел не запускается, разберите его лог загрузки. Всё считается в браузере, ничего никуда не отправляется.",
+   "uk": "Підберіть залізо, розпаяйте його й надрукуйте корпус, розрахуйте канал, радіолінію та антену, а якщо вузол не запускається, розберіть його журнал завантаження. Усе рахується в браузері, нічого нікуди не надсилається."
   },
   "a1h": {
    "en": "How these tools work",
@@ -38,9 +38,9 @@
    "uk": "Звідки цифри"
   },
   "a2": {
-   "en": "Regions, presets, frequency slots, airtime and limits follow the Meshtastic firmware source; radio and cable figures follow manufacturer datasheets. Each tool lists its sources. Check results against your own hardware and local rules.",
-   "ru": "Регионы, пресеты, частотные слоты, эфирное время и лимиты взяты из исходников прошивки Meshtastic, характеристики радио и кабелей — из даташитов производителей. У каждого инструмента указаны источники. Сверяйте результат со своим железом и местными правилами.",
-   "uk": "Регіони, пресети, частотні слоти, ефірний час і ліміти взято з вихідного коду прошивки Meshtastic, характеристики радіо та кабелів — з даташитів виробників. Для кожного інструмента вказано джерела. Звіряйте результат зі своїм залізом і місцевими правилами."
+   "en": "Regions, presets, frequency slots, airtime and limits follow the Meshtastic firmware source; radio and cable figures follow manufacturer datasheets (for РК cables, typical reference figures). Each tool lists its sources. Check results against your own hardware and local rules.",
+   "ru": "Регионы, пресеты, частотные слоты, эфирное время и лимиты взяты из исходников прошивки Meshtastic, характеристики радио и кабелей — из даташитов производителей (для кабелей РК — типовые справочные значения). У каждого инструмента указаны источники. Сверяйте результат со своим железом и местными правилами.",
+   "uk": "Регіони, пресети, частотні слоти, ефірний час і ліміти взято з вихідного коду прошивки Meshtastic, характеристики радіо та кабелів — з даташитів виробників (для кабелів РК — типові довідкові значення). Для кожного інструмента вказано джерела. Звіряйте результат зі своїм залізом і місцевими правилами."
   },
   "srcH": {
    "en": "Sources",
@@ -75,9 +75,9 @@
     "uk": "Зібрати"
    },
    "text": {
-    "en": "Cut lengths for simple antennas you can make from wire, tube and coax.",
-    "ru": "Размеры простых антенн, которые можно сделать из провода, трубки и кабеля.",
-    "uk": "Розміри простих антен, які можна зробити з дроту, трубки й кабелю."
+    "en": "Wire up a DIY node, make an antenna from wire, tube or coax, and print a case for your board.",
+    "ru": "Распаяйте самодельный узел, сделайте антенну из провода, трубки или кабеля и напечатайте корпус для своей платы.",
+    "uk": "Розпаяйте саморобний вузол, зробіть антену з дроту, трубки чи кабелю й надрукуйте корпус для своєї плати."
    }
   },
   {
@@ -159,7 +159,7 @@
     "uk": "Дізнайтеся точну частоту вашої мережі, скільки ефіру займає повідомлення і скільки дозволяє передавати регіон. Вставте посилання каналу, щоб побачити його налаштування, або порівняйте два вузли, які не чують один одного."
    },
    "card": {
-    "en": "The frequency slot your channel name picks, time on air for every preset, your duty-cycle budget, and a decoder for channel links and QR codes.",
+    "en": "The frequency slot your channel name picks, time on air for every preset, your duty-cycle budget, and a decoder for the channel links behind QR codes.",
     "ru": "Частотный слот, который выбирает имя канала, эфирное время для каждого пресета, лимит передачи в регионе и разбор ссылок каналов из QR-кодов.",
     "uk": "Частотний слот, який вибирає назва каналу, ефірний час для кожного пресету, ліміт передачі в регіоні та розбір посилань каналів із QR-кодів."
    },
@@ -229,9 +229,9 @@
     "uk": "На вході дві точки й висоти антен; на виході розріз рельєфу між ними, зона Френеля, чи закривають її пагорби, скільки втрат вони додають і на скільки підняти антену."
    },
    "card": {
-    "en": "The real terrain between two points with the Fresnel zone: clear, partly blocked or blocked, the diffraction loss and the antenna raise that clears it. Ukraine built in, other areas from Copernicus tiles you add.",
-    "ru": "Реальный рельеф между двумя точками с зоной Френеля: свободна, частично или полностью закрыта, дифракционные потери и подъём антенны, который её освобождает. Украина встроена, другие места — из тайлов Copernicus, которые вы добавите.",
-    "uk": "Реальний рельєф між двома точками із зоною Френеля: вільна, частково чи повністю закрита, дифракційні втрати й підйом антени, який її звільняє. Україну вбудовано, інші місця — з тайлів Copernicus, які ви додасте."
+    "en": "The real terrain between two points with the Fresnel zone: clear, partly blocked or blocked, the diffraction loss and the antenna raise that clears it. Ukraine built in, other areas from Copernicus or SRTM tiles you add.",
+    "ru": "Реальный рельеф между двумя точками с зоной Френеля: свободна, частично или полностью закрыта, дифракционные потери и подъём антенны, который её освобождает. Украина встроена, другие места — из тайлов Copernicus или SRTM, которые вы добавите.",
+    "uk": "Реальний рельєф між двома точками із зоною Френеля: вільна, частково чи повністю закрита, дифракційні втрати й підйом антени, який її звільняє. Україну вбудовано, інші місця — з тайлів Copernicus або SRTM, які ви додасте."
    },
    "desc": "LoRa and Meshtastic path profile: the terrain between two points with Earth curvature and the first Fresnel zone, a clear or blocked verdict, the diffraction loss and the antenna raise needed. Built-in terrain for Ukraine; runs in your browser.",
    "notice": "produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-90."

@@ -14,6 +14,27 @@ var document = { documentElement: {}, querySelector: s => RH.$(s), querySelector
 let langHook = null;
 RH.onLang = f => { langHook = f; };
 RH.$('#q').value = ''; // the code search box starts empty
+// RH.fmt as in shell/hub.js: the decimal comma in ru and uk.
+const LOCALE = { en: 'en-US', uk: 'uk-UA', ru: 'ru-RU' };
+RH.fmt = (n, d = 0) => (typeof n === 'number' && isFinite(n)) ? n.toLocaleString(LOCALE[RH.lang], { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+// #samples as a small DOM: setting innerHTML replaces its buttons with new ones, insertAdjacentHTML adds to them.
+const SAMPLE_BOX = (() => {
+  let kids = [];
+  const make = html => [...html.matchAll(/<button\b([^>]*)>([^<]*)<\/button>/g)].map(m => {
+    const attrs = {};
+    for (const a of m[1].matchAll(/([\w-]+)="([^"]*)"/g)) attrs[a[1]] = a[2];
+    return { dataset: { s: attrs['data-s'] }, attrs, textContent: m[2], setAttribute(k, v) { this.attrs[k] = String(v); } };
+  });
+  return {
+    set innerHTML(h) { kids = make(h); }, get innerHTML() { return ''; },
+    insertAdjacentHTML(where, h) { kids.push(...make(h)); },
+    querySelectorAll: sel => (/^button/.test(sel) ? kids.slice() : []),
+    querySelector(sel) { return this.querySelectorAll(sel)[0] || null; },
+    addEventListener(type, fn) { (LISTENERS['#samples ' + type] ||= []).push(fn); },
+    get buttons() { return kids; },
+  };
+})();
+ELEMENTS.set('#samples', SAMPLE_BOX);
 load('pages/meshtastic-boot-log-doctor/app.js');
 
 let fails = 0;
@@ -130,6 +151,8 @@ t('the brownout sample still reports a brownout loop', () => {
   loadSample('brown');
   ok(/low supply voltage/.test(String(RH.$('#verdict').textContent)), String(RH.$('#verdict').textContent));
   ok(/started 3 times/.test(String(RH.$('#findings').innerHTML)));
+  // The facts come from the last start that probed the radio: it logs its frequency too.
+  ok(/869\.525 MHz/.test(String(RH.$('#facts').innerHTML)), String(RH.$('#facts').innerHTML));
 });
 
 // ---- 3. "re-init failed" at boot belongs to the probe ----
@@ -308,6 +331,281 @@ t('the SX1268 TCXO fix is the TCXO_OPTIONAL build flag, not the draft PR', () =>
   ok(/PLATFORMIO_BUILD_FLAGS="-D TCXO_OPTIONAL"/.test(f.todo[0].en), f.todo[0].en);
   for (const l of ['en', 'ru', 'uk']) ok(!/Use a build that includes|Используйте сборку с исправлением|Використайте збірку з виправленням/.test(f.todo.map(x => x[l]).join(' ')), l);
   ok(!f.links.some(([url, label]) => /Fix: PR/.test(label.en)), 'no link calls the draft PR the fix');
+});
+
+// ---- 9. the log box: paste and drop replace the example ----
+const verdict = () => String(RH.$('#verdict').textContent);
+const WIRING_V3 = log(
+  'INFO  | ??:??:?? 0 S:B:43,2.7.26.54e0d8d,heltec-v3,meshtastic/firmware',
+  'INFO  | ??:??:?? 0 Wanted region 3, using EU_868',
+  'DEBUG | ??:??:?? 0 SPI.begin(SCK=9, MISO=11, MOSI=10, NSS=8)',
+  'INFO  | ??:??:?? 0 SX126x init result -2',
+  'WARN  | ??:??:?? 0 No SX1262 radio',
+  'INFO  | ??:??:?? 0 SX126x init result -2',
+  'WARN  | ??:??:?? 0 No SX1268 radio',
+  'ERROR | ??:??:?? 0 NOTE! Record critical error 3 at src/main.cpp:1036');
+const evt = extra => { const e = { prevented: false, preventDefault() { e.prevented = true; }, ...extra }; return e; };
+const clip = text => ({ getData: k => (k === 'text/plain' || k === 'text' ? text : '') });
+// The user's own text in the box, without an example: Clear, then type (JSC has no clearTimeout for the input handler).
+const own = text => { fire('click', '#clear'); RH.$('#log').value = text; render(); };
+t('pasting while an example is shown replaces the example', () => {
+  loadSample('tcxo');
+  const e = evt({ clipboardData: clip(WIRING_V3) });
+  fire('paste', '#log', e);
+  ok(e.prevented, 'the paste went into the example');
+  eq(RH.$('#log').value, WIRING_V3);
+  ok(/Nothing on the SPI bus/.test(verdict()), verdict());
+  ok(RH.$('#snote').hidden === true, 'the example note is still shown');
+  ok(!/433\.875/.test(String(RH.$('#facts').innerHTML)), 'facts from the example');
+});
+t('pasting into your own log is left to the browser', () => {
+  own(WIRING_V3);
+  const e = evt({ clipboardData: clip('INFO  | ??:??:?? 0 SX126x init result 0') });
+  fire('paste', '#log', e);
+  ok(!e.prevented, 'a paste into the user’s own text was cancelled');
+});
+t('dropping text into the box is not cancelled', () => {
+  own(WIRING_V3);
+  const e = evt({ dataTransfer: { files: [], types: ['text/plain'], getData: clip('x').getData } });
+  fire('drop', '#log', e);
+  ok(!e.prevented, 'the text drop was cancelled');
+});
+t('dropping text while an example is shown replaces the example', () => {
+  loadSample('tcxo');
+  const e = evt({ dataTransfer: { files: [], types: ['text/plain'], getData: clip(WIRING_V3).getData } });
+  fire('drop', '#log', e);
+  eq(RH.$('#log').value, WIRING_V3);
+  ok(/Nothing on the SPI bus/.test(verdict()), verdict());
+});
+
+// ---- 10. the example buttons are kept, so the keyboard focus stays on them ----
+t('choosing an example keeps the same buttons', () => {
+  loadSample('tcxo');
+  const before = SAMPLE_BOX.buttons.slice();
+  ok(before.length === 4, 'buttons: ' + before.length);
+  fire('click', '#samples', { target: { closest: () => before[1] } });
+  eq(SAMPLE_BOX.buttons.length, before.length);
+  ok(SAMPLE_BOX.buttons.every((b, i) => b === before[i]), 'the buttons were rebuilt, so the focused one is gone');
+  eq(SAMPLE_BOX.buttons.map(b => b.attrs['aria-pressed']), ['false', 'true', 'false', 'false']);
+  setLang('uk');
+  ok(SAMPLE_BOX.buttons[1] === before[1] && SAMPLE_BOX.buttons[1].textContent === 'Помилка підключення', SAMPLE_BOX.buttons[1].textContent);
+  setLang('en');
+  eq(SAMPLE_BOX.buttons[1].textContent, 'Wiring fault');
+});
+
+// ---- 11. only a short status is a live region ----
+t('the report is not a live region; a short status is', () => {
+  const out = BODY.match(/<section\b[^>]*\bid="out"[^>]*>/)[0];
+  ok(!/aria-live/.test(out), out);
+  const live = BODY.match(/<[a-z]+\b[^>]*\bid="live"[^>]*>/);
+  ok(live && /role="status"/.test(live[0]) && /visually-hidden/.test(live[0]), live ? live[0] : 'no #live');
+  loadSample('wiring');
+  const s = String(RH.$('#live').textContent);
+  ok(/Nothing on the SPI bus/.test(s) && /fault/.test(s) && !/</.test(s), s);
+});
+
+// ---- 12. several starts in one capture ----
+const HDR = env => ['rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)',
+  'INFO  | ??:??:?? 0 Booted, wake cause 0 (boot count 1), reset_reason=reset',
+  `INFO  | ??:??:?? 0 S:B:43,${env || '2.7.26.54e0d8d'},heltec-v3,meshtastic/firmware`];
+const FAILS = ['INFO  | ??:??:?? 0 SX126x init result -2', 'WARN  | ??:??:?? 0 No SX1262 radio',
+  'INFO  | ??:??:?? 0 SX126x init result -2', 'WARN  | ??:??:?? 0 No SX1268 radio',
+  'ERROR | ??:??:?? 0 NOTE! Record critical error 3 at src/main.cpp:1036'];
+const WORKS = ['INFO  | ??:??:?? 0 SX126x init result 0', 'INFO  | ??:??:?? 0 SX1262 init success'];
+t('a failed start followed by a good one is diagnosed per start', () => {
+  const text = log(...HDR(), ...FAILS, ...HDR(), ...WORKS);
+  const { P, F } = D(text);
+  ok(!find(F, /earlier −2 is normal/), list(F));
+  const f = find(F, /some starts and failed on others/); ok(f && f.sev === 'check', list(F));
+  ok(f.ev.includes(3) && f.ev.includes(12), JSON.stringify(f.ev));
+  ok(find(F, /Critical error 3/).sev !== 'fault', list(F));
+  ok(!/findings above/.test(find(F, /Critical error 3/).means.en), find(F, /Critical error 3/).means.en);
+  ok(F.find(x => x.sev !== 'ok') === f, 'verdict: ' + list(F));
+  eq(probes({ at: P.cur }), ['SX1262 0']);
+  own(text);
+  ok(/^<li>/.test(String(RH.$('#steps').innerHTML)) && String(RH.$('#steps').innerHTML).split('<li>').length === 2, String(RH.$('#steps').innerHTML));
+  ok(/last start/.test(String(RH.$('#ladderH').textContent)), String(RH.$('#ladderH').textContent));
+  ok(/Radio probes \(last start\): SX1262 0 NONE$/m.test(report()), report());
+});
+t('a good start followed by a failed one keeps the fault and adds the hint', () => {
+  const { F } = D(log(...HDR(), ...WORKS, ...HDR(), ...FAILS));
+  ok(find(F, /Nothing on the SPI bus/), list(F));
+  ok(find(F, /some starts and failed on others/), list(F));
+  ok(!find(F, /SX1262 radio started/), list(F));
+});
+t('a different firmware on each start is not called intermittent', () => {
+  const { F } = D(log(...HDR('2.7.15.567b8ea'), ...FAILS, ...HDR(), ...WORKS));
+  ok(!find(F, /some starts and failed on others/), list(F));
+  ok(find(F, /SX1262 radio started/), list(F));
+  ok(find(F, /Critical error 3/).sev !== 'fault', list(F));
+});
+
+// ---- 13. the ESP32 brownout interrupt ----
+// ESP-IDF v4.4 components/esp_system/port/brownout.c: esp_rom_printf("\r\nBrownout detector was triggered\r\n\r\n"), then
+// esp_restart_noos(): the classic ESP32 (no brownout reset in hardware) then shows rst:0xc (SW_CPU_RESET), reset_reason=reset.
+const TBEAM = rst => ['ets Jul 29 2019 12:21:46', `rst:${rst},boot:0x13 (SPI_FAST_FLASH_BOOT)`,
+  'INFO  | ??:??:?? 0 Booted, wake cause 0 (boot count 1), reset_reason=reset',
+  'INFO  | ??:??:?? 0 S:B:4,2.7.26.54e0d8d,tbeam,meshtastic/firmware',
+  'INFO  | ??:??:?? 2 SX126x init result 0', 'INFO  | ??:??:?? 2 SX1262 init success'];
+t('"Brownout detector was triggered" is a brownout', () => {
+  const { F } = D(log(...TBEAM('0x1 (POWERON_RESET)'), '', 'Brownout detector was triggered', '', ...TBEAM('0xc (SW_CPU_RESET)')));
+  const f = find(F, /low supply voltage/); ok(f && f.sev === 'fault', list(F));
+  ok(f.ev.includes(7), JSON.stringify(f.ev));
+  ok(bootF(F).sev === 'check', list(F));
+  ok(find(D(log('12:00:01.123 -> E (523) BOD: Brownout detector was triggered')).F, /low supply voltage/), 'IDF 5 log line');
+});
+
+// ---- 14. critical error 7 from a preset that does not fit the region ----
+// v2.7.26 src/mesh/RadioInterface.cpp:810-817: "%s region too narrow for 500kHz preset (%s). Falling back to LongFast.",
+// "%s region span %.0fkHz < requested %.0fkHz. Falling back to LongFast.", then RECORD_CRITICALERROR(INVALID_RADIO_SETTING);
+// v2.5.20-v2.7.17 :512/:542 "Regional frequency range is smaller than bandwidth. Fall back to default preset" (LONG_FAST);
+// develop checkOrClampConfigLora(): "Preset %s invalid for %s, using %s", "%s span %.0fkHz < requested %.0fkHz",
+// "Channel number %u invalid for %s, max is %u".
+const PRE7 = ['INFO  | ??:??:?? 0 S:B:43,2.7.18.fb3bf78,heltec-v3,meshtastic/firmware', 'INFO  | ??:??:?? 0 Wanted region 3, using EU_868'];
+const POST7 = ['INFO  | ??:??:?? 0 Set radio: region=EU_868, name=LongFast, config=0, ch=0, power=27',
+  'INFO  | ??:??:?? 0 SX126x init result 0', 'INFO  | ??:??:?? 0 SX1262 init success'];
+const CE7 = 'ERROR | ??:??:?? 0 NOTE! Record critical error 7 at src/mesh/RadioInterface.cpp:817';
+t('a preset too wide for the region is explained, with the fallback', () => {
+  for (const [line, to] of [['EU_868 region too narrow for 500kHz preset (ShortTurbo). Falling back to LongFast.', 'LongFast'],
+    ['EU_868 region span 250kHz < requested 500kHz. Falling back to LongFast.', 'LongFast'],
+    ['Regional frequency range is smaller than bandwidth. Fall back to default preset', 'LongFast'],
+    ['Preset ShortTurbo invalid for EU_868, using LongFast', 'LongFast']]) {
+    const { F } = D(log(...PRE7, 'ERROR | ??:??:?? 0 ' + line, CE7, ...POST7));
+    const f = find(F, /preset does not fit the region/); ok(f && f.sev === 'check' && f.big === '7', line + ': ' + list(F));
+    ok(f.means.en.includes(to) && f.todo.some(x => /250 kHz/.test(x.en)), f.means.en);
+    ok(f.ev.includes(2) && f.ev.includes(3), JSON.stringify(f.ev));
+    ok(!find(F, /^Critical error 7/), list(F));
+  }
+});
+t('a frequency slot that does not fit the region is explained', () => {
+  const { F } = D(log(...PRE7, 'ERROR | ??:??:?? 0 Channel number 30 invalid for EU_868, max is 1', CE7, ...POST7));
+  const f = find(F, /frequency slot/); ok(f && f.todo.length, list(F));
+  ok(!find(F, /^Critical error 7/), list(F));
+});
+t('critical error 7 from the radio chip keeps its own card', () => {
+  const { F } = D(log(...PRE7, ...POST7, 'ERROR | 12:00:00 100 NOTE! Record critical error 7 at src/mesh/SX126xInterface.cpp:360'));
+  ok(find(F, /^Critical error 7/), list(F));
+  ok(!find(F, /preset does not fit/), list(F));
+});
+
+// ---- 15. TCXO_OPTIONAL builds try the TCXO, then the crystal ----
+// v2.7.26 src/mesh/RadioInterface.cpp:357-373 "No SX1262 radio with TCXO, Vref %fV", "SX1262 init success, XTAL, Vref 0.0V";
+// v2.5.10 src/main.cpp:962-981 "Failed to find SX1262 radio with TCXO, Vref %f V", "SX1262 Radio init succeeded, XTAL, Vref %f V",
+// :951 "SX1262 Radio init succeeded, using SX1262 radio".
+const I = s => 'INFO  | ??:??:?? 1 ' + s, W = s => 'WARN  | ??:??:?? 1 ' + s, DB = s => 'DEBUG | ??:??:?? 1 ' + s;
+t('a TCXO_OPTIONAL build that found a crystal on its second try is fine', () => {
+  const { P, F } = D(log(I('S:B:43,2.7.15.567b8ea,nrf52_promicro_diy_tcxo,meshtastic/firmware'),
+    DB('SX126X_DIO3_TCXO_VOLTAGE defined, using DIO3 as TCXO reference voltage at 1.800000 V'), I('SX126x init result -707'),
+    W('No SX1262 radio with TCXO, Vref 1.800000V'),
+    DB('SX126X_DIO3_TCXO_VOLTAGE not defined, not using DIO3 as TCXO reference voltage'), I('SX126x init result 0'),
+    I('SX1262 init success, XTAL, Vref 0.0V')));
+  eq(faults(F).length, 0);
+  const f = find(F, /second try/); ok(f && f.sev === 'ok' && /crystal/.test(f.means.en), list(F));
+  eq(P.fx.radio, 'SX1262 · XTAL');
+});
+t('2.5.x "Radio init succeeded" is a radio that started', () => {
+  const a = D(log(I('SX126x init result 0'), I('SX1262 Radio init succeeded, using SX1262 radio')));
+  ok(find(a.F, /SX1262 radio started/), list(a.F));
+  const b = D(log(I('S:B:39,2.5.10.0fc5c9b'), I('SX126x init result -707'), W('Failed to find SX1262 radio with TCXO, Vref 1.800000 V'),
+    I('SX126x init result 0'), I('SX1262 Radio init succeeded, XTAL, Vref 1.800000 V')));
+  eq(faults(b.F).length, 0); eq(b.P.fx.radio, 'SX1262 · XTAL');
+});
+
+// ---- 16. -703 names the voltages RadioLib accepts ----
+// RadioLib 7.6.0 src/modules/SX126x/SX126x_config.cpp SX126x::setTCXO: 1.6, 1.7, 1.8, 2.2, 2.4, 2.7, 3.0, 3.3 V, else -703.
+t('-703 lists the eight TCXO voltages', () => {
+  const { F } = D(log(I('SX126x init result -703'), W('No SX1262 radio')));
+  const f = find(F, /TCXO voltage/); ok(f, list(F));
+  ok(f.todo[0].en.includes('1.6, 1.7, 1.8, 2.2, 2.4, 2.7, 3.0 or 3.3 V'), f.todo[0].en);
+  ok(f.todo[0].ru.includes('1,6; 1,7; 1,8; 2,2; 2,4; 2,7; 3,0 или 3,3 В') && f.todo[0].uk.includes('1,6; 1,7; 1,8; 2,2; 2,4; 2,7; 3,0 або 3,3 В'), f.todo[0].uk);
+  for (const l of ['en', 'ru', 'uk']) { setLang(l); renderRef(); ok(!/1[.,]6–3[.,]3/.test(String(RH.$('#rl').innerHTML)), l); }
+  setLang('en');
+});
+
+// ---- 17. STM32WL: the TCXO is fixed in its interface ----
+// v2.7.26 src/mesh/STM32WLE5JCInterface.cpp: "#if (!defined(_VARIANT_RAK3172_)) setTCXOVoltage(1.7);", then lora.begin().
+t('STM32WL -707 advice points to STM32WLE5JCInterface.cpp', () => {
+  const { F } = D(log(I('STM32WLx init result -707'), I('Frequency set to 869.525000'), W('No STM32WL radio')));
+  const f = find(F, /oscillator/); ok(f, list(F));
+  const todo = f.todo.map(x => x.en).join(' ');
+  ok(/STM32WLE5JCInterface\.cpp/.test(todo) && /1\.7 V/.test(todo), todo);
+  ok(!/SX126X_DIO3_TCXO_VOLTAGE|TCXO_OPTIONAL/.test(todo), todo);
+});
+
+// ---- 18. init result 0, then a set-up step fails ----
+// v2.7.26 src/mesh/SX126xInterface.cpp:103-136: "SX126x init result %d" (begin), then setCurrentLimit: "Current limit set result %d",
+// setDio2AsRfSwitch: "Set DIO2 as %sRF switch, result: %d", setCRC; init() returns res == RADIOLIB_ERR_NONE.
+t('a set-up step that fails after init result 0 is the probe result', () => {
+  const { P, F } = D(log(I('SX126x init result 0'), I('Frequency set to 869.525000'), DB('Current limit set to 140.000000'),
+    DB('Current limit set result -705'), W('No SX1262 radio'), 'ERROR | ??:??:?? 1 NOTE! Record critical error 3 at src/main.cpp:1036'));
+  eq(probes(P), ['SX1262 -705']);
+  const f = find(F, /held BUSY too long/); ok(f && f.ev.includes(3), list(F));
+  eq(probes(D(log(I('SX126x init result 0'), DB('Set DIO2 as RF switch, result: -706'), W('No SX1262 radio'))).P), ['SX1262 -706']);
+});
+t('init result 0 and then "No radio" without a reason still gets a finding', () => {
+  const { F } = D(log(I('SX126x init result 0'), W('No SX1262 radio'), 'ERROR | ??:??:?? 1 NOTE! Record critical error 3 at src/main.cpp:1036'));
+  const f = find(F, /answered, then its set-up failed/); ok(f && f.sev === 'fault' && f.todo.length, list(F));
+});
+
+// ---- 19. meshtasticd (Linux) ----
+// v2.7.26 src/platform/portduino/PortduinoGlue.h loraModules: "sx1262", "sx1268", "lr1121"…; RadioInterface.cpp:273
+// "Activate %s radio on SPI port %s", :289 "No %s radio", :293 "%s init success"; PortduinoGlue.cpp:817 Lora: DIO3_TCXO_VOLTAGE.
+t('meshtasticd lower-case radio names are read', () => {
+  const { P, F } = D(log(I('S:B:37,2.7.26.54e0d8d,native,meshtastic/firmware'), DB('Activate sx1262 radio on SPI port /dev/spidev0.0'),
+    DB('SX126X_DIO3_TCXO_VOLTAGE defined, using DIO3 as TCXO reference voltage at 1.800000 V'), I('SX126x init result 0'), I('sx1262 init success')));
+  eq(P.fx.radio, 'SX1262 · TCXO'); ok(find(F, /SX1262 radio started/), list(F));
+});
+t('meshtasticd -707 advice points to config.yaml', () => {
+  const { P, F } = D(log(I('S:B:37,2.7.26.54e0d8d,native,meshtastic/firmware'), DB('Activate sx1268 radio on SPI port /dev/spidev0.0'),
+    DB('SX126X_DIO3_TCXO_VOLTAGE not defined, not using DIO3 as TCXO reference voltage'), I('SX126x init result -707'), W('No sx1268 radio')));
+  eq(probes(P), ['SX1268 -707']);
+  const todo = find(F, /oscillator/).todo.map(x => x.en).join(' ');
+  ok(/config\.yaml/.test(todo) && /DIO3_TCXO_VOLTAGE/.test(todo) && !/variant\.h|TCXO_OPTIONAL/.test(todo), todo);
+  const spi = find(D(log(I('S:B:37,2.7.26.54e0d8d,native-tft,meshtastic/firmware'), I('SX126x init result -2'), W('No sx1262 radio'))).F, /Nothing on the SPI bus/);
+  ok(/config\.yaml/.test(spi.todo[0].en), spi.todo[0].en);
+});
+
+// ---- 20. texts ----
+t('"pio device monitor" is given with the baud rate', () => {
+  const f = find(D('INFO  | ??:??:?? 0 Not using WIFI').F, /No radio start-up lines/);
+  for (const l of ['en', 'ru', 'uk']) ok(f.todo.some(x => x[l].includes('pio device monitor -b 115200')), l);
+});
+t('Ukrainian and Russian numbers have a decimal comma', () => {
+  for (const l of ['uk', 'ru']) {
+    setLang(l); loadSample('brown');
+    const facts = String(RH.$('#facts').innerHTML), fs = String(RH.$('#findings').innerHTML);
+    ok(facts.includes('869,525 МГц') && !/869\.525/.test(facts), facts);
+    ok(fs.includes('869,525') && fs.includes('250 кГц') && !/869\.525/.test(fs), fs);
+    const f = find(D(log('INFO  | ??:??:?? 0 Radio freq=869.525, config.lora.frequency_offset=0.000', I('SX126x init result -12'), W('No SX1268 radio'))).F, /outside this chip/);
+    ok(f.means[l].includes('869,525') && f.means.en.includes('869.525'), f.means[l]);
+  }
+  setLang('en'); loadSample('brown');
+  ok(String(RH.$('#facts').innerHTML).includes('869.525 MHz'));
+  ok(/Frequency: 869\.525 MHz/.test(report()), report());
+});
+const APP = readFile('pages/meshtastic-boot-log-doctor/app.js');
+t('Russian text says "Известно, что" and "пунктах о радио"', () => {
+  ok(!/Так точно/.test(APP) && !/находках/.test(APP), 'old phrases');
+  setLang('ru'); renderRef();
+  ok(String(RH.$('#ce').innerHTML).includes('Причину ищите в пунктах о радио выше'), String(RH.$('#ce').innerHTML));
+  ok(find(D(SX1268_28).F, /SX1268 was started/).means.ru.includes('Известно, что так ломаются модули EBYTE E22-400M30S'));
+  setLang('en'); renderRef();
+});
+t('one word for node and pin, as on the other pages', () => {
+  const word = re => new RegExp('(?:^|[^а-яёіїєґА-ЯЁІЇЄҐ])(?:' + re + ')(?=[^а-яёіїєґА-ЯЁІЇЄҐ]|$)');
+  ok(!word('[Нн]од[аыуеи]?').test(APP), 'нода');
+  ok(!word('[Пп]ин(?:а|у|ы|ов|ом|ами|ах)?').test(APP), 'пин');
+  ok(!word('[Пп]ін(?:а|у|и|ів|ом|ами|ах)?').test(APP), 'пін');
+});
+
+
+// Ukrainian spelling (2019): 'вебфлешер' is one word.
+t('the Ukrainian text writes вебфлешер as one word', () => {
+  const src = readFile('pages/meshtastic-boot-log-doctor/app.js');
+  const uk = [...src.matchAll(/L\((?:'[^']*'|`[^`]*`),\s*(?:'[^']*'|`[^`]*`),\s*('[^']*'|`[^`]*`)\)/g)].map(m => m[1]);
+  ok(uk.length > 50, 'found ' + uk.length + ' uk strings');
+  const bad = uk.filter(x => /веб-флешер/.test(x));
+  ok(!bad.length, bad.join(' | '));
 });
 
 print(fails ? fails + ' failed' : 'all passed');

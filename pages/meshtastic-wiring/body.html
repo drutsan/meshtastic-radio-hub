@@ -1,8 +1,8 @@
 <div class="wrap tool even">
   <form id="form" class="panel" autocomplete="off">
     <fieldset>
-      <legend><span class="n">1</span><span data-i="q1">Board and firmware build</span></legend>
-      <div class="opts three" id="fam"></div>
+      <legend><span class="n">1</span><span id="q1L" data-i="q1">Board and firmware build</span></legend>
+      <div class="opts three" id="fam" role="radiogroup" aria-labelledby="q1L"></div>
       <label for="build" class="hint" data-i="q1h">Each build is a firmware target with fixed pins. Pick the one that matches your board.</label>
       <select id="build"></select>
     </fieldset>

@@ -16,6 +16,13 @@ const XIAO_RP2350 = { 26: 0, 27: 1, 28: 2, 5: 3, 6: 4, 7: 5, 0: 6, 1: 7, 2: 8, 4
 // Lilka v2 extension header J2: GPIO -> pin (single row of 12; pins 1, 12 GND and 2, 11 3V3).
 const LILKA_PIN = { 44: 3, 43: 4, 48: 5, 47: 6, 21: 7, 14: 8, 13: 9, 12: 10 };
 
+// A pin on a numbered header, in each language: 'GPIO 21 · pin 40', or 'GND · pin 1 or 12' when any of them will do.
+// pins keeps the physical pin numbers for the header diagram and the picture.
+const PIN = L('pin', 'вывод', 'вивід'), OR = L('or', 'или', 'або');
+const phys = (name, ...pins) => {
+  const say = l => `${name} · ${PIN[l]} ${pins.join(` ${OR[l]} `)}`;
+  return Object.assign(L(say('en'), say('ru'), say('uk')), { pins });
+};
 const nrfP = n => `P${n >> 5}.${String(n & 31).padStart(2, '0')}`;
 const gpio = n => `GPIO ${n}`;
 const xiaoD = map => n => (n in map ? `D${map[n]}` : null);
@@ -24,7 +31,7 @@ const xiaoD = map => n => (n in map ? `D${map[n]}` : null);
 // pwr: where module power comes from. warn: pins with a catch on this board.
 const MCUS = {
   promicro: {
-    name: 'Pro Micro nRF52840 (nice!nano clone, SuperMini)', label: nrfP,
+    name: L('Pro Micro nRF52840 (nice!nano clone, SuperMini)', 'Pro Micro nRF52840 (клон nice!nano, он же SuperMini)', 'Pro Micro nRF52840 (клон nice!nano, він же SuperMini)'), label: nrfP,
     pwr: { batt: 'B+', v5: null, v3: 'VCC', gnd: 'GND' },
     notes: [L('The VCC pin is switched by P0.13; the firmware turns it on at boot.', 'Вывод VCC включается через P0.13; прошивка включает его при старте.', 'Вивід VCC вмикається через P0.13; прошивка вмикає його під час старту.'),
       L('Flash it like other nRF52 boards: double-press reset, then copy the .uf2 file to the USB drive that appears.', 'Прошивается как другие nRF52: дважды нажмите reset и скопируйте файл .uf2 на появившийся USB-диск.', 'Прошивається як інші nRF52: двічі натисніть reset і скопіюйте файл .uf2 на USB-диск, що з’явиться.')],
@@ -41,14 +48,15 @@ const MCUS = {
       { pins: [43, 44], text: L('GPIO 43 and 44 are UART0, wired to the USB-serial chip on most DevKits; a GPS here can clash with it. Use the board\'s native USB port.', 'GPIO 43 и 44 — это UART0, на большинстве DevKit к ним подключён USB-UART чип; GPS на этих выводах может с ним конфликтовать. Подключайтесь к нативному USB-порту платы.', 'GPIO 43 і 44 — це UART0, на більшості DevKit до них під’єднано чип USB-UART; GPS на цих виводах може з ним конфліктувати. Під’єднуйтеся до нативного USB-порту плати.') },
       { pins: [0], text: L('GPIO 0 is the BOOT button already on the DevKit; no extra button is needed.', 'GPIO 0 — это кнопка BOOT, которая уже есть на DevKit; отдельная кнопка не нужна.', 'GPIO 0 — це кнопка BOOT, яка вже є на DevKit; окрема кнопка не потрібна.') },
       { pins: [48], text: L('Many ESP32-S3 DevKits drive an on-board RGB LED from GPIO 48. If the radio is not found, disconnect the LED (some boards have an RGB solder jumper).', 'На многих ESP32-S3 DevKit от GPIO 48 работает RGB-светодиод. Если радио не находится, отключите светодиод (на некоторых платах для этого есть перемычка RGB).', 'На багатьох ESP32-S3 DevKit від GPIO 48 працює RGB-світлодіод. Якщо радіо не знайдено, від’єднайте світлодіод (на деяких платах для цього є перемичка RGB).') },
+      { pins: [38], text: L('On the ESP32-S3-DevKitC-1 v1.1 GPIO 38 drives the on-board RGB LED (earlier boards use GPIO 48), so the LED will flicker with the radio signal on this pin.', 'На ESP32-S3-DevKitC-1 v1.1 встроенный RGB-светодиод работает от GPIO 38 (на ранних платах — от GPIO 48), поэтому он будет мигать в такт сигналу радио на этом выводе.', 'На ESP32-S3-DevKitC-1 v1.1 вбудований RGB-світлодіод працює від GPIO 38 (на ранніх платах — від GPIO 48), тому він блиматиме в такт сигналу радіо на цьому виводі.') },
       { pins: [19, 20], text: L('GPIO 19 and 20 are the USB data lines.', 'GPIO 19 и 20 — линии данных USB.', 'GPIO 19 і 20 — лінії даних USB.') },
       { pins: [33, 34, 35, 36, 37], text: L('GPIO 33–37 belong to the octal PSRAM on R8 modules (N8R8, N16R8).', 'GPIO 33–37 заняты восьмибитной PSRAM на модулях R8 (N8R8, N16R8).', 'GPIO 33–37 зайняті восьмибітною PSRAM на модулях R8 (N8R8, N16R8).') },
     ],
   },
   lilka: {
-    name: 'Lilka (ESP32-S3)', label: n => (n in LILKA_PIN ? `GPIO ${n} · pin ${LILKA_PIN[n]}` : null),
-    pwr: { batt: null, v5: null, v3: '3V3 · pin 2 or 11', gnd: 'GND · pin 1 or 12' },
-    notes: [L('Lilka is a Ukrainian open-source DIY game console; the module wires to its extension header.', 'Лілка — украинская открытая самодельная игровая консоль; модуль подключается к её разъёму расширения.', 'Лілка — українська відкрита саморобна ігрова консоль; модуль під’єднується до її роз’єму розширення.')],
+    name: L('Lilka (ESP32-S3)', 'Лилка (ESP32-S3)', 'Лілка (ESP32-S3)'), label: n => (n in LILKA_PIN ? phys(`GPIO ${n}`, LILKA_PIN[n]) : null),
+    pwr: { batt: null, v5: null, v3: phys('3V3', 2, 11), gnd: phys('GND', 1, 12) },
+    notes: [L('Lilka is a Ukrainian open-source DIY game console; the module wires to its extension header.', 'Лилка — украинская открытая самодельная игровая консоль; модуль подключается к её разъёму расширения.', 'Лілка — українська відкрита саморобна ігрова консоль; модуль під’єднується до її роз’єму розширення.')],
   },
   esp32: {
     name: 'ESP32 DevKit (ESP32-WROOM-32)', label: gpio,
@@ -61,8 +69,8 @@ const MCUS = {
     ],
   },
   pico: {
-    name: 'Raspberry Pi Pico / Pico W / Pico 2 / Pico 2 W', label: n => (n in PICO_PHYS ? `GP${n} · pin ${PICO_PHYS[n]}` : null),
-    pwr: { batt: null, v5: 'VSYS · pin 39', v3: '3V3(OUT) · pin 36', gnd: 'GND · pin 38' },
+    name: 'Raspberry Pi Pico / Pico W / Pico 2 / Pico 2 W', label: n => (n in PICO_PHYS ? phys(`GP${n}`, PICO_PHYS[n]) : null),
+    pwr: { batt: null, v5: phys('VSYS', 39), v3: phys('3V3(OUT)', 36), gnd: phys('GND', 38) },
     notes: [L('Flash it by holding BOOTSEL while plugging in USB, then copy the .uf2 file to the drive that appears.', 'Прошивка: держите BOOTSEL при подключении USB и скопируйте файл .uf2 на появившийся диск.', 'Прошивка: тримайте BOOTSEL під час під’єднання USB і скопіюйте файл .uf2 на диск, що з’явиться.')],
   },
   xiao_rp2040: {
@@ -74,8 +82,8 @@ const MCUS = {
     pwr: { batt: null, v5: '5V', v3: '3V3', gnd: 'GND' },
   },
   rpi: {
-    name: 'Raspberry Pi (40-pin header)', label: n => (n in PI_HEADER ? `GPIO ${n} · pin ${PI_HEADER[n]}` : null),
-    pwr: { batt: null, v5: '5V · pin 2', v3: '3V3 · pin 1', gnd: 'GND · pin 6' },
+    name: L('Raspberry Pi (40-pin header)', 'Raspberry Pi (разъём на 40 выводов)', 'Raspberry Pi (роз’єм на 40 виводів)'), label: n => (n in PI_HEADER ? phys(`GPIO ${n}`, PI_HEADER[n]) : null),
+    pwr: { batt: null, v5: phys('5V', 2), v3: phys('3V3', 1), gnd: phys('GND', 6) },
     notes: [L('Enable SPI first: sudo raspi-config → Interface Options → SPI.', 'Сначала включите SPI: sudo raspi-config → Interface Options → SPI.', 'Спочатку увімкніть SPI: sudo raspi-config → Interface Options → SPI.')],
   },
 };
@@ -83,8 +91,8 @@ const MCUS = {
 // E22 M30S/M33S footprint pad numbers (variants/nrf52840/diy/xiao_ble/README.md, Ebyte pin table).
 const M30S_PADS = { NSS: 19, SCK: 18, MOSI: 17, MISO: 16, NRST: 15, BUSY: 14, DIO1: 13, TXEN: 7, RXEN: 6 };
 
-// fam: driver family. sw: RF switch — ext (TXEN/RXEN pins), int (inside the module), wio (DIO2–TXEN inside, RXEN on RF_SW),
-// hat (plugs on, no wiring). hi: 1 W class, needs battery or 5 V. Capabilities follow the firmware's module table
+// fam: driver family. sw: RF switch — ext (TXEN/RXEN pins), ext_inv (the same pins with the opposite meaning: RXEN high
+// transmits, TXEN high receives), int (inside the module), wio (DIO2–TXEN inside, RXEN on RF_SW), hat (plugs on, no wiring). hi: 1 W class, needs battery or 5 V. Capabilities follow the firmware's module table
 // (variants/nrf52840/diy/nrf52_promicro_diy_tcxo/readme.md) and the makers' datasheets.
 const MODULES = {
   e22_900m30s: { name: 'Ebyte E22-900M30S', chip: 'SX1262', fam: 'sx126x', band: '850–930 MHz', dbm: 30, tcxo: true, sw: 'ext', hi: true, pads: M30S_PADS },
@@ -93,11 +101,15 @@ const MODULES = {
   e22_900m22s: { name: 'Ebyte E22-900M22S', chip: 'SX1262', fam: 'sx126x', band: '850–930 MHz', dbm: 22, tcxo: true, sw: 'ext', hi: false },
   e22_400m22s: { name: 'Ebyte E22-400M22S', chip: 'SX1268', fam: 'sx126x', band: '410–493 MHz', dbm: 22, tcxo: true, sw: 'ext', hi: false },
   e220_900m22s: { name: 'Ebyte E220-900M22S', chip: 'LLCC68', fam: 'sx126x', band: '850–930 MHz', dbm: 22, tcxo: false, sw: 'ext', hi: false,
-    notes: [L('LLCC68 chip: it cannot use the slowest presets (SF12 at 125 kHz), so LongSlow and VeryLongSlow will not work.', 'Чип LLCC68 не поддерживает самые медленные пресеты (SF12 при 125 кГц): LongSlow и VeryLongSlow работать не будут.', 'Чип LLCC68 не підтримує найповільніші пресети (SF12 при 125 кГц): LongSlow і VeryLongSlow працювати не будуть.')] },
+    // Semtech LLCC68: SF7–9 at 125 kHz, SF7–10 at 250 kHz, SF7–11 at 500 kHz; RadioLib's LLCC68 class refuses the rest.
+    warns: [L('LLCC68 chip: Semtech rates it only up to SF9 at 125 kHz, SF10 at 250 kHz and SF11 at 500 kHz. If the firmware detects it as an LLCC68, LongFast (the default preset), LongModerate, LongSlow, LiteSlow and the Narrow and Tiny presets fail with Critical Error #3; MediumSlow, MediumFast, LiteFast, LongTurbo and the Short presets work. Some E220s report themselves as an SX1262 and run LongFast anyway, but for a LongFast mesh an E22-900M22S is the safe choice.', 'Чип LLCC68: по данным Semtech он работает только до SF9 при 125 кГц, SF10 при 250 кГц и SF11 при 500 кГц. Если прошивка определит его как LLCC68, пресеты LongFast (пресет по умолчанию), LongModerate, LongSlow, LiteSlow, а также Narrow и Tiny не запустятся (Critical Error #3); MediumSlow, MediumFast, LiteFast, LongTurbo и пресеты Short работают. Некоторые E220 представляются как SX1262 и всё же работают на LongFast, но для сети на LongFast надёжнее взять E22-900M22S.', 'Чип LLCC68: за даними Semtech він працює лише до SF9 на 125 кГц, SF10 на 250 кГц і SF11 на 500 кГц. Якщо прошивка визначить його як LLCC68, пресети LongFast (пресет за замовчуванням), LongModerate, LongSlow, LiteSlow, а також Narrow і Tiny не запустяться (Critical Error #3); MediumSlow, MediumFast, LiteFast, LongTurbo і пресети Short працюють. Деякі E220 представляються як SX1262 і все ж працюють на LongFast, але для мережі на LongFast надійніше взяти E22-900M22S.')] },
   ra01sh: { name: 'AI-Thinker Ra-01SH', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: false, sw: 'int', hi: false },
   htra62: { name: 'Heltec HT-RA62', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: true, sw: 'int', hi: false },
   lora1262: { name: 'NiceRF LoRa1262', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: true, sw: 'int', hi: false },
-  core1262: { name: 'Waveshare Core1262-HF', chip: 'SX1262', fam: 'sx126x', band: '850–930 MHz', dbm: 22, tcxo: true, sw: 'ext', hi: false },
+  // Waveshare Core1262 wiki: 'RXEN high level, TXEN low level, SX1262 is in transmitting mode'; 'DIO2 is connected to RXEN'.
+  core1262: { name: 'Waveshare Core1262-HF', chip: 'SX1262', fam: 'sx126x', band: '850–930 MHz', dbm: 22, tcxo: true, sw: 'ext_inv', hi: false,
+    notes: [L('Waveshare documents this module\'s RF switch the other way round from an E22: RXEN high selects transmit and TXEN high selects receive, so the wiring here swaps them (Waveshare Core1262 wiki).', 'По документации Waveshare ВЧ-ключ этого модуля работает наоборот по сравнению с E22: высокий уровень на RXEN включает передачу, а на TXEN — приём, поэтому здесь они поменяны местами (вики Waveshare Core1262).', 'За документацією Waveshare ВЧ-ключ цього модуля працює навпаки порівняно з E22: високий рівень на RXEN вмикає передачу, а на TXEN — прийом, тому тут їх поміняно місцями (вікі Waveshare Core1262).')],
+    warns: [L('One reading of its schematic disagrees with the wiki. Test the range against a second node before you rely on it: if it reaches only a few metres, swap the two pads, so the DIO2 link (or the transmit pin) goes to TXEN and the receive pin to RXEN.', 'При одном из прочтений схема модуля расходится с вики. Проверьте дальность со вторым узлом, прежде чем полагаться на модуль: если связь есть только на несколько метров, поменяйте две площадки местами, чтобы перемычка с DIO2 (или вывод передачи) шла на TXEN, а вывод приёма — на RXEN.', 'Одне прочитання його схеми з вікі не узгоджується. Перевірте дальність із другим вузлом, перш ніж на неї покладатися: якщо зв’язок є лише на кілька метрів, поміняйте дві площадки місцями, щоб перемичка з DIO2 (або вивід передачі) йшла на TXEN, а вивід прийому — на RXEN.')] },
   wio_sx1262: { name: 'Seeed Wio-SX1262', chip: 'SX1262', fam: 'sx126x', band: '862–930 MHz', dbm: 22, tcxo: true, sw: 'wio', hi: false,
     notes: [L('Its RXEN is the pin marked RF_SW; DIO2 and TXEN are linked inside the module.', 'Его RXEN — вывод с пометкой RF_SW; DIO2 и TXEN соединены внутри модуля.', 'Його RXEN — вивід із позначкою RF_SW; DIO2 і TXEN з’єднані всередині модуля.')] },
   ra02: { name: 'AI-Thinker Ra-02', chip: 'SX1278', fam: 'sx127x', band: '410–525 MHz', dbm: 18, tcxo: false, sw: 'int', hi: false,
@@ -107,7 +119,7 @@ const MODULES = {
   e80: { name: 'Ebyte E80-900M2213S', chip: 'LR1121', fam: 'lr11x0', band: 'sub-GHz + 2.4 GHz', dbm: 22, tcxo: true, sw: 'int', hi: false,
     notes: [L('LR1121: the default LR1121 module of this build. Another LR1121 module needs its own build flag (see the variant\'s readme).', 'LR1121: модуль LR1121 по умолчанию для этой сборки. Другому модулю LR1121 нужен свой флаг сборки (см. readme варианта).', 'LR1121: типовий модуль LR1121 для цієї збірки. Іншому модулю LR1121 потрібен свій прапорець збірки (див. readme варіанта).')] },
   e22p_868m30s: { name: 'Ebyte E22P-868M30S', chip: 'SX1262', fam: 'sx126x', band: '868 MHz', dbm: 30, tcxo: true, sw: 'rfen', hi: true, pads: M30S_PADS,
-    notes: [L('E22P: the newer E22. Pad 6 is EN (RF enable), which must stay high in both receive and transmit; pad 7 T/R CTRL picks transmit or receive and is not linked to DIO2 inside. Supply 3.3–5.25 V (Ebyte E22P datasheet v1.3).', 'E22P — новая версия E22. Вывод 6 — это EN (включение радиотракта), он должен быть в высоком уровне и на приём, и на передачу; вывод 7 T/R CTRL выбирает передачу или приём и внутри с DIO2 не соединён. Питание 3,3–5,25 В (даташит Ebyte E22P v1.3).', 'E22P — нова версія E22. Вивід 6 — це EN (увімкнення радіотракту), на ньому має бути високий рівень і на прийом, і на передачу; вивід 7 T/R CTRL вибирає передачу або прийом і всередині з DIO2 не з’єднаний. Живлення 3,3–5,25 В (даташит Ebyte E22P v1.3).')] },
+    notes: [L('E22P: the newer E22. Pad 6 is EN (RF enable), which must stay high in both receive and transmit; pad 7 T/R CTRL picks transmit or receive and is not linked to DIO2 inside. Supply 3.3–5.25 V (Ebyte E22P datasheet v1.3).', 'E22P — новая версия E22. Площадка 6 — это EN (включение радиотракта), на ней должен быть высокий уровень и на приём, и на передачу; площадка 7 T/R CTRL выбирает передачу или приём и внутри с DIO2 не соединена. Питание 3,3–5,25 В (даташит Ebyte E22P v1.3).', 'E22P — нова версія E22. Площадка 6 — це EN (увімкнення радіотракту), на ній має бути високий рівень і на прийом, і на передачу; площадка 7 T/R CTRL вибирає передачу або прийом і всередині з DIO2 не з’єднана. Живлення 3,3–5,25 В (даташит Ebyte E22P v1.3).')] },
   ws_pico_hat: { name: 'Waveshare Pico-LoRa-SX1262 (HAT)', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: true, sw: 'hat', hi: false },
 };
 
@@ -157,8 +169,9 @@ const BUILDS = {
   xiao_ble: { group: 'nrf52', env: 'xiao_ble', mcu: 'xiao_nrf', name: L('XIAO nRF52840 + E22 (older pinout)', 'XIAO nRF52840 + E22 (старая разводка)', 'XIAO nRF52840 + E22 (стара розводка)'), modules: ['e22_900m30s', 'e22_900m22s'] },
   ebyte_s3: { group: 'esp32s3', env: 'EBYTE_ESP32-S3', mcu: 'esp32s3', name: L('ESP32-S3 DevKit + module (EBYTE_ESP32-S3 build)', 'ESP32-S3 DevKit + модуль (сборка EBYTE_ESP32-S3)', 'ESP32-S3 DevKit + модуль (збірка EBYTE_ESP32-S3)'), modules: SX126X_ALL },
   tenergy: { group: 'esp32s3', env: 't-energy-s3_e22', mcu: 'esp32s3', name: L('ESP32-S3 DevKit + E22 (T-Energy-S3 E22 build)', 'ESP32-S3 DevKit + E22 (сборка T-Energy-S3 E22)', 'ESP32-S3 DevKit + E22 (збірка T-Energy-S3 E22)'), modules: E22S,
-    notes: [L('Made for the LILYGO T-Energy-S3 with an E22; any ESP32-S3 DevKit with these GPIOs free works the same.', 'Сделана для LILYGO T-Energy-S3 с E22; подойдёт любая ESP32-S3 DevKit, у которой эти GPIO свободны.', 'Зроблена для LILYGO T-Energy-S3 з E22; підійде будь-яка ESP32-S3 DevKit, у якої ці GPIO вільні.')] },
-  lilka: { group: 'esp32s3', env: 'lilka', mcu: 'lilka', name: L('Lilka console + module', 'Консоль Лілка + модуль', 'Консоль Лілка + радіомодуль'), modules: SX126X_ALL },
+    // Its platformio.ini sets board_upload.flash_size = 16MB, default_16MB.csv and memory_type qio_opi.
+    warns: [L('Made for the LILYGO T-Energy-S3 with an E22. The build expects an ESP32-S3 with 16 MB flash and octal PSRAM (a DevKitC-1 N16R8, for example); on a 4 or 8 MB DevKit it boot-loops, so use the EBYTE_ESP32-S3 build there.', 'Сделана для LILYGO T-Energy-S3 с E22. Сборка рассчитана на ESP32-S3 с 16 МБ флеш-памяти и восьмибитной PSRAM (например, DevKitC-1 N16R8); на DevKit с 4 или 8 МБ плата будет постоянно перезагружаться, поэтому для неё берите сборку EBYTE_ESP32-S3.', 'Зроблена для LILYGO T-Energy-S3 з E22. Збірка розрахована на ESP32-S3 з 16 МБ флеш-пам’яті й восьмибітною PSRAM (наприклад, DevKitC-1 N16R8); на DevKit з 4 або 8 МБ плата постійно перезавантажуватиметься, тому для неї беріть збірку EBYTE_ESP32-S3.')] },
+  lilka: { group: 'esp32s3', env: 'lilka', mcu: 'lilka', name: L('Lilka console + module', 'Консоль Лилка + модуль', 'Консоль Лілка + радіомодуль'), modules: SX126X_ALL },
   diy_v1: { group: 'esp32', env: 'meshtastic-diy-v1', mcu: 'esp32', name: L('ESP32 DevKit + module (DIY V1 build)', 'ESP32 DevKit + модуль (сборка DIY V1)', 'ESP32 DevKit + модуль (збірка DIY V1)'),
     // No Ra-01SH / HT-RA62: they switch to transmit with DIO2, and the DIY builds do not drive DIO2.
     modules: [...E22S, 'e220_900m22s', 'ra02', 'rfm95'],

@@ -322,6 +322,26 @@ t('every preset that names a source links it', () => {
 t('the Ukrainian page calls prints something people say', () => {
   ok(!/відбит/.test(JSON.stringify([LICENSES, D, BAT_FILTER])) && !/відбит/.test(licWords(MODELS[0]) + modelCard(MODELS[0], BOARDS[0])), 'відбитки');
 });
+t('the page calls the node planner by the name the hub gives it', () => {
+  // tools.json: ru «Конструктор узла», uk «Конструктор вузла».
+  ok(/конструктора узла/.test(D.ab1.ru) && /конструктора вузла/.test(D.ab1.uk), D.ab1.ru + ' / ' + D.ab1.uk);
+  ok(!/планировщик|планувальник/i.test(JSON.stringify(D)), 'планировщик / планувальник');
+});
+t('the Russian generator row names the plastic it uses, not «пластика»', () => {
+  RH.lang = 'ru';
+  try {
+    go('#b=heltecv3');
+    ok(/<dt>Расход пластика при сплошной печати<\/dt>/.test(html('#genOut')), html('#genOut'));
+  } finally { RH.lang = 'en'; go('#b=heltecv3'); }
+});
+
+
+t('the where-it-lives group is one Tab stop and is named by its legend', () => {
+  go('#b=t114');
+  const h = html('#use'), stops = (h.match(/tabindex="0"/g) || []).length, rest = (h.match(/tabindex="-1"/g) || []).length;
+  ok(stops === 1 && rest === 1 && /aria-checked="true" tabindex="0"/.test(h), h.slice(0, 300));
+  ok(/<legend[^>]*id="useLg"[^>]*>[\s\S]*id="use" role="radiogroup" aria-labelledby="useLg"/.test(readFile('pages/meshtastic-cases/body.html')), 'aria-labelledby');
+});
 
 print(fails ? `${fails} failed` : 'all passed');
 if (fails) throw new Error(`${fails} failed`);

@@ -24,19 +24,26 @@ function checkHeights(h, nodata) {
 }
 
 // h: Int16Array or Float32Array, row-major from the north; nodata: a value that marks a hole, or null.
+// height(lat, lon, beyond): Copernicus tiles and the .bin cells have no south row or east column (the neighbour holds
+// them), so past the last row or column beyond(lat, lon, south, east) gives the neighbour's sample there; without
+// it, or when it gives null, the edge sample is held.
 function makeGrid({ north, west, dlat, dlon, cols, rows, h, nodata = null }) {
   const cell = cellName(north - (rows - 1) * dlat + dlat / 2, west + dlon / 2);
   const south = Math.floor(north - (rows - 1) * dlat + dlat / 2), w0 = Math.floor(west + dlon / 2);
-  function height(lat, lon) {
+  function height(lat, lon, beyond) {
     if (!(lat >= south && lat <= south + 1 && lon >= w0 && lon <= w0 + 1)) return null;
-    const fr = Math.min(Math.max((north - lat) / dlat, 0), rows - 1), fc = Math.min(Math.max((lon - west) / dlon, 0), cols - 1);
-    const r0 = Math.floor(fr), c0 = Math.floor(fc), r1 = Math.min(r0 + 1, rows - 1), c1 = Math.min(c0 + 1, cols - 1);
-    const wr = fr - r0, wc = fc - c0;
+    const fr = Math.min(Math.max((north - lat) / dlat, 0), rows), fc = Math.min(Math.max((lon - west) / dlon, 0), cols);
+    const r0 = Math.min(Math.floor(fr), rows - 1), c0 = Math.min(Math.floor(fc), cols - 1), r1 = r0 + 1, c1 = c0 + 1;
+    const wr = Math.min(fr - r0, 1), wc = Math.min(fc - c0, 1);
     let v = 0;
     for (const [r, c, w] of [[r0, c0, (1 - wr) * (1 - wc)], [r0, c1, (1 - wr) * wc], [r1, c0, wr * (1 - wc)], [r1, c1, wr * wc]]) {
       if (w <= 0) continue;
-      const x = h[r * cols + c];
-      if (nodata !== null && x === nodata) return null;
+      const out = r > rows - 1 || c > cols - 1;
+      let x = out && beyond ? beyond(north - r * dlat, west + c * dlon, r > rows - 1, c > cols - 1) : null;
+      if (x === null || x === undefined) {
+        x = h[Math.min(r, rows - 1) * cols + Math.min(c, cols - 1)];
+        if (nodata !== null && x === nodata) return null;
+      }
       v += w * x;
     }
     return v;
@@ -166,8 +173,13 @@ function makeTerrainSet(seaCells) {
     has: cell => grids.has(cell) || sea(cell),
     height(lat, lon) {
       const c = cellName(lat, lon), g = grids.get(c);
-      if (g) return g.height(lat, lon);
-      return sea(c) ? 0 : null;
+      if (!g) return sea(c) ? 0 : null;
+      // Past the last row or column: the first row or column of the cell to the south, east or south-east.
+      return g.height(lat, lon, (la, lo, s, e) => {
+        const n = cellName(g.south + (s ? -0.5 : 0.5), g.west + (e ? 1.5 : 0.5)), g2 = grids.get(n);
+        if (!g2) return sea(n) ? 0 : null;
+        return g2.height(Math.min(Math.max(la, g2.south), g2.south + 1), Math.min(Math.max(lo, g2.west), g2.west + 1));
+      });
     },
   };
 }

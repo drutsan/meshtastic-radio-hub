@@ -9,11 +9,12 @@
     <div class="samples bar" id="samples"><span data-i="samples">Examples:</span></div>
     <p class="note" id="snote" data-i="sampleNote">The log shown is a made-up example. Paste your own to replace it.</p>
   </section>
-  <section class="panel" aria-live="polite" id="out">
+  <section class="panel" id="out">
+    <p id="live" class="visually-hidden" role="status"></p>
     <p class="eyebrow" id="kicker"></p>
     <h2 id="verdict">Paste a boot log to start</h2>
     <dl id="facts" class="stats" hidden></dl>
-    <div class="lad" id="ladder" hidden><p data-i="ladder">Radio probes, in the order the firmware tried them</p><ol id="steps"></ol></div>
+    <div class="lad" id="ladder" hidden><p id="ladderH" data-i="ladder">Radio probes, in the order the firmware tried them</p><ol id="steps"></ol></div>
     <div id="findings"></div>
     <div class="copyrow bar" id="copyrow" hidden>
       <button id="copy" class="btn" type="button" data-i="copy">Copy report (English, for GitHub or a forum)</button>
