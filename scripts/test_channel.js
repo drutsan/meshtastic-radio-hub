@@ -108,8 +108,11 @@ t('decoder: a link with coding_rate 8 on LongFast is at 4/8', () => {
   decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 3, cr: 8 } }));
   ok(/SF11 · 4\/8/.test(html('#lout')), html('#lout'));
 });
-t('decoder: a link without coding_rate keeps the preset rate on 2.7', () => {
+t('decoder: a link without coding_rate runs LongSlow at 4/5 on 2.7.20+, at 4/8 on 2.8', () => {
   go('#fw=27&r=EU_868');
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 1, region: 3 } }));
+  ok(/SF12 · 4\/5/.test(html('#lout')), html('#lout'));
+  go('#fw=28&r=EU_868');
   decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 1, region: 3 } }));
   ok(/SF12 · 4\/8/.test(html('#lout')), html('#lout'));
 });
@@ -378,6 +381,43 @@ t('EU_868 is where UA_868 nodes go in 2.8, not their former home', () => {
 });
 t('Singapore is spelt Сінгапур in Ukrainian', () => {
   eq(REGION.SG_923.label.uk, 'Сінгапур');
+});
+
+// 2.7.20+ AdminModule stores coding_rate 0 as 5 on every LoRa save, and applyModemConfig then sends the 4/8 presets
+// at 4/5 (firmware v2.7.26 AdminModule.cpp, RadioInterface.cpp).
+t('2.7.20 and later send LongSlow, LongMod and LongTurbo at 4/5 unless a coding rate is set', () => {
+  go('#r=EU_433&p=LONG_SLOW');
+  eq(plan().params.cr, 5);
+  ok(/^2\.56/.test(html('#air')), html('#air'));   // the 49-byte default message
+  ok(/2\.7\.20/.test(text('#pcrNote')) && /4\/5/.test(text('#pcrNote')), text('#pcrNote'));
+  ok(/2\.7\.20/.test(html('#pcr')) && !/As the preset \(4\/8\)/.test(html('#pcr')), html('#pcr'));
+  ok(/SF12 · 4\/5/.test(html('#tbl')), html('#tbl'));
+  go('#r=EU_433&p=LONG_SLOW&pcr=8');
+  eq(plan().params.cr, 8);
+  go('#r=EU_433&p=LONG_FAST');
+  eq(plan().params.cr, 5);
+  ok(!/2\.7\.20/.test(text('#pcrNote')), text('#pcrNote'));
+  go('#fw=28&r=EU_433&p=LONG_SLOW');
+  eq(plan().params.cr, 8);
+  ok(/As the preset \(4\/8\)/.test(html('#pcr')), html('#pcr'));
+});
+// 2.7 bwCodeToKHz maps only 31, 62, 200, 400, 800 and 1600 (MeshRadio.h v2.7.26); RadioLib refuses 8, 16 and 42 kHz
+t('2.7 keeps custom 7.8–41.7 kHz as whole kHz: 15.6 is refused, 10.4 and 20.8 get a 10 and 21 kHz slot grid', () => {
+  go('#r=EU_433&p=CUSTOM&bw=15.6&sf=7&cr=5');
+  ok(/16 kHz/.test(fnotes()) && /critical error/.test(fnotes()), fnotes());
+  go('#r=EU_433&p=CUSTOM&bw=10.4&sf=7&cr=5');
+  eq(plan().count, 100);
+  ok(/10 kHz/.test(fnotes()) && !/critical error/.test(fnotes()), fnotes());
+  go('#r=EU_433&p=CUSTOM&bw=20.8&sf=7&cr=5');
+  eq(plan().count, 47);
+  go('#r=EU_433&p=CUSTOM&bw=31.25&sf=7&cr=5');
+  ok(!/critical error|kHz apart/.test(fnotes()), fnotes());
+  go('#fw=28&r=EU_433&p=CUSTOM&bw=10.4&sf=7&cr=5');
+  eq(plan().count, 96);
+  ok(!/critical error|kHz apart/.test(fnotes()), fnotes());
+  go('#r=EU_433');
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { usePreset: false, bandwidth: 16, sf: 7, cr: 5, region: 2 } }));
+  ok(/critical error/.test(lout()), lout());
 });
 
 print(fails ? fails + ' failed' : 'all passed');

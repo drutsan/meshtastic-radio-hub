@@ -86,6 +86,10 @@ const OLD_REGIONS = { 0: 'UNSET', 30: 'EU_874', 31: 'EU_917' };
 // Bandwidth codes used by custom LoRa settings (MeshRadio.h bwCodeToKHz)
 const BW_CODES = { 8: 7.8, 10: 10.4, 16: 15.6, 21: 20.8, 31: 31.25, 42: 41.7, 62: 62.5, 200: 203.125, 400: 406.25, 800: 812.5, 1600: 1625 };
 const bwCodeToKHz = c => BW_CODES[c] ?? c;
+// 2.7's bwCodeToKHz maps only 31, 62, 200, 400, 800 and 1600 (v2.7.26 MeshRadio.h): the narrow codes stay whole kHz,
+// so the slots are laid out on that many kHz. RadioLib's SX126x setBandwidth runs 10 and 21 as 10.4 and 20.8 kHz and
+// refuses 8, 16 and 42 (RADIOLIB_ERR_INVALID_BANDWIDTH, a critical error in the firmware); the SX127x refuses all five.
+const BW_CODES27 = { 7.8: 8, 10.4: 10, 15.6: 16, 20.8: 21, 41.7: 42 };
 
 function presetParams(key, region) {
   const p = PRESETS[key];
@@ -135,7 +139,8 @@ function fitName(str) {
 // 2.7:  numChannels = floor(span / bw), slot = (channel_num ? channel_num - 1 : hash) % numChannels.
 // cfg: { fw: '28'|'27', region, usePreset, preset, bw, sf, cr, channelNum, overrideFreq, offset, name }
 // With a preset, cr is the coding_rate setting (0 = none): applyModemConfig still applies a value of 5–8,
-// in 2.8 only above the preset's own rate, in 2.7 whenever it differs.
+// in 2.8 only above the preset's own rate, in 2.7 whenever it differs. 2.7.20 and later store a 0 as 5 whenever the
+// LoRa settings are saved (AdminModule set_config: clampCodingRate), so a 2.7 node sends a 4/8 preset at 4/5 (cr27).
 // The firmware's own corrections come first and are reported back:
 // 2.8 checkOrClampConfigLora: a preset the region does not list moves an EU_868/EU_866/EU_N_868 node to the sibling
 //   that lists it (swapFrom), otherwise the region's default preset replaces it (fallback, why 'region').
@@ -164,8 +169,10 @@ function radioPlan(cfg) {
     params = presetParams(preset, r);
   }
   let crIgnored = false;
-  if (usePreset && cfg.cr >= 5 && cfg.cr <= 8 && cfg.cr !== params.cr) {
-    if (v27 || cfg.cr > params.cr) params = { ...params, cr: cfg.cr };
+  const crSet = v27 && usePreset && !(cfg.cr >= 5 && cfg.cr <= 8) ? 5 : cfg.cr;
+  const cr27 = crSet !== cfg.cr && crSet !== params.cr;
+  if (usePreset && crSet >= 5 && crSet <= 8 && crSet !== params.cr) {
+    if (v27 || crSet > params.cr) params = { ...params, cr: crSet };
     else crIgnored = true;
   }
   let bwClamped = false;
@@ -174,7 +181,10 @@ function radioPlan(cfg) {
     params = { ...params, bw: presetParams(r.def, r).bw };
     bwClamped = true;
   }
-  const width = f32(edges + f32(params.bw / 1000));
+  // The bandwidth the slots are laid out with: 2.7 takes a narrow custom one as whole kHz (bw27)
+  const gridBw = v27 && !usePreset && BW_CODES27[params.bw] ? BW_CODES27[params.bw] : params.bw;
+  const bw27 = gridBw !== params.bw ? { kHz: gridBw, refused: gridBw !== 10 && gridBw !== 21 } : null;
+  const width = f32(edges + f32(gridBw / 1000));
   const count = v27 ? Math.floor(f32(span / width)) : Math.round(f32(f32(span + spacing) / width));
   const presetName = !usePreset ? 'Custom' : unknown27 ? 'Invalid' : PRESETS[preset].name;
   const fitted = fitName(cfg.name || '').name;
@@ -190,11 +200,11 @@ function radioPlan(cfg) {
   } else if (cfg.channelNum > 0 && cfg.channelNum <= count) { slot = cfg.channelNum; how = 'pinned'; }
   else if (r.slot > 0 && r.slot <= count) { slot = r.slot; how = 'region'; }
   else { slot = (djb2(name) % count) + 1; how = typed ? 'name' : 'preset'; }
-  const centre = r.a + params.bw / 2000 + padding + (slot - 1) * width;
+  const centre = r.a + gridBw / 2000 + padding + (slot - 1) * width;
   const freq = (cfg.overrideFreq > 0 ? cfg.overrideFreq : centre) + (cfg.offset || 0);
   // Upper edge of the top slot's occupied bandwidth past the band end, in MHz (round() can add a slot that sticks out)
   const overhang = count ? Math.max(0, r.a + padding + (count - 1) * width + params.bw / 1000 - r.b) : 0;
-  return { r, preset: usePreset ? preset : null, unknownPreset: cfg.unknownPreset || null, swapFrom, fallback, unknown27, defaultBlanked, params, crIgnored, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, overhang };
+  return { r, preset: usePreset ? preset : null, unknownPreset: cfg.unknownPreset || null, swapFrom, fallback, unknown27, defaultBlanked, params, crIgnored, cr27, bw27, gridBw, bwClamped, width, count, slot, how, pinnedBad, name, presetName, freq, centre, padding, spacing, overridden: cfg.overrideFreq > 0, overhang };
 }
 
 // Time on air: RadioInterface::computeTimeOnAirMsec (explicit header, CRC on, LDRO above 16 ms symbols).
