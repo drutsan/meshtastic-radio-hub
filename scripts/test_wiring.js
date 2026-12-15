@@ -309,7 +309,7 @@ t('the copied list names the board once, keeps the board notes, and the E22P tex
   ok(/\[i\] Enable SPI first/.test(wireText('pi_meshadv', 'e22_900m30s', new Set())), 'Pi: board note');
   ok(/\[i\] The VCC pin is switched by P0\.13/.test(wireText('promicro', 'e22_900m30s', new Set())), 'Pro Micro: board note');
   const en = switchPlan(fakeCtx('e22p_868m30s')).issues.find(i => /E22P/.test(i.text.en));
-  ok(en && /^Модулю E22P нужен EN/.test(en.text.ru), JSON.stringify(en));
+  ok(en && /^Модулю E22P нужен постоянный высокий уровень на EN/.test(en.text.ru), JSON.stringify(en));
 });
 t('the picture is named after the board it draws', () => {
   ok(/aria-label="WIZnet W5500-EVB-Pico2 \+ Ebyte E22P-868M30S"/.test(pictureSVG('w5500_pico2', 'e22p_868m30s', new Set())), 'WIZnet');
