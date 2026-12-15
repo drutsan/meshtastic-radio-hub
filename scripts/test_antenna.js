@@ -263,5 +263,82 @@ t('a segment count that is not a whole number is marked', () => {
   ok(isBad('seg') && /whole/i.test(errText('seg')), errText('seg')); ok(S.seg === 4, String(S.seg));
 });
 
+// Audit fixes
+const inLang = (l, fn) => { RH.lang = l; try { fn(); } finally { RH.lang = 'en'; } };
+t('a link naming an Object property as the type, cable or region falls back to the defaults', () => {
+  for (const ty of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+    go('#f=433.875&t=' + ty);
+    ok(S.t === 'gp', ty + ': ' + S.t);
+    ok(html('#notes') !== '' && html('#waves') !== '' && html('#whipOut') !== '', ty + ': a panel is empty');
+    ok(/(^|[#&])t=gp(&|$)/.test(location.hash), ty + ': ' + location.hash);
+  }
+  go('#f=433.875&r=constructor&t=coco&c=constructor');
+  ok(S.reg === '' && S.cab === DEFAULTS.cab, S.reg + ' / ' + S.cab);
+  ok(!/constructor/.test(location.hash), location.hash);
+  go('#f=433.875&r=__proto__&t=coco&c=__proto__'); ok(S.reg === '' && S.cab === DEFAULTS.cab, S.reg + ' / ' + S.cab);
+});
+t('Russian: a poor match says a large share of the power comes back, not most of it', () => {
+  inLang('ru', () => {
+    go(''); cable('', 5); typeOwn('sw', 4); const n = html('#swrNote');
+    ok(/Плохое согласование/.test(n), n);
+    ok(!/большая часть/.test(n) && /значительная часть мощности/.test(n), n);
+  });
+});
+t('Russian: the collinear note counts the segments grammatically for every count', () => {
+  inLang('ru', () => {
+    for (let n = 2; n <= 12; n++) {
+      go('#t=coco&n=' + n); const s = html('#notes');
+      ok(!/Все \d+ секци/.test(s) && s.includes(`Все секции, ${n} шт.,`), n + ': ' + s.slice(0, 200));
+    }
+  });
+});
+// A link that is saved while the diameter field is marked too thick for the frequency must open to the same page.
+const page = () => html('#cut') + html('#lenBig') + html('#fig') + html('#whipOut');
+t('a link saved with a diameter too thick for the new frequency opens to the same cut list', () => {
+  go('#f=868&t=gp&d=10'); type('f', 2400); ok(isBad('d'), 'precondition: the diameter is marked');
+  const shown = page(), h = location.hash;
+  go(h); ok(page() === shown, `${h}\n${shown}\n${page()}`);
+  ok(isGood('d') && html('#stale') === '', 'the link opens without a mark');
+});
+t('the same holds at every frequency a 25 mm tube is too thick for', () => {
+  for (const ty of ['gp', 'dipole', 'jpole', 'coco']) {
+    for (let f = 600; f <= 2500; f += 17.3) {
+      go(`#f=433&t=${ty}&d=25`); type('f', +f.toFixed(1));
+      const shown = page(), h = location.hash;
+      go(h); ok(page() === shown, `${ty} ${h}`);
+    }
+  }
+  go('#f=433&t=gp&d=20'); type('f', 2400); type('f', 433); ok(S.d === 20 && /(^|[#&])d=20(&|$)/.test(location.hash), location.hash);
+});
+// J-pole spacing and tap: L. B. Cebik, "The J-pole, part 3", table 2: 3/8 in elements at 146 MHz, centre-to-centre
+// spacing 1, 2, 3 and 4 in, standard feed tap 1.20, 1.50, 1.95 and 2.80 in above the shorting bar.
+const INCH = 25.4;
+t('the J-pole spacing is centre to centre and leaves a gap of at least two diameters', () => {
+  for (const [h, dd] of [['#f=869.525&r=EU_868&t=jpole&d=6', 6], ['#f=433.875&r=EU_433&t=jpole&d=12', 12], ['#f=2420.719&r=LORA_24&t=jpole', 2], ['#f=868&t=jpole&d=4', 4]]) {
+    go(h); ok(part('D') >= 3 * dd - 1e-9, `${h}: D ${part('D')} for ${dd} mm`);
+  }
+  go('#f=433.875&t=jpole&d=2'); near(part('D'), lam(433.875) / 80, 0.01, 'thin wire keeps λ/80');
+  ok(/centre to centre/.test(html('#cut')), html('#cut'));
+  inLang('ru', () => { go('#t=jpole'); ok(/между осями/.test(html('#cut')), html('#cut')); });
+  inLang('uk', () => { go('#t=jpole'); ok(/між осями/.test(html('#cut')), html('#cut')); });
+});
+t('the J-pole starting tap follows the spacing as in Cebik’s models', () => {
+  const l146 = lam(146) / INCH; // λ at 146 MHz in inches
+  go('#f=146&t=jpole&d=2'); near(part('D') / INCH, l146 / 80, 0.01, 'D at λ/80');
+  near(part('C') / INCH, 1.2 + 0.3 * (l146 / 80 - 1), 0.02, 'C at λ/80 spacing');
+  go(`#f=146&t=jpole&d=${(2 * INCH / 3).toFixed(4)}`); near(part('D') / INCH, 2, 0.001, 'D at 2 in');
+  near(part('C') / INCH, 1.5, 0.01, 'C at 2 in');
+  // At λ/80 spacing the tap is the same fraction of λ on every band: about λ/67, 10.3 mm at 433 MHz
+  go('#f=433.875&t=jpole'); near(part('C'), lam(433.875) * (1.2 + 0.3 * (l146 / 80 - 1)) / l146, 0.02, 'C at 433 MHz, 2 mm wire');
+  near(part('C'), 10.3, 0.1, 'C at 433 MHz');
+});
+t('a J-pole spaced wider than Cebik’s models says to start the tap at C and move it up', () => {
+  go('#f=433.875&t=jpole'); ok(!/wider than/i.test(html('#notes')), html('#notes'));
+  go('#f=2400&t=jpole&d=6'); ok(part('D') > lam(2400) / 20, 'precondition: wider than λ/20');
+  ok(/wider than/i.test(html('#notes')) && /move it up/i.test(html('#notes')), html('#notes'));
+  near(part('C'), 2.8 / (lam(146) / INCH) * lam(2400), 0.05, 'C holds at the widest modelled spacing');
+  ok(!/NaN|undefined/.test(html('#cut') + html('#notes')), html('#cut'));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
