@@ -322,6 +322,18 @@ t('every preset that names a source links it', () => {
 t('the Ukrainian page calls prints something people say', () => {
   ok(!/відбит/.test(JSON.stringify([LICENSES, D, BAT_FILTER])) && !/відбит/.test(licWords(MODELS[0]) + modelCard(MODELS[0], BOARDS[0])), 'відбитки');
 });
+t('the page calls the node planner by the name the hub gives it', () => {
+  // tools.json: ru «Конструктор узла», uk «Конструктор вузла».
+  ok(/конструктора узла/.test(D.ab1.ru) && /конструктора вузла/.test(D.ab1.uk), D.ab1.ru + ' / ' + D.ab1.uk);
+  ok(!/планировщик|планувальник/i.test(JSON.stringify(D)), 'планировщик / планувальник');
+});
+t('the Russian generator row names the plastic it uses, not «пластика»', () => {
+  RH.lang = 'ru';
+  try {
+    go('#b=heltecv3');
+    ok(/<dt>Расход пластика при сплошной печати<\/dt>/.test(html('#genOut')), html('#genOut'));
+  } finally { RH.lang = 'en'; go('#b=heltecv3'); }
+});
 
 print(fails ? `${fails} failed` : 'all passed');
 if (fails) throw new Error(`${fails} failed`);

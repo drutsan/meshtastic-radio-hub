@@ -79,7 +79,8 @@ def sha(b):
 
 
 def ld_json(slug, title, desc, canonical):
-    """Structured data for the perunlight copy: WebPage + breadcrumbs, and the tool itself (free, no offers)."""
+    """Structured data for the perunlight copy: WebPage + breadcrumbs, and the tool itself (free, no offers) with
+    its source code (schema.org has codeRepository on SoftwareSourceCode only)."""
     hub_url = f'{SITE}/tools/'
     graph = [{'@type': 'WebPage', '@id': canonical + '#page', 'url': canonical, 'name': title, 'description': desc,
               'inLanguage': 'en', 'isPartOf': {'@id': SITE + '/#website'}}]
@@ -88,10 +89,11 @@ def ld_json(slug, title, desc, canonical):
     if slug:
         t = BY_SLUG[slug]
         crumbs.append({'@type': 'ListItem', 'position': 3, 'name': en(t['name']), 'item': canonical})
-        graph.append({'@type': 'WebApplication', 'name': en(t['name']), 'url': canonical, 'description': desc,
+        graph.append({'@type': 'WebApplication', '@id': canonical + '#app', 'name': en(t['name']), 'url': canonical, 'description': desc,
                       'applicationCategory': 'UtilitiesApplication', 'operatingSystem': 'Any (runs in a web browser)',
-                      'isAccessibleForFree': True, 'inLanguage': ['en', 'uk', 'ru'], 'license': 'https://opensource.org/licenses/MIT',
-                      'codeRepository': DATA['repo']})
+                      'isAccessibleForFree': True, 'inLanguage': ['en', 'uk', 'ru'], 'license': 'https://opensource.org/licenses/MIT'})
+        graph.append({'@type': 'SoftwareSourceCode', 'codeRepository': DATA['repo'], 'license': 'https://opensource.org/licenses/MIT',
+                      'targetProduct': {'@id': canonical + '#app'}})
     graph.append({'@type': 'BreadcrumbList', 'itemListElement': crumbs})
     data = json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False, separators=(',', ':'))
     return '<script type="application/ld+json">' + data.replace('</', '<\\/') + '</script>\n'
