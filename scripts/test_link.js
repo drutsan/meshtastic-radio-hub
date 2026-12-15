@@ -334,5 +334,28 @@ t('the path profile hands over its own address as pp, and the links back reopen 
   go('#r=UA_433&pp=a%3D1'); ok(!S.pp, 'pp without tl is dropped');
 });
 
+
+t('an SX127x at 18 or 19 dBm: 2.8 sets 17, 2.7.x does not start the radio, and the note says to set 17', () => {
+  for (const h of ['#r=CN&chip=sx1276', '#r=CN&chip=sx1276&tx=0', '#r=EU_868&chip=sx1276&tx=19']) {
+    go(h); eq(calc().tx, 17);
+    const n = text('#txNote');
+    ok(/2\.8 sets 17 dBm/.test(n) && /2\.7\.x the radio does not start/.test(n) && /set TX power to 17/.test(n), h + ': ' + n);
+  }
+  const js = readFile('pages/lora-link-budget/src/1-link.js');
+  ok(/на 2\.7\.x радио не запускается/.test(js) && /на 2\.7\.x радіо не запускається/.test(js), 'ru and uk notes');
+  const src = T(D.ab2);
+  ok(/2\.7\.x/.test(src) && !/which sends 17 for 18 or 19/.test(src), src);
+  ok(!/\)\.cpp\)/.test(readFile('pages/lora-link-budget/src/1-link.js')), 'no stray .cpp) after a closing bracket');
+  ok(!/which sends 17 for 18 or 19/.test(readFile('pages/lora-link-budget/body.html')), 'body.html fallback');
+});
+
+
+t('the default frequency is the stable 2.7 one, as in the channel calculator; a 2.8-only region uses 2.8', () => {
+  const f27 = c => radioPlan({ fw: '27', region: c, usePreset: true, preset: REGION[c].def, channelNum: 0, overrideFreq: 0, offset: 0, name: '' }).freq;
+  eq(regDefault('PH_868').freq, f27('PH_868')); eq(regDefault('LORA_24').freq, f27('LORA_24'));
+  const only28 = REGIONS.find(r => r.since);
+  ok(only28 && isFinite(regDefault(only28.code).freq), 'a 2.8-only region still has a frequency');
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
