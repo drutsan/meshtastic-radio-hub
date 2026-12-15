@@ -173,6 +173,20 @@ class Pages(unittest.TestCase):
                 self.assertTrue(name.startswith(b['text'] + ', '), f'{slug}: {name!r}')
                 self.assertEqual(b['attrs'].get('lang'), b['attrs']['data-lang'], slug)
 
+    def test_static_text_is_the_english_the_shell_switches_from(self):
+        # Without JavaScript (and for crawlers) the page shows the English written into the HTML; shell/hub.js
+        # replaces it from tools.json. pages/index/body.html repeats some of it, so the two must not drift.
+        def lookup(key):
+            v = build.hub_data()
+            for k in key.split('.'):
+                v = v[k]
+            return build.en(v)
+        for slug, page in self.pages.items():
+            for t in Tags(page).tags:
+                key = t['attrs'].get('data-s')
+                if key:
+                    self.assertEqual(' '.join(t['text'].split()), ' '.join(lookup(key).split()), f'{slug or "index"}: {key}')
+
     def test_every_page_names_itself(self):
         # Page-specific CSS (such as the wiring page's print rules) hooks on body[data-page].
         for slug, page in self.pages.items():
@@ -258,6 +272,53 @@ class Fields(unittest.TestCase):
         # The link budget and the channel calculator write the limits into <small id="<field>Err">.
         rules = [decl for sel, decl in re.findall(r'([^{}]+)\{([^{}]*)\}', CSS) if '[id$="Err"]' in sel]
         self.assertTrue(any('var(--bad)' in d for d in rules), rules)
+
+
+class HubText(unittest.TestCase):
+    """What the hub index says about the tools, in all three languages."""
+
+    @staticmethod
+    def page_source(slug):
+        d = build.ROOT / 'pages' / slug
+        return '\n'.join(p.read_text() for p in [d / 'body.html', *sorted(d.glob('src/*.js')), *d.glob('app.js')])
+
+    def test_the_build_group_text_covers_each_of_its_tools(self):
+        # The group text is the heading over all of its cards; it spoke only of antennas.
+        words = {'lora-antenna-calculator': {'en': 'antenna', 'ru': 'антенн', 'uk': 'антен'},
+                 'meshtastic-wiring': {'en': 'wire', 'ru': 'распа', 'uk': 'розпа'},
+                 'meshtastic-cases': {'en': 'case', 'ru': 'корпус', 'uk': 'корпус'}}
+        group = next(g for g in build.DATA['groups'] if g['id'] == 'build')
+        self.assertEqual(sorted(t['slug'] for t in build.TOOLS if t['group'] == 'build'), sorted(words))
+        for slug, w in words.items():
+            for lang, stem in w.items():
+                self.assertIn(stem, group['text'][lang].lower(), f'{slug} {lang}')
+
+    def test_the_hub_description_and_lede_name_the_cases(self):
+        hub = build.DATA['hub']
+        self.assertIn('case', hub['desc'])
+        for lang, stem in {'en': 'case', 'ru': 'корпус', 'uk': 'корпус'}.items():
+            self.assertIn(stem, hub['lede'][lang], lang)
+
+    def test_the_hub_says_which_cable_figures_are_not_datasheet_values(self):
+        # The link budget takes РК cables from typical reference figures, not from a maker's datasheet.
+        self.assertIn('typical reference figures for РК cables', self.page_source('lora-link-budget'))
+        for lang, stem in {'en': 'typical', 'ru': 'типов', 'uk': 'типов'}.items():
+            self.assertIn(stem, build.DATA['hub']['a2'][lang], lang)
+            self.assertIn('РК', build.DATA['hub']['a2'][lang], lang)
+
+    def test_the_channel_card_promises_no_qr_reader_the_page_lacks(self):
+        # The page decodes the link a QR code holds; it reads no image and no camera.
+        src = self.page_source('meshtastic-channel-calculator')
+        self.assertNotRegex(src, r'BarcodeDetector|getUserMedia|type="file"|FileReader')
+        card = build.BY_SLUG['meshtastic-channel-calculator']['card']
+        self.assertNotRegex(card['en'], r'(?:and|or) QR codes')
+        self.assertRegex(card['en'], r'links (?:behind|from|in) QR codes')
+
+    def test_the_path_card_names_every_tile_format_the_page_reads(self):
+        self.assertIn('.hgt', self.page_source('lora-path-profile'))
+        for lang, text in build.BY_SLUG['lora-path-profile']['card'].items():
+            self.assertIn('Copernicus', text, lang)
+            self.assertIn('SRTM', text, lang)
 
 
 class HubBar(unittest.TestCase):
