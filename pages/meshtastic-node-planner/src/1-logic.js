@@ -43,4 +43,6 @@ const FAM = {
   hf: { en: '863–928 MHz (868/915)', ru: '863–928 МГц (868/915)', uk: '863–928 МГц (868/915)' },
   g24: { en: '2.4 GHz', ru: '2,4 ГГц', uk: '2,4 ГГц' },
 };
-const famShort = f => ({ lf: '433', cn: '470', hf: '868/915', g24: '2.4G' }[f]);
+// A board value that differs by band family ({ lf, cn, hf, g24 }), taken for one family; any other value is returned as it is
+const byFam = (v, fam) => v && typeof v === 'object' && ['lf', 'cn', 'hf', 'g24'].some(k => k in v) ? v[fam] ?? v.hf : v;
+const famShort = f => T({ lf: '433', cn: '470', hf: '868/915', g24: L('2.4 GHz', '2,4 ГГц', '2,4 ГГц') }[f]);

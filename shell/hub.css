@@ -431,8 +431,8 @@ textarea#log.drag { outline: 3px dashed var(--p); outline-offset: -6px; }
 #parts li { align-content: start; display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: .1rem .6rem; padding: .85rem 0; border-top: 1px solid #3a3c40; counter-increment: p; }
 #parts li::before { content: counter(p); grid-row: span 3; color: var(--brand-on-dark); font-family: var(--serif); font-size: 1.75rem; line-height: 1; }
 #parts b { font-size: 1.0625rem; }
-#parts span { color: var(--on-dark-2); font-size: .9rem; }
-#parts em { color: var(--on-dark-2); font-size: .8125rem; font-style: normal; opacity: .85; }
+#parts span { color: var(--on-dark-2); font-size: .9rem; overflow-wrap: anywhere; }
+#parts em { color: var(--on-dark-2); font-size: .8125rem; font-style: normal; opacity: .85; overflow-wrap: anywhere; }
 #parts a { color: var(--on-dark); }
 #partsband #fallback { background: var(--surface); color: var(--ink); }
 #partsband .fine { color: var(--on-dark-2); }
