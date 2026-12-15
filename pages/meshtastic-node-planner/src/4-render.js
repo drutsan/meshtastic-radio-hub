@@ -143,7 +143,7 @@ function render() {
     [b.pio ? 'f_pio' : 'f_flash', b.pio ? b.flash : flashText(b)],
   ].filter(f => f[1]);
   $('#facts').innerHTML = facts.map(([k, v, hot]) => `<div${hot ? ' class="hot"' : ''}><dt>${esc(T(UI[k]))}</dt><dd>${esc(v)}</dd></div>`).join('');
-  const regionCap = !b.module && r[4] < (b.tx || 0) ? [L(`Your region allows ${r[4]} dBm and the firmware limits output to that, so this board's extra power goes unused here.`, `Ваш регион разрешает ${r[4]} дБм, и прошивка ограничит мощность этим значением: запас платы здесь не используется.`, `Ваш регіон дозволяє ${r[4]} дБм, і прошивка обмежить потужність цим значенням: запас плати тут не використовується.`)] : [];
+  const regionCap = !b.module && !b.paNoComp && r[4] < (b.tx || 0) ? [L(`Your region allows ${r[4]} dBm and the firmware limits output to that, so this board's extra power goes unused here.`, `Ваш регион разрешает ${r[4]} дБм, и прошивка ограничит мощность этим значением: запас платы здесь не используется.`, `Ваш регіон дозволяє ${r[4]} дБм, і прошивка обмежить потужність цим значенням: запас плати тут не використовується.`)] : [];
   const cav = [...(b.badFam?.[fam] ? [b.badFam[fam]] : []), ...(b.cav || []), ...regionCap];
   $('#why').innerHTML = `<div><h3>${esc(T(UI.whyH))}</h3><ul>${[...new Set(top.why)].map(k => `<li>${esc(T(WHY[k]))}</li>`).join('')}</ul></div>` +
     (cav.length ? `<div class="warn"><h3>${esc(T(UI.watchH))}</h3><ul>${cav.map(c => `<li>${esc(T(c))}</li>`).join('')}</ul></div>` : '');

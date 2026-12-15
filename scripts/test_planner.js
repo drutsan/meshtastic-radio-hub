@@ -229,5 +229,19 @@ t('a ready-made device gets no case item', () => {
   ok(!html('#parts').includes('meshtastic-cases'), html('#parts'));
 });
 
+// ---- 8: review findings, December 2026 ----
+t('Station G2/G3: no claim that the firmware caps the output; set TX power below the limit by the amplifier gain', () => {
+  for (const [id, db] of [['stationg3', 12], ['stationg2', 16]]) for (const r of ['EU_868', 'RU', 'US']) {
+    for (const [l, cap, minus] of [['en', /firmware limits output/, `minus ${db} dB`], ['ru', /прошивка ограничит/, `на ${db} дБ ниже`], ['uk', /прошивка обмежить/, `на ${db} дБ нижче`]]) {
+      lang = l; plan(r, 'base', 'ready'); S.pick = id; render();
+      eq(text('#verdict'), BOARDS.find(b => b.id === id).name);
+      ok(!cap.test(html('#why')) && html('#why').includes(minus), `${id} ${r} ${l}: ${html('#why')}`);
+    }
+  }
+  lang = 'en';
+  plan('RU', 'base', 'kit'); S.pick = 'heltecv4'; render();
+  ok(/firmware limits output/.test(html('#why')), 'a board whose firmware takes the gain off keeps the cap note: ' + html('#why'));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
