@@ -263,5 +263,37 @@ t('a segment count that is not a whole number is marked', () => {
   ok(isBad('seg') && /whole/i.test(errText('seg')), errText('seg')); ok(S.seg === 4, String(S.seg));
 });
 
+// Audit fixes
+const inLang = (l, fn) => { RH.lang = l; try { fn(); } finally { RH.lang = 'en'; } };
+// J-pole spacing and tap: L. B. Cebik, "The J-pole, part 3", table 2: 3/8 in elements at 146 MHz, centre-to-centre
+// spacing 1, 2, 3 and 4 in, standard feed tap 1.20, 1.50, 1.95 and 2.80 in above the shorting bar.
+const INCH = 25.4;
+t('the J-pole spacing is centre to centre and leaves a gap of at least two diameters', () => {
+  for (const [h, dd] of [['#f=869.525&r=EU_868&t=jpole&d=6', 6], ['#f=433.875&r=EU_433&t=jpole&d=12', 12], ['#f=2420.719&r=LORA_24&t=jpole', 2], ['#f=868&t=jpole&d=4', 4]]) {
+    go(h); ok(part('D') >= 3 * dd - 1e-9, `${h}: D ${part('D')} for ${dd} mm`);
+  }
+  go('#f=433.875&t=jpole&d=2'); near(part('D'), lam(433.875) / 80, 0.01, 'thin wire keeps λ/80');
+  ok(/centre to centre/.test(html('#cut')), html('#cut'));
+  inLang('ru', () => { go('#t=jpole'); ok(/между осями/.test(html('#cut')), html('#cut')); });
+  inLang('uk', () => { go('#t=jpole'); ok(/між осями/.test(html('#cut')), html('#cut')); });
+});
+t('the J-pole starting tap follows the spacing as in Cebik’s models', () => {
+  const l146 = lam(146) / INCH; // λ at 146 MHz in inches
+  go('#f=146&t=jpole&d=2'); near(part('D') / INCH, l146 / 80, 0.01, 'D at λ/80');
+  near(part('C') / INCH, 1.2 + 0.3 * (l146 / 80 - 1), 0.02, 'C at λ/80 spacing');
+  go(`#f=146&t=jpole&d=${(2 * INCH / 3).toFixed(4)}`); near(part('D') / INCH, 2, 0.001, 'D at 2 in');
+  near(part('C') / INCH, 1.5, 0.01, 'C at 2 in');
+  // At λ/80 spacing the tap is the same fraction of λ on every band: about λ/67, 10.3 mm at 433 MHz
+  go('#f=433.875&t=jpole'); near(part('C'), lam(433.875) * (1.2 + 0.3 * (l146 / 80 - 1)) / l146, 0.02, 'C at 433 MHz, 2 mm wire');
+  near(part('C'), 10.3, 0.1, 'C at 433 MHz');
+});
+t('a J-pole spaced wider than Cebik’s models says to start the tap at C and move it up', () => {
+  go('#f=433.875&t=jpole'); ok(!/wider than/i.test(html('#notes')), html('#notes'));
+  go('#f=2400&t=jpole&d=6'); ok(part('D') > lam(2400) / 20, 'precondition: wider than λ/20');
+  ok(/wider than/i.test(html('#notes')) && /move it up/i.test(html('#notes')), html('#notes'));
+  near(part('C'), 2.8 / (lam(146) / INCH) * lam(2400), 0.05, 'C holds at the widest modelled spacing');
+  ok(!/NaN|undefined/.test(html('#cut') + html('#notes')), html('#cut'));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
