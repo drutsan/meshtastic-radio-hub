@@ -2,6 +2,9 @@ Our own cases for Meshtastic nodes, from the radio hub's cases page
 Files: every STL, 3MF, STEP and PNG file in this folder.
 
 Flat case for a YD-ESP32-S3 and EBYTE E22-400M30S node (version 2, 2026-12-14): s3-e22-flat-*
+Flat case for a Raspberry Pi Zero 2 W and EBYTE E22-400M30S node (version 1, 2026-12-15): pizero2-e22-*
+Flat case for a Heltec Mesh Node T114 (version 1, 2026-12-15): t114-*
+Flat case for a Heltec WiFi LoRa 32 V3 (version 1, 2026-12-15): heltec-v3-*
 
 Copyright (c) 2026 Perunlight
 

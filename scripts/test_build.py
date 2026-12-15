@@ -460,6 +460,10 @@ class OwnModels(unittest.TestCase):
             for i in range(n):
                 v = struct.unpack('<9f', b[84 + 50 * i + 12:84 + 50 * i + 48])
                 p = [tuple(round(x, 3) for x in v[k:k + 3]) for k in (0, 3, 6)]
+                # A sliver whose two corners round to one point has no area: dropping it
+                # leaves its two neighbours sharing the edge, so a closed mesh stays closed.
+                if len(set(p)) < 3:
+                    continue
                 for a, c in ((p[0], p[1]), (p[1], p[2]), (p[2], p[0])):
                     edges[(a, c)] += 1
             bad = sum(1 for (a, c), k in edges.items() if k != 1 or edges.get((c, a)) != 1)
