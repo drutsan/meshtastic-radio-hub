@@ -59,6 +59,65 @@ def css_rules(selector):
             if selector in [s.strip() for s in sel.split(',')]]
 
 
+def without_media(media):
+    """The stylesheet with every @media block whose condition contains `media` cut out."""
+    out, i = '', 0
+    for m in re.finditer(r'@media([^{]*)\{', CSS):
+        if media not in m.group(1) or m.start() < i:
+            continue
+        out += CSS[i:m.start()]
+        depth, j = 1, m.end()
+        while depth:
+            depth += {'{': 1, '}': -1}.get(CSS[j], 0)
+            j += 1
+        i = j
+    return out + CSS[i:]
+
+
+def props(decls):
+    """{property: value} of declarations; a later one wins, as in the browser."""
+    return {k.strip(): v.strip() for d in decls for k, v in re.findall(r'([\w-]+)\s*:\s*([^;]+)', d)}
+
+
+def screen(selector):
+    """Declarations of `selector` on screen (print rules left out), merged."""
+    return props(d for sel, d in re.findall(r'([^{}]+)\{([^{}]*)\}', without_media('print'))
+                 if selector in [s.strip() for s in sel.split(',')])
+
+
+def printed(selector):
+    """Declarations that @media print adds for `selector`, merged."""
+    return props(d for sel, d in css_blocks('print') if selector in [s.strip() for s in sel.split(',')])
+
+
+ROOT_VARS = props([re.search(r':root\s*\{([^}]*)\}', CSS).group(1)])
+
+
+def colour(value, scope=None):
+    """(r, g, b) of a hex colour or var(--x), looked up first in `scope` (custom properties set there), then :root."""
+    value = value.strip()
+    m = re.fullmatch(r'var\((--[\w-]+)\)', value)
+    if m:
+        return colour((scope or {}).get(m.group(1)) or ROOT_VARS[m.group(1)])
+    h = value.lstrip('#')
+    if len(h) == 3:
+        h = ''.join(c * 2 for c in h)
+    return tuple(int(h[k:k + 2], 16) for k in (0, 2, 4))
+
+
+def contrast(a, b):
+    """WCAG 2 contrast ratio of two (r, g, b) colours."""
+    def lum(c):
+        ch = [x / 255 for x in c]
+        ch = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in ch]
+        return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+WHITE = (255, 255, 255)
+
+
 class Footer(unittest.TestCase):
     def test_path_profile_footer_carries_the_copernicus_notice(self):
         foot = build.footer('https://example.org', '../', 'github', 'lora-path-profile')
@@ -130,6 +189,63 @@ class Print(unittest.TestCase):
             for part in sel.split(','):
                 if '#form' in part:
                     self.assertTrue(part.strip().startswith('[data-page="meshtastic-wiring"]'), part.strip())
+
+    def test_boot_log_evidence_wraps_on_paper(self):
+        # A diagnosis quotes the log lines that prove it in <pre>; on paper a line cut at the margin loses the proof.
+        pre = printed('.f pre')
+        self.assertEqual(pre.get('white-space'), 'pre-wrap', pre)
+        self.assertEqual(pre.get('overflow'), 'visible', pre)
+
+    def test_boot_log_doctor_prints_the_diagnosis_without_the_log_box(self):
+        # A textarea prints as one cut-off box that cannot split across pages (page 1 came out empty), and the
+        # Open file, Clear and example buttons do nothing on paper; the evidence lines carry the log that matters.
+        hidden = [p.strip() for sel, decl in css_blocks('print') if 'display: none' in decl for p in sel.split(',')]
+        self.assertIn('[data-page="meshtastic-boot-log-doctor"] .panel:has(#log)', hidden)
+        self.assertIn('#copyrow', hidden)
+
+    def test_light_text_of_dark_panels_and_the_footer_prints_dark(self):
+        # Paper is white: the planner's parts list and the footer turn their light-on-dark text dark,
+        # through the colours their children take (custom properties inherit).
+        for scope in ('.dark', '.site-foot'):
+            vars_ = printed(scope)
+            for var in ('--on-dark', '--on-dark-2', '--brand-on-dark'):
+                self.assertIn(var, vars_, f'{scope} keeps the screen {var} on paper')
+                self.assertGreaterEqual(contrast(colour(vars_[var], vars_), WHITE), 4.5, f'{scope} {var}')
+            self.assertGreaterEqual(contrast(colour(vars_['color']), WHITE), 4.5, scope)
+
+    def test_white_text_on_a_filled_label_prints_dark(self):
+        # Browsers drop backgrounds when printing by default, which left white text (the index's Open buttons,
+        # the planner's step numbers) on white paper.
+        for sel in ('.btn', 'legend .n'):
+            p = printed(sel)
+            self.assertIn(p.get('background'), ('none', 'transparent'), sel)
+            self.assertGreaterEqual(contrast(colour(p['color']), WHITE), 4.5, sel)
+
+
+class Contrast(unittest.TestCase):
+    def test_a_disabled_button_looks_off_and_ignores_hover(self):
+        # The cases page disables its STL downloads while a size is wrong; they looked and hovered like live ones.
+        for sel in ('.btn:disabled', '.btn:disabled:hover'):
+            p = screen(sel)
+            self.assertEqual(p.get('cursor'), 'not-allowed', sel)
+            self.assertNotIn('brand', p.get('background', ''), sel)
+            self.assertNotEqual(p.get('background'), screen('.btn').get('background'), sel)
+            self.assertGreaterEqual(contrast(colour(p['color']), colour(p['background'])), 4.5, sel)
+
+    def test_placeholder_text_is_readable(self):
+        # WCAG 1.4.3: the search fields' only examples ("e.g. 433 or nRF52") are placeholders.
+        p = screen('input::placeholder')
+        a = float(p.get('opacity', '1'))
+        for ground in ('--ground', '--bad-bg'):
+            bg = colour(f'var({ground})')
+            seen = tuple(round(a * c + (1 - a) * g) for c, g in zip(colour(p['color']), bg))
+            self.assertGreaterEqual(contrast(seen, bg), 4.5, f'{p} on {ground}')
+
+    def test_focus_ring_shows_on_dark_panels(self):
+        # WCAG 1.4.11: the brand ring is 2.68:1 on the planner's dark parts panel.
+        for scope in ('.dark', '.site-foot'):
+            ring = screen(f'{scope} :focus-visible').get('outline-color', 'var(--brand)')
+            self.assertGreaterEqual(contrast(colour(ring), colour('var(--ink)')), 3, scope)
 
 
 class Fields(unittest.TestCase):
