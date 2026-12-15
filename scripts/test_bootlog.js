@@ -148,6 +148,8 @@ t('the brownout sample still reports a brownout loop', () => {
   loadSample('brown');
   ok(/low supply voltage/.test(String(RH.$('#verdict').textContent)), String(RH.$('#verdict').textContent));
   ok(/started 3 times/.test(String(RH.$('#findings').innerHTML)));
+  // The facts come from the last start that probed the radio: it logs its frequency too.
+  ok(/869\.525 MHz/.test(String(RH.$('#facts').innerHTML)), String(RH.$('#facts').innerHTML));
 });
 
 // ---- 3. "re-init failed" at boot belongs to the probe ----

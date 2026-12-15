@@ -176,6 +176,9 @@ INFO  | ??:??:?? 0 Booted, wake cause 0 (boot count 1), reset_reason=brownout
 INFO  | ??:??:?? 0 S:B:115,2.8.2.0a1b2c3,EBYTE_ESP32-S3,meshtastic/firmware
 DEBUG | ??:??:?? 0 TCXO start-up delay 1000 us
 INFO  | ??:??:?? 0 SX126x init result 0
+INFO  | ??:??:?? 0 Frequency set to 869.525000
+INFO  | ??:??:?? 0 Bandwidth set to 250.000000
+INFO  | ??:??:?? 0 Power output set to 22
 INFO  | ??:??:?? 0 SX1262 init success
 ESP-ROM:esp32s3-20210327
 rst:0xf (BROWN_OUT_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
