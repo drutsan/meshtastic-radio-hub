@@ -137,7 +137,7 @@ t('Tiny presets (15.6 kHz) do not run on LR11xx or LR2021', () => {
 });
 t('SX1262 does not reach 144 MHz; SX1268 is a 410–810 MHz chip', () => {
   eq(chipCheck('sx126x', 15.6, 7, 145).ok, false);
-  eq(chipCheck('sx127x', 15.6, 7, 145).ok, true);
+  eq(chipCheck('sx1276', 15.6, 7, 145).ok, true);
   eq(chipCheck('sx1268', 250, 11, 869.5).ok, false);
   eq(chipCheck('sx1268', 250, 11, 433.875).ok, true);
   go('#r=ITU1_2M&ham=1&chip=sx126x');
@@ -178,6 +178,146 @@ t('an out-of-range value in the URL is marked, and drops the terrain loss it cam
   ok(/not for the value you typed/.test(html('#stale')), html('#stale'));
   go('#r=UA_433&d=60');
   ok(!invalid('d')); eq(html('#stale'), '');
+});
+
+// Audit: the chip's own power limit (RF95Interface.cpp: RF95_MAX_POWER 20, and 18–19 dBm become 17 on PA_BOOST;
+// RadioInterface::limitPower clamps to it last, licensed or not)
+t('the default power follows the chip: an SX127x board in EU_868 is counted at 20 dBm', () => {
+  go('#r=EU_868&chip=sx127x');
+  eq(S.tx, 20); eq(calc().tx, 20);
+  ok(/SX127|SX1276/.test(text('#txNote')) && !/SX1262/.test(text('#txNote')), text('#txNote'));
+  ok(/20 dBm/.test(text('#txNote')), text('#txNote'));
+  go('#r=EU_868');
+  eq(S.tx, 22); eq(calc().tx, 22);
+});
+t('an SX127x cannot send 18 or 19 dBm: the firmware sets 17', () => {
+  go('#r=CN&chip=sx127x'); eq(calc().tx, 17); ok(/17/.test(text('#txNote')), text('#txNote'));
+  go('#r=CN&chip=sx127x&tx=0'); eq(calc().tx, 17);
+  go('#r=EU_868&chip=sx127x&tx=19'); eq(calc().tx, 17); ok(/18 or 19/.test(text('#txNote')), text('#txNote'));
+  go('#r=EU_868&chip=sx127x&tx=17'); eq(calc().tx, 17);
+  go('#r=EU_868&chip=sx127x&tx=20'); eq(calc().tx, 20);
+  go('#r=CN&tx=19'); eq(calc().tx, 19);
+});
+t('a typed power above the chip limit counts a board with an amplifier, and the note says what one without sends', () => {
+  go('#r=EU_868&tx=30'); eq(calc().tx, 27);
+  ok(/amplifier/.test(text('#txNote')) && /22 dBm/.test(text('#txNote')), text('#txNote'));
+  go('#r=EU_868&chip=sx127x&tx=25'); eq(calc().tx, 25);
+  ok(/amplifier/.test(text('#txNote')) && /20 dBm/.test(text('#txNote')) && !/SX1262/.test(text('#txNote')), text('#txNote'));
+});
+t('changing the chip moves a power still at its default, and keeps a typed one', () => {
+  go('#r=EU_868');
+  const c = RH.$('#chip'); c.id = 'chip'; c.value = 'sx1276'; formChange(c);
+  eq(S.tx, 20); eq(String(RH.$('#tx').value), '20');
+  c.value = 'sx126x'; formChange(c); eq(S.tx, 22);
+  go('#r=EU_868&tx=14'); c.value = 'sx1276'; formChange(c); eq(S.tx, 14);
+  go('#r=EU_868&chip=sx127x');
+  const r = RH.$('#region'); r.id = 'region'; r.value = 'US'; formChange(r); eq(S.tx, 20);
+  fire('click', '#reset'); eq(S.tx, txDefault(S.r, S.chip));
+});
+t('licensed mode: the note does not state a firmware cap', () => {
+  for (const h of ['#r=EU_433&tx=10&ham=1', '#r=EU_433&tx=5&ham=1', '#r=EU_433&ham=1&tx=22']) {
+    go(h);
+    ok(!/Firmware cap in/.test(text('#txNote')), h + ': ' + text('#txNote'));
+    ok(/Licensed mode/.test(text('#txNote')), h + ': ' + text('#txNote'));
+  }
+  go('#r=EU_433&tx=10'); ok(/Firmware cap in EU_433: 10 dBm/.test(text('#txNote')), text('#txNote'));
+});
+
+// Audit: the SX1278 (Ra-01, Ra-02) covers 137–525 MHz only; the SX1276 137–1020 (Semtech product pages)
+t('the SX1278 is its own chip and does not run on 868 MHz; the SX1276 does', () => {
+  ok(CHIPS.sx1276 && CHIPS.sx1278, Object.keys(CHIPS).join());
+  eq(chipCheck('sx1278', 250, 11, 869.525).ok, false);
+  eq(chipCheck('sx1278', 250, 11, 433.875).ok, true);
+  eq(chipCheck('sx1278', 15.6, 7, 145).ok, true);
+  eq(chipCheck('sx1276', 250, 11, 869.525).ok, true);
+  go('#r=EU_868&chip=sx1278');
+  eq(html('#margin'), '—');
+  ok(/525/.test(html('#verdict')) && /SX1276/.test(html('#verdict')), html('#verdict'));
+  ok(/SX1278/.test(html('#chip')) && /Ra-01/.test(html('#chip')), html('#chip'));
+  go('#r=EU_868&chip=sx1276');
+  ok(html('#margin') !== '—');
+});
+t('both are SX127x chips: 20 dBm at most, 17 for 18 or 19', () => {
+  go('#r=EU_868&chip=sx1276'); eq(S.tx, 20); eq(calc().tx, 20);
+  go('#r=ITU1_70CM&ham=1&chip=sx1278'); eq(S.tx, 20); eq(calc().tx, 20);
+  go('#r=ITU1_70CM&ham=1&chip=sx1278&tx=19'); eq(calc().tx, 17);
+  eq(sensitivity('sx1278', 125, 12), sensitivity('sx1276', 125, 12));
+});
+t('an old link with chip=sx127x opens on the SX1276', () => {
+  go('#r=EU_868&chip=sx127x'); eq(S.chip, 'sx1276'); eq(S.tx, 20);
+  render(); save(); ok(/chip=sx1276/.test(location.hash), location.hash);
+});
+
+// Audit: after a terrain hand-off the Range panel gives the checked path, not a free-space distance
+t('with tl out of reach, the Range panel shows the checked path and that it does not reach', () => {
+  go('#r=EU_433&f=433.875&ha=10&hb=10&d=59.94&tl=52.7');
+  ok(calc().margin < 0, String(calc().margin));
+  ok(html('#range').startsWith('59.94'), html('#range'));
+  ok(!html('#range').includes(String(km(calc().fs10)).split(' ')[0]), html('#range'));
+  ok(/does not reach/i.test(text('#rangeLbl')), text('#rangeLbl'));
+  ok(/only for this path/i.test(html('#rnotes')), html('#rnotes'));
+  ok(/Free space, 10 dB reserve/.test(html('#rstats')), html('#rstats'));
+});
+t('with tl in reach, the Range panel says the checked path is reached', () => {
+  go('#r=UA_433&ha=10&hb=10&d=40&tl=10');
+  ok(calc().margin >= 0);
+  ok(html('#range').startsWith('40'), html('#range'));
+  ok(/reaches/i.test(text('#rangeLbl')) && !/not reach/i.test(text('#rangeLbl')), text('#rangeLbl'));
+  go('#r=UA_433&ha=10&hb=10&d=40');
+  ok(/radio horizon/i.test(text('#rangeLbl')), text('#rangeLbl'));
+});
+
+// Audit: with a typed sensitivity (Other chip) the preset table still shows the steps between presets
+t('Other chip: the typed sensitivity holds for the chosen preset, the other rows move by the SX1262 steps', () => {
+  go('#r=EU_433&chip=custom&sens=-130');
+  const reg = REGION[S.r], sel = presetParams(S.p, reg), keys = regionPresets(reg, '28');
+  eq(calc().sens, -130);
+  for (const k of keys) {
+    const pp = presetParams(k, reg);
+    near(calc(k).sens, -130 + sensitivity('sx126x', pp.bw, pp.sf) - sensitivity('sx126x', sel.bw, sel.sf), 1e-9);
+  }
+  ok(new Set(keys.map(k => calc(k).sens)).size > 1, 'all rows the same');
+  const rows = html('#cmp').split('<tr').slice(2);
+  for (const r of rows) ok(/class="pick"/.test(r) ? !/scaled/.test(r) : /scaled/.test(r), r);
+  eq(RH.$('#cmpNote').hidden, false);
+  ok(/SX1262/.test(text('#cmpNote')) && /scaled/.test(text('#cmpNote')), text('#cmpNote'));
+  go('#r=EU_433');
+  eq(RH.$('#cmpNote').hidden, true);
+  ok(!/scaled/.test(html('#cmp')));
+});
+
+// Audit: connector pairs are whole numbers; picking a cable over a marked length clears the mark
+t('a fractional number of connector pairs is marked, not rounded silently', () => {
+  go('#r=UA_433');
+  const el = RH.$('#na'); el.id = 'na'; el.value = '1.5'; formInput(el);
+  eq(S.na, 0); ok(invalid('na'), 'na not marked');
+  ok(/whole number/.test(text('#naErr')) && /10/.test(text('#naErr')), text('#naErr'));
+  ok(/not for the value you typed/.test(html('#stale')), html('#stale'));
+  el.value = '2'; formInput(el); eq(S.na, 2); ok(!invalid('na')); eq(html('#stale'), '');
+  go('#r=UA_433&nb=0.5'); eq(S.nb, 0); ok(invalid('nb'));
+  go('#r=UA_433&d=600'); ok(!/whole number/.test(text('#dErr')), text('#dErr'));
+});
+t('choosing a cable over a marked length sets 5 m and clears the mark', () => {
+  go('#r=UA_433');
+  const la = RH.$('#la'); la.id = 'la'; la.value = '300'; formInput(la);
+  ok(invalid('la'));
+  const ca = RH.$('#ca'); ca.id = 'ca'; ca.value = 'LMR-400'; formChange(ca);
+  eq(S.la, 5); eq(String(la.value), '5');
+  ok(!invalid('la'), 'la still marked'); eq(html('#stale'), ''); eq(text('#laErr'), '');
+  buildForm(); eq(String(la.value), '5');
+});
+
+// Audit: a link naming an Object.prototype member as the chip or preset falls back to the default instead of stopping the page
+t('chip=constructor, __proto__, toString or hasOwnProperty falls back to the default chip', () => {
+  for (const k of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+    go('#r=EU_433&chip=' + k + '&d=5');
+    eq(S.chip, 'sx126x');
+    ok(html('#margin') !== '' && html('#margin') !== '—', k + ': ' + html('#margin'));
+    ok(html('#range') !== '', k);
+  }
+});
+t('p=constructor or __proto__ falls back to the region default preset', () => {
+  for (const k of ['constructor', '__proto__']) { go('#r=EU_433&p=' + k); eq(S.p, REGION.EU_433.def); }
 });
 
 print(fails ? fails + ' failed' : 'all passed');
