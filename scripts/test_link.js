@@ -180,6 +180,49 @@ t('an out-of-range value in the URL is marked, and drops the terrain loss it cam
   ok(!invalid('d')); eq(html('#stale'), '');
 });
 
+// Audit: the chip's own power limit (RF95Interface.cpp: RF95_MAX_POWER 20, and 18–19 dBm become 17 on PA_BOOST;
+// RadioInterface::limitPower clamps to it last, licensed or not)
+t('the default power follows the chip: an SX127x board in EU_868 is counted at 20 dBm', () => {
+  go('#r=EU_868&chip=sx127x');
+  eq(S.tx, 20); eq(calc().tx, 20);
+  ok(/SX127|SX1276/.test(text('#txNote')) && !/SX1262/.test(text('#txNote')), text('#txNote'));
+  ok(/20 dBm/.test(text('#txNote')), text('#txNote'));
+  go('#r=EU_868');
+  eq(S.tx, 22); eq(calc().tx, 22);
+});
+t('an SX127x cannot send 18 or 19 dBm: the firmware sets 17', () => {
+  go('#r=CN&chip=sx127x'); eq(calc().tx, 17); ok(/17/.test(text('#txNote')), text('#txNote'));
+  go('#r=CN&chip=sx127x&tx=0'); eq(calc().tx, 17);
+  go('#r=EU_868&chip=sx127x&tx=19'); eq(calc().tx, 17); ok(/18 or 19/.test(text('#txNote')), text('#txNote'));
+  go('#r=EU_868&chip=sx127x&tx=17'); eq(calc().tx, 17);
+  go('#r=EU_868&chip=sx127x&tx=20'); eq(calc().tx, 20);
+  go('#r=CN&tx=19'); eq(calc().tx, 19);
+});
+t('a typed power above the chip limit counts a board with an amplifier, and the note says what one without sends', () => {
+  go('#r=EU_868&tx=30'); eq(calc().tx, 27);
+  ok(/amplifier/.test(text('#txNote')) && /22 dBm/.test(text('#txNote')), text('#txNote'));
+  go('#r=EU_868&chip=sx127x&tx=25'); eq(calc().tx, 25);
+  ok(/amplifier/.test(text('#txNote')) && /20 dBm/.test(text('#txNote')) && !/SX1262/.test(text('#txNote')), text('#txNote'));
+});
+t('changing the chip moves a power still at its default, and keeps a typed one', () => {
+  go('#r=EU_868');
+  const c = RH.$('#chip'); c.id = 'chip'; c.value = 'sx127x'; formChange(c);
+  eq(S.tx, 20); eq(String(RH.$('#tx').value), '20');
+  c.value = 'sx126x'; formChange(c); eq(S.tx, 22);
+  go('#r=EU_868&tx=14'); c.value = 'sx127x'; formChange(c); eq(S.tx, 14);
+  go('#r=EU_868&chip=sx127x');
+  const r = RH.$('#region'); r.id = 'region'; r.value = 'US'; formChange(r); eq(S.tx, 20);
+  fire('click', '#reset'); eq(S.tx, txDefault(S.r, S.chip));
+});
+t('licensed mode: the note does not state a firmware cap', () => {
+  for (const h of ['#r=EU_433&tx=10&ham=1', '#r=EU_433&tx=5&ham=1', '#r=EU_433&ham=1&tx=22']) {
+    go(h);
+    ok(!/Firmware cap in/.test(text('#txNote')), h + ': ' + text('#txNote'));
+    ok(/Licensed mode/.test(text('#txNote')), h + ': ' + text('#txNote'));
+  }
+  go('#r=EU_433&tx=10'); ok(/Firmware cap in EU_433: 10 dBm/.test(text('#txNote')), text('#txNote'));
+});
+
 // Audit: a link naming an Object.prototype member as the chip or preset falls back to the default instead of stopping the page
 t('chip=constructor, __proto__, toString or hasOwnProperty falls back to the default chip', () => {
   for (const k of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {

@@ -20,7 +20,7 @@ const D = {
   ab1h: L('How it is calculated', 'Как считается', 'Як обчислюється'),
   ab1: L('Link budget = transmit power + both antenna gains − cable and connector losses − receiver sensitivity. Free-space path loss = 32.45 + 20·log10(km) + 20·log10(MHz). Radio horizon = 4.12·(√h1 + √h2) km with heights in metres (ITU-R P.526, k = 4/3). First Fresnel zone radius = 17.32·√(d1·d2 / (f·d)) m with f in GHz and d in km (ITU-R P.530); keep at least 60% of it clear. Free space is the best case: trees, buildings and hills add tens of decibels, so use a terrain tool for real paths.', 'Энергетика линии = мощность передатчика + усиление обеих антенн − потери в кабелях и разъёмах − чувствительность приёмника. Потери в свободном пространстве = 32,45 + 20·lg(км) + 20·lg(МГц). Радиогоризонт = 4,12·(√h1 + √h2) км при высотах в метрах (МСЭ-R P.526, k = 4/3). Радиус первой зоны Френеля = 17,32·√(d1·d2 / (f·d)) м при f в ГГц и d в км (МСЭ-R P.530); свободными должны быть хотя бы 60%. Свободное пространство — лучший случай: деревья, дома и холмы добавляют десятки децибел, поэтому для реальных трасс нужен расчёт по рельефу.', 'Енергетика лінії = потужність передавача + підсилення обох антен − втрати в кабелях і роз’ємах − чутливість приймача. Втрати у вільному просторі = 32,45 + 20·lg(км) + 20·lg(МГц). Радіогоризонт = 4,12·(√h1 + √h2) км для висот у метрах (МСЕ-R P.526, k = 4/3). Радіус першої зони Френеля = 17,32·√(d1·d2 / (f·d)) м для f у ГГц і d у км (МСЕ-R P.530); вільними мають бути щонайменше 60%. Вільний простір — найкращий випадок: дерева, будинки й пагорби додають десятки децибел, тому для реальних трас потрібен розрахунок за рельєфом.'),
   ab2h: L('Sources', 'Источники', 'Джерела'),
-  ab2: L('Sensitivity: Semtech SX1261/2 datasheet Rev 2.1 (SF7 and SF12 points, boosted receive gain, which Meshtastic turns on by default in NodeDB.cpp; the SX1268 is given the same figures), LLCC68 Rev 1.1 (SF7 and the highest SF at each bandwidth), SX1276 datasheet Rev 4 (863–1020 MHz table), LR1110 Rev 1.3, LR1121 Rev 2.0 and LR2021 Rev 2.2 (full table, 1 dB better with boosted gain); between the published points the figure is interpolated, past the last one extrapolated at 2.5 dB per spreading factor. Chip limits (bandwidths, spreading factors, frequency range): the same datasheets and RadioLib. Transmit power: as RadioInterface.cpp sets it, no higher than the region’s limit unless licensed mode is on. Cable: Times Microwave LMR datasheets, Belden RG tables, typical reference figures for РК cables. Connectors: 0.15 dB per mated pair, the N-type maximum (Amphenol RF); SMA is lower, a U.FL pair up to 0.24 dB (TE).', 'Чувствительность: даташит Semtech SX1261/2 Rev 2.1 (точки SF7 и SF12, усиленное усиление приёма, которое Meshtastic включает по умолчанию в NodeDB.cpp; для SX1268 взяты те же значения), LLCC68 Rev 1.1 (SF7 и наибольший SF для каждой полосы), даташит SX1276 Rev 4 (таблица 863–1020 МГц), LR1110 Rev 1.3, LR1121 Rev 2.0 и LR2021 Rev 2.2 (полная таблица, с усиленным приёмом на 1 дБ лучше); между опубликованными точками значение интерполируется, за последней экстраполируется по 2,5 дБ на шаг SF. Пределы чипов (полосы, SF, диапазон частот): те же даташиты и RadioLib. Мощность передачи — как её задаёт RadioInterface.cpp: не выше предела региона, если не включён режим радиолюбителя. Кабели: даташиты Times Microwave LMR, таблицы Belden для RG, типовые справочные значения для РК. Разъёмы: 0,15 дБ на пару — максимум для N (Amphenol RF); у SMA меньше, у пары U.FL до 0,24 дБ (TE).', 'Чутливість: даташит Semtech SX1261/2 Rev 2.1 (точки SF7 і SF12, підвищене підсилення приймача, яке Meshtastic вмикає за замовчуванням у NodeDB.cpp; для SX1268 узято ті самі значення), LLCC68 Rev 1.1 (SF7 і найбільший SF для кожної смуги), даташит SX1276 Rev 4 (таблиця 863–1020 МГц), LR1110 Rev 1.3, LR1121 Rev 2.0 і LR2021 Rev 2.2 (повна таблиця, з підвищеним підсиленням на 1 дБ краще); між опублікованими точками значення інтерполюється, за останньою екстраполюється по 2,5 дБ на крок SF. Межі чипів (смуги, SF, діапазон частот): ті самі даташити й RadioLib. Потужність передачі — як її задає RadioInterface.cpp: не вище за обмеження регіону, якщо не ввімкнено режим радіоаматора. Кабелі: даташити Times Microwave LMR, таблиці Belden для RG, типові довідкові значення для РК. Роз’єми: 0,15 дБ на пару — максимум для N (Amphenol RF); у SMA менше, у пари U.FL до 0,24 дБ (TE).'),
+  ab2: L('Sensitivity: Semtech SX1261/2 datasheet Rev 2.1 (SF7 and SF12 points, boosted receive gain, which Meshtastic turns on by default in NodeDB.cpp; the SX1268 is given the same figures), LLCC68 Rev 1.1 (SF7 and the highest SF at each bandwidth), SX1276 datasheet Rev 4 (863–1020 MHz table), LR1110 Rev 1.3, LR1121 Rev 2.0 and LR2021 Rev 2.2 (full table, 1 dB better with boosted gain); between the published points the figure is interpolated, past the last one extrapolated at 2.5 dB per spreading factor. Chip limits (bandwidths, spreading factors, frequency range): the same datasheets and RadioLib. Transmit power: as RadioInterface.cpp sets it, no higher than the region’s limit unless licensed mode is on, then no higher than the chip’s own limit (22 dBm; 20 on the SX127x, which sends 17 for 18 or 19: RF95Interface.cpp). Cable: Times Microwave LMR datasheets, Belden RG tables, typical reference figures for РК cables. Connectors: 0.15 dB per mated pair, the N-type maximum (Amphenol RF); SMA is lower, a U.FL pair up to 0.24 dB (TE).', 'Чувствительность: даташит Semtech SX1261/2 Rev 2.1 (точки SF7 и SF12, усиленное усиление приёма, которое Meshtastic включает по умолчанию в NodeDB.cpp; для SX1268 взяты те же значения), LLCC68 Rev 1.1 (SF7 и наибольший SF для каждой полосы), даташит SX1276 Rev 4 (таблица 863–1020 МГц), LR1110 Rev 1.3, LR1121 Rev 2.0 и LR2021 Rev 2.2 (полная таблица, с усиленным приёмом на 1 дБ лучше); между опубликованными точками значение интерполируется, за последней экстраполируется по 2,5 дБ на шаг SF. Пределы чипов (полосы, SF, диапазон частот): те же даташиты и RadioLib. Мощность передачи — как её задаёт RadioInterface.cpp: не выше предела региона, если не включён режим радиолюбителя, и не выше предела самого чипа (22 дБм; у SX127x 20, а вместо 18 или 19 он передаёт 17: RF95Interface.cpp). Кабели: даташиты Times Microwave LMR, таблицы Belden для RG, типовые справочные значения для РК. Разъёмы: 0,15 дБ на пару — максимум для N (Amphenol RF); у SMA меньше, у пары U.FL до 0,24 дБ (TE).', 'Чутливість: даташит Semtech SX1261/2 Rev 2.1 (точки SF7 і SF12, підвищене підсилення приймача, яке Meshtastic вмикає за замовчуванням у NodeDB.cpp; для SX1268 узято ті самі значення), LLCC68 Rev 1.1 (SF7 і найбільший SF для кожної смуги), даташит SX1276 Rev 4 (таблиця 863–1020 МГц), LR1110 Rev 1.3, LR1121 Rev 2.0 і LR2021 Rev 2.2 (повна таблиця, з підвищеним підсиленням на 1 дБ краще); між опублікованими точками значення інтерполюється, за останньою екстраполюється по 2,5 дБ на крок SF. Межі чипів (смуги, SF, діапазон частот): ті самі даташити й RadioLib. Потужність передачі — як її задає RadioInterface.cpp: не вище за обмеження регіону, якщо не ввімкнено режим радіоаматора, і не вище за межу самого чипа (22 дБм; у SX127x 20, а замість 18 чи 19 він передає 17: RF95Interface.cpp). Кабелі: даташити Times Microwave LMR, таблиці Belden для RG, типові довідкові значення для РК. Роз’єми: 0,15 дБ на пару — максимум для N (Amphenol RF); у SMA менше, у пари U.FL до 0,24 дБ (TE).'),
 };
 
 // Receiver sensitivity, dBm, from the datasheets: [SF7, figure at the top SF, top SF (12 if left out)] per bandwidth,
@@ -98,7 +98,10 @@ function fixDefaults() {
 // The chip's own ceiling after the region's (limitPower in RF95Interface and SX126x/LR11x0/LR20x0Interface): 20 dBm on
 // SX127x, 22 on the others. A board with an amplifier sets the chip lower and reaches more; its power has to be typed.
 const chipMax = chip => (chip === 'sx127x' ? 20 : 22);
-const txDefault = r => Math.min(REGION[r].pow, 22);
+// What a board without an amplifier sends when the firmware asks for p dBm: no more than the chip's ceiling, and on the
+// SX127x 17 for 18 or 19, which its PA_BOOST output cannot take (RF95Interface.cpp)
+const chipSends = (chip, p) => (chip === 'sx127x' && p > 17 && p < 20 ? 17 : Math.min(p, chipMax(chip)));
+const txDefault = (r, chip) => Math.min(REGION[r].pow, chipMax(chip));
 // A key from the URL names one of the table's own entries, never an Object.prototype member such as constructor
 const own = (o, k) => k != null && Object.prototype.hasOwnProperty.call(o, k);
 function readHash() {
@@ -114,7 +117,7 @@ function readHash() {
   // Terrain loss handed over by the path profile (dB); it only holds for the distance, heights and frequency it came with.
   const tl = q.get('tl');
   if (tl !== null && tl !== '' && isFinite(+tl) && +tl >= 0 && +tl <= 150 && !['d', 'ha', 'hb', 'f'].some(k => k in badNums)) S.tl = +tl;
-  if (!q.has('tx') || 'tx' in badNums) S.tx = txDefault(S.r);
+  if (!q.has('tx') || 'tx' in badNums) S.tx = txDefault(S.r, S.chip);
   fixDefaults();
 }
 readHash();
@@ -136,14 +139,16 @@ function calc(presetKey = S.p) {
   const pp = presetParams(presetKey, reg);
   const chk = chipCheck(S.chip, pp.bw, pp.sf, S.f);
   const sens = S.chip === 'custom' ? S.sens : sensitivity(S.chip, pp.bw, pp.sf);
-  // RadioInterface: 0, or more than the region's limit without licensed mode, becomes the limit
+  // RadioInterface: 0, or more than the region's limit without licensed mode, becomes the limit (asked). Then the chip's
+  // own rules; a typed power above the chip's ceiling counts a board with an amplifier, which sends what was asked.
   const capped = S.tx > reg.pow && !S.ham;
-  const tx = !S.tx ? Math.min(reg.pow, chipMax(S.chip)) : capped ? reg.pow : S.tx;
+  const asked = !S.tx || capped ? reg.pow : S.tx;
+  const tx = S.tx && asked > chipMax(S.chip) ? asked : chipSends(S.chip, asked);
   const lossA = sideLoss(S.ca, S.la, S.na), lossB = sideLoss(S.cb, S.lb, S.nb);
   const eirp = tx + S.ga - lossA;
   const budget = eirp + S.gb - lossB - sens;
   const pl = fspl(S.d, S.f) + (S.tl ?? 0);
-  return { pp, chk, sens, tx, capped, lossA, lossB, eirp, budget, pl, margin: budget - pl, fs0: fsRange(budget, S.f), fs10: fsRange(budget - 10, S.f) };
+  return { pp, chk, sens, asked, tx, capped, lossA, lossB, eirp, budget, pl, margin: budget - pl, fs0: fsRange(budget, S.f), fs10: fsRange(budget - 10, S.f) };
 }
 // Why the chosen chip cannot run a preset here, and the chips that can
 function chipText(c, presetKey) {
@@ -165,12 +170,21 @@ function render() {
     : T(L(`${PRESETS[S.p].name}: ${bwT} kHz, SF${c.pp.sf} → sensitivity ${fmt(c.sens, 1)} dBm`, `${PRESETS[S.p].name}: ${bwT} кГц, SF${c.pp.sf} → чувствительность ${fmt(c.sens, 1)} дБм`, `${PRESETS[S.p].name}: ${bwT} кГц, SF${c.pp.sf} → чутливість ${fmt(c.sens, 1)} дБм`))
       + (c.chk.top ? T(L(`, extrapolated: the ${CHIPS[S.chip].short} datasheet goes up to SF${c.chk.top} at this bandwidth`, `, экстраполяция: даташит ${CHIPS[S.chip].short} доходит до SF${c.chk.top} на этой полосе`, `, екстраполяція: даташит ${CHIPS[S.chip].short} сягає SF${c.chk.top} на цій смузі`)) : '');
   $('#customSens').hidden = S.chip !== 'custom';
-  $('#txNote').textContent = T(c.capped
-    ? L(`The firmware caps ${reg.code} at ${reg.pow} dBm, so the node sends ${reg.pow} dBm, not ${fmt(S.tx, S.tx % 1 ? 1 : 0)}. Only licensed (ham) mode lifts the cap.`, `Прошивка ограничивает ${reg.code} до ${reg.pow} дБм, поэтому узел передаёт ${reg.pow} дБм, а не ${fmt(S.tx, S.tx % 1 ? 1 : 0)}. Снять предел можно только в режиме радиолюбителя.`, `Прошивка обмежує ${reg.code} до ${reg.pow} дБм, тому вузол передає ${reg.pow} дБм, а не ${fmt(S.tx, S.tx % 1 ? 1 : 0)}. Зняти обмеження можна лише в режимі радіоаматора.`)
-    : !S.tx && reg.pow > chipMax(S.chip) ? L(`0 means the region maximum, ${reg.pow} dBm in ${reg.code}, but the chip stops at ${chipMax(S.chip)} dBm, so a board without an amplifier sends ${chipMax(S.chip)} dBm. For a board with an amplifier, type its power.`, `0 означает максимум региона, в ${reg.code} это ${reg.pow} дБм, но чип выдаёт не больше ${chipMax(S.chip)} дБм, так что плата без усилителя передаёт ${chipMax(S.chip)} дБм. Для платы с усилителем введите её мощность.`, `0 означає максимум регіону, у ${reg.code} це ${reg.pow} дБм, але чип видає не більше ${chipMax(S.chip)} дБм, тож плата без підсилювача передає ${chipMax(S.chip)} дБм. Для плати з підсилювачем введіть її потужність.`)
-    : !S.tx ? L(`0 means the region maximum: the node sends ${reg.pow} dBm in ${reg.code}.`, `0 означает максимум региона: в ${reg.code} узел передаёт ${reg.pow} дБм.`, `0 означає максимум регіону: у ${reg.code} вузол передає ${reg.pow} дБм.`)
-    : S.ham && S.tx > reg.pow ? L(`Licensed mode lifts the firmware cap of ${reg.pow} dBm in ${reg.code}. The board's own maximum still applies.`, `Режим радиолюбителя снимает предел прошивки в ${reg.code}, ${reg.pow} дБм. Собственный максимум платы остаётся.`, `Режим радіоаматора знімає обмеження прошивки в ${reg.code}, ${reg.pow} дБм. Власний максимум плати лишається.`)
-    : L(`Firmware cap in ${reg.code}: ${reg.pow} dBm. Most SX1262 boards top out at 22 dBm; boards with an extra amplifier go higher.`, `Предел прошивки в ${reg.code}: ${reg.pow} дБм. Большинство плат на SX1262 выдают максимум 22 дБм; платы с дополнительным усилителем — больше.`, `Обмеження прошивки в ${reg.code}: ${reg.pow} дБм. Більшість плат на SX1262 видають максимум 22 дБм; плати з додатковим підсилювачем — більше.`));
+  // Transmit power: what the firmware does with the typed value, then what the chosen chip does with that
+  const max = chipMax(S.chip), nm = CHIPS[S.chip].short || T(L('chip', 'чип', 'чип')), typed = fmt(S.tx, S.tx % 1 ? 1 : 0);
+  const chipTail = c.tx > max
+    ? L(`This assumes a board with an amplifier: without one, the ${nm} sends at most ${max} dBm.`, `Расчёт предполагает плату с усилителем: без него ${nm} передаёт не больше ${max} дБм.`, `Розрахунок припускає плату з підсилювачем: без нього ${nm} передає не більше ${max} дБм.`)
+    : c.tx < c.asked && c.asked <= max ? L(`But the ${nm} cannot send 18 or 19 dBm: its PA_BOOST output takes 2–17 or 20, so the firmware sets 17 dBm.`, `Но ${nm} не может передавать 18 или 19 дБм: выход PA_BOOST принимает 2–17 или 20, поэтому прошивка ставит 17 дБм.`, `Але ${nm} не може передавати 18 чи 19 дБм: вихід PA_BOOST приймає 2–17 або 20, тому прошивка ставить 17 дБм.`)
+    : null;
+  const withTail = (a, b) => T(a) + (b ? ' ' + T(b) : '');
+  $('#txNote').textContent = c.capped
+    ? withTail(L(`The firmware caps ${reg.code} at ${reg.pow} dBm, so the node sends ${reg.pow} dBm, not ${typed}. Only licensed (ham) mode lifts the cap.`, `Прошивка ограничивает ${reg.code} до ${reg.pow} дБм, поэтому узел передаёт ${reg.pow} дБм, а не ${typed}. Снять предел можно только в режиме радиолюбителя.`, `Прошивка обмежує ${reg.code} до ${reg.pow} дБм, тому вузол передає ${reg.pow} дБм, а не ${typed}. Зняти обмеження можна лише в режимі радіоаматора.`), chipTail)
+    : !S.tx && c.asked > max ? T(L(`0 means the region maximum, ${reg.pow} dBm in ${reg.code}, but the ${nm} stops at ${max} dBm, so a board without an amplifier sends ${max} dBm. For a board with an amplifier, type its power.`, `0 означает максимум региона, в ${reg.code} это ${reg.pow} дБм, но ${nm} выдаёт не больше ${max} дБм, так что плата без усилителя передаёт ${max} дБм. Для платы с усилителем введите её мощность.`, `0 означає максимум регіону, у ${reg.code} це ${reg.pow} дБм, але ${nm} видає не більше ${max} дБм, тож плата без підсилювача передає ${max} дБм. Для плати з підсилювачем введіть її потужність.`))
+    : !S.tx ? withTail(L(`0 means the region maximum: the node sends ${reg.pow} dBm in ${reg.code}.`, `0 означает максимум региона: в ${reg.code} узел передаёт ${reg.pow} дБм.`, `0 означає максимум регіону: у ${reg.code} вузол передає ${reg.pow} дБм.`), chipTail)
+    // Licensed mode: limitPower skips the region's cap, whatever the typed power
+    : S.ham ? withTail(L(`Licensed mode lifts the firmware cap of ${reg.pow} dBm in ${reg.code}. The board's own maximum still applies.`, `Режим радиолюбителя снимает предел прошивки в ${reg.code}, ${reg.pow} дБм. Собственный максимум платы остаётся.`, `Режим радіоаматора знімає обмеження прошивки в ${reg.code}, ${reg.pow} дБм. Власний максимум плати лишається.`), chipTail)
+    : withTail(L(`Firmware cap in ${reg.code}: ${reg.pow} dBm.`, `Предел прошивки в ${reg.code}: ${reg.pow} дБм.`, `Обмеження прошивки в ${reg.code}: ${reg.pow} дБм.`),
+      chipTail || L(`The ${nm} itself tops out at ${max} dBm; boards with an extra amplifier go higher.`, `Сам ${nm} выдаёт максимум ${max} дБм; платы с дополнительным усилителем — больше.`, `Сам ${nm} видає максимум ${max} дБм; плати з додатковим підсилювачем — більше.`));
   // Margin
   $('#marginH').textContent = S.tl !== null ? T(L(`Margin at ${km(S.d)}, terrain included`, `Запас на ${km(S.d)} с учётом рельефа`, `Запас на ${km(S.d)} з урахуванням рельєфу`))
     : T(L(`Margin at ${km(S.d)}, free space`, `Запас на ${km(S.d)}, свободное пространство`, `Запас на ${km(S.d)}, вільний простір`));
@@ -363,19 +377,24 @@ $('#form').addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'region') {
     // A power still at the old region's default moves to the new one's; a power typed by hand stays, under the new cap.
-    const atDefault = S.tx === txDefault(S.r);
+    const atDefault = S.tx === txDefault(S.r, S.chip);
     S.r = t.value; S.p = ''; S.f = 0; S.tl = null;
-    if (atDefault) S.tx = txDefault(S.r); else if (!S.ham) S.tx = Math.min(REGION[S.r].pow, S.tx);
+    if (atDefault) S.tx = txDefault(S.r, S.chip); else if (!S.ham) S.tx = Math.min(REGION[S.r].pow, S.tx);
     delete badNums.f; fixDefaults(); buildForm();
   }
   else if (t.id === 'preset') S.p = t.value;
-  else if (t.id === 'chip') S.chip = t.value;
+  else if (t.id === 'chip') {
+    // As on a region switch: a power still at the old chip's default moves to the new chip's
+    const atDefault = S.tx === txDefault(S.r, S.chip);
+    S.chip = t.value;
+    if (atDefault) { S.tx = txDefault(S.r, S.chip); if (!('tx' in badNums)) $('#tx').value = S.tx; }
+  }
   else if (t.id === 'ham') S.ham = t.checked;
   else if (t.id === 'ca' || t.id === 'cb') { S[t.id] = t.value; const l = t.id === 'ca' ? 'la' : 'lb'; if (t.value && !S[l]) { S[l] = 5; $('#' + l).value = 5; } }
   else return;
   render();
 });
-$('#reset').addEventListener('click', () => { Object.assign(S, DEFAULTS); for (const k in badNums) delete badNums[k]; S.tx = txDefault(S.r); fixDefaults(); buildForm(); render(); });
+$('#reset').addEventListener('click', () => { Object.assign(S, DEFAULTS); for (const k in badNums) delete badNums[k]; S.tx = txDefault(S.r, S.chip); fixDefaults(); buildForm(); render(); });
 addEventListener('hashchange', () => { readHash(); buildForm(); render(); });
 RH.onLang(() => { RH.applyDict(D); buildForm(); render(); });
 
