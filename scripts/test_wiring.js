@@ -253,5 +253,12 @@ t('ESP32-S3: GPIO 38 (the RGB LED of DevKitC-1 v1.1) gets a warning on the EBYTE
   ok(checks('tenergy', 'e22_900m30s').some(c => /GPIO 48/.test(c.text.en)), 'GPIO 48 warning stays');
 });
 
+t('builds the web flasher does not list get the PlatformIO line, not a web-flasher line', () => {
+  for (const [id, m] of [['pico2', 'ws_pico_hat'], ['pico2w', 'ws_pico_hat'], ['xiao_rp2040', 'wio_sx1262'], ['xiao_rp2350', 'wio_sx1262']])
+    ok(/^Build with PlatformIO: pio run -e /.test(T(firmwareLine(id, m))), id + ': ' + T(firmwareLine(id, m)));
+  for (const id of ['promicro', 'pico', 'picow', 'diy_v1']) ok(/^Web flasher: /.test(T(firmwareLine(id, BUILDS[id].modules[0]))), id);
+  for (const e of Object.values(ENVS)) ok(!e.flasher || e.display, JSON.stringify(e));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
