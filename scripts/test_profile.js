@@ -334,5 +334,32 @@ t('two low antennas: neither raise alone clears the zone, raising both does', ()
   eq(profile({ a: PA, b: PB, ha: 90, hb: 90, f: 868, k: 4 / 3 }, flat(100)).raiseBoth, 0);
 });
 
+// The ground left out beside an antenna is a fixed strip, not a share of the path: the same bank next to the same
+// mast counts the same whatever the distance to the other end.
+{
+  const A = { lat: 50, lon: 30 }, kmLon = 111.32 * Math.cos(50 * Math.PI / 180);
+  const at = D => ({ lat: 50, lon: 30 + D / kmLon });
+  const bank = (from, to) => (lat, lon) => { const d = (lon - 30) * kmLon; return d >= from && d <= to ? 115 : 100; };
+  const run = (D, h) => profile({ a: A, b: at(D), ha: 10, hb: 30, f: 433.875, k: 4 / 3 }, h);
+  t('a bank 30–95 m from the mast is its own spot on every path length', () => {
+    for (const D of [3, 5, 9, 9.5, 15, 22]) { const r = run(D, bank(0.03, 0.095)); ok(r.verdict !== 'blocked', D + ' km: ' + r.verdict + ' ' + JSON.stringify(r.worst)); }
+  });
+  t('a bank 110–140 m from the mast blocks on every path length', () => {
+    for (const D of [3, 5, 9, 9.5, 15, 22]) { const r = run(D, bank(0.11, 0.14)); ok(r.verdict === 'blocked' && r.worst.d < 0.15, D + ' km: ' + r.verdict + ' ' + JSON.stringify(r.worst)); }
+  });
+  t('each sample says whether the verdict uses it, and ground left out above the line is reported', () => {
+    const r = run(9.5, bank(0.03, 0.095)), n = r.samples.length - 1;
+    eq([r.samples[0].used, r.samples[1].used, r.samples[2].used, r.samples[3].used, r.samples[n].used], [false, false, false, true, false]);
+    eq(r.hidden, ['A']);
+    eq(run(9.5, flat(100)).hidden, []);
+  });
+  t('trees entered at an end are named as the trees on short paths too', () => {
+    for (const D of [1, 3, 4.4, 10]) {
+      const r = profile({ a: A, b: at(D), ha: 5, hb: 5, ca: 15, cb: 15, f: 433.875, k: 4 / 3 }, flat(115));
+      ok(r.verdict === 'blocked' && r.worst.near !== '', D + ' km: ' + JSON.stringify(r.worst));
+    }
+  });
+}
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

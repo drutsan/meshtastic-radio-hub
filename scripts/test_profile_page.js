@@ -196,5 +196,28 @@ t('antennas under trees at both ends: the page offers raising both, not a relay'
   ok(!/both antennas/.test(html('#verdict')), 'one end is enough here: ' + html('#verdict'));
 });
 
+t('antennas under trees on a short path: the trees are named, not the ground', () => {
+  go('#a=51.3,27.0&b=51.3,27.043&ha=5&hb=5&ca=15&cb=15');
+  ok(/trees or roofs at A block/i.test(html('#verdict')), html('#verdict'));
+});
+t('ground right beside a mast counts the same as on other path lengths, and the chart marks only counted ground', () => {
+  go('#a=48.89719,24.52434&b=49.11837,24.79857&ha=10&hb=10');
+  ok(/terrain blocks/.test(html('#verdict')), html('#verdict'));
+  go('#a=48.4628,24.1845&b=48.4994,24.2415&ha=2&hb=30');
+  ok(/Clear line of sight/.test(html('#verdict')), html('#verdict'));
+  ok(!/class="hit"/.test(html('#profile')), (html('#profile').match(/<polyline class="hit"[^>]*>/g) || []).join(' '));
+});
+
+t('ground left out beside a mast that rises above the line of sight is mentioned', () => {
+  go('#a=48.89719,24.52434&b=49.11837,24.79857&ha=10&hb=10');
+  ok(/Within 100 m of B the terrain model rises above the line of sight/.test(html('#verdict')), html('#verdict'));
+  go('#a=49.5,34.0&b=49.5,34.83&ha=10&hb=10');
+  ok(!/Within 100 m/.test(html('#verdict')), html('#verdict'));
+});
+t('the about text gives the fixed strip beside each antenna', () => {
+  for (const l of ['en', 'ru', 'uk']) ok(/100 (m|м)/.test(D.ab1[l]) && !/150 (m|м)/.test(D.ab1[l]), l + ': ' + D.ab1[l]);
+  ok(!/1% of the path/.test(read('pages/lora-path-profile/body.html')), 'body.html still says 1% of the path');
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

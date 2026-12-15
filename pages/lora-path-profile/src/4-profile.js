@@ -73,6 +73,8 @@ function diffractionLoss(d, h, hts, hrs, f, ae) {
 
 // Sample count along the profile: one every 45 m, at most 2000 intervals.
 const profileSteps = D => Math.min(2000, Math.max(1, Math.ceil(D / 0.045)));
+// The ground the verdict leaves out beside each antenna, km: about one step of the 90 m terrain model.
+const NEAR_KM = 0.1;
 
 // Every cell the path crosses, in path order: a sample every 45 m, plus the points profile() samples,
 // which sit further apart on paths over 90 km and can land in a cell corner the 45 m walk steps over.
@@ -117,11 +119,14 @@ function profile(p, heightAt) {
     const r1 = 17.32 * Math.sqrt(d1 * d2 / (fGHz * D));
     return { d, g, bulge, r1 };
   });
-  // The verdict leaves out the ground right beside each antenna (its own DEM cell): 1 % of the path,
-  // but never more than 150 m, so a ridge a kilometre or two from a mast on a long path still counts.
+  // The verdict leaves out the ground right beside each antenna, its own spot in the terrain model: the first 100 m
+  // (a quarter of a path shorter than 400 m, so its middle still counts). The strip does not grow with the path, so a
+  // bank next to a mast counts the same on a short path and a long one.
   // At an end with trees or roofs entered that ground counts, since the antenna stands below them and they block it,
   // but no higher than the surface at the antenna itself: a bank beside the mast counts no more than without trees.
-  const edge = Math.min(0.01 * D, 0.15), nearA = s => s.d < edge, nearB = s => s.d > D - edge;
+  const edge = Math.min(NEAR_KM, D / 4), nearA = s => s.d < edge, nearB = s => s.d > D - edge;
+  // The trees or roofs entered at an end are named when the worst point is that close, or the first sample beside it.
+  const beside = Math.max(edge, 1.5 * step);
   for (const [i, s] of base.entries()) {
     if (i === 0 || i === n) continue;
     if (ca > 0 && nearA(s)) s.g = Math.min(s.g, surface[0]);
@@ -130,19 +135,22 @@ function profile(p, heightAt) {
   const inside = (s, i) => i > 0 && i < n && (ca > 0 || !nearA(s)) && (cb > 0 || !nearB(s));
   const lineAt = (s, ha, hb) => ha + (hb - ha) * s.d / D;
   const minClr = (ha, hb) => base.reduce((m, s, i) => inside(s, i) ? Math.min(m, (lineAt(s, ha, hb) - s.g - s.bulge) / s.r1) : m, Infinity);
-  const samples = base.map(s => {
+  // used: the sample counts in the verdict, the loss and the red marks of the drawing.
+  const samples = base.map((s, i) => {
     const line = lineAt(s, HA, HB);
-    return { ...s, line, clr: (line - s.g - s.bulge) / Math.max(s.r1, 0.01) };
+    return { ...s, line, clr: (line - s.g - s.bulge) / Math.max(s.r1, 0.01), used: inside(s, i) };
   });
   let worst = null, blocked = false;
-  for (const [i, s] of samples.entries()) {
-    if (!inside(s, i)) continue;
+  for (const s of samples) {
+    if (!s.used) continue;
     if (s.line - s.g - s.bulge < 0) blocked = true;
-    if (!worst || s.clr < worst.clr) worst = { d: s.d, clr: s.clr, over: s.g + s.bulge - s.line, near: ca > 0 && nearA(s) ? 'A' : cb > 0 && nearB(s) ? 'B' : '' };
+    if (!worst || s.clr < worst.clr) worst = { d: s.d, clr: s.clr, over: s.g + s.bulge - s.line, near: ca > 0 && s.d < beside ? 'A' : cb > 0 && s.d > D - beside ? 'B' : '' };
   }
+  // The ends where ground left out rises above the line of sight: the page says so rather than hide it.
+  const hidden = ['A', 'B'].filter(e => samples.some((s, i) => i > 0 && i < n && !s.used && (e === 'A' ? nearA(s) : nearB(s)) && s.line - s.g - s.bulge < 0));
   const verdict = blocked ? 'blocked' : worst.clr < 0.6 ? 'partial' : 'clear';
   // The diffraction loss is taken over the same ground as the verdict: the two ends and the samples inside.
-  const used = samples.filter((s, i) => i === 0 || i === n || inside(s, i));
+  const used = samples.filter((s, i) => i === 0 || i === n || s.used);
   const loss = diffractionLoss(used.map(s => s.d), used.map(s => s.g), HA, HB, p.f, p.k * EARTH_KM);
   // The extra height that clears 60 % of the zone, searched up to 200 m; clr(h) grows with h.
   const raise = clr => {
@@ -156,7 +164,7 @@ function profile(p, heightAt) {
   // The other end sits (HB − HA) − Dm²/(2kR) above this end's horizontal plane, Dm away: the angle is the arctangent of that slope.
   const elev = [deg(Math.atan((HB - HA) / Dm - tilt)), deg(Math.atan((HA - HB) / Dm - tilt))];
   return {
-    D, step, samples, verdict, loss, elev, HA, HB,
+    D, step, samples, verdict, loss, elev, HA, HB, edge, hidden,
     // At one end with the other unchanged, and the same at both ends: beside a low antenna only that end helps.
     raiseA: raise(h => minClr(HA + h, HB)), raiseB: raise(h => minClr(HA, HB + h)), raiseBoth: raise(h => minClr(HA + h, HB + h)),
     worst: { d: worst.d, clr: worst.clr, over: worst.over, near: worst.near },

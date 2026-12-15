@@ -9,9 +9,10 @@ const terrain = (a, b) => {
 };
 function dump(name, kind, p, heightAt) {
   const r = profile({ f: F, k: 4 / 3, ...p }, heightAt);
-  // Next to an end with trees or roofs entered nothing is left out.
-  const s = r.samples, n = s.length - 1, edge = Math.min(0.01 * r.D, 0.15), ea = p.ca > 0 ? 0 : edge, eb = p.cb > 0 ? 0 : edge;
+  // The first 100 m beside each antenna are left out, except next to an end with trees or roofs entered.
+  const s = r.samples, n = s.length - 1, edge = Math.min(0.1, r.D / 4), ea = p.ca > 0 ? 0 : edge, eb = p.cb > 0 ? 0 : edge;
   const used = s.filter((x, i) => i === 0 || i === n || (x.d >= ea && x.d <= r.D - eb));
+  if (used.length !== s.filter((x, i) => i === 0 || i === n || x.used).length) throw new Error(name + ': the page uses other samples');
   print(JSON.stringify({ name, kind, d: used.map(x => x.d), h: used.map(x => x.g), ha: p.ha, hb: p.hb, ca: p.ca || 0, cb: p.cb || 0, f: p.f || F, k: p.k || 4 / 3, loss: r.loss }));
 }
 const LA = { lat: 49.5, lon: 34.0 }, LB = { lat: 49.5, lon: 34.83 };   // 60 km of lowland east of Poltava
