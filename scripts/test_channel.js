@@ -711,5 +711,13 @@ t('on the network slot with another preset, the note says the QR code also bring
   ok(/do not hear each other/.test(fnotes()) && /channels and keys/.test(fnotes()), fnotes());
 });
 
+
+t('the preset menu shows the coding rate the node sends: 4/5 for LongSlow on 2.7, 4/8 on 2.8, the set one when set', () => {
+  const opt = k => (html('#preset').match(new RegExp('value="' + k + '"[^>]*>([^<]*)<')) || [])[1] || '';
+  go('#fw=27&r=EU_433&p=LONG_SLOW'); ok(/SF12 · 4\/5/.test(opt('LONG_SLOW')), opt('LONG_SLOW'));
+  go('#fw=28&r=EU_433&p=LONG_SLOW'); ok(/SF12 · 4\/8/.test(opt('LONG_SLOW')), opt('LONG_SLOW'));
+  go('#fw=27&r=EU_433&p=LONG_FAST&pcr=7'); ok(/SF12 · 4\/7/.test(opt('LONG_SLOW')) && /SF11 · 4\/7/.test(opt('LONG_FAST')), opt('LONG_SLOW') + ' | ' + opt('LONG_FAST'));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

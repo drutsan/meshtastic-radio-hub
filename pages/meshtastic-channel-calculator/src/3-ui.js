@@ -210,8 +210,11 @@ function buildForm() {
   }).join('');
   const presets = regionPresets(reg, S.fw);
   if (S.p !== 'CUSTOM' && !presets.includes(S.p)) S.p = presets.includes(reg.def) ? reg.def : presets[0];
+  // Each preset with the coding rate the node sends (radioPlan): 2.7.20+ sends the set one, else 4/5; 2.8 the preset's own
+  // unless a higher one is set.
+  const sentCr = cr => S.fw === '27' ? (S.pcr >= 5 ? S.pcr : 5) : Math.max(cr, S.pcr);
   $('#preset').innerHTML = presets.map(k => {
-    const pp = presetParams(k, reg);
+    const pp0 = presetParams(k, reg), pp = { ...pp0, cr: sentCr(pp0.cr) };
     return `<option value="${k}"${k === S.p ? ' selected' : ''}>${PRESETS[k].name} · ${modemText(pp)}${k === reg.def ? ' ' + T(L('(default)', '(по умолчанию)', '(за замовчуванням)')) : ''}</option>`;
   }).join('') + `<option value="CUSTOM"${S.p === 'CUSTOM' ? ' selected' : ''}>${esc(T(L('Custom: bandwidth, SF, CR', 'Свои: полоса, SF, CR', 'Власні: смуга, SF, CR')))}</option>`;
   if (!bwOptions(reg).includes(S.bw)) S.bw = presetParams(reg.def, reg).bw;   // e.g. a 2.4 GHz bandwidth after a region change
