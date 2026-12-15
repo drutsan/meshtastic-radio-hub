@@ -22,3 +22,20 @@ RH.fmt = (n, d = 0) => (typeof n === 'number' && isFinite(n) ? n.toFixed(d) : 'â
     return wrapped.get(sel);
   };
 }
+// Timers run only when a test calls runTimers(ms), in time order: the page's typing delay and its retries.
+var TIMERS = [], NOW = 0, TIMER_ID = 0;
+var setTimeout = (fn, ms = 0) => { TIMERS.push({ id: ++TIMER_ID, fn, at: NOW + ms }); return TIMER_ID; };
+var clearTimeout = id => { TIMERS = TIMERS.filter(x => x.id !== id); };
+function runTimers(ms) {
+  const end = NOW + ms;
+  for (;;) {
+    TIMERS.sort((x, y) => x.at - y.at || x.id - y.id);
+    const x = TIMERS[0];
+    if (!x || x.at > end) break;
+    TIMERS.shift();
+    NOW = x.at;
+    x.fn();
+    for (let i = 0; i < 200; i++) drainMicrotasks();
+  }
+  NOW = end;
+}

@@ -143,6 +143,7 @@ function update(retry = true) {
   if (retry) failed.clear();
   show();
   markBad();
+  save();
 }
 
 function show() {
@@ -150,7 +151,6 @@ function show() {
   $('#aNote').innerHTML = na.html;
   $('#bNote').innerHTML = nb.html;
   $('#fNote').textContent = T(L(`Default for ${S.r}: ${fmt(regionFreq(S.r), 3)} MHz. Type another frequency to override it.`, `По умолчанию для ${S.r}: ${fmt(regionFreq(S.r), 3)} МГц. Можно ввести другую частоту.`, `За замовчуванням для ${S.r}: ${fmt(regionFreq(S.r), 3)} МГц. Можна ввести іншу частоту.`));
-  save();
   if (!na.p || !nb.p) { terrainPanel([]); return clearResult('—', callout('', esc(T(L('Enter both points to see the profile.', 'Введите обе точки, чтобы увидеть профиль.', 'Введіть обидві точки, щоб побачити профіль.'))))); }
   const dist = gcDistance(na.p, nb.p);
   if (dist < 0.1) { terrainPanel([]); return clearResult('—', callout('warn', esc(T(L('The two points are less than 100 m apart. Move one of them.', 'Точки ближе 100 м друг к другу. Сдвиньте одну из них.', 'Точки ближче ніж 100 м одна від одної. Пересуньте одну з них.'))))); }
@@ -264,7 +264,13 @@ function buildForm() {
   bad.clear();
 }
 
-function save() { history.replaceState(null, '', '#' + stateHash(S)); }
+// Browsers refuse replaceState when a page calls it too often (WebKit: more than 100 times in 10 s, as when an arrow
+// key is held on a number field). The address is written after the result, and a refusal is tried again a second later.
+let saveRetry = 0;
+function save() {
+  clearTimeout(saveRetry);
+  try { history.replaceState(null, '', '#' + stateHash(S)); } catch (e) { saveRetry = setTimeout(save, 1000); }
+}
 
 let typing = 0;
 $('#form').addEventListener('submit', e => e.preventDefault());
