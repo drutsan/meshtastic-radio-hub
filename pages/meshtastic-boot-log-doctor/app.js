@@ -456,6 +456,9 @@ function render() {
   $('#kicker').innerHTML = empty ? '' : [nf && `<b>${esc(UI.nFault[lang](nf))}</b>`, nc && esc(UI.nCheck[lang](nc)), no && esc(UI.nOk[lang](no))].filter(Boolean).join(' · ');
   const top = F.find(f => f.sev !== 'ok');
   $('#verdict').textContent = empty ? T(UI.empty) : top ? T(top.title) : T(UI.allOk);
+  // Only this short status is read out by screen readers, and only when it changes; the report below is not a live region.
+  const live = empty ? '' : $('#verdict').textContent + '. ' + [nf && UI.nFault[lang](nf), nc && UI.nCheck[lang](nc), no && UI.nOk[lang](no)].filter(Boolean).join(', ');
+  if ($('#live').textContent !== live) $('#live').textContent = live;
 
   const fx = P.fx, facts = [
     ['f_fw', fx.fw], ['f_env', fx.env], ['f_radio', fx.radio], ['f_region', fx.region],
@@ -513,8 +516,14 @@ function renderRef() {
   $('#ce').innerHTML = head + '<tbody>' + (ce.map(c => `<tr><td>${c}</td><td><code>${esc(CE[c][0])}</code></td><td>${esc(T(CE[c][1]))}</td></tr>`).join('') || none) + '</tbody>';
 }
 
+// The buttons are made once and then only updated: rebuilding them would drop the keyboard focus on the one just pressed.
 function renderSamples() {
-  $('#samples').innerHTML = `<span>${esc(T(UI.samples))}</span>` + SAMPLES.map(s => `<button type="button" data-s="${s.id}" aria-pressed="${s.id === sampleId}">${esc(T(s.label))}</button>`).join('');
+  const box = $('#samples');
+  if (!box.querySelector('button[data-s]')) box.insertAdjacentHTML('beforeend', SAMPLES.map(s => `<button type="button" data-s="${s.id}"></button>`).join(''));
+  box.querySelectorAll('button[data-s]').forEach(b => {
+    const s = SAMPLES.find(x => x.id === b.dataset.s);
+    b.textContent = T(s.label); b.setAttribute('aria-pressed', String(s.id === sampleId));
+  });
   $('#snote').hidden = !sampleId;
 }
 
@@ -540,9 +549,20 @@ RH.onLang(() => { lang = RH.lang; applyLang(); });
 const readFile = f => { if (!f) return; const r = new FileReader(); r.onload = () => { $('#log').value = String(r.result); sampleId = ''; renderSamples(); render(); }; r.readAsText(f); };
 $('#file').addEventListener('change', e => { readFile(e.target.files[0]); e.target.value = ''; });
 const ta = $('#log');
+// While an example is shown, pasted or dropped text replaces it instead of going in at the caret.
+const replaceSample = (e, text) => {
+  if (!sampleId || !text) return;
+  e.preventDefault(); ta.value = text; sampleId = ''; renderSamples(); render();
+};
+ta.addEventListener('paste', e => replaceSample(e, e.clipboardData && e.clipboardData.getData('text/plain')));
 ta.addEventListener('dragover', e => { e.preventDefault(); ta.classList.add('drag'); });
 ta.addEventListener('dragleave', () => ta.classList.remove('drag'));
-ta.addEventListener('drop', e => { e.preventDefault(); ta.classList.remove('drag'); readFile(e.dataTransfer.files[0]); });
+ta.addEventListener('drop', e => {
+  ta.classList.remove('drag');
+  // Dropped text (no file) goes in like a paste: the browser inserts it and fires input.
+  if (!e.dataTransfer.files.length) return replaceSample(e, e.dataTransfer.getData('text/plain'));
+  e.preventDefault(); readFile(e.dataTransfer.files[0]);
+});
 $('#copy').addEventListener('click', async () => {
   const txt = report();
   try { await navigator.clipboard.writeText(txt); $('#copied').textContent = T(UI.copied); $('#fallback').hidden = true; }

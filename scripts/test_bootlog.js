@@ -14,6 +14,24 @@ var document = { documentElement: {}, querySelector: s => RH.$(s), querySelector
 let langHook = null;
 RH.onLang = f => { langHook = f; };
 RH.$('#q').value = ''; // the code search box starts empty
+// #samples as a small DOM: setting innerHTML replaces its buttons with new ones, insertAdjacentHTML adds to them.
+const SAMPLE_BOX = (() => {
+  let kids = [];
+  const make = html => [...html.matchAll(/<button\b([^>]*)>([^<]*)<\/button>/g)].map(m => {
+    const attrs = {};
+    for (const a of m[1].matchAll(/([\w-]+)="([^"]*)"/g)) attrs[a[1]] = a[2];
+    return { dataset: { s: attrs['data-s'] }, attrs, textContent: m[2], setAttribute(k, v) { this.attrs[k] = String(v); } };
+  });
+  return {
+    set innerHTML(h) { kids = make(h); }, get innerHTML() { return ''; },
+    insertAdjacentHTML(where, h) { kids.push(...make(h)); },
+    querySelectorAll: sel => (/^button/.test(sel) ? kids.slice() : []),
+    querySelector(sel) { return this.querySelectorAll(sel)[0] || null; },
+    addEventListener(type, fn) { (LISTENERS['#samples ' + type] ||= []).push(fn); },
+    get buttons() { return kids; },
+  };
+})();
+ELEMENTS.set('#samples', SAMPLE_BOX);
 load('pages/meshtastic-boot-log-doctor/app.js');
 
 let fails = 0;
@@ -308,6 +326,77 @@ t('the SX1268 TCXO fix is the TCXO_OPTIONAL build flag, not the draft PR', () =>
   ok(/PLATFORMIO_BUILD_FLAGS="-D TCXO_OPTIONAL"/.test(f.todo[0].en), f.todo[0].en);
   for (const l of ['en', 'ru', 'uk']) ok(!/Use a build that includes|Используйте сборку с исправлением|Використайте збірку з виправленням/.test(f.todo.map(x => x[l]).join(' ')), l);
   ok(!f.links.some(([url, label]) => /Fix: PR/.test(label.en)), 'no link calls the draft PR the fix');
+});
+
+// ---- 9. the log box: paste and drop replace the example ----
+const verdict = () => String(RH.$('#verdict').textContent);
+const WIRING_V3 = log(
+  'INFO  | ??:??:?? 0 S:B:43,2.7.26.54e0d8d,heltec-v3,meshtastic/firmware',
+  'INFO  | ??:??:?? 0 Wanted region 3, using EU_868',
+  'DEBUG | ??:??:?? 0 SPI.begin(SCK=9, MISO=11, MOSI=10, NSS=8)',
+  'INFO  | ??:??:?? 0 SX126x init result -2',
+  'WARN  | ??:??:?? 0 No SX1262 radio',
+  'INFO  | ??:??:?? 0 SX126x init result -2',
+  'WARN  | ??:??:?? 0 No SX1268 radio',
+  'ERROR | ??:??:?? 0 NOTE! Record critical error 3 at src/main.cpp:1036');
+const evt = extra => { const e = { prevented: false, preventDefault() { e.prevented = true; }, ...extra }; return e; };
+const clip = text => ({ getData: k => (k === 'text/plain' || k === 'text' ? text : '') });
+// The user's own text in the box, without an example: Clear, then type (JSC has no clearTimeout for the input handler).
+const own = text => { fire('click', '#clear'); RH.$('#log').value = text; render(); };
+t('pasting while an example is shown replaces the example', () => {
+  loadSample('tcxo');
+  const e = evt({ clipboardData: clip(WIRING_V3) });
+  fire('paste', '#log', e);
+  ok(e.prevented, 'the paste went into the example');
+  eq(RH.$('#log').value, WIRING_V3);
+  ok(/Nothing on the SPI bus/.test(verdict()), verdict());
+  ok(RH.$('#snote').hidden === true, 'the example note is still shown');
+  ok(!/433\.875/.test(String(RH.$('#facts').innerHTML)), 'facts from the example');
+});
+t('pasting into your own log is left to the browser', () => {
+  own(WIRING_V3);
+  const e = evt({ clipboardData: clip('INFO  | ??:??:?? 0 SX126x init result 0') });
+  fire('paste', '#log', e);
+  ok(!e.prevented, 'a paste into the user’s own text was cancelled');
+});
+t('dropping text into the box is not cancelled', () => {
+  own(WIRING_V3);
+  const e = evt({ dataTransfer: { files: [], types: ['text/plain'], getData: clip('x').getData } });
+  fire('drop', '#log', e);
+  ok(!e.prevented, 'the text drop was cancelled');
+});
+t('dropping text while an example is shown replaces the example', () => {
+  loadSample('tcxo');
+  const e = evt({ dataTransfer: { files: [], types: ['text/plain'], getData: clip(WIRING_V3).getData } });
+  fire('drop', '#log', e);
+  eq(RH.$('#log').value, WIRING_V3);
+  ok(/Nothing on the SPI bus/.test(verdict()), verdict());
+});
+
+// ---- 10. the example buttons are kept, so the keyboard focus stays on them ----
+t('choosing an example keeps the same buttons', () => {
+  loadSample('tcxo');
+  const before = SAMPLE_BOX.buttons.slice();
+  ok(before.length === 4, 'buttons: ' + before.length);
+  fire('click', '#samples', { target: { closest: () => before[1] } });
+  eq(SAMPLE_BOX.buttons.length, before.length);
+  ok(SAMPLE_BOX.buttons.every((b, i) => b === before[i]), 'the buttons were rebuilt, so the focused one is gone');
+  eq(SAMPLE_BOX.buttons.map(b => b.attrs['aria-pressed']), ['false', 'true', 'false', 'false']);
+  setLang('uk');
+  ok(SAMPLE_BOX.buttons[1] === before[1] && SAMPLE_BOX.buttons[1].textContent === 'Помилка підключення', SAMPLE_BOX.buttons[1].textContent);
+  setLang('en');
+  eq(SAMPLE_BOX.buttons[1].textContent, 'Wiring fault');
+});
+
+// ---- 11. only a short status is a live region ----
+t('the report is not a live region; a short status is', () => {
+  const out = BODY.match(/<section\b[^>]*\bid="out"[^>]*>/)[0];
+  ok(!/aria-live/.test(out), out);
+  const live = BODY.match(/<[a-z]+\b[^>]*\bid="live"[^>]*>/);
+  ok(live && /role="status"/.test(live[0]) && /visually-hidden/.test(live[0]), live ? live[0] : 'no #live');
+  loadSample('wiring');
+  const s = String(RH.$('#live').textContent);
+  ok(/Nothing on the SPI bus/.test(s) && /fault/.test(s) && !/</.test(s), s);
 });
 
 print(fails ? fails + ' failed' : 'all passed');
