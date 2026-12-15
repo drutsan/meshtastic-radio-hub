@@ -191,7 +191,7 @@ const STAMP = /^\s*(?:\[(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d(?:[.,]\d+)?\]|(?:
 
 function parse(text) {
   const lines = text.split(/\r\n|\r|\n/).map(s => s.replace(COLOUR, '').replace(STAMP, ''));
-  const P = {lines, at: [], crit: [], fx: {}, boots: [], rom: [], bod: [], starts: [], reboot: [], unset: [], crash: [], down: [], no24: [], xosc: [], tcxoRetry: []};
+  const P = {lines, at: [], crit: [], fx: {}, boots: [], rom: [], bod: [], misfit: [], starts: [], reboot: [], unset: [], crash: [], down: [], no24: [], xosc: [], tcxoRetry: []};
   let tcxoSeen = false, cur = null, start = null, rec = null, dio3 = null, m;
   const newStart = i => (rec = null, start = {i, lines: []}, P.starts.push(start), start);
   lines.forEach((s, i) => {
@@ -261,6 +261,17 @@ function parse(text) {
       else P.at.push(cur = {name: m[1], done: true, osc, lines: [i], st: P.starts.length - 1});
     }
     if ((m = s.match(/[Rr]ecord critical error (\d+)/) || s.match(/critical error (\d+)/i))) P.crit.push({code: +m[1], i});
+    // A preset wider than the region band, or a frequency slot past its end, is replaced and recorded as critical error 7
+    // (INVALID_RADIO_SETTING). v2.7.18-v2.7.26 src/mesh/RadioInterface.cpp:810-817: "%s region too narrow for 500kHz preset (%s).
+    // Falling back to LongFast.", "%s region span %.0fkHz < requested %.0fkHz. Falling back to LongFast."; v2.5-v2.7.17
+    // "Regional frequency range is smaller than bandwidth. Fall back to default preset" (it sets LONG_FAST); develop
+    // checkOrClampConfigLora(): "Preset %s invalid for %s, using %s", "%s span %.0fkHz < requested %.0fkHz",
+    // "Channel number %u invalid for %s, max is %u".
+    if ((m = s.match(/(\S+) region too narrow for 500kHz preset \(([^)]+)\)\. Falling back to (\w+)/))) P.misfit.push({i, kind: 'bw', region: m[1], preset: m[2], to: m[3]});
+    else if ((m = s.match(/(\S+) (?:region )?span (\d+)kHz < requested (\d+)kHz(?:\. Falling back to (\w+))?/))) P.misfit.push({i, kind: 'bw', region: m[1], span: m[2], want: m[3], to: m[4]});
+    else if (/Regional frequency range is smaller than bandwidth\. Fall back to default preset/.test(s)) P.misfit.push({i, kind: 'bw', to: 'LongFast'});
+    else if ((m = s.match(/Preset (\S+) invalid for ([^\s,]+)(?:, using (\w+))?/))) P.misfit.push({i, kind: 'preset', preset: m[1], region: m[2], to: m[3]});
+    else if ((m = s.match(/Channel number (\d+) invalid for ([^\s,]+)(?:, max is (\d+))?/))) P.misfit.push({i, kind: 'slot', n: m[1], region: m[2], max: m[3]});
     if (/Region unset/.test(s)) P.unset.push(i);
     if (/does not support 2\.4GHz/.test(s)) P.no24.push(i);
     if (/Guru Meditation|^Backtrace:|abort\(\) was called|panic'ed/.test(s)) P.crash.push(i);
@@ -436,9 +447,43 @@ function diagnose(P) {
     todo: [L('Set it in the app: Settings → LoRa → Region.', 'Задайте его в приложении: Настройки → LoRa → Регион.', 'Задайте його в застосунку: Налаштування → LoRa → Регіон.'), regionAdvice],
     ev: [...(P.fx.regionLine != null ? [P.fx.regionLine] : []), ...P.unset]});
 
+  // Critical error 7 next to such a line is explained by it, unless a chip interface (SX126xInterface.cpp and the like) recorded
+  // it: then the radio itself rejected a setting, and the card below says so.
+  const ce7 = P.misfit.length ? P.crit.filter(c => c.code === 7 && !/\/(?!Radio)\w+Interface\.cpp/.test(P.lines[c.i])).map(c => c.i) : [];
+  const fits = P.misfit.filter(x => x.kind !== 'slot'), slot = P.misfit.filter(x => x.kind === 'slot');
+  if (fits.length) {
+    const x = fits[fits.length - 1], region = x.region || P.fx.region;
+    const what = x.preset ? L(`the ${x.preset} preset`, `пресету ${x.preset}`, `пресету ${x.preset}`) : L('the preset you chose', 'выбранному пресету', 'вибраному пресету');
+    const band = region ? L(`the ${region} band`, `в диапазоне ${region}`, `в діапазоні ${region}`) : L('the region band', 'в диапазоне региона', 'в діапазоні регіону');
+    const span = x.span ? L(` (${x.span} kHz; the preset needs ${x.want} kHz)`, ` (${x.span} кГц, а нужно ${x.want} кГц)`, ` (${x.span} кГц, а потрібно ${x.want} кГц)`) : L('', '', '');
+    const to = x.to ? L(`switched the node to ${x.to}`, `перевела узел на ${x.to}`, `перевела вузол на ${x.to}`) : L('replaced or refused the setting', 'заменила эту настройку или не стала её применять', 'замінила це налаштування або не стала його застосовувати');
+    const lead = x.kind === 'preset'
+      ? L(`The firmware does not allow the ${x.preset} preset in the ${x.region} region.`, `Прошивка не разрешает пресет ${x.preset} в регионе ${x.region}.`, `Прошивка не дозволяє пресет ${x.preset} у регіоні ${x.region}.`)
+      : L(`The firmware found that ${what.en} needs a wider channel than ${band.en} has${span.en}.`, `Прошивка выяснила, что ${what.ru} нужна более широкая полоса, чем есть ${band.ru}${span.ru}.`, `Прошивка з’ясувала, що ${what.uk} потрібна ширша смуга, ніж є ${band.uk}${span.uk}.`);
+    F.push({sev: 'check', big: '7',
+      title: L('The preset does not fit the region, so the firmware changed it', 'Пресет не подходит для региона, и прошивка его заменила', 'Пресет не підходить для регіону, і прошивка його замінила'),
+      means: L(`${lead.en} It recorded critical error 7 (INVALID_RADIO_SETTING) and ${to.en}. Nodes hear each other only when they use the same preset, so this node may not talk to the rest of your mesh.`,
+               `${lead.ru} Она записала критическую ошибку 7 (INVALID_RADIO_SETTING) и ${to.ru}. Узлы слышат друг друга, только если пресет у них одинаковый, поэтому этот узел может не связываться с остальной сетью.`,
+               `${lead.uk} Вона записала критичну помилку 7 (INVALID_RADIO_SETTING) і ${to.uk}. Вузли чують один одного, лише якщо пресет у них однаковий, тож цей вузол може не зв’язуватися з рештою мережі.`),
+      todo: [L('In the app, pick a modem preset that fits the region and matches the rest of your mesh: Settings → LoRa → Modem preset.', 'В приложении выберите пресет модема, который подходит для региона и совпадает с пресетом остальной сети: Настройки → LoRa → Пресет модема.', 'У застосунку виберіть пресет модема, який підходить для регіону й збігається з пресетом решти мережі: Налаштування → LoRa → Пресет модема.'),
+             ...(region === 'EU_868' ? [L('EU_868 is only 250 kHz wide: the 500 kHz presets ShortTurbo and LongTurbo do not fit there.', 'Ширина EU_868 всего 250 кГц: пресеты на 500 кГц, ShortTurbo и LongTurbo, туда не помещаются.', 'Ширина EU_868 лише 250 кГц: пресети на 500 кГц, ShortTurbo і LongTurbo, туди не вміщуються.')] : [])],
+      ev: [...fits.map(y => y.i), ...ce7]});
+  }
+  if (slot.length) {
+    const x = slot[slot.length - 1];
+    const max = x.max != null ? L(` (it has ${x.max} ${+x.max === 1 ? 'slot' : 'slots'})`, ` (в нём ${x.max} ${plural(+x.max, 'слот', 'слота', 'слотов')})`, ` (у ньому ${x.max} ${plural(+x.max, 'слот', 'слоти', 'слотів')})`) : L('', '', '');
+    F.push({sev: 'check', big: '7',
+      title: L('The frequency slot does not fit the region, so the firmware did not use it', 'Частотный слот не помещается в регион, и прошивка его не использовала', 'Частотний слот не вміщується в регіон, і прошивка його не використала'),
+      means: L(`Frequency slot ${x.n} is past the end of the ${x.region} band${max.en}. The firmware recorded critical error 7 (INVALID_RADIO_SETTING) and went back to the default slot or refused the change.`,
+               `Частотный слот ${x.n} выходит за пределы диапазона ${x.region}${max.ru}. Прошивка записала критическую ошибку 7 (INVALID_RADIO_SETTING) и вернула слот по умолчанию или отказалась применять изменение.`,
+               `Частотний слот ${x.n} виходить за межі діапазону ${x.region}${max.uk}. Прошивка записала критичну помилку 7 (INVALID_RADIO_SETTING) і повернула типовий слот або відмовилася застосувати зміну.`),
+      todo: [L('In the app, set the frequency slot to 0 (the default) or to the one the rest of your mesh uses: Settings → LoRa → Frequency slot.', 'В приложении задайте частотный слот 0 (по умолчанию) или тот, что у остальной сети: Настройки → LoRa → Частотный слот.', 'У застосунку задайте частотний слот 0 (типовий) або той, що в решти мережі: Налаштування → LoRa → Частотний слот.')],
+      ev: [...slot.map(y => y.i), ...ce7]});
+  }
+
   const critSeen = new Set();
   P.crit.forEach(c => {
-    if (critSeen.has(c.code)) return; critSeen.add(c.code);
+    if (ce7.includes(c.i) || critSeen.has(c.code)) return; critSeen.add(c.code);
     const e = CE[c.code];
     F.push({sev: c.code === 3 && (ok || F.some(f => f.sev === 'fault')) ? 'check' : 'fault', big: String(c.code),
       title: L(`Critical error ${c.code}: ${e ? e[0] : 'unknown'}`, `Критическая ошибка ${c.code}: ${e ? e[0] : 'неизвестная'}`, `Критична помилка ${c.code}: ${e ? e[0] : 'невідома'}`),
@@ -446,7 +491,7 @@ function diagnose(P) {
       means: c.code === 3 && ok ? L('No LoRa radio was found on an earlier start in this capture; on the last start the radio started.', 'При одном из прежних запусков в этом логе LoRa-радио не нашлось; при последнем запуске оно заработало.', 'Під час одного з попередніх запусків у цьому журналі LoRa-радіо не знайшлося; під час останнього запуску воно запрацювало.')
         : c.code === 3 && !at.length ? L('No LoRa radio could be found, and this log has no radio start-up lines that would say why.', 'LoRa-радио не найдено, а строк запуска радио, которые объяснили бы причину, в логе нет.', 'LoRa-радіо не знайдено, а рядків запуску радіо, які пояснили б причину, у журналі немає.')
         : e ? e[1] : L('This code is not in the list below.', 'Этого кода нет в списке ниже.', 'Цього коду немає в списку нижче.'),
-      ev: P.crit.filter(x => x.code === c.code).map(x => x.i)});
+      ev: P.crit.filter(x => x.code === c.code && !ce7.includes(x.i)).map(x => x.i)});
   });
 
   if (ok) F.push({sev: 'ok', big: ok.freq ? String(+ok.freq.toFixed(3)) : 'OK',

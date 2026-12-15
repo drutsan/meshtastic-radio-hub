@@ -450,5 +450,38 @@ t('"Brownout detector was triggered" is a brownout', () => {
   ok(find(D(log('12:00:01.123 -> E (523) BOD: Brownout detector was triggered')).F, /low supply voltage/), 'IDF 5 log line');
 });
 
+// ---- 14. critical error 7 from a preset that does not fit the region ----
+// v2.7.26 src/mesh/RadioInterface.cpp:810-817: "%s region too narrow for 500kHz preset (%s). Falling back to LongFast.",
+// "%s region span %.0fkHz < requested %.0fkHz. Falling back to LongFast.", then RECORD_CRITICALERROR(INVALID_RADIO_SETTING);
+// v2.5.20-v2.7.17 :512/:542 "Regional frequency range is smaller than bandwidth. Fall back to default preset" (LONG_FAST);
+// develop checkOrClampConfigLora(): "Preset %s invalid for %s, using %s", "%s span %.0fkHz < requested %.0fkHz",
+// "Channel number %u invalid for %s, max is %u".
+const PRE7 = ['INFO  | ??:??:?? 0 S:B:43,2.7.18.fb3bf78,heltec-v3,meshtastic/firmware', 'INFO  | ??:??:?? 0 Wanted region 3, using EU_868'];
+const POST7 = ['INFO  | ??:??:?? 0 Set radio: region=EU_868, name=LongFast, config=0, ch=0, power=27',
+  'INFO  | ??:??:?? 0 SX126x init result 0', 'INFO  | ??:??:?? 0 SX1262 init success'];
+const CE7 = 'ERROR | ??:??:?? 0 NOTE! Record critical error 7 at src/mesh/RadioInterface.cpp:817';
+t('a preset too wide for the region is explained, with the fallback', () => {
+  for (const [line, to] of [['EU_868 region too narrow for 500kHz preset (ShortTurbo). Falling back to LongFast.', 'LongFast'],
+    ['EU_868 region span 250kHz < requested 500kHz. Falling back to LongFast.', 'LongFast'],
+    ['Regional frequency range is smaller than bandwidth. Fall back to default preset', 'LongFast'],
+    ['Preset ShortTurbo invalid for EU_868, using LongFast', 'LongFast']]) {
+    const { F } = D(log(...PRE7, 'ERROR | ??:??:?? 0 ' + line, CE7, ...POST7));
+    const f = find(F, /preset does not fit the region/); ok(f && f.sev === 'check' && f.big === '7', line + ': ' + list(F));
+    ok(f.means.en.includes(to) && f.todo.some(x => /250 kHz/.test(x.en)), f.means.en);
+    ok(f.ev.includes(2) && f.ev.includes(3), JSON.stringify(f.ev));
+    ok(!find(F, /^Critical error 7/), list(F));
+  }
+});
+t('a frequency slot that does not fit the region is explained', () => {
+  const { F } = D(log(...PRE7, 'ERROR | ??:??:?? 0 Channel number 30 invalid for EU_868, max is 1', CE7, ...POST7));
+  const f = find(F, /frequency slot/); ok(f && f.todo.length, list(F));
+  ok(!find(F, /^Critical error 7/), list(F));
+});
+t('critical error 7 from the radio chip keeps its own card', () => {
+  const { F } = D(log(...PRE7, ...POST7, 'ERROR | 12:00:00 100 NOTE! Record critical error 7 at src/mesh/SX126xInterface.cpp:360'));
+  ok(find(F, /^Critical error 7/), list(F));
+  ok(!find(F, /preset does not fit/), list(F));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
