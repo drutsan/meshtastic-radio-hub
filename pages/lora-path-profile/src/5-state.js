@@ -19,7 +19,8 @@ const inLim = (v, lo, hi) => v !== '' && v !== null && isFinite(+v) && +v >= lo 
 function readState(hash) {
   const q = new URLSearchParams(String(hash || '').replace(/^#/, ''));
   const S = { ...DEFAULTS };
-  for (const k of ['a', 'b']) if (q.get(k)) S[k] = q.get(k).slice(0, 200);
+  // A point in the hash is kept even when empty or unreadable, so a reload shows what was typed, not the example.
+  for (const k of ['a', 'b']) if (q.has(k)) S[k] = q.get(k).slice(0, 200);
   for (const k of ['ha', 'hb']) if (inLim(q.get(k), 0.5, 500)) S[k] = +q.get(k);
   for (const k of ['ca', 'cb']) if (inLim(q.get(k), 0, 100)) S[k] = +q.get(k);
   if (REGS.some(r => r.code === q.get('r'))) S.r = q.get('r');
@@ -32,7 +33,7 @@ function stateHash(S) {
   const p = new URLSearchParams();
   for (const k of ['a', 'b']) {
     const c = parseCoord(S[k]);
-    if (c) p.set(k, c.lat.toFixed(5) + ',' + c.lon.toFixed(5));
+    p.set(k, c ? c.lat.toFixed(5) + ',' + c.lon.toFixed(5) : String(S[k] || '').slice(0, 200));
   }
   p.set('ha', S.ha);
   p.set('hb', S.hb);

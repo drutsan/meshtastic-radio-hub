@@ -126,13 +126,15 @@ function clearResult(big, verdictHtml) {
 
 // upload: cells to add a file for. holes: those cells are loaded but have holes on the path, so the file picker stays
 // for a replacement and there is no open-sea button (it cannot fill holes in a loaded file).
+// upload null: there is no path to draw (a point missing, too close or too far), so no "all loaded" line.
 function terrainPanel(upload, holes = false) {
-  const st = [];
+  const path = upload !== null, st = [];
+  upload = upload || [];
   if (loading.size) st.push(`<p class="hint">${esc(T(L(`Loading terrain: ${loading.size} ${loading.size === 1 ? 'cell' : 'cells'}…`, `Загрузка рельефа: клеток — ${loading.size}…`, `Завантаження рельєфу: клітинок — ${loading.size}…`)))}</p>`);
   const retry = `<button type="button" class="btn btn-ghost btn-sm" data-retry>${esc(T(L('Try again', 'Попробовать ещё раз', 'Спробувати ще раз')))}</button>`;
   for (const c of [...failed].filter(c => upload.includes(c))) st.push(callout('warn', esc(T(L(`Built-in cell ${c} could not be loaded. Check your connection and try again, or add the file below.`, `Встроенную клетку ${c} не удалось загрузить. Проверьте соединение и попробуйте ещё раз или добавьте файл ниже.`, `Вбудовану клітинку ${c} не вдалося завантажити. Перевірте з’єднання й спробуйте ще раз або додайте файл нижче.`))) + ' ' + retry));
   for (const [cls, msg] of fileMsgs) st.push(callout(cls, esc(T(msg))));
-  if (!loading.size && !upload.length) st.push(`<p class="hint">${esc(T(L('All the terrain this path needs is loaded.', 'Весь рельеф для этой трассы загружен.', 'Увесь рельєф для цієї траси завантажено.')))}</p>`);
+  if (path && !loading.size && !upload.length) st.push(`<p class="hint">${esc(T(L('All the terrain this path needs is loaded.', 'Весь рельеф для этой трассы загружен.', 'Увесь рельєф для цієї траси завантажено.')))}</p>`);
   put('#tstatus', st.join(''));
   $('#upload').hidden = !upload.length;
   if (upload.length && holes) {
@@ -182,12 +184,20 @@ function show() {
     if (note.p) $('#' + id).removeAttribute('aria-invalid'); else $('#' + id).setAttribute('aria-invalid', 'true');
   }
   $('#fNote').textContent = T(L(`Default for ${S.r}: ${fmt(regionFreq(S.r), 3)} MHz. Type another frequency to override it.`, `По умолчанию для ${S.r}: ${fmt(regionFreq(S.r), 3)} МГц. Можно ввести другую частоту.`, `За замовчуванням для ${S.r}: ${fmt(regionFreq(S.r), 3)} МГц. Можна ввести іншу частоту.`));
-  if (!na.p || !nb.p) { terrainPanel([]); return clearResult('—', callout('', esc(T(L('Enter both points to see the profile.', 'Введите обе точки, чтобы увидеть профиль.', 'Введіть обидві точки, щоб побачити профіль.'))))); }
+  if (!na.p || !nb.p) {
+    terrainPanel(null);
+    const empty = [S.a, S.b].map(x => !String(x || '').trim());
+    if (empty[0] && empty[1]) return clearResult('—', callout('', esc(T(L('Enter both points to see the profile.', 'Введите обе точки, чтобы увидеть профиль.', 'Введіть обидві точки, щоб побачити профіль.')))));
+    const say = [['A', na, empty[0]], ['B', nb, empty[1]]].filter(([, x]) => !x.p).map(([e, , none]) => T(none
+      ? L(`Enter point ${e} to see the profile.`, `Введите точку ${e}, чтобы увидеть профиль.`, `Введіть точку ${e}, щоб побачити профіль.`)
+      : L(`Point ${e} is not recognised; see the note under the field.`, `Точка ${e} не распознана; см. подсказку под полем.`, `Точку ${e} не розпізнано; див. підказку під полем.`)));
+    return clearResult('—', callout('', esc(say.join(' '))));
+  }
   // A point that looks swapped is said first, instead of a distance or a list of cells to download for it.
   const odd = [['A', na], ['B', nb]].filter(([, x]) => x.swapped).map(([e]) => callout('warn', esc(T(L(`Point ${e} looks like longitude, latitude: the other way round it is in Ukraine. The button under the field swaps the numbers.`, `Точка ${e} похожа на долготу, широту: наоборот она в Украине. Кнопка под полем поменяет числа местами.`, `Точка ${e} схожа на довготу, широту: навпаки вона в Україні. Кнопка під полем поміняє числа місцями.`))))).join('') || null;
   const dist = gcDistance(na.p, nb.p);
-  if (dist < 0.1) { terrainPanel([]); return clearResult('—', callout('warn', esc(T(L('The two points are less than 100 m apart. Move one of them.', 'Точки ближе 100 м друг к другу. Сдвиньте одну из них.', 'Точки ближче ніж 100 м одна від одної. Пересуньте одну з них.'))))); }
-  if (dist > MAX_KM) { terrainPanel([]); return clearResult('—', odd || callout('warn', esc(T(L(`The points are ${km(dist)} apart. This tool draws paths up to ${MAX_KM} km; LoRa links that long need mountain tops at both ends.`, `Между точками ${km(dist)}. Профиль строится для трасс до ${MAX_KM} км; такие длинные линии LoRa бывают только между вершинами гор.`, `Між точками ${km(dist)}. Профіль будується для трас до ${MAX_KM} км; такі довгі лінії LoRa бувають лише між вершинами гір.`))))); }
+  if (dist < 0.1) { terrainPanel(null); return clearResult('—', callout('warn', esc(T(L('The two points are less than 100 m apart. Move one of them.', 'Точки ближе 100 м друг к другу. Сдвиньте одну из них.', 'Точки ближче ніж 100 м одна від одної. Пересуньте одну з них.'))))); }
+  if (dist > MAX_KM) { terrainPanel(null); return clearResult('—', odd || callout('warn', esc(T(L(`The points are ${km(dist)} apart. This tool draws paths up to ${MAX_KM} km; LoRa links that long need mountain tops at both ends.`, `Между точками ${km(dist)}. Профиль строится для трасс до ${MAX_KM} км; такие длинные линии LoRa бывают только между вершинами гор.`, `Між точками ${km(dist)}. Профіль будується для трас до ${MAX_KM} км; такі довгі лінії LoRa бувають лише між вершинами гір.`))))); }
   const need = cellsForPath(na.p, nb.p).filter(c => !TS.has(c));
   const { builtin, upload } = cellsToLoad(need);
   // Built-in neighbours for the strips past a cell's last row or column: fetched, but never asked for as path cells.

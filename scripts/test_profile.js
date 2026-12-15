@@ -179,7 +179,11 @@ t('state round trip', () => {
 t('bad values fall back', () => { const s = readState('#ha=-4&hb=9999&r=XX&k=7&f=5'); eq([s.ha, s.hb, s.r, s.k, s.f], [DEFAULTS.ha, DEFAULTS.hb, DEFAULTS.r, '4/3', 0]); });
 t('empty hash gives the defaults, a public example path', () => { eq(readState(''), DEFAULTS); eq([DEFAULTS.a, DEFAULTS.b], ['48.1600, 24.5003', '48.9226, 24.7108']); });
 t('typed frequency is kept', () => eq(readState('#f=434.5').f, 434.5));
-t('unparsable point text is left out of the hash', () => ok(!/(^|&)a=/.test(stateHash({ ...DEFAULTS, a: 'hello' }))));
+t('point text that does not parse stays in the hash as typed, and an empty point stays empty', () => {
+  eq(readState('#' + stateHash({ ...DEFAULTS, a: 'Kyiv' })).a, 'Kyiv');
+  eq(readState('#' + stateHash({ ...DEFAULTS, b: '' })).b, '');
+  eq(readState('#r=UA_433').a, DEFAULTS.a);   // a link with no points at all still opens the example
+});
 t('k values', () => eq(['4/3', '1', '2/3'].map(k => kOf({ k })), [4 / 3, 1, 2 / 3]));
 t('UA_433 default frequency comes from the region', () => ok(Math.abs(freqOf(readState('#r=UA_433')) - 433) < 2));
 t('hand-off hash for the link budget', () => eq(linkBudgetHash(readState('#r=UA_433&ha=12&hb=25'), { D: 48.123, loss: 7.04 }), 'r=UA_433&f=' + freqOf(readState('#r=UA_433')).toFixed(3) + '&ha=12&hb=25&d=48.12&tl=7.0'));

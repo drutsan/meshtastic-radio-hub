@@ -309,5 +309,17 @@ t('text or a map link dragged into a point field is not cancelled', () => {
   eq2(prevented, 0);
 });
 
+t('a point that is not recognised stays in the address and is named, with no terrain line', () => {
+  go('#a=49.5,34.0&b=49.5,34.83&ha=10&hb=10');
+  typePoint('a', 'Kyiv');
+  ok(readState(location.hash).a === 'Kyiv', location.hash);
+  ok(/Point A is not recognised/.test(html('#verdict')) && !/Enter both points/.test(html('#verdict')), html('#verdict'));
+  ok(!/All the terrain/.test(html('#tstatus')), html('#tstatus'));
+  typePoint('a', '');
+  ok(readState(location.hash).a === '' && /Enter point A/.test(html('#verdict')), location.hash + ' ' + html('#verdict'));
+  go('#a=49.5,34.0&b=49.5,34.0001&ha=10&hb=10');
+  ok(/less than 100 m/.test(html('#verdict')) && !/All the terrain/.test(html('#tstatus')), html('#tstatus'));
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
