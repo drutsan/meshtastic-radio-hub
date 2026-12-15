@@ -205,19 +205,17 @@ class StructuredData(unittest.TestCase):
         tag = build.ld_json(slug, 'Title | Perunlight', 'Description.', canonical)
         return json.loads(re.search(r'>(.*)</script>', tag, re.S).group(1).replace('<\\/', '</'))['@graph']
 
-    def test_code_repository_sits_on_source_code(self):
-        # schema.org lists codeRepository on SoftwareSourceCode only; validators flagged it on WebApplication.
+    def test_graph_is_the_page_and_its_breadcrumbs_only(self):
+        # Search engines read WebApplication as an app listing and want ratings or reviews for it, which a free tool
+        # page has none of; the page and its breadcrumb trail are all the structured data these pages carry.
         for slug in [''] + [t['slug'] for t in build.TOOLS]:
             nodes = self.graph(slug)
-            for node in nodes:
-                if 'codeRepository' in node:
-                    self.assertEqual(node['@type'], 'SoftwareSourceCode', slug)
-            if slug:
-                app = next(n for n in nodes if n['@type'] == 'WebApplication')
-                code = next(n for n in nodes if n['@type'] == 'SoftwareSourceCode')
-                self.assertEqual(code['codeRepository'], build.DATA['repo'], slug)
-                self.assertEqual(code['targetProduct'], {'@id': app['@id']}, slug)
-
+            self.assertEqual(sorted(n['@type'] for n in nodes), ['BreadcrumbList', 'WebPage'], slug or 'hub index')
+            canonical = f'{build.SITE}/tools/{slug + "/" if slug else ""}'
+            page = next(n for n in nodes if n['@type'] == 'WebPage')
+            self.assertEqual(page['url'], canonical, slug)
+            crumbs = next(n for n in nodes if n['@type'] == 'BreadcrumbList')['itemListElement']
+            self.assertEqual(crumbs[-1]['item'], canonical, slug)
 
 class Print(unittest.TestCase):
     def test_only_the_wiring_page_leaves_its_form_out_of_print(self):
