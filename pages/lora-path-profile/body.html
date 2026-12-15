@@ -28,14 +28,15 @@
     <p class="fine" data-i="privacy">Coordinates stay in your browser; the part after # is never sent to a server. Built-in terrain loads from this site one 1° cell at a time, so its server logs can show which cells were opened.</p>
   </form>
   <div>
-    <section class="panel" aria-live="polite">
+    <section class="panel">
+      <p class="visually-hidden" id="live" role="status"></p>
       <p class="eyebrow" data-i="resH">Line of sight</p>
       <p class="big" id="clr"></p>
       <div id="verdict"></div>
       <dl class="stats" id="stats"></dl>
       <div class="actions" id="lbWrap" hidden><a class="btn" id="lb" href="../lora-link-budget/"><span data-i="toLb">Open in the link budget</span> →</a></div>
     </section>
-    <section class="panel" id="terrain" aria-live="polite">
+    <section class="panel" id="terrain">
       <p class="eyebrow" data-i="terrH">Terrain</p>
       <div id="tstatus"></div>
       <div id="upload" hidden>

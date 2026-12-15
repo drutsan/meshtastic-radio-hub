@@ -54,6 +54,21 @@ const km = v => v >= 100 ? `${fmt(v, 0)} ${T(L('km', 'км', 'км'))}` : v >= 1
 const m = v => `${fmt(v, Math.abs(v) < 10 ? 1 : 0)} ${T(L('m', 'м', 'м'))}`;
 const dB = v => `${fmt(v, 1)} ${T(L('dB', 'дБ', 'дБ'))}`;
 const degs = (v, d = 1) => `${fmt(v, d)}°`;
+// innerHTML is written only when it changes, so an unchanged list keeps its focus and is not rebuilt on every keystroke.
+const shown = new Map();
+const put = (sel, html) => { if (shown.get(sel) !== html) { shown.set(sel, html); $(sel).innerHTML = html; } };
+// Text of the page's own HTML, for the status line.
+const plain = h => h.replace(/<[^>]*>/g, '').replace(/&(amp|lt|gt|quot|#39);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[e]);
+// Screen readers hear one short line, once the input has paused: the verdict and the clearance, or what is missing.
+let liveText = '', liveFiles = '', liveTimer = 0;
+function announce() {
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(() => {
+    const text = [liveFiles, liveText].filter(Boolean).join(' ');
+    liveFiles = '';
+    if ($('#live').textContent !== text) $('#live').textContent = text;
+  }, 500);
+}
 const callout = (cls, html) => `<p class="callout ${cls}">${html.replace(/^<b>/, '<b class="lead">')}</p>`;
 const stats = list => list.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${v}</dd></div>`).join('');
 const cogUrl = cell => {
@@ -86,15 +101,16 @@ function readFiles(list) {
     failed.delete(g.cell);
     return ['ok', L(`${f.name}: cell ${g.cell} loaded.`, `${f.name}: клетка ${g.cell} загружена.`, `${f.name}: клітинку ${g.cell} завантажено.`)];
   }).catch(e => { const x = fileErrorText(e); return ['bad', L(`${f.name}: ${x.en}`, `${f.name}: ${x.ru}`, `${f.name}: ${x.uk}`)]; })))
-    .then(msgs => { fileMsgs.splice(0, fileMsgs.length, ...msgs); update(); });
+    .then(msgs => { fileMsgs.splice(0, fileMsgs.length, ...msgs); liveFiles = msgs.map(([, msg]) => T(msg)).join(' '); update(); });
 }
 
 function clearResult(big, verdictHtml) {
-  $('#clr').innerHTML = big;
-  $('#verdict').innerHTML = verdictHtml;
-  $('#stats').innerHTML = '';
+  put('#clr', big);
+  put('#verdict', verdictHtml);
+  liveText = plain(verdictHtml);
+  put('#stats', '');
   $('#lbWrap').hidden = true;
-  $('#profile').innerHTML = '';
+  put('#profile', '');
   $('#cutHint').textContent = '';
 }
 
@@ -107,17 +123,17 @@ function terrainPanel(upload, holes = false) {
   for (const c of [...failed].filter(c => upload.includes(c))) st.push(callout('warn', esc(T(L(`Built-in cell ${c} could not be loaded. Check your connection and try again, or add the file below.`, `Встроенную клетку ${c} не удалось загрузить. Проверьте соединение и попробуйте ещё раз или добавьте файл ниже.`, `Вбудовану клітинку ${c} не вдалося завантажити. Перевірте з’єднання й спробуйте ще раз або додайте файл нижче.`))) + ' ' + retry));
   for (const [cls, msg] of fileMsgs) st.push(callout(cls, esc(T(msg))));
   if (!loading.size && !upload.length) st.push(`<p class="hint">${esc(T(L('All the terrain this path needs is loaded.', 'Весь рельеф для этой трассы загружен.', 'Увесь рельєф для цієї траси завантажено.')))}</p>`);
-  $('#tstatus').innerHTML = st.join('');
+  put('#tstatus', st.join(''));
   $('#upload').hidden = !upload.length;
   if (upload.length && holes) {
-    $('#cells').innerHTML = `<li class="fine">${esc(T(L('These cells have holes on this path. Add another file for them:', 'В этих клетках на трассе есть пропуски. Добавьте для них другой файл:', 'У цих клітинках на трасі є пропуски. Додайте для них інший файл:')))}</li>`
-      + upload.map(c => `<li><a href="${cogUrl(c)}" download>${c}</a> <span class="fine">GLO-90 GeoTIFF</span></li>`).join('');
+    put('#cells', `<li class="fine">${esc(T(L('These cells have holes on this path. Add another file for them:', 'В этих клетках на трассе есть пропуски. Добавьте для них другой файл:', 'У цих клітинках на трасі є пропуски. Додайте для них інший файл:')))}</li>`
+      + upload.map(c => `<li><a href="${cogUrl(c)}" download>${c}</a> <span class="fine">GLO-90 GeoTIFF</span></li>`).join(''));
   } else if (upload.length) {
     const lead = upload.some(c => !failed.has(c))
       ? T(L('The path leaves the built-in area (Ukraine). Download these cells from Copernicus and add them here:', 'Трасса выходит за встроенную область (Украина). Скачайте эти клетки с Copernicus и добавьте их сюда:', 'Траса виходить за вбудовану область (Україна). Завантажте ці клітинки з Copernicus і додайте їх сюди:'))
       : T(L('Add these cells:', 'Добавьте эти клетки:', 'Додайте ці клітинки:'));
-    $('#cells').innerHTML = `<li class="fine">${esc(lead)}</li>` + upload.map(c => `<li><a href="${cogUrl(c)}" download>${c}</a> <span class="fine">GLO-90 GeoTIFF</span> ${BUILTIN_CELLS.has(c) ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-sea="${c}">${esc(T(L('Open sea: 0 m', 'Открытое море: 0 м', 'Відкрите море: 0 м')))}</button>`}</li>`).join('')
-      + `<li class="fine">${esc(T(L('A link that answers "not found" is open sea or a cell Copernicus has not released. For open water press "Open sea" and the cell counts as 0 m; for land, an SRTM .hgt file for the same cell works too.', 'Если ссылка отвечает «не найдено», это открытое море или клетка, которую Copernicus не публиковал. Для открытой воды нажмите «Открытое море», и клетка будет считаться 0 м; для суши подойдёт и файл SRTM .hgt той же клетки.', 'Якщо посилання відповідає «не знайдено», це відкрите море або клітинка, яку Copernicus не публікував. Для відкритої води натисніть «Відкрите море», і клітинка вважатиметься 0 м; для суходолу підійде й файл SRTM .hgt тієї самої клітинки.')))}</li>`;
+    put('#cells', `<li class="fine">${esc(lead)}</li>` + upload.map(c => `<li><a href="${cogUrl(c)}" download>${c}</a> <span class="fine">GLO-90 GeoTIFF</span> ${BUILTIN_CELLS.has(c) ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-sea="${c}">${esc(T(L('Open sea: 0 m', 'Открытое море: 0 м', 'Відкрите море: 0 м')))}</button>`}</li>`).join('')
+      + `<li class="fine">${esc(T(L('A link that answers "not found" is open sea or a cell Copernicus has not released. For open water press "Open sea" and the cell counts as 0 m; for land, an SRTM .hgt file for the same cell works too.', 'Если ссылка отвечает «не найдено», это открытое море или клетка, которую Copernicus не публиковал. Для открытой воды нажмите «Открытое море», и клетка будет считаться 0 м; для суши подойдёт и файл SRTM .hgt той же клетки.', 'Якщо посилання відповідає «не знайдено», це відкрите море або клітинка, яку Copernicus не публікував. Для відкритої води натисніть «Відкрите море», і клітинка вважатиметься 0 м; для суходолу підійде й файл SRTM .hgt тієї самої клітинки.')))}</li>`);
   }
 }
 
@@ -133,7 +149,9 @@ function markBad() {
   if (!bad.size) return;
   const now = id => id === 'f' ? `${fmt(freqOf(S), 3)} ${T(MHZ)}` : `${fmt(S[id], S[id] % 1 ? 1 : 0)} ${T(M)}`;
   const lines = [...bad].map(id => T(L(`${T(FIELDS[id][3])} must be ${span(id)}; the result is still for ${now(id)}.`, `${T(FIELDS[id][3])}: допустимо ${span(id)}; результат пока для ${now(id)}.`, `${T(FIELDS[id][3])}: допустимо ${span(id)}; результат поки для ${now(id)}.`)));
-  $('#verdict').innerHTML = callout('warn', `<b>${esc(T(L('Not recalculated: a value is out of range.', 'Не пересчитано: значение вне допустимых пределов.', 'Не перераховано: значення поза допустимими межами.')))}</b> ${esc(lines.join(' '))}`) + $('#verdict').innerHTML;
+  const warn = callout('warn', `<b>${esc(T(L('Not recalculated: a value is out of range.', 'Не пересчитано: значение вне допустимых пределов.', 'Не перераховано: значення поза допустимими межами.')))}</b> ${esc(lines.join(' '))}`);
+  liveText = plain(warn);
+  put('#verdict', warn + (shown.get('#verdict') || ''));
   $('#lbWrap').hidden = true;
 }
 
@@ -144,6 +162,7 @@ function update(retry = true) {
   show();
   markBad();
   save();
+  announce();
 }
 
 function show() {
@@ -187,7 +206,8 @@ function raiseText(r) {
 
 function render(r) {
   const pct = Math.max(-999, Math.min(999, r.worst.clr * 100));
-  $('#clr').innerHTML = `${pct < 0 ? '−' : ''}${fmt(Math.abs(pct), 0)}<small>%</small>`;
+  const clrText = `${pct < 0 ? '−' : ''}${fmt(Math.abs(pct), 0)}`;
+  put('#clr', `${clrText}<small>%</small>`);
   const at = km(r.worst.d);
   const loss = r.loss >= 0.05 ? T(L(` The diffraction loss on this path is about ${dB(r.loss)} (ITU-R P.526).`, ` Дифракционные потери на трассе — около ${dB(r.loss)} (МСЭ-R P.526).`, ` Дифракційні втрати на трасі — близько ${dB(r.loss)} (МСЕ-R P.526).`)) : '';
   // Ground left out beside an antenna that rises above the line: a slope or trees the user may need to enter.
@@ -199,8 +219,9 @@ function render(r) {
       : r.worst.near ? callout('bad', T(L(`<b>The trees or roofs at ${r.worst.near} block the line of sight.</b> Beside the antenna they stand ${m(r.worst.over)} above the straight line to the other end.`, `<b>Деревья или крыши у ${r.worst.near} закрывают прямую видимость.</b> Рядом с антенной они поднимаются на ${m(r.worst.over)} выше прямой на другой конец.`, `<b>Дерева чи дахи біля ${r.worst.near} закривають пряму видимість.</b> Поруч з антеною вони піднімаються на ${m(r.worst.over)} вище прямої на інший кінець.`)) + loss + ' ' + raiseText(r) + hidden)
       : callout('bad', T(L(`<b>The terrain blocks the line of sight.</b> At ${at} from A the ground, with the curve of the Earth, rises ${m(r.worst.over)} above the straight line.`, `<b>Рельеф закрывает прямую видимость.</b> В ${at} от A земля вместе с кривизной Земли поднимается на ${m(r.worst.over)} выше прямой.`, `<b>Рельєф закриває пряму видимість.</b> За ${at} від A земля разом із кривизною Землі піднімається на ${m(r.worst.over)} вище прямої.`)) + loss + ' ' + raiseText(r) + hidden);
   const caveat = callout('', T(L('From a 90 m surface model that includes trees and buildings: forest canopy and large buildings are roughly in it; small buildings, masts and the exact spot of your antenna are not. If an antenna stands among trees or buildings, enter their height in “Trees or roofs here”.', 'По модели поверхности с шагом 90 м, в которую входят деревья и здания: лес и крупные здания в ней примерно учтены, а небольшие дома, мачты и точное место вашей антенны — нет. Если антенна стоит среди деревьев или домов, укажите их высоту в поле «Деревья или крыши здесь».', 'За моделлю поверхні з кроком 90 м, до якої входять дерева й будівлі: ліс і великі будівлі в ній приблизно враховані, а невеликі будинки, щогли й точне місце вашої антени — ні. Якщо антена стоїть серед дерев чи будинків, укажіть їхню висоту в полі «Дерева чи дахи тут».')));
-  $('#verdict').innerHTML = v + caveat;
-  $('#stats').innerHTML = stats([
+  put('#verdict', v + caveat);
+  liveText = `${T(D.resH)}: ${clrText}%. ${plain((/<b[^>]*>(.*?)<\/b>/.exec(v) || [])[1] || '')}`;
+  put('#stats', stats([
     [L('Distance', 'Расстояние', 'Відстань'), km(r.D)],
     [L('Azimuth A → B · B → A', 'Азимут A → B · B → A', 'Азимути A → B · B → A'), `${degs(r.az[0])} · ${degs(r.az[1])}`],
     [L('Elevation angle at A · at B', 'Угол места в A · в B', 'Кут місця в A · у B'), `${degs(r.elev[0], 2)} · ${degs(r.elev[1], 2)}`],
@@ -209,7 +230,7 @@ function render(r) {
     [L('Worst point', 'Худшая точка', 'Найгірша точка'), `${at} ${esc(T(L('from A', 'от A', 'від A')))}`],
     [L('Diffraction loss (ITU-R P.526)', 'Дифракционные потери (МСЭ-R P.526)', 'Дифракційні втрати (МСЕ-R P.526)'), r.loss >= 0.05 ? dB(r.loss) : esc(T(L('none', 'нет', 'немає')))],
     [L('Raise to clear 60%: A · B · both', 'Подъём для 60%: A · B · обеих', 'Підйом для 60%: A · B · обох'), [r.raiseA, r.raiseB, r.raiseBoth].map(x => x === null ? esc(T(L('over 200 m', 'больше 200 м', 'понад 200 м'))) : x === 0 ? esc(T(L('not needed', 'не нужен', 'не потрібен'))) : '+' + m(x)).join(' · ')],
-  ]);
+  ]));
   $('#lb').href = '../lora-link-budget/#' + linkBudgetHash(S, r);
   $('#lbWrap').hidden = false;
   drawCut(r);
@@ -246,7 +267,7 @@ function drawCut(r) {
   const w = s.reduce((a, p) => (p.d === r.worst.d ? p : a), s[1]);
   const hA = r.HA, hB = r.HB;
   const label = T(L(`Terrain cut from A to B, ${km(r.D)}`, `Разрез рельефа от A до B, ${km(r.D)}`, `Розріз рельєфу від A до B, ${km(r.D)}`));
-  $('#profile').innerHTML = `<svg viewBox="0 0 1000 300" role="img" aria-label="${esc(label)}">
+  put('#profile', `<svg viewBox="0 0 1000 300" role="img" aria-label="${esc(label)}">
     ${ticks}
     <polygon class="zone${r.verdict === 'clear' ? '' : ' bad'}" points="${zone}"/><polyline class="sixty" points="${sixty}"/>
     <polygon class="ground" points="${ground}"/>${hits}
@@ -256,7 +277,7 @@ function drawCut(r) {
     <circle class="worst" cx="${X(w.d).toFixed(1)}" cy="${Y(terr[s.indexOf(w)]).toFixed(1)}" r="5"/>
     <text x="${X(0) + 10}" y="${(Y(hA) - 10).toFixed(1)}">A</text><text x="${X(r.D) - 10}" y="${(Y(hB) - 10).toFixed(1)}" text-anchor="end">B</text>
     <text class="tick" x="${W1}" y="${H1 + 34}" text-anchor="end">${esc(T(L('km from A', 'км от A', 'км від A')))}</text><text class="tick" x="${W0 - 6}" y="${H0 - 4}" text-anchor="end">${esc(T(L('m', 'м', 'м')))}</text>
-  </svg>`;
+  </svg>`);
   const ex = ((H1 - H0) / (top - bot)) / ((W1 - W0) / (r.D * 1000));
   $('#cutHint').textContent = T(L(
     `Heights above sea level with the Earth bulge for k = ${S.k} added to the ground; the vertical scale is ×${fmt(ex, ex < 10 ? 1 : 0)} the horizontal one. Shaded: the first Fresnel zone at ${fmt(freqOf(S), 3)} MHz; dashed: 60% of it, the part that should stay clear; red: ground inside it; dot: the worst point.`,

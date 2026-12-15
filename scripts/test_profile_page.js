@@ -219,5 +219,26 @@ t('the about text gives the fixed strip beside each antenna', () => {
   ok(!/1% of the path/.test(read('pages/lora-path-profile/body.html')), 'body.html still says 1% of the path');
 });
 
+t('screen readers get one short status line once the typing stops, not the whole result again', () => {
+  const body = read('pages/lora-path-profile/body.html');
+  ok(!/aria-live/.test(body), 'a whole section is still a live region');
+  ok(/<[^>]*id="live"[^>]*role="status"|<[^>]*role="status"[^>]*id="live"/.test(body), 'no status line');
+  go('#a=49.5,34.0&b=49.5,34.5&ha=67&hb=57');
+  runTimers(1000);
+  const w0 = writes('#live textContent');
+  typeIn('f', '8'); runTimers(100); typeIn('f', '86'); runTimers(100); typeIn('f', '868');
+  eq2(writes('#live textContent'), w0);   // nothing yet: the input has not settled
+  runTimers(1000);
+  const live = String(RH.$('#live').textContent);
+  eq2(writes('#live textContent'), w0 + 1);
+  ok(/clearance: \d+%/.test(live) && /Fresnel zone is cut|blocks|Clear line/.test(live) && !/Not recalculated/.test(live) && live.split(/\s+/).length <= 25, live);
+  const t0 = writes('#tstatus innerHTML'), l0 = writes('#live textContent');
+  typeIn('ha', '67.5'); runTimers(1000);
+  eq2([writes('#tstatus innerHTML'), writes('#live textContent')], [t0, l0 + (String(RH.$('#live').textContent) === live ? 0 : 1)]);
+  typeIn('f', '5000'); runTimers(1000);
+  ok(/Not recalculated/.test(String(RH.$('#live').textContent)), String(RH.$('#live').textContent));
+  typeIn('f', '433.875'); runTimers(1000);
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
