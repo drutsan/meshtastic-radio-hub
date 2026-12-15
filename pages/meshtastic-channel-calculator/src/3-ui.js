@@ -90,6 +90,10 @@ const MB_NOTE = L('non-Latin letters and emoji take 2–4 bytes each (Cyrillic 2
 const mhz = (n, d = 3) => `${fmt(n, d)} ${T(MHZ)}`;
 const ms = n => n >= 1000 ? `${fmt(n / 1000, 2)} ${T(L('s', 'с', 'с'))}` : `${fmt(n, n < 100 ? 1 : 0)} ${T(L('ms', 'мс', 'мс'))}`;
 const callout = (cls, html) => `<p class="callout ${cls}">${html.replace(/^<b>/, '<b class="lead">')}</p>`;
+// A callout's text for a status line: no tags, entities back to characters
+const plain = h => h.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+// The lead of each warning or error callout in a list of them
+const warnLeads = list => list.map(h => (/^<p class="callout (?:warn|bad)"><b class="lead">([\s\S]*?)<\/b>/.exec(h || '') || [])[1]).filter(Boolean).map(plain);
 const modemText = p => `${kHz(p.bw)} · SF${p.sf} · 4/${p.cr}`;
 
 function validRegion() { const list = regionsFor(S.fw); if (!list.includes(REGION[S.r])) S.r = list.find(r => r.code === DEFAULT_REGION) ? DEFAULT_REGION : list[0].code; return REGION[S.r]; }
@@ -183,8 +187,8 @@ function firmwareNotes(plan, wanted) {
   if (plan.bw27) {
     const want = kHz(plan.params.bw), got = kHz(plan.bw27.kHz);
     out.push(plan.bw27.refused
-      ? callout('bad', T(L(`<b>Firmware 2.7 cannot run ${want}.</b> It keeps the bandwidth as a whole number, ${got}, and passes that to the radio, which has no such bandwidth: the node records a critical error (invalid radio setting) and does not switch to it. Firmware 2.8 understands ${want}.`, `<b>Прошивка 2.7 не может работать с полосой ${want}.</b> Она хранит полосу целым числом, ${got}, и передаёт его радио, а такой полосы у него нет: узел записывает критическую ошибку (неверная настройка радио) и на неё не переходит. Прошивка 2.8 понимает ${want}.`, `<b>Прошивка 2.7 не може працювати зі смугою ${want}.</b> Вона зберігає смугу цілим числом, ${got}, і передає його радіо, а такої смуги в нього немає: вузол записує критичну помилку (неправильне налаштування радіо) і на неї не переходить. Прошивка 2.8 розуміє ${want}.`)))
-      : callout('warn', T(L(`<b>Firmware 2.7 lays these slots out ${got} apart, not ${want}.</b> It keeps the bandwidth as a whole number; an SX126x radio still runs ${want}, an SX127x refuses it. Firmware 2.8 uses ${want} for both, so its slots differ.`, `<b>Прошивка 2.7 размечает слоты через ${got}, а не через ${want}.</b> Она хранит полосу целым числом; радио SX126x всё равно работает на ${want}, а SX127x такую полосу не принимает. Прошивка 2.8 везде берёт ${want}, поэтому её слоты другие.`, `<b>Прошивка 2.7 розмічає слоти через ${got}, а не через ${want}.</b> Вона зберігає смугу цілим числом; радіо SX126x все одно працює на ${want}, а SX127x такої смуги не приймає. Прошивка 2.8 всюди бере ${want}, тому її слоти інші.`))));
+      ? callout('bad', T(L(`<b>Firmware 2.7 cannot run ${want}.</b> It keeps the bandwidth as a whole number, ${got}, and passes that to the radio, which has no such bandwidth. The node saves it and restarts, and then its radio is not set up: it is off the mesh until you change the bandwidth back. Firmware 2.8 understands ${want}.`, `<b>Прошивка 2.7 не может работать с полосой ${want}.</b> Она хранит полосу целым числом, ${got}, и передаёт его радио, а такой полосы у него нет. Узел сохраняет её и перезагружается, после чего радио не настроено: узел вне сети, пока вы не вернёте полосу. Прошивка 2.8 понимает ${want}.`, `<b>Прошивка 2.7 не може працювати зі смугою ${want}.</b> Вона зберігає смугу цілим числом, ${got}, і передає його радіо, а такої смуги в нього немає. Вузол зберігає її і перезавантажується, після чого радіо не налаштоване: вузол поза мережею, доки ви не повернете смугу. Прошивка 2.8 розуміє ${want}.`)))
+      : callout('warn', T(L(`<b>Firmware 2.7 lays these slots out ${got} apart, not ${want}.</b> It keeps the bandwidth as a whole number; an SX126x radio still runs ${want}, while an SX127x refuses it and its radio does not start after the restart. Firmware 2.8 uses ${want} for both, so its slots differ.`, `<b>Прошивка 2.7 размечает слоты через ${got}, а не через ${want}.</b> Она хранит полосу целым числом; радио SX126x всё равно работает на ${want}, а SX127x такую полосу не принимает, и после перезагрузки его радио не запускается. Прошивка 2.8 везде берёт ${want}, поэтому её слоты другие.`, `<b>Прошивка 2.7 розмічає слоти через ${got}, а не через ${want}.</b> Вона зберігає смугу цілим числом; радіо SX126x все одно працює на ${want}, а SX127x такої смуги не приймає, і після перезавантаження його радіо не запускається. Прошивка 2.8 всюди бере ${want}, тому її слоти інші.`))));
   }
   if (plan.defaultBlanked) {
     const slotWhy = plan.how === 'preset' ? L(` Its slot comes from the preset name “${esc(plan.name)}”.`, ` Слот выбирается по имени пресета «${esc(plan.name)}».`, ` Слот вибирається за назвою пресету «${esc(plan.name)}».`)
@@ -218,8 +222,10 @@ function buildForm() {
     return `<option value="${k}"${k === S.p ? ' selected' : ''}>${PRESETS[k].name} · ${modemText(pp)}${k === reg.def ? ' ' + T(L('(default)', '(по умолчанию)', '(за замовчуванням)')) : ''}</option>`;
   }).join('') + `<option value="CUSTOM"${S.p === 'CUSTOM' ? ' selected' : ''}>${esc(T(L('Custom: bandwidth, SF, CR', 'Свои: полоса, SF, CR', 'Власні: смуга, SF, CR')))}</option>`;
   if (!bwOptions(reg).includes(S.bw)) S.bw = presetParams(reg.def, reg).bw;   // e.g. a 2.4 GHz bandwidth after a region change
-  $('#bw').innerHTML = bwOptions(reg)
-    .map(b => `<option value="${b}"${b === S.bw ? ' selected' : ''}>${fmt(b, b % 1 ? (b * 10 % 1 ? 3 : 1) : 0)}</option>`).join('');
+  // A bandwidth from the link that the list lacks shows as itself, selected and disabled: picking any listed one is then a
+  // change that clears the error.
+  $('#bw').innerHTML = ('bw' in bad ? `<option value="" selected disabled>${esc(bad.bw)} — ${esc(T(L('not offered', 'нет в списке', 'немає в списку')))}</option>` : '') + bwOptions(reg)
+    .map(b => `<option value="${b}"${b === S.bw && !('bw' in bad) ? ' selected' : ''}>${fmt(b, b % 1 ? (b * 10 % 1 ? 3 : 1) : 0)}</option>`).join('');
   const ownCr = S.p === 'CUSTOM' ? 5 : presetParams(S.p, reg).cr;
   // 2.7.20+ stores a coding rate that was never set as 4/5 (radioPlan cr27)
   const unset = S.fw === '27' && ownCr !== 5 ? L('Not set: 4/5 from 2.7.20 on', 'Не задана: 4/5 с 2.7.20', 'Не задана: 4/5 з 2.7.20') : L(`As the preset (4/${ownCr})`, `Как в пресете (4/${ownCr})`, `Як у пресеті (4/${ownCr})`);
@@ -339,7 +345,8 @@ function render() {
   // The one line a screen reader announces: frequency, slot and time on air
   const where = !plan.count ? T(L('no slot', 'нет слота', 'немає слота')) : plan.overridden ? `${mhz(plan.freq)}, ${T(L('override frequency', 'своя частота', 'власна частота'))}`
     : `${mhz(plan.freq)}, ${T(L(`slot ${plan.slot} of ${plan.count}`, `слот ${plan.slot} из ${plan.count}`, `слот ${plan.slot} з ${plan.count}`))}`;
-  show('#live', `${where}; ${T(L('time on air', 'время в эфире', 'час в ефірі'))} ${airNum} ${airUnit}`, 'textContent');
+  const warnTail = warnLeads(fn).map(w => ` ${T(L('Warning', 'Внимание', 'Увага'))}: ${w}`).join('');
+  show('#live', `${where}; ${T(L('time on air', 'время в эфире', 'час в ефірі'))} ${airNum} ${airUnit}.${warnTail}`, 'textContent');
   const astats = [
     [L('Packet', 'Пакет', 'Пакет'), T(L(nBytes.en(Math.min(pl, 255)), nBytes.ru(Math.min(pl, 255)), nBytes.uk(Math.min(pl, 255))))],
     [L('Data rate', 'Скорость', 'Швидкість'), `${fmt(bitrate(params), 0)} ${T(L('bit/s', 'бит/с', 'біт/с'))}`],
@@ -567,7 +574,6 @@ function renderLinks() {
   }
   $('#cmp').innerHTML = cmp.join('');
   // Announce each link's result or error, then the comparison's first finding, as plain text
-  const plain = h => h.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
   show('#linkLive', [...res.filter(Boolean).map(r => `${T(r.label)}: ${r.error ? T(r.error) : T(L('read', 'прочитана', 'прочитано'))}.`), ...(cmp.length ? [plain(cmp[0])] : [])].join(' '), 'textContent');
 }
 
@@ -597,7 +603,7 @@ $('#form').addEventListener('change', e => {
   if (t.id === 'fw') { S.fw = t.value; buildForm(); }
   if (t.id === 'region') { S.r = t.value; buildForm(); }
   if (t.id === 'preset') { S.p = t.value; if (S.p === 'CUSTOM') { const pp = presetParams(REGION[S.r].def, REGION[S.r]); S.bw = pp.bw; S.sf = pp.sf; S.cr = pp.cr; } buildForm(); }
-  if (t.id === 'bw') setNum('bw', t.value);
+  if (t.id === 'bw') { setNum('bw', t.value); if (!('bw' in bad)) t.querySelector('option[disabled]')?.remove(); }   // the link's bad value, now replaced
   if (t.id === 'pcr') S.pcr = +t.value;
   render();
   renderLinks();   // link cards read the form's firmware, region (UNSET links) and preset (add links)

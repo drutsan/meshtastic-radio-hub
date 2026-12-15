@@ -404,20 +404,20 @@ t('2.7.20 and later send LongSlow, LongMod and LongTurbo at 4/5 unless a coding 
 // 2.7 bwCodeToKHz maps only 31, 62, 200, 400, 800 and 1600 (MeshRadio.h v2.7.26); RadioLib refuses 8, 16 and 42 kHz
 t('2.7 keeps custom 7.8–41.7 kHz as whole kHz: 15.6 is refused, 10.4 and 20.8 get a 10 and 21 kHz slot grid', () => {
   go('#r=EU_433&p=CUSTOM&bw=15.6&sf=7&cr=5');
-  ok(/16 kHz/.test(fnotes()) && /critical error/.test(fnotes()), fnotes());
+  ok(/16 kHz/.test(fnotes()) && /off the mesh/.test(fnotes()), fnotes());
   go('#r=EU_433&p=CUSTOM&bw=10.4&sf=7&cr=5');
   eq(plan().count, 100);
-  ok(/10 kHz/.test(fnotes()) && !/critical error/.test(fnotes()), fnotes());
+  ok(/10 kHz/.test(fnotes()) && !/off the mesh/.test(fnotes()), fnotes());
   go('#r=EU_433&p=CUSTOM&bw=20.8&sf=7&cr=5');
   eq(plan().count, 47);
   go('#r=EU_433&p=CUSTOM&bw=31.25&sf=7&cr=5');
-  ok(!/critical error|kHz apart/.test(fnotes()), fnotes());
+  ok(!/off the mesh|kHz apart/.test(fnotes()), fnotes());
   go('#fw=28&r=EU_433&p=CUSTOM&bw=10.4&sf=7&cr=5');
   eq(plan().count, 96);
-  ok(!/critical error|kHz apart/.test(fnotes()), fnotes());
+  ok(!/off the mesh|kHz apart/.test(fnotes()), fnotes());
   go('#r=EU_433');
   decode(linkOf({ channels: [{ psk: [1] }], lora: { usePreset: false, bandwidth: 16, sf: 7, cr: 5, region: 2 } }));
-  ok(/critical error/.test(lout()), lout());
+  ok(/off the mesh/.test(lout()), lout());
 });
 
 // The 433 MHz band the rules allow: 433.05–434.79 MHz (ERC/REC 70-03), 433.04–434.79 MHz in Ukraine (Cabinet
@@ -717,6 +717,44 @@ t('the preset menu shows the coding rate the node sends: 4/5 for LongSlow on 2.7
   go('#fw=27&r=EU_433&p=LONG_SLOW'); ok(/SF12 · 4\/5/.test(opt('LONG_SLOW')), opt('LONG_SLOW'));
   go('#fw=28&r=EU_433&p=LONG_SLOW'); ok(/SF12 · 4\/8/.test(opt('LONG_SLOW')), opt('LONG_SLOW'));
   go('#fw=27&r=EU_433&p=LONG_FAST&pcr=7'); ok(/SF12 · 4\/7/.test(opt('LONG_SLOW')) && /SF11 · 4\/7/.test(opt('LONG_FAST')), opt('LONG_SLOW') + ' | ' + opt('LONG_FAST'));
+});
+
+
+t('2.7.20+ keeps a stored coding rate of 4, which applyModemConfig ignores: LongSlow then runs its own 4/8', () => {
+  const p = c => radioPlan({ fw: '27', region: 'EU_868', usePreset: true, preset: 'LONG_SLOW', channelNum: 0, name: '', cr: c }).params.cr;
+  eq(p(4), 8); eq(p(0), 5); eq(p(3), 5); eq(p(9), 5); eq(p(6), 6);
+});
+
+
+t('on 2.7 a refused narrow bandwidth takes the radio off the mesh after the restart, not "does not switch to it"', () => {
+  go('#fw=27&r=EU_868&p=CUSTOM&bw=15.6&sf=7&cr=5');
+  ok(/restarts/.test(fnotes()) && /off the mesh/.test(fnotes()) && !/does not switch to it/.test(fnotes()), fnotes());
+  go('#fw=27&r=EU_868&p=CUSTOM&bw=10.4&sf=7&cr=5');
+  ok(/SX127x[^.]*does not start/.test(fnotes()), fnotes());
+  const js = readFile('pages/meshtastic-channel-calculator/src/3-ui.js');
+  ok(/вне сети/.test(js) && /поза мережею/.test(js), 'ru and uk say off the mesh');
+});
+
+
+t('a bandwidth the list does not have shows as itself, disabled and selected, so picking any listed one clears the error', () => {
+  go('#r=EU_433&p=CUSTOM&bw=999&sf=11&cr=5');
+  const h = html('#bw');
+  ok(/<option value="" selected disabled>999 — not offered/.test(h) && (h.match(/ selected/g) || []).length === 1, h.slice(0, 200));
+  ok(/esc\(bad\.bw\)/.test(readFile('pages/meshtastic-channel-calculator/src/3-ui.js')), 'the value from the link is escaped');
+  go('#r=EU_433&p=CUSTOM&bw=999&sf=11&cr=5');
+  let removed = false; RH.$('#bw').querySelector = sel => (sel === 'option[disabled]' ? { remove() { removed = true; } } : null);
+  change('bw', '250'); ok(removed && !invalid('bw'), 'picking a listed bandwidth drops the disabled one');
+  go('#r=EU_433&p=CUSTOM&bw=250&sf=11&cr=5');
+  ok(!/disabled/.test(html('#bw')), html('#bw').slice(0, 120));
+});
+
+
+t('the status line also names the frequency warnings, so a warning that appears after an edit is announced', () => {
+  go('#r=EU_433&p=LONG_FAST&s=1');
+  ok(/433\.125 MHz/.test(text('#live')) && /Warning: The signal sticks out of the band\./.test(text('#live')), text('#live'));
+  go('#r=EU_433&p=LONG_FAST&s=4');
+  ok(!/Warning/.test(text('#live')) || /national network/.test(text('#live')), text('#live'));
+  fire('click', '#reset');
 });
 
 print(fails ? fails + ' failed' : 'all passed');
