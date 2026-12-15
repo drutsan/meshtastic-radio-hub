@@ -378,8 +378,22 @@ drop.addEventListener('drop', () => drop.classList.remove('over'));
 const hasFiles = e => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
 addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
 addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files; if (f && f.length) { e.preventDefault(); readFiles(f); } });
-$('#tstatus').addEventListener('click', e => { if (e.target && e.target.dataset && e.target.dataset.retry !== undefined) update(); });
-$('#cells').addEventListener('click', e => { const c = e.target && e.target.dataset && e.target.dataset.sea; if (c) { TS.addSea(c); update(); } });
+// Open sea and Try again rebuild the list they sit in: the keyboard focus goes on to the next cell's button, or to the
+// terrain status when none is left, not back to the top of the page.
+$('#tstatus').addEventListener('click', e => {
+  if (!(e.target && e.target.dataset && e.target.dataset.retry !== undefined)) return;
+  update();
+  ($$('#tstatus [data-retry]')[0] || $('#tstatus')).focus();
+});
+$('#cells').addEventListener('click', e => {
+  const c = e.target && e.target.dataset && e.target.dataset.sea;
+  if (!c) return;
+  const i = $$('#cells [data-sea]').findIndex(b => b.dataset.sea === c);
+  TS.addSea(c);
+  update();
+  const left = $$('#cells [data-sea]');
+  (left[Math.max(i, 0)] || left[left.length - 1] || $('#tstatus')).focus();
+});
 addEventListener('hashchange', () => { S = readState(location.hash); buildForm(); update(); });
 RH.onLang(() => { RH.applyDict(D); buildForm(); update(); });
 

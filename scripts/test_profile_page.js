@@ -327,5 +327,24 @@ t('a cut zone just under 60% is not shown as 60%', () => {
   ok(/^59<small>%/.test(html('#clr')) && /only 59% of the zone is clear/.test(html('#verdict')), html('#clr') + ' ' + html('#verdict'));
 });
 
+t('after Open sea or Try again the keyboard focus goes to the next button, or to the terrain status', () => {
+  go('#a=49.8397,24.0297&b=50.0614,19.9366&ha=30&hb=30');
+  const cells = () => [...html('#cells').matchAll(/data-sea="([NS]\d\d[EW]\d{3})"/g)].map(m => m[1]);
+  const first = cells();
+  ok(first.length >= 2, html('#cells'));
+  fire('click', '#cells', { target: { dataset: { sea: first[0] } } }); settle();
+  eq2(FOCUSED, 'sea:' + first[1]);
+  for (const c of cells()) { fire('click', '#cells', { target: { dataset: { sea: c } } }); settle(); }
+  eq2(FOCUSED, '#tstatus');
+  ok(/tabindex="-1"[^>]*id="tstatus"|id="tstatus"[^>]*tabindex="-1"/.test(read('pages/lora-path-profile/body.html')), 'the status line cannot take focus');
+  const url = 'terrain/N48E030.bin';
+  FAIL_FETCH.add(url);
+  go('#a=48.3,30.2&b=48.6,30.6&ha=10&hb=10');
+  FOCUSED = null;
+  FAIL_FETCH.clear();
+  fire('click', '#tstatus', { target: { dataset: { retry: '' } } }); settle();
+  eq2(FOCUSED, '#tstatus');
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

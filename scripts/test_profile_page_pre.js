@@ -15,13 +15,15 @@ RH.T = x => x == null ? '' : typeof x === 'string' ? x : (x[RH.lang] ?? x.en ?? 
 // Attributes the page sets (aria-invalid), kept per element so tests can read them back; WRITES counts the
 // assignments to each element's properties ('#live textContent': 3).
 var WRITES = {};
+// FOCUSED: the element the page last focused ('#tstatus', or 'sea:N49E021' for a button in the cell list).
+var FOCUSED = null;
 const writes = key => WRITES[key] || 0;
 {
   const base = RH.$, wrapped = new Map();
   RH.$ = sel => {
     if (!wrapped.has(sel)) {
       const attrs = new Map();
-      const own = { setAttribute: (k, v) => attrs.set(k, String(v)), removeAttribute: k => attrs.delete(k), getAttribute: k => (attrs.has(k) ? attrs.get(k) : null) };
+      const own = { setAttribute: (k, v) => attrs.set(k, String(v)), removeAttribute: k => attrs.delete(k), getAttribute: k => (attrs.has(k) ? attrs.get(k) : null), focus: () => { FOCUSED = sel; } };
       wrapped.set(sel, new Proxy(base(sel), { get: (el, k) => (k in own ? own[k] : el[k]), set: (el, k, v) => { WRITES[sel + ' ' + String(k)] = writes(sel + ' ' + String(k)) + 1; el[k] = v; return true; } }));
     }
     return wrapped.get(sel);
@@ -44,3 +46,10 @@ function runTimers(ms) {
   }
   NOW = end;
 }
+// RH.$$('#cells [data-sea]') and the like: the buttons in an element's HTML, with their data value and focus().
+RH.$$ = sel => {
+  const m = /^#(\w+) \[data-(\w+)\]$/.exec(sel);
+  if (!m) return [];
+  return [...String(RH.$('#' + m[1]).innerHTML).matchAll(new RegExp(`data-${m[2]}(?:="([^"]*)")?`, 'g'))]
+    .map(x => ({ dataset: { [m[2]]: x[1] || '' }, focus() { FOCUSED = m[2] + ':' + (x[1] || ''); } }));
+};
