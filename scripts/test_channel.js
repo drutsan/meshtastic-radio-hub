@@ -493,5 +493,43 @@ t('with an override or offset, the national-network advice says to clear it, and
   ok(/Frequency offset = 0/.test(fnotes()), fnotes());
 });
 
+// Channel links as the Android and iOS apps read them: add=true before the # or inside the fragment, <…> stripped; an
+// add link (and a link with no LoRa settings, which they can only add) keeps the node's radio and appends secondaries.
+const NET_LIKE = linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 14, channelNum: 1 } });
+const HIKE_ADD = 'https://meshtastic.org/e/?add=true#ChgSEAUSHyw5RlNgbXqHlKGuu8gaBEhpa2USBggBOAJIAQ';
+t('links with add=true in the fragment, in <…> or quotes, or with a full stop or line break still decode', () => {
+  go('#r=EU_433');
+  for (const v of [NET_LIKE + '?add=true', NET_LIKE + '?source=ios&add=true', '<' + NET_LIKE + '>', '"' + NET_LIKE + '"', NET_LIKE + '.', NET_LIKE.replace('#', '\n#'), NET_LIKE + ' \n']) {
+    decode(v);
+    ok(!/not a channel link|cut off/.test(lout()) && /link-card/.test(lout()), JSON.stringify(v) + ': ' + lout());
+  }
+  decode(NET_LIKE + '?add=true');
+  ok(/adds channels/.test(lout()), lout());
+  decode(NET_LIKE.replace('#', '#%'));
+  ok(/“%”/.test(lout()), lout());
+});
+t('an add link keeps the node’s radio settings and adds its channels as secondaries', () => {
+  go('#r=EU_433&p=LONG_FAST');
+  decode(HIKE_ADD);
+  ok(/adds channels/.test(lout()) && /keeps its own region/.test(lout()) && /<b>Hike<\/b>/.test(lout()), lout());
+  ok(!/433\.625/.test(lout()) && !/national network/.test(lout()) && !/>primary</.test(lout()), lout());
+  go('#r=EU_433&p=MEDIUM_FAST');
+  decode(linkOf({ channels: [{ psk: [1] }, { name: 'Hike' }], lora: { preset: 0, region: 2 } }).replace('/e/#', '/e/?add=true#'));
+  ok(/<b>MediumFast<\/b>/.test(lout()) && /your node’s primary channel/.test(lout()), lout());
+  decode(HIKE_ADD, linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 2 } }));
+  ok(/Link A adds channels/.test(cmp()) && !/Same frequency|Different/.test(cmp()), cmp());
+});
+t('a link with no radio settings adds channels too', () => {
+  decode(linkOf({ channels: [{ psk: [1], name: 'Hike' }] }));
+  ok(/adds channels/.test(lout()) && !/replaces channels/.test(lout()), lout());
+});
+t('the comparison says why only the channels are compared', () => {
+  go('#fw=28&r=EU_868');
+  decode(linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 15 } }), linkOf({ channels: [{ psk: [1] }], lora: { preset: 0, region: 3 } }));
+  ok(/region in link A cannot be checked/.test(cmp()) && !/no radio settings/.test(cmp()), cmp());
+  decode(linkOf({ channels: [{ psk: [1] }] }), linkOf({ channels: [{ psk: [1] }] }));
+  ok(/Neither link/.test(cmp()) && !/One of the links/.test(cmp()), cmp());
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

@@ -392,9 +392,10 @@ const KEY_TEXT = {
   defaultLong: L('Default public key, full form', 'Общий ключ по умолчанию, полная запись', 'Спільний ключ за замовчуванням, повний запис'),
   aes128: L('Private AES-128 key', 'Личный ключ AES-128', 'Приватний ключ AES-128'),
   aes256: L('Private AES-256 key', 'Личный ключ AES-256', 'Приватний ключ AES-256'),
+  node: L('No key: it uses your node’s primary channel key', 'Без ключа: берёт ключ основного канала вашего узла', 'Без ключа: бере ключ основного каналу вашого вузла'),
 };
 const LINK_ERR = {
-  chars: L('This is not a channel link: it has characters a base64 link does not use.', 'Это не ссылка канала: в ней символы, которых нет в base64.', 'Це не посилання каналу: у ньому є символи, яких немає в base64.'),
+  chars: ch => L(`This is not a channel link: it has “${ch}”, which a base64 link does not use.`, `Это не ссылка канала: в ней есть «${ch}», а в base64 такого символа нет.`, `Це не посилання каналу: у ньому є «${ch}», а в base64 такого символу немає.`),
   nofrag: L('The link has no channel data after the # sign.', 'В ссылке нет данных канала после знака #.', 'У посиланні немає даних каналу після знака #.'),
   notchannel: L('This is not a channel link; those start with https://meshtastic.org/e/.', 'Это не ссылка канала; такие начинаются с https://meshtastic.org/e/.', 'Це не посилання каналу; такі починаються з https://meshtastic.org/e/.'),
   other: L('Could not read the channel data: the link may be cut off. Copy it again in full.', 'Не удалось прочитать данные канала: возможно, ссылка обрезана. Скопируйте её целиком ещё раз.', 'Не вдалося прочитати дані каналу: можливо, посилання обрізане. Скопіюйте його повністю ще раз.'),
@@ -436,24 +437,32 @@ function describeLink(set, label) {
     if (l.ignoreIncoming) rows.push([L('Ignored nodes', 'Игнорируемые узлы', 'Ігноровані вузли'), String(l.ignoreIncoming)]);
     parts.push(`<dl class="stats">${rows.map(([k, v]) => `<div><dt>${esc(T(k))}</dt><dd>${v}</dd></div>`).join('')}</dl>`);
     if (plan) parts.push(...firmwareNotes(plan, c.preset), overrideNote(plan), edgeNote(plan), uaNetNote(plan, c), versionNote(plan, c));
-  } else parts.push(callout('', T(L('This link carries no radio settings, so a node that opens it keeps its own region, preset and frequency.', 'В ссылке нет настроек радио, поэтому узел, открывший её, оставит свой регион, пресет и частоту.', 'У посиланні немає налаштувань радіо, тому вузол, який його відкриє, залишить свій регіон, пресет і частоту.'))));
+  } else {
+    // The node keeps its own radio: unnamed channels take its preset's name, here the form's
+    presetName = radioPlan(cfg()).presetName;
+    parts.push(callout('', T(set.linkLora
+      ? L('This link adds channels, so the apps leave the radio alone: the node keeps its own region, preset and frequency, and the LoRa settings in the link are not applied.', 'Эта ссылка добавляет каналы, поэтому приложения не трогают радио: узел оставит свой регион, пресет и частоту, а настройки LoRa из ссылки не применятся.', 'Це посилання додає канали, тому застосунки не чіпають радіо: вузол залишить свій регіон, пресет і частоту, а налаштування LoRa з посилання не застосуються.')
+      : L('This link carries no radio settings, so a node that opens it keeps its own region, preset and frequency.', 'В ссылке нет настроек радио, поэтому узел, открывший её, оставит свой регион, пресет и частоту.', 'У посиланні немає налаштувань радіо, тому вузол, який його відкриє, залишить свій регіон, пресет і частоту.'))
+      + ' ' + T(L(`Its channels are added after the node’s own; unnamed ones take the name of the node’s preset, ${esc(presetName)} in the form above.`, `Её каналы добавятся после каналов узла; безымянные получат имя пресета узла, ${esc(presetName)} в форме выше.`, `Її канали додадуться після каналів вузла; безіменні отримають назву пресету вузла, ${esc(presetName)} у формі вище.`))));
+  }
   const heads = [L('Channel', 'Канал', 'Канал'), L('Name', 'Имя', 'Назва'), L('Key', 'Ключ', 'Ключ'), L('Hash', 'Хэш', 'Хеш'), L('MQTT', 'MQTT', 'MQTT'), L('Position', 'Координаты', 'Координати')];
   // Channels::getKey: a secondary with no key uses the primary's; fixupChannel blanks "Default" and drops AEAD without a key
   const primaryKey = set.channels.length ? keyInfo(set.channels[0].psk) : null;
   const chans = set.channels.map((c, i) => {
-    const borrowed = i > 0 && c.psk.length === 0;
-    const key = borrowed ? primaryKey : keyInfo(c.psk);
+    // Added channels are secondaries: one with no key uses the node's own primary key, which the link does not show
+    const borrowed = (set.add || i > 0) && c.psk.length === 0;
+    const key = borrowed ? (set.add ? { kind: 'node', bytes: null } : primaryKey) : keyInfo(c.psk);
     const fit = fitName(c.name);
     const stored = fit.name === 'Default' ? '' : fit.name;
     const name = stored || presetName;
-    const aead = S.fw === '28' && c.aead && key.bytes.length > 0;
-    const h = channelHash(name, key, aead);
+    const aead = S.fw === '28' && c.aead && !!key.bytes && key.bytes.length > 0;
+    const h = key.bytes ? channelHash(name, key, aead) : null;
     const keyLabel = key.kind === 'simple' ? KEY_TEXT.simple(key.idx) : KEY_TEXT[key.kind];
     const cells = [
-      i === 0 ? T(L('primary', 'основной', 'основний')) : T(L(`secondary ${i}`, `доп. ${i}`, `дод. ${i}`)),
+      set.add ? T(L('added', 'добавится', 'додасться')) : i === 0 ? T(L('primary', 'основной', 'основний')) : T(L(`secondary ${i}`, `доп. ${i}`, `дод. ${i}`)),
       stored ? `<b>${esc(fit.name)}</b>${fit.cut ? ` <span class="badge bad">${esc(T(L(`${fit.bytes} bytes`, `${fit.bytes} байт`, `${fit.bytes} байтів`)))}</span>` : ''}` : `<b>${esc(presetName)}</b> <span class="fine">${esc(T(c.name ? L('(named “Default”, which counts as the default name)', '(имя «Default» считается именем по умолчанию)', '(назва «Default» вважається назвою за замовчуванням)') : L('(default name)', '(имя по умолчанию)', '(назва за замовчуванням)')))}</span>`,
-      `${esc(T(keyLabel))}${borrowed ? ' · ' + esc(T(L("the primary channel's key", 'ключ основного канала', 'ключ основного каналу'))) : ''}${key.padded ? ' · ' + esc(T(L('short key, padded with zeros', 'короткий ключ, дополнен нулями', 'короткий ключ, доповнений нулями'))) : ''}${aead ? ' · AEAD' : ''}`,
-      `<span class="mono">0x${h.toString(16).padStart(2, '0')}</span>`,
+      `${esc(T(keyLabel))}${borrowed && !set.add ? ' · ' + esc(T(L("the primary channel's key", 'ключ основного канала', 'ключ основного каналу'))) : ''}${key.padded ? ' · ' + esc(T(L('short key, padded with zeros', 'короткий ключ, дополнен нулями', 'короткий ключ, доповнений нулями'))) : ''}${aead ? ' · AEAD' : ''}`,
+      h === null ? '—' : `<span class="mono">0x${h.toString(16).padStart(2, '0')}</span>`,
       [c.uplink && T(L('up', 'вверх', 'вгору')), c.downlink && T(L('down', 'вниз', 'вниз'))].filter(Boolean).join(', ') || '—',
       precisionText(c.precision) + (c.muted ? ' · ' + T(L('muted', 'без звука', 'без звуку')) : ''),
     ];
@@ -464,7 +473,7 @@ function describeLink(set, label) {
     if (fit.cut) parts.push(callout('bad', T(L(`<b>“${esc(c.name)}” is ${fit.bytes} bytes.</b> A node keeps at most ${NAME_BYTES} bytes of a channel name (Cyrillic letters take 2 each), so it cannot take this one: its decoder refuses a longer name, and an app may cut it before sending. Cut to “${esc(fit.name)}”, it would have the hash and frequency shown here.`, `<b>«${esc(c.name)}» занимает ${fit.bytes} байт.</b> Узел хранит не больше ${NAME_BYTES} байт имени канала (буква кириллицы — 2 байта), так что такое имя он не примет: декодер отвергает длинное имя, а приложение может обрезать его перед отправкой. Обрезанное до «${esc(fit.name)}», оно получит хэш и частоту, показанные здесь.`, `<b>«${esc(c.name)}» займає ${fit.bytes} байтів.</b> Вузол зберігає не більше ${NAME_BYTES} байтів назви каналу (літера кирилиці — 2 байти), тож такої назви він не прийме: декодер відкидає довгу назву, а застосунок може обрізати її перед надсиланням. Обрізана до «${esc(fit.name)}», вона матиме хеш і частоту, показані тут.`))));
   }
   if (chans.length) parts.push(`<div class="scroll"><table class="data stack"><thead><tr>${heads.map(x => `<th>${esc(T(x))}</th>`).join('')}</tr></thead><tbody>${chans.map(c => c.html).join('')}</tbody></table></div>`);
-  if (chans.some(c => c.key.kind !== 'aes128' && c.key.kind !== 'aes256'))
+  if (chans.some(c => !['aes128', 'aes256', 'node'].includes(c.key.kind)))
     parts.push(`<p class="hint">${esc(T(L('Channels with a public or no key can be read by anyone with the same channel name and preset.', 'Каналы с общим ключом или без ключа может читать любой, у кого то же имя канала и пресет.', 'Канали зі спільним ключем або без ключа може читати будь-хто, у кого та сама назва каналу й пресет.')))}</p>`);
   return { html: parts.join(''), plan, chans };
 }
@@ -475,7 +484,7 @@ function renderLinks() {
     const v = $(sel).value;
     if (!v.trim()) return null;
     try { const set = parseLink(v); return { set, label, ...describeLink(set, label) }; }
-    catch (e) { return { error: LINK_ERR[e.message] || LINK_ERR.other, label }; }
+    catch (e) { return { error: e.message === 'chars' ? LINK_ERR.chars(e.ch) : LINK_ERR[e.message] || LINK_ERR.other, label }; }
   });
   $('#lout').innerHTML = res.map(r => r ? `<div class="link-card">${r.error ? `<h3>${esc(T(r.label))}</h3>` + callout('bad', esc(T(r.error))) : r.html}</div>` : '').join('');
   const [a, b] = res;
@@ -490,11 +499,20 @@ function renderLinks() {
         if (pa.cr !== pb.cr) cmp.push(callout('', T(L('Only the coding rate differs. LoRa sends it in each packet header, so this does not stop reception.', 'Отличается только скорость кодирования. LoRa передаёт её в заголовке пакета, так что приёму это не мешает.', 'Відрізняється лише швидкість кодування. LoRa передає її в заголовку пакета, тож прийманню це не заважає.'))));
         if (a.plan.r.code !== b.plan.r.code) cmp.push(callout('warn', T(L(`The regions differ (${a.plan.r.code} and ${b.plan.r.code}), so power and duty-cycle limits differ too.`, `Регионы разные (${a.plan.r.code} и ${b.plan.r.code}), значит, различаются и мощность, и лимит передачи.`, `Регіони різні (${a.plan.r.code} і ${b.plan.r.code}), отже, різняться й потужність, і ліміт передачі.`))));
       }
-    } else cmp.push(callout('', T(L('One of the links has no radio settings, so only the channels are compared.', 'В одной из ссылок нет настроек радио, поэтому сравниваются только каналы.', 'В одному з посилань немає налаштувань радіо, тому порівнюються лише канали.'))));
-    const shared = a.chans.filter(x => b.chans.some(y => y.name === x.name && y.key.bytes.join() === x.key.bytes.join()));
+    } else {
+      // Why there is no radio to compare: the link keeps the node's own (add, or no LoRa settings), or its region is unknown here
+      const why = [[a, 'A'], [b, 'B']].filter(([r]) => !r.plan).map(([r, x]) => r.set.add
+        ? L(`Link ${x} adds channels and leaves the node’s radio settings as they are.`, `Ссылка ${x} добавляет каналы и не меняет настройки радио узла.`, `Посилання ${x} додає канали й не змінює налаштувань радіо вузла.`)
+        : L(`The region in link ${x} cannot be checked here.`, `Регион в ссылке ${x} здесь не проверить.`, `Регіон у посиланні ${x} тут не перевірити.`));
+      const both = !a.plan && !b.plan && a.set.add && b.set.add;
+      cmp.push(callout('', (both ? T(L('Neither link sets the radio: both only add channels.', 'Ни одна ссылка не задаёт настройки радио: обе только добавляют каналы.', 'Жодне посилання не задає налаштувань радіо: обидва лише додають канали.')) : why.map(x => T(x)).join(' '))
+        + ' ' + T(L('Only the channels are compared.', 'Сравниваются только каналы.', 'Порівнюються лише канали.'))));
+    }
+    const known = (x, y) => x.key.bytes && y.key.bytes;
+    const shared = a.chans.filter(x => b.chans.some(y => known(x, y) && y.name === x.name && y.key.bytes.join() === x.key.bytes.join()));
     if (shared.length) cmp.push(callout('ok', T(L(`Shared channels: ${shared.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Messages on them can be read on both nodes.`, `Общие каналы: ${shared.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Сообщения в них читаются на обоих узлах.`, `Спільні канали: ${shared.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Повідомлення в них читаються на обох вузлах.`))));
     else cmp.push(callout('warn', T(L('<b>No shared channel.</b> The nodes can relay each other’s packets but cannot read each other’s messages: channel name and key must both match.', '<b>Общих каналов нет.</b> Узлы могут ретранслировать пакеты друг друга, но не прочитают сообщения: должны совпадать и имя канала, и ключ.', '<b>Спільних каналів немає.</b> Вузли можуть ретранслювати пакети один одного, але не прочитають повідомлень: мають збігатися і назва каналу, і ключ.'))));
-    const sameNameDiffKey = a.chans.filter(x => b.chans.some(y => y.name === x.name && y.key.bytes.join() !== x.key.bytes.join()));
+    const sameNameDiffKey = a.chans.filter(x => b.chans.some(y => known(x, y) && y.name === x.name && y.key.bytes.join() !== x.key.bytes.join()));
     if (sameNameDiffKey.length) cmp.push(callout('bad', T(L(`Same name, different key: ${sameNameDiffKey.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Copy the channel from one node to the other instead of retyping it.`, `Одинаковое имя, но разные ключи: ${sameNameDiffKey.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Перенесите канал ссылкой с одного узла на другой, а не набирайте заново.`, `Однакова назва, але різні ключі: ${sameNameDiffKey.map(x => `<b>${esc(x.name)}</b>`).join(', ')}. Перенесіть канал посиланням з одного вузла на інший, а не набирайте заново.`))));
   }
   $('#cmp').innerHTML = cmp.join('');

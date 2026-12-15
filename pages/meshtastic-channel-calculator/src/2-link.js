@@ -4,7 +4,11 @@ const DEFAULT_PSK = [0xd4, 0xf1, 0xbb, 0x3a, 0x20, 0x29, 0x07, 0x59, 0xf0, 0xbc,
 
 function b64urlToBytes(s) {
   const clean = s.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
-  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(clean)) throw new Error('chars');
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(clean)) {
+    const e = new Error('chars');
+    e.ch = (s.match(/[^A-Za-z0-9+/=_\s-]/) || ['='])[0];
+    throw e;
+  }
   const bin = atob(clean + '='.repeat((4 - clean.length % 4) % 4));
   return Uint8Array.from(bin, c => c.charCodeAt(0));
 }
@@ -117,7 +121,8 @@ function channelHash(name, key, aead) {
 }
 
 function parseLink(text) {
-  const t = text.trim();
+  // What a paste often brings along: spaces and line breaks, <…> or quotes around the link, a full stop after it
+  const t = text.replace(/\s+/g, '').replace(/^[<"'«“„(]+/, '').replace(/[>"'»”“).,;:!]+$/, '');
   if (!t) return null;
   let frag = t, add = false;
   const hashAt = t.indexOf('#');
@@ -125,17 +130,25 @@ function parseLink(text) {
     if (hashAt < 0) throw new Error('nofrag');
     frag = t.slice(hashAt + 1);
     const before = t.slice(0, hashAt);
-    add = /[?&]add=true\b/i.test(before);
+    // add=true comes before the #, or (older iOS and web clients) after the payload inside the fragment
+    const q = frag.indexOf('?');
+    const fragQuery = q >= 0 ? frag.slice(q) : '';
+    if (q >= 0) frag = frag.slice(0, q);
+    add = /[?&]add=(true|1)\b/i.test(before) || /[?&]add=(true|1)\b/i.test(fragQuery);
     if (/^https?:\/\//i.test(before) && !/\/e\/?(\?|$)/i.test(before)) throw new Error('notchannel');
   }
   const buf = b64urlToBytes(frag);
   if (!buf.length) throw new Error('empty');
-  const set = { channels: [], lora: null, add };
+  const set = { channels: [], lora: null, add, linkLora: null };
   for (const [f, w, v] of pbFields(buf)) {
     if (f === 1 && w === 2) set.channels.push(decodeChannelSettings(v));
     else if (f === 2 && w === 2) set.lora = decodeLora(v);
   }
   if (!set.channels.length && !set.lora) throw new Error('nothing');
+  // The Android and iOS apps drop an add link's LoRa settings and append its channels as secondaries, and a link with
+  // no LoRa settings they can only add: either way the node keeps its own region, preset, frequency and primary channel.
+  if (add && set.lora) { set.linkLora = set.lora; set.lora = null; }
+  set.add = add || !set.lora;
   return set;
 }
 
