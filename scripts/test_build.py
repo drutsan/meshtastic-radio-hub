@@ -1,4 +1,5 @@
 """Checks on the page shell build.py writes (run: python3 -m unittest scripts/test_build.py)."""
+import json
 import re
 import shutil
 import sys
@@ -192,6 +193,29 @@ class Pages(unittest.TestCase):
         for slug, page in self.pages.items():
             body = next(t for t in Tags(page).tags if t['tag'] == 'body')
             self.assertEqual(body['attrs'].get('data-page'), slug or 'index')
+
+
+class StructuredData(unittest.TestCase):
+    """The perunlight copy's ld+json (ld_json() needs no private footer details)."""
+
+    @staticmethod
+    def graph(slug):
+        canonical = f'{build.SITE}/tools/{slug + "/" if slug else ""}'
+        tag = build.ld_json(slug, 'Title | Perunlight', 'Description.', canonical)
+        return json.loads(re.search(r'>(.*)</script>', tag, re.S).group(1).replace('<\\/', '</'))['@graph']
+
+    def test_code_repository_sits_on_source_code(self):
+        # schema.org lists codeRepository on SoftwareSourceCode only; validators flagged it on WebApplication.
+        for slug in [''] + [t['slug'] for t in build.TOOLS]:
+            nodes = self.graph(slug)
+            for node in nodes:
+                if 'codeRepository' in node:
+                    self.assertEqual(node['@type'], 'SoftwareSourceCode', slug)
+            if slug:
+                app = next(n for n in nodes if n['@type'] == 'WebApplication')
+                code = next(n for n in nodes if n['@type'] == 'SoftwareSourceCode')
+                self.assertEqual(code['codeRepository'], build.DATA['repo'], slug)
+                self.assertEqual(code['targetProduct'], {'@id': app['@id']}, slug)
 
 
 class Print(unittest.TestCase):
