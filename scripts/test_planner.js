@@ -168,6 +168,13 @@ t('T1000-E: no reset button, hold its button for 3 s while it starts, bootloader
 t('Pro Micro: short RST to GND twice', () => { const s = flashStep('promicro'); ok(/RST/.test(s) && /GND/.test(s) && !/double-press reset/i.test(s), s); });
 t('other nRF52840 boards keep the double-press', () => { for (const id of ['techo', 'meshpocket', 't114', 'rak4631', 'xiao', 'wiol1']) ok(/double-press reset/i.test(flashStep(id)), id); });
 t('ESP32 boards get no bootloader text', () => ok(!/reset|bootloader/i.test(flashStep('heltecv3')), flashStep('heltecv3')));
+t('T-Deck: the flash step says how to reach download mode (1200bps reset, or the trackball at power-on)', () => {
+  for (const [l, re] of [['en', /1200bps reset/], ['ru', /1200bps reset/], ['uk', /1200bps reset/]]) {
+    lang = l; const s = T(steps(BOARDS.find(b => b.id === 'tdeckplus'), REGIONS[0]).find(([h]) => h.en === 'Flash Meshtastic')[1]);
+    ok(re.test(s) && /trackball|трекбол/.test(s) && /2–3/.test(s), l + ': ' + s);
+  }
+  lang = 'en';
+});
 
 // ---- 5: SX1268 build flag ----
 const stepText = (id, reg) => steps(BOARDS.find(b => b.id === id), REGIONS.find(x => x[0] === reg)).map(([h, d]) => T(h) + ': ' + T(d)).join('\n');
