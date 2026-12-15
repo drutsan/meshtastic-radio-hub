@@ -44,7 +44,9 @@ function steps(b, r) {
   const st = [];
   st.push([L('Antenna first', 'Сначала антенна', 'Спершу антена'), b.ant === 'int' ? L('The antenna is built in.', 'Антенна встроена.', 'Антена вбудована.') : L('Fit the antenna before the first power-up. Transmitting without one can damage the radio.', 'Подключите антенну до первого включения. Передача без антенны может повредить радиомодуль.', 'Під’єднайте антену до першого ввімкнення. Передавання без антени може пошкодити радіомодуль.')]);
   if (b.wire) {
-    const href = `../meshtastic-wiring/#b=${b.wire}&m=${r[5] === 'lf' ? 'e22_400m30s' : 'e22_900m30s'}`;
+    // The module the parts list suggests for this use: the 3.3 V M22S runs from the board's 3.3 V rail, the 1 W M30S straight from the battery
+    const small = b.m22 && ['pocket', 'standalone', 'tracker'].includes(S.u);
+    const href = `../meshtastic-wiring/#b=${b.wire}&m=e22_${r[5] === 'lf' ? 400 : 900}m${small ? 22 : 30}s`;
     st.push([L('Wire it', 'Распаяйте', 'Розпаяйте'), L(`Every wire, the E22's TXEN–DIO2 link and the right power rail are on the <a href="${href}">wiring page</a>, with each pin taken from the firmware source.`, `Каждый провод, перемычка TXEN–DIO2 у E22 и правильное питание — на <a href="${href}">странице распайки</a>, каждый вывод взят из исходников прошивки.`, `Кожен провід, перемичка TXEN–DIO2 на E22 і правильне живлення — на <a href="${href}">сторінці розпаювання</a>, кожен вивід узято з вихідного коду прошивки.`)]);
   }
   if (b.pio) {

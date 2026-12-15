@@ -242,6 +242,19 @@ t('Station G2/G3: no claim that the firmware caps the output; set TX power below
   plan('RU', 'base', 'kit'); S.pick = 'heltecv4'; render();
   ok(/firmware limits output/.test(html('#why')), 'a board whose firmware takes the gain off keeps the cap note: ' + html('#why'));
 });
+const wireLink = (r, u, id) => { plan(r, u, 'diy'); S.pick = id; render(); eq(text('#verdict'), BOARDS.find(b => b.id === id).name); return (html('#steps').match(/meshtastic-wiring\/#b=\w+&m=(\w+)/) || [])[1]; };
+t('the wiring link opens the module the parts list suggests: the 3.3 V M22S for a carried Pro Micro node, the 1 W M30S for a fixed one', () => {
+  for (const u of ['pocket', 'tracker']) { eq(wireLink('EU_868', u, 'promicro'), 'e22_900m22s'); eq(wireLink('UA_433', u, 'promicro'), 'e22_400m22s'); }
+  for (const u of ['home', 'solar', 'base']) { eq(wireLink('EU_868', u, 'promicro'), 'e22_900m30s'); eq(wireLink('UA_433', u, 'promicro'), 'e22_400m30s'); }
+  for (const u of ['home', 'base']) { eq(wireLink('EU_868', u, 'ebytes3'), 'e22_900m30s'); eq(wireLink('EU_433', u, 'ebytes3'), 'e22_400m30s'); }
+});
+t('a carried Pro Micro node at 433 MHz is offered the 22 dBm E22-400M22S, as at 868/915 MHz', () => {
+  for (const l of ['en', 'ru', 'uk']) {
+    lang = l; plan('UA_433', 'tracker', 'diy'); eq(text('#verdict'), 'Pro Micro nRF52840 + Ebyte E22');
+    ok(/E22-400M22S/.test(html('#parts')) && /E22-400M30S/.test(html('#parts')) && /E22-400M22S/.test(html('#facts')), l + ': ' + html('#parts'));
+  }
+  lang = 'en';
+});
 
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
