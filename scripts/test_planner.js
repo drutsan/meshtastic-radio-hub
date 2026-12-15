@@ -469,5 +469,14 @@ t('the plan is announced as one short status line, not the whole panel, so focus
   ok(/RAK WisMesh Pocket V3/.test(text('#planLive')), text('#planLive'));
 });
 
+
+t('a link opened on the page that is already open (the address changes, no reload) shows its plan', () => {
+  plan('EU_433', 'pocket', 'ready');
+  location.hash = '#r=EU_866&u=home&b=kit'; fire('hashchange');
+  eq(S.r, 'EU_866'); eq(S.u, 'home'); eq(S.b, 'kit');
+  ok(/EU_866/.test(text('#kicker')), text('#kicker'));
+  location.hash = ''; plan('EU_433', 'pocket', 'ready');
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');

@@ -286,3 +286,5 @@ $('#copy').addEventListener('click', async () => {
   catch (e) { $('#fallback').hidden = false; $('#fallback').value = txt; $('#fallback').select(); $('#copied').textContent = T(UI.copyFail); }
 });
 load(); applyLang();
+// A planner link opened while the page is open changes only the address: read it again (save() uses replaceState, which does not fire this).
+addEventListener('hashchange', () => { load(); build(); render(); });
