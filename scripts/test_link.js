@@ -286,6 +286,27 @@ t('Other chip: the typed sensitivity holds for the chosen preset, the other rows
   ok(!/scaled/.test(html('#cmp')));
 });
 
+// Audit: connector pairs are whole numbers; picking a cable over a marked length clears the mark
+t('a fractional number of connector pairs is marked, not rounded silently', () => {
+  go('#r=UA_433');
+  const el = RH.$('#na'); el.id = 'na'; el.value = '1.5'; formInput(el);
+  eq(S.na, 0); ok(invalid('na'), 'na not marked');
+  ok(/whole number/.test(text('#naErr')) && /10/.test(text('#naErr')), text('#naErr'));
+  ok(/not for the value you typed/.test(html('#stale')), html('#stale'));
+  el.value = '2'; formInput(el); eq(S.na, 2); ok(!invalid('na')); eq(html('#stale'), '');
+  go('#r=UA_433&nb=0.5'); eq(S.nb, 0); ok(invalid('nb'));
+  go('#r=UA_433&d=600'); ok(!/whole number/.test(text('#dErr')), text('#dErr'));
+});
+t('choosing a cable over a marked length sets 5 m and clears the mark', () => {
+  go('#r=UA_433');
+  const la = RH.$('#la'); la.id = 'la'; la.value = '300'; formInput(la);
+  ok(invalid('la'));
+  const ca = RH.$('#ca'); ca.id = 'ca'; ca.value = 'LMR-400'; formChange(ca);
+  eq(S.la, 5); eq(String(la.value), '5');
+  ok(!invalid('la'), 'la still marked'); eq(html('#stale'), ''); eq(text('#laErr'), '');
+  buildForm(); eq(String(la.value), '5');
+});
+
 // Audit: a link naming an Object.prototype member as the chip or preset falls back to the default instead of stopping the page
 t('chip=constructor, __proto__, toString or hasOwnProperty falls back to the default chip', () => {
   for (const k of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {

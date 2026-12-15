@@ -88,11 +88,12 @@ const DEFAULTS = { r: defRegion, p: '', f: 0, chip: 'sx126x', sens: -130, tx: 22
 const S = { ...DEFAULTS };
 // Number fields and their limits; a value outside them, typed or in the URL, is kept here and not used
 const NUMS = { f: [137, 1000], sens: [-160, -80], tx: [0, 36], ga: [-10, 20], gb: [-10, 20], ha: [0.5, 500], hb: [0.5, 500], la: [0, 200], lb: [0, 200], na: [0, 10], nb: [0, 10], d: [0.05, 500] };
+const INTS = ['na', 'nb']; // connector pairs: whole numbers only
 const badNums = {};
 function setNum(k, v) {
   const t = String(v).trim(), x = +t, [lo, hi] = NUMS[k];
-  if (t === '' || !isFinite(x) || x < lo || x > hi) { badNums[k] = t; return false; }
-  delete badNums[k]; S[k] = (k === 'na' || k === 'nb') ? Math.round(x) : x; return true;
+  if (t === '' || !isFinite(x) || x < lo || x > hi || (INTS.includes(k) && !Number.isInteger(x))) { badNums[k] = t; return false; }
+  delete badNums[k]; S[k] = x; return true;
 }
 function fixDefaults() {
   const r = REGION[S.r];
@@ -268,7 +269,9 @@ function markFields() {
   for (const k of Object.keys(NUMS)) {
     const on = k in badNums, [lo, hi] = NUMS[k];
     $('#' + k).ariaInvalid = on ? 'true' : 'false';
-    $(`#${k}Err`).textContent = on ? T(L(`Not used: enter a number from ${shown(lo)} to ${shown(hi)}.`, `Не принято: введите число от ${shown(lo)} до ${shown(hi)}.`, `Не прийнято: введіть число від ${shown(lo)} до ${shown(hi)}.`)) : '';
+    $(`#${k}Err`).textContent = !on ? '' : INTS.includes(k)
+      ? T(L(`Not used: enter a whole number from ${shown(lo)} to ${shown(hi)}.`, `Не принято: введите целое число от ${shown(lo)} до ${shown(hi)}.`, `Не прийнято: введіть ціле число від ${shown(lo)} до ${shown(hi)}.`))
+      : T(L(`Not used: enter a number from ${shown(lo)} to ${shown(hi)}.`, `Не принято: введите число от ${shown(lo)} до ${shown(hi)}.`, `Не прийнято: введіть число від ${shown(lo)} до ${shown(hi)}.`));
     $(`#${k}Err`).hidden = !on;
   }
   const used = Object.keys(badNums).filter(k => k !== 'sens' || S.chip === 'custom');
@@ -404,7 +407,11 @@ $('#form').addEventListener('change', e => {
     if (atDefault) { S.tx = txDefault(S.r, S.chip); if (!('tx' in badNums)) $('#tx').value = S.tx; }
   }
   else if (t.id === 'ham') S.ham = t.checked;
-  else if (t.id === 'ca' || t.id === 'cb') { S[t.id] = t.value; const l = t.id === 'ca' ? 'la' : 'lb'; if (t.value && !S[l]) { S[l] = 5; $('#' + l).value = 5; } }
+  else if (t.id === 'ca' || t.id === 'cb') {
+    // A cable with no length gets 5 m, which also replaces a length marked out of range
+    S[t.id] = t.value; const l = t.id === 'ca' ? 'la' : 'lb';
+    if (t.value && !S[l]) { delete badNums[l]; S[l] = 5; $('#' + l).value = 5; }
+  }
   else return;
   render();
 });
