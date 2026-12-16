@@ -1,0 +1,20 @@
+Our own cases for Meshtastic nodes, from the radio hub's cases page
+Files: every STL, 3MF, STEP and PNG file in this folder.
+
+Flat case for a YD-ESP32-S3 and EBYTE E22-400M30S node (version 2, 2026-12-14): s3-e22-flat-*
+Flat case for a Raspberry Pi Zero 2 W and EBYTE E22-400M30S node (version 1, 2026-12-15): pizero2-e22-*
+Flat case for a Heltec Mesh Node T114 (version 1, 2026-12-15): t114-*
+Flat case for a Heltec WiFi LoRa 32 V3 (version 1, 2026-12-15): heltec-v3-*
+Flat case for a RAK19007 base board with a RAK4631 core (version 1, 2026-12-15): rak19007-*
+
+Copyright (c) 2026 Perunlight
+
+Licensed under the Creative Commons Attribution-NonCommercial 4.0 International licence (CC BY-NC 4.0):
+https://creativecommons.org/licenses/by-nc/4.0/
+
+You may print the cases for yourself, share the files and change them, if you name Perunlight
+(https://perunlight.com/tools/meshtastic-cases/) and say what you changed. You may not sell prints
+or the files. The rest of the radio hub's source code is under the MIT licence (see LICENSE in the
+repository root); this folder is not.
+
+The files come as they are, without any warranty. Check the fit with the small test prints first.

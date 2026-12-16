@@ -343,38 +343,77 @@ t('the where-it-lives group is one Tab stop and is named by its legend', () => {
   ok(/<legend[^>]*id="useLg"[^>]*>[\s\S]*id="use" role="radiogroup" aria-labelledby="useLg"/.test(readFile('pages/meshtastic-cases/body.html')), 'aria-labelledby');
 });
 
-t('the ESP32-S3 + E22 build points to our flat case, other boards do not', () => {
-  go('#b=ebytes3');
-  ok(/<a href="#own" data-go="own">/.test(html('#list')), html('#list'));
-  go('#b=heltecv3');
-  ok(!/data-go="own"/.test(html('#list')), 'only for its own build');
+t('every board we made a case for points to it, other boards do not', () => {
+  for (const m of OWN.filter(x => x.board)) {
+    go(`#b=${m.board}`);
+    ok(html('#list').includes(`<a href="#own" data-go="own" data-own="${m.id}">`), m.id + ': ' + html('#list').slice(0, 300));
+  }
+  go('#b=tracker');
+  ok(!/data-go="own"/.test(html('#list')), 'only for its own board');
 });
-t('our case lists every file as a download with its size', () => {
-  go('#b=heltecv3');
+t('each of our cases lists every file as a download with its size', () => {
+  for (const m of OWN) {
+    go(`#b=tracker&own=${m.id}`);
+    const h = html('#ownFiles');
+    ok(m.files.length >= 5, m.id);
+    for (const f of m.files) ok(h.includes(`<a href="models/${f.file}" download="${f.file}">`), f.file);
+    for (const f of m.files) ok(f.file.startsWith(m.slug + '-'), f.file);
+  }
+  go('#b=tracker&own=s3e22');
   const h = html('#ownFiles');
-  ok(OWN.files.length === 9, String(OWN.files.length));
-  for (const f of OWN.files) ok(h.includes(`<a href="models/${f.file}" download="${f.file}">`), f.file);
-  ok(/>STL, 446\u00a0KB</.test(h) && />STL, 1\.2\u00a0MB</.test(h), h.slice(0, 600));
+  ok(/>STL, 446 KB</.test(h) && />STL, 1\.2 MB</.test(h), h.slice(0, 600));
 });
 t('the file sizes and table words follow the page language', () => {
   RH.lang = 'uk';
   try {
-    go('#b=heltecv3');
+    go('#b=tracker&own=s3e22');
     const h = html('#ownFiles');
-    ok(/>STL, 446\u00a0КБ</.test(h) && /<th scope="row">Кришка<\/th>/.test(h), h.slice(0, 600));
+    ok(/>STL, 446 КБ</.test(h) && /<th scope="row">Кришка<\/th>/.test(h), h.slice(0, 600));
     // The stub's fmt is String(n), so only the unit word shows the language here; the browser check covers the comma.
-    ok(/^75 × 78 × 15\.5\u00a0мм$/.test(RH.$('#ownSize').textContent), RH.$('#ownSize').textContent);
+    ok(/^75 × 78 × 15\.5 мм$/.test(RH.$('#ownSize').textContent), RH.$('#ownSize').textContent);
+    ok(RH.$('#ownGrams').textContent === 'близько 33 г PETG', RH.$('#ownGrams').textContent);
   } finally { RH.lang = 'en'; go('#b=heltecv3'); }
 });
-t('our pictures get their alt text in the page language', () => {
+t('the pictures and words follow the picked case and the page language', () => {
   RH.lang = 'ru';
   try {
-    go('#b=heltecv3');
-    for (const k of [1, 2, 3, 4]) ok(RH.$('#oi' + k).alt === D['ownAlt' + k].ru, 'oi' + k);
+    for (const m of OWN) {
+      go(`#b=tracker&own=${m.id}`);
+      ['closed', 'open', 'exploded', 'print'].forEach((v, i) => {
+        ok(RH.$('#oi' + (i + 1)).src === `models/${m.slug}-${v}.png`, m.id + ' src ' + v);
+        ok(RH.$('#oi' + (i + 1)).alt === m.alts[i].ru, m.id + ' alt ' + v);
+      });
+      ok(m.caps.length === 3 && m.caps.every((c, i) => RH.$('#oc' + (i + 2)).textContent === c.ru), m.id + ' captions');
+      ok(RH.$('#ownH').textContent === m.title.ru && RH.$('#ownLede').textContent === m.lede.ru, m.id + ' title');
+      ok((html('#ownNeeds').match(/<li>/g) || []).length === m.needs.length, m.id + ' needs');
+      ok((html('#ownSteps').match(/<li>/g) || []).length === m.steps.length, m.id + ' steps');
+      ok(RH.$('#ownWarn').hidden === !m.warn, m.id + ' warning box');
+      ok(RH.$('#ownState').textContent === m.state.ru, m.id + ' state');
+    }
   } finally { RH.lang = 'en'; go('#b=heltecv3'); }
 });
-t('our case carries its licence in plain words', () => {
+t('the case picker has one button per case, the shown one checked and the only tab stop', () => {
+  go(`#b=tracker&own=${OWN[OWN.length - 1].id}`);
+  const h = html('#ownPick');
+  ok((h.match(/role="radio"/g) || []).length === OWN.length, h.slice(0, 300));
+  ok((h.match(/aria-checked="true" tabindex="0"/g) || []).length === 1, h.slice(0, 300));
+  ok(h.includes(`data-own="${OWN[OWN.length - 1].id}" aria-checked="true"`), 'the picked one is checked');
+  ok(RH.$('#ownPick').hidden === (OWN.length < 2), 'hidden only with a single case');
+  ok(/id="ownPick" role="radiogroup"/.test(readFile('pages/meshtastic-cases/body.html')), 'radiogroup');
+});
+t('with no case picked, the board shows its own case, else the first one', () => {
+  for (const m of OWN.filter(x => x.board)) {
+    go(`#b=${m.board}`);
+    ok(RH.$('#ownH').textContent === m.title.en, m.id);
+  }
+  go('#b=tracker');
+  ok(RH.$('#ownH').textContent === OWN[0].title.en, 'first');
+  go('#b=tracker&own=nonsense');
+  ok(RH.$('#ownH').textContent === OWN[0].title.en, 'an unknown case falls back to the first');
+});
+t('our cases carry their licence in plain words', () => {
   ok(/CC BY-NC 4\.0/.test(D.ownLic.en) && /продавать/.test(D.ownLic.ru) && /продавати/.test(D.ownLic.uk), D.ownLic.ru);
+  ok(['en', 'ru', 'uk'].every(k => D.ownLic[k].includes('href="models/license.txt"')), 'licence file link');
 });
 
 print(fails ? `${fails} failed` : 'all passed');
