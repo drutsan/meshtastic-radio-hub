@@ -176,3 +176,25 @@ const BATTERIES = {
   h2x18650: { name: L('Two 18650 in a holder', 'Два 18650 в держателе', 'Два 18650 у тримачі'), l: 78, w: 41, h: 20 },
   own: { name: L('My own sizes', 'Свои размеры', 'Власні розміри'), l: 50, w: 30, h: 8 },
 };
+// Our own case (Perunlight), served from models/ beside the page (pages/meshtastic-cases/static/models/): version 2 of
+// 2026-12-14, exported from its CAD script. bytes: the file's size, checked against the file by scripts/test_build.py.
+const OWN = {
+  files: [
+    { part: 'base', kind: 'STL', file: 's3-e22-flat-base.stl', bytes: 456684 },
+    { part: 'base', kind: '3MF', file: 's3-e22-flat-base.3mf', bytes: 116037 },
+    { part: 'base', kind: 'STEP', file: 's3-e22-flat-base.step', bytes: 339291 },
+    { part: 'lid', kind: 'STL', file: 's3-e22-flat-lid.stl', bytes: 564484 },
+    { part: 'lid', kind: '3MF', file: 's3-e22-flat-lid.3mf', bytes: 142734 },
+    { part: 'lid', kind: 'STEP', file: 's3-e22-flat-lid.step', bytes: 247866 },
+    { part: 'usb', kind: 'STL', file: 's3-e22-flat-test-usb.stl', bytes: 29484 },
+    { part: 'sma', kind: 'STL', file: 's3-e22-flat-test-sma.stl', bytes: 20684 },
+    { part: 'board', kind: 'STL', file: 's3-e22-flat-test-board.stl', bytes: 1290684 },
+  ],
+  parts: {
+    base: L('Base', 'Основание', 'Основа'),
+    lid: L('Lid', 'Крышка', 'Кришка'),
+    usb: L('Test piece: the USB window', 'Проба: окно USB', 'Проба: вікно USB'),
+    sma: L('Test piece: the SMA hole', 'Проба: отверстие SMA', 'Проба: отвір SMA'),
+    board: L('Test piece: the board seat', 'Проба: посадка платы', 'Проба: посадка плати'),
+  },
+};

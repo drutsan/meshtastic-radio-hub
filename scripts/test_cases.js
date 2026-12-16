@@ -343,5 +343,39 @@ t('the where-it-lives group is one Tab stop and is named by its legend', () => {
   ok(/<legend[^>]*id="useLg"[^>]*>[\s\S]*id="use" role="radiogroup" aria-labelledby="useLg"/.test(readFile('pages/meshtastic-cases/body.html')), 'aria-labelledby');
 });
 
+t('the ESP32-S3 + E22 build points to our flat case, other boards do not', () => {
+  go('#b=ebytes3');
+  ok(/<a href="#own" data-go="own">/.test(html('#list')), html('#list'));
+  go('#b=heltecv3');
+  ok(!/data-go="own"/.test(html('#list')), 'only for its own build');
+});
+t('our case lists every file as a download with its size', () => {
+  go('#b=heltecv3');
+  const h = html('#ownFiles');
+  ok(OWN.files.length === 9, String(OWN.files.length));
+  for (const f of OWN.files) ok(h.includes(`<a href="models/${f.file}" download="${f.file}">`), f.file);
+  ok(/>STL, 446\u00a0KB</.test(h) && />STL, 1\.2\u00a0MB</.test(h), h.slice(0, 600));
+});
+t('the file sizes and table words follow the page language', () => {
+  RH.lang = 'uk';
+  try {
+    go('#b=heltecv3');
+    const h = html('#ownFiles');
+    ok(/>STL, 446\u00a0КБ</.test(h) && /<th scope="row">Кришка<\/th>/.test(h), h.slice(0, 600));
+    // The stub's fmt is String(n), so only the unit word shows the language here; the browser check covers the comma.
+    ok(/^75 × 78 × 15\.5\u00a0мм$/.test(RH.$('#ownSize').textContent), RH.$('#ownSize').textContent);
+  } finally { RH.lang = 'en'; go('#b=heltecv3'); }
+});
+t('our pictures get their alt text in the page language', () => {
+  RH.lang = 'ru';
+  try {
+    go('#b=heltecv3');
+    for (const k of [1, 2, 3, 4]) ok(RH.$('#oi' + k).alt === D['ownAlt' + k].ru, 'oi' + k);
+  } finally { RH.lang = 'en'; go('#b=heltecv3'); }
+});
+t('our case carries its licence in plain words', () => {
+  ok(/CC BY-NC 4\.0/.test(D.ownLic.en) && /продавать/.test(D.ownLic.ru) && /продавати/.test(D.ownLic.uk), D.ownLic.ru);
+});
+
 print(fails ? `${fails} failed` : 'all passed');
 if (fails) throw new Error(`${fails} failed`);

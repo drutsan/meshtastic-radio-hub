@@ -1,0 +1,14 @@
+Flat case for a YD-ESP32-S3 and EBYTE E22-400M30S Meshtastic node (version 2, 2026-12-14)
+Files: s3-e22-flat-*.stl, *.3mf, *.step and the s3-e22-flat-*.png pictures in this folder.
+
+Copyright (c) 2026 Perunlight
+
+Licensed under the Creative Commons Attribution-NonCommercial 4.0 International licence (CC BY-NC 4.0):
+https://creativecommons.org/licenses/by-nc/4.0/
+
+You may print the case for yourself, share the files and change them, if you name Perunlight
+(https://perunlight.com/tools/meshtastic-cases/) and say what you changed. You may not sell prints
+or the files. The rest of the radio hub's source code is under the MIT licence (see LICENSE in the
+repository root); this folder is not.
+
+The files come as they are, without any warranty. Check the fit with the small test prints first.
