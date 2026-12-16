@@ -757,5 +757,72 @@ t('the status line also names the frequency warnings, so a warning that appears 
   fire('click', '#reset');
 });
 
+// Codex review of PR #4. Until 2.7 became the default, a link left fw out for 2.8. Such a link that names a region or
+// preset only 2.8 has can only mean 2.8, so it opens there instead of being moved to EU_433 and LongFast.
+t('a link without fw that names a region or preset only 2.8 has opens on 2.8 and keeps them', () => {
+  go('#r=EU_866&p=LITE_FAST');
+  eq([S.fw, S.r, S.p], ['28', 'EU_866', 'LITE_FAST']);
+  near(plan().freq, 866.3, 0.001);
+  ok(/(^|[#&])fw=28(&|$)/.test(location.hash) && /r=EU_866/.test(location.hash) && /p=LITE_FAST/.test(location.hash), location.hash);
+  go('#r=LORA_24&p=MEDIUM_TURBO');
+  eq([S.fw, S.r, S.p], ['28', 'LORA_24', 'MEDIUM_TURBO']);
+  fire('click', '#reset');
+});
+t('other links without fw still open on 2.7, and a link that says fw wins', () => {
+  go('#r=UA_433&p=MEDIUM_FAST');
+  eq([S.fw, S.r], ['27', 'UA_433']);
+  go('#r=UA_868');
+  eq([S.fw, S.r], ['27', 'UA_868']);
+  go('#fw=27&r=EU_866&p=LITE_FAST');
+  eq(S.fw, '27'); ok(S.r !== 'EU_866', S.r);
+  go('#r=constructor&p=__proto__');
+  eq(S.fw, '27');
+  fire('click', '#reset');
+});
+
+// A channel added without its own key uses the node's primary key, which the link does not carry: the comparison
+// cannot say "no shared channel" for it, only that the links do not tell.
+const ABC = linkOf({ channels: [{ name: 'abc' }] });
+t('the same channel without its own key on both links is not called "no shared channel"', () => {
+  go('#fw=28&r=EU_868');
+  decode(ABC, ABC);
+  ok(!/No shared channel/.test(cmp()), cmp());
+  ok(/The links cannot tell/.test(cmp()) && /<b>abc<\/b>/.test(cmp()), cmp());
+  decode('https://meshtastic.org/e/#CgUaA2FiYw', 'https://meshtastic.org/e/#CgUaA2FiYw');
+  ok(!/No shared channel/.test(cmp()) && /The links cannot tell/.test(cmp()), cmp());
+});
+t('one key known and one taken from the node still cannot be told', () => {
+  go('#fw=28&r=EU_868');
+  decode(linkOf({ channels: [{ psk: [1] }, { name: 'abc', psk: [1] }], lora: { preset: 0, region: 3 } }), ABC);
+  ok(!/No shared channel/.test(cmp()) && !/Same name, different key/.test(cmp()), cmp());
+  ok(/The links cannot tell/.test(cmp()) && /<b>abc<\/b>/.test(cmp()), cmp());
+});
+t('a shared channel is still named, and the unknown one is noted beside it', () => {
+  go('#fw=28&r=EU_868');
+  const two = linkOf({ channels: [{ name: 'abc' }, { name: 'Hike', psk: [1] }] });
+  decode(two, two);
+  ok(/Shared channels: <b>Hike<\/b>\./.test(cmp()), cmp());
+  ok(/The links cannot tell/.test(cmp()) && /<b>abc<\/b>/.test(cmp()), cmp());
+});
+t('channels with different names are still not shared', () => {
+  go('#fw=28&r=EU_868');
+  decode(ABC, linkOf({ channels: [{ name: 'xyz' }] }));
+  ok(/No shared channel/.test(cmp()) && !/The links cannot tell/.test(cmp()), cmp());
+});
+t('the cannot-tell note is in Russian and Ukrainian too', () => {
+  go('#fw=28&r=EU_868');
+  inLang('ru', () => { decode(ABC, ABC); ok(/По ссылкам не понять/.test(cmp()) && !/Общих каналов нет/.test(cmp()), cmp()); });
+  inLang('uk', () => { decode(ABC, ABC); ok(/За посиланнями не зрозуміти/.test(cmp()) && !/Спільних каналів немає/.test(cmp()), cmp()); });
+});
+t('the cannot-tell note speaks of one channel or of several', () => {
+  go('#fw=28&r=EU_868');
+  const two = linkOf({ channels: [{ name: 'abc' }, { name: 'xyz' }] });
+  const say = { en: [/whether this channel is shared/, /whether these channels are shared/], ru: [/общий ли этот канал/, /общие ли эти каналы/], uk: [/чи спільний цей канал/, /чи спільні ці канали/] };
+  for (const l of ['en', 'ru', 'uk']) inLang(l, () => {
+    decode(ABC, ABC); ok(say[l][0].test(cmp()) && !say[l][1].test(cmp()), l + ' one: ' + cmp());
+    decode(two, two); ok(say[l][1].test(cmp()) && !say[l][0].test(cmp()), l + ' two: ' + cmp());
+  });
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
