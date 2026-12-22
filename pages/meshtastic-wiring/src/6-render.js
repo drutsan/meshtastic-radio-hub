@@ -25,6 +25,13 @@ const UI = {
   copied: L('Copied', 'Скопировано', 'Скопійовано'),
   copyFail: L('Select the text below and copy it', 'Выделите текст ниже и скопируйте', 'Виділіть текст нижче й скопіюйте'),
   fwH: L('Firmware', 'Прошивка', 'Прошивка'),
+  afterH: L('After soldering: check in this order', 'После пайки: проверьте по порядку', 'Після паяння: перевірте по черзі'),
+  afterLog: L('Not the lines you expected? <a href="../meshtastic-boot-log-doctor/">Boot log doctor</a> reads the log over USB and says what is wrong.',
+    'Строки не те? <a href="../meshtastic-boot-log-doctor/">Разбор лога загрузки</a> прочитает лог по USB и скажет, что не так.',
+    'Рядки не ті? <a href="../meshtastic-boot-log-doctor/">Розбір журналу завантаження</a> прочитає журнал через USB і скаже, що не так.'),
+  afterLogPi: L('On a Raspberry Pi the log is in <code>journalctl -u meshtasticd -f</code>. Not the lines you expected? Paste it into the <a href="../meshtastic-boot-log-doctor/">Boot log doctor</a>.',
+    'На Raspberry Pi лог показывает <code>journalctl -u meshtasticd -f</code>. Строки не те? Вставьте его в <a href="../meshtastic-boot-log-doctor/">Разбор лога загрузки</a>.',
+    'На Raspberry Pi журнал показує <code>journalctl -u meshtasticd -f</code>. Рядки не ті? Вставте його в <a href="../meshtastic-boot-log-doctor/">Розбір журналу завантаження</a>.'),
   hatsH: L('Ready radios for Raspberry Pi', 'Готовые радиомодули для Raspberry Pi', 'Готові радіомодулі для Raspberry Pi'),
   hatsSub: L('HATs and USB radios that meshtasticd already has a config for: plug in, copy the file, restart. No soldering.', 'HAT-платы и USB-радио, для которых в meshtasticd уже есть конфиг: подключить, скопировать файл, перезапустить. Без пайки.', 'HAT-плати й USB-радіо, для яких у meshtasticd уже є конфіг: під’єднати, скопіювати файл, перезапустити. Без паяння.'),
   srcH: L('Where each pin comes from', 'Откуда каждый вывод', 'Звідки кожен вивід'),
@@ -165,6 +172,11 @@ function firmware() {
     : `<p>${esc(T(e.flasher ? needsM33Flag(S.b, S.m) ? UI.fw.pioM33 : UI.fw.pioTcxo : UI.fw.pio))}</p><pre>git clone --recursive https://github.com/meshtastic/firmware.git\ncd firmware\n${esc(pioCommand(S.b, S.m))}</pre>`;
   $('#fw').innerHTML = how + `<p class="note">${esc(T(UI.fw.variant))}: <a href="${esc(url)}"><code>${esc(e.variant)}</code></a> · <code>${esc(b.env)}</code></p>`;
 }
+const codeHtml = s => esc(s).replace(/\x60([^\x60]+)\x60/g, '<code>$1</code>'); // \x60 is the backtick
+function afterList() {
+  $('#after').innerHTML = afterSteps(S.b, S.m).map(s => `<li>${codeHtml(T(s.text))}</li>`).join('');
+  $('#afterLog').innerHTML = T(BUILDS[S.b].pi ? UI.afterLogPi : UI.afterLog);
+}
 function sources(ws) {
   const b = BUILDS[S.b];
   $('#srcSub').textContent = T(UI.srcSub)(FW.commit.slice(0, 10));
@@ -230,6 +242,7 @@ function render() {
     return `<tr${w.optional ? ' class="optw"' : ''}><td><input type="checkbox" id="w${i}" aria-label="${esc(w.sig)}"></td><td><i class="sw k-${w.kind}"></i><b>${esc(w.sig)}</b></td><td class="mono">${w.kind === 'jumper' ? '—' : esc(T(w.from))}</td><td class="mono">${esc(to)}</td><td>${esc(T(w.why))}</td></tr>`;
   }).join('') + '</tbody>';
   firmware();
+  afterList();
   $('#hatsband').hidden = b.group !== 'rpi';
   if (b.group === 'rpi') hats();
   sources(ws);

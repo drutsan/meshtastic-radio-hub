@@ -295,16 +295,16 @@
     "uk": "Збирання · розпаювання"
    },
    "lede": {
-    "en": "Pick a board, a firmware build and a radio module: get every wire, the E22's TXEN–DIO2 link, the right power rail and the known pitfalls. Every pin is read from the firmware source. Raspberry Pi radios too.",
-    "ru": "Выберите плату, сборку прошивки и радиомодуль — и получите каждый провод, перемычку TXEN–DIO2 у E22, правильное питание и известные подводные камни. Каждый вывод взят из исходников прошивки. Есть и Raspberry Pi.",
-    "uk": "Оберіть плату, збірку прошивки й радіомодуль — і отримайте кожен дріт, перемичку TXEN–DIO2 на E22, правильне живлення та відомі підводні камені. Кожен вивід узято з вихідного коду прошивки. Є й Raspberry Pi."
+    "en": "Pick a board, a firmware build and a radio module: get every wire, the TXEN–DIO2 link, the right power rail, the known pitfalls and what to check after soldering. Every pin is read from the firmware source. Raspberry Pi radios too.",
+    "ru": "Выберите плату, сборку прошивки и радиомодуль — и получите каждый провод, перемычку TXEN–DIO2, правильное питание, известные подводные камни и список проверок после пайки. Каждый вывод взят из исходников прошивки. Есть и Raspberry Pi.",
+    "uk": "Оберіть плату, збірку прошивки й радіомодуль — і отримайте кожен дріт, перемичку TXEN–DIO2, правильне живлення, відомі підводні камені та список перевірок після паяння. Кожен вивід узято з вихідного коду прошивки. Є й Raspberry Pi."
    },
    "card": {
-    "en": "Wire-by-wire diagrams for 19 DIY builds on nRF52840, ESP32, ESP32-S3, RP2040/RP2350 and Raspberry Pi with 16 radio modules, plus 28 ready Raspberry Pi radios.",
-    "ru": "Схемы провод за проводом для 19 самодельных сборок на nRF52840, ESP32, ESP32-S3, RP2040/RP2350 и Raspberry Pi с 16 радиомодулями, плюс 28 готовых радио для Raspberry Pi.",
-    "uk": "Схеми дріт за дротом для 19 саморобних збірок на nRF52840, ESP32, ESP32-S3, RP2040/RP2350 і Raspberry Pi з 16 радіомодулями, плюс 28 готових радіо для Raspberry Pi."
+    "en": "Wire-by-wire diagrams for 21 DIY builds on nRF52840, ESP32, ESP32-S3, ESP32-C3, RP2040/RP2350 and Raspberry Pi with 18 radio modules, cheap DX-LR30 included, plus 28 ready Raspberry Pi radios.",
+    "ru": "Схемы провод за проводом для 21 самодельной сборки на nRF52840, ESP32, ESP32-S3, ESP32-C3, RP2040/RP2350 и Raspberry Pi с 18 радиомодулями, включая дешёвый DX-LR30, плюс 28 готовых радио для Raspberry Pi.",
+    "uk": "Схеми дріт за дротом для 21 саморобної збірки на nRF52840, ESP32, ESP32-S3, ESP32-C3, RP2040/RP2350 і Raspberry Pi з 18 радіомодулями, зокрема дешевим DX-LR30, плюс 28 готових радіо для Raspberry Pi."
    },
-   "desc": "Meshtastic DIY wiring: pin-by-pin diagrams for Pro Micro nRF52840, XIAO, ESP32, ESP32-S3, Raspberry Pi Pico and Raspberry Pi meshtasticd builds with Ebyte E22, SX1262, LLCC68, RFM95 and LR1121 modules, taken from the firmware's variant.h files."
+   "desc": "Meshtastic DIY wiring: pin-by-pin diagrams for Pro Micro nRF52840, XIAO, ESP32, ESP32-S3, ESP32-C3 Super Mini, RP2040-Zero, Raspberry Pi Pico and Raspberry Pi meshtasticd builds with Ebyte E22, DX-LR30, LLCC68, RFM95 and LR1121 modules, taken from the firmware's variant.h files."
   },
   {
    "slug": "meshtastic-cases",

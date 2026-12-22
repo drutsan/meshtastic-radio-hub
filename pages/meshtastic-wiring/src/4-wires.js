@@ -25,6 +25,7 @@ function buildPins(b) {
   if (!b.pi) {
     const out = {};
     for (const [k, v] of Object.entries(PINS[b.env])) out[k] = v[0];
+    if (b.dio2Flag) out.SX126X_DIO2_AS_RF_SWITCH = true;
     return out;
   }
   const l = PICONF[b.pi].lora;
@@ -164,12 +165,18 @@ const needsTcxoFlag = (buildId, moduleId) => {
   const P = buildPins(b);
   return !('TCXO_OPTIONAL' in P) && !!P.SX126X_DIO3_TCXO_VOLTAGE;
 };
+// A build that never tells the radio chip to raise DIO2 while it transmits: every module it lists needs that (dio2Flag in BUILDS).
+const DIO2_FLAG = '-D SX126X_DIO2_AS_RF_SWITCH';
 const LEVEL_ORDER = { bad: 0, warn: 1, info: 2 };
 function checks(buildId, moduleId, extras = new Set()) {
   const c = ctx(buildId, moduleId), { b, mod, mcu, P } = c, out = [];
   const ws = wires(buildId, moduleId, extras);
   out.push(...switchPlan(c).issues);
   if (mod.sw === 'hat') out.push({ level: 'info', text: L('The HAT plugs straight onto the Pico: nothing to wire. The list shows which Pico pins it takes.', 'HAT надевается прямо на Pico: паять ничего не нужно. В списке видно, какие выводы Pico он занимает.', 'HAT встановлюється безпосередньо на Pico: паяти нічого не треба. У списку видно, які виводи Pico він займає.') });
+  if (b.dio2Flag) out.push({ level: 'warn', text: L(
+    `As it stands in the firmware, this target does not let the radio chip switch the antenna to transmit through DIO2. Build it with ${DIO2_FLAG} (the command above does it); without the flag the node receives, but is heard only a few metres away.`,
+    `В исходном виде эта цель прошивки не разрешает радиочипу переключать антенну на передачу через DIO2. Собирайте её с ${DIO2_FLAG} (команда выше это делает): без флага узел принимает, но его слышно лишь за несколько метров.`,
+    `У вихідному вигляді ця ціль прошивки не дозволяє радіочипу перемикати антену на передачу через DIO2. Збирайте її з ${DIO2_FLAG} (команда вище це робить): без прапорця вузол приймає, але його чути лише за кілька метрів.`) });
   if ((mod.sw === 'ext' || mod.sw === 'ext_inv') && b.extNote) out.push({ level: 'warn', text: b.extNote });
 
   // Oscillator.
@@ -196,7 +203,7 @@ function checks(buildId, moduleId, extras = new Set()) {
     if (src === 'v3') out.push({ level: 'warn', text: L('This board has no 5 V or battery pin to spare, so the 1 W module runs from 3.3 V: it works at reduced power, and only if the board\'s 3.3 V regulator keeps up with the transmit current. For full power feed the module\'s VCC from its own 5 V supply and join the grounds.', 'На этой плате нет свободного вывода 5 В или аккумулятора, поэтому модуль на 1 Вт питается от 3,3 В: он работает на пониженной мощности и только если стабилизатор 3,3 В платы выдерживает ток передачи. Для полной мощности подайте на VCC модуля отдельные 5 В и соедините земли.', 'На цій платі немає вільного виводу 5 В або акумулятора, тому модуль на 1 Вт живиться від 3,3 В: він працює на зниженій потужності й лише якщо стабілізатор 3,3 В плати витримує струм передачі. Для повної потужності подайте на VCC модуля окремі 5 В і з’єднайте землі.') });
     if (src === 'batt') out.push({ level: 'info', text: L('From a 4.2 V Li-ion cell the module tops out around 26–27 dBm; full power needs 5–5.5 V.', 'От Li-ion 4,2 В модуль выдаёт около 26–27 дБм; полная мощность — при 5–5,5 В.', 'Від Li-ion 4,2 В модуль видає близько 26–27 дБм; повна потужність — при 5–5,5 В.') });
   }
-  if (/^410/.test(mod.band)) out.push({ level: 'info', text: L('433 MHz module: pick a 433 MHz region in the app, for example EU_433 or UA_433.', 'Модуль на 433 МГц: выберите в приложении регион 433 МГц, например EU_433 или UA_433.', 'Модуль на 433 МГц: виберіть у застосунку регіон 433 МГц, наприклад EU_433 або UA_433.') });
+  if (/^4[13]0/.test(mod.band)) out.push({ level: 'info', text: L('433 MHz module: pick a 433 MHz region in the app, for example EU_433 or UA_433.', 'Модуль на 433 МГц: выберите в приложении регион 433 МГц, например EU_433 или UA_433.', 'Модуль на 433 МГц: виберіть у застосунку регіон 433 МГц, наприклад EU_433 або UA_433.') });
 
   // Board pins with a catch, and pins used twice.
   const used = new Map();

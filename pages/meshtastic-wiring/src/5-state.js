@@ -18,8 +18,8 @@ function parseHash(h) {
 const toHash = s => `#b=${s.b}&m=${s.m}${s.x.size ? '&x=' + [...s.x].join(',') : ''}`;
 
 // One line on how to get the firmware for a build.
-// buildFlags: what the build lacks for this module (the M33S cap, TCXO_OPTIONAL for an SX1268); pioCommand adds them to the upload command.
-const buildFlags = (buildId, moduleId) => moduleId ? [needsM33Flag(buildId, moduleId) && M33S_FLAG, needsTcxoFlag(buildId, moduleId) && TCXO_FLAG].filter(Boolean) : [];
+// buildFlags: what the build lacks for this module (the DIO2 switch, the M33S cap, TCXO_OPTIONAL for an SX1268); pioCommand adds them to the upload command.
+const buildFlags = (buildId, moduleId) => moduleId ? [BUILDS[buildId].dio2Flag && DIO2_FLAG, needsM33Flag(buildId, moduleId) && M33S_FLAG, needsTcxoFlag(buildId, moduleId) && TCXO_FLAG].filter(Boolean) : [];
 const pioCommand = (buildId, moduleId) => { const f = buildFlags(buildId, moduleId); return `${f.length ? `PLATFORMIO_BUILD_FLAGS="${f.join(' ')}" ` : ''}pio run -e ${BUILDS[buildId].env} -t upload`; };
 function firmwareLine(buildId, moduleId) {
   const b = BUILDS[buildId];

@@ -45,16 +45,16 @@ t('choosing a board family keeps focus on the chosen family button', () => {
   famOf('esp32').focus(); famOf('esp32').click();
   ok(FAM.includes(document.activeElement), 'focus fell out of the family buttons');
   eq(document.activeElement.dataset.v, 'esp32');
-  eq(FAM.map(b => b.getAttribute('aria-checked')), ['false', 'false', 'true', 'false', 'false']);
+  eq(FAM.map(b => b.getAttribute('aria-checked')), ['false', 'false', 'true', 'false', 'false', 'false']);
   ok(/^#b=diy_v1&/.test(location.hash), location.hash);
   ok(/value="diy_v1_1"/.test(html('#build')) && !/value="promicro"/.test(html('#build')), 'the build list follows the family');
 });
 t('the family buttons are one radio group: one Tab stop, arrow keys move and select, named by its legend', () => {
   go('#b=promicro&m=e22_900m30s');
-  eq(FAM.map(b => b.tabIndex), [0, -1, -1, -1, -1]);
+  eq(FAM.map(b => b.tabIndex), [0, -1, -1, -1, -1, -1]);
   FAM[0].focus(); key('ArrowRight');
   eq([document.activeElement.dataset.v, FAM.map(b => b.getAttribute('aria-checked')), FAM.map(b => b.tabIndex)],
-    ['esp32s3', ['false', 'true', 'false', 'false', 'false'], [-1, 0, -1, -1, -1]]);
+    ['esp32s3', ['false', 'true', 'false', 'false', 'false', 'false'], [-1, 0, -1, -1, -1, -1]]);
   ok(/^#b=ebyte_s3&/.test(location.hash), location.hash);
   key('ArrowLeft'); key('ArrowLeft');
   eq(document.activeElement.dataset.v, 'rpi');
@@ -96,5 +96,17 @@ t('the link to the boot log tool uses the tool\'s Russian and Ukrainian name', (
   for (const l of ['ru', 'uk']) ok(UI.lDoc[l].includes(name[l]) && !/Boot log/.test(UI.lDoc[l]), l + ': ' + UI.lDoc[l]);
 });
 
+t('the list for after soldering shows its log lines as code and links to the boot log tool', () => {
+  inLang('en', '#b=rp2040_zero&m=dx_lr30_433');
+  const h = html('#after');
+  eq((h.match(/<li>/g) || []).length, 8);
+  ok(/<code>SX1262 init success<\/code>/.test(h) && /<code>Started Tx<\/code>/.test(h) && !/`/.test(h), h);
+  ok(/journalctl/.test((inLang('en', '#b=pi_meshadv&m=e22_900m30s'), html('#afterLog'))), html('#afterLog'));
+  inLang('uk', '#b=c3_supermini&m=dx_lr30_433');
+  ok(/href="\.\.\/meshtastic-boot-log-doctor\/"/.test(html('#afterLog')) && !/journalctl/.test(html('#afterLog')), html('#afterLog'));
+  const name = JSON.parse(readFile('tools.json')).tools.find(x => x.slug === 'meshtastic-boot-log-doctor').name;
+  ok(html('#afterLog').includes(name.uk), html('#afterLog'));
+  inLang('en', '#b=promicro&m=e22_900m30s');
+});
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
