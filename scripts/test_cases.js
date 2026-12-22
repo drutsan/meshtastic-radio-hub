@@ -356,7 +356,7 @@ t('each of our cases lists every file as a download with its size', () => {
     go(`#b=tracker&own=${m.id}`);
     const h = html('#ownFiles');
     ok(m.files.length >= 5, m.id);
-    for (const f of m.files) ok(h.includes(`<a href="models/${f.file}" download="${f.file}">`), f.file);
+    for (const f of m.files) ok(h.includes(`<a href="/hub/models/${f.file}" download="${f.file}">`), f.file);
     for (const f of m.files) ok(f.file.startsWith(m.slug + '-'), f.file);
   }
   go('#b=tracker&own=s3e22');
@@ -380,7 +380,7 @@ t('the pictures and words follow the picked case and the page language', () => {
     for (const m of OWN) {
       go(`#b=tracker&own=${m.id}`);
       ['closed', 'open', 'exploded', 'print'].forEach((v, i) => {
-        ok(RH.$('#oi' + (i + 1)).src === `models/${m.slug}-${v}.png`, m.id + ' src ' + v);
+        ok(RH.$('#oi' + (i + 1)).src === `/hub/models/${m.slug}-${v}.png`, m.id + ' src ' + v);
         ok(RH.$('#oi' + (i + 1)).alt === m.alts[i].ru, m.id + ' alt ' + v);
       });
       ok(m.caps.length === 3 && m.caps.every((c, i) => RH.$('#oc' + (i + 2)).textContent === c.ru), m.id + ' captions');
@@ -413,7 +413,7 @@ t('with no case picked, the board shows its own case, else the first one', () =>
 });
 t('our cases carry their licence in plain words', () => {
   ok(/CC BY-NC 4\.0/.test(D.ownLic.en) && /продавать/.test(D.ownLic.ru) && /продавати/.test(D.ownLic.uk), D.ownLic.ru);
-  ok(['en', 'ru', 'uk'].every(k => D.ownLic[k].includes('href="models/license.txt"')), 'licence file link');
+  ok(['en', 'ru', 'uk'].every(k => D.ownLic[k].includes('href="/hub/models/license.txt"')), 'licence file link');
 });
 
 print(fails ? `${fails} failed` : 'all passed');

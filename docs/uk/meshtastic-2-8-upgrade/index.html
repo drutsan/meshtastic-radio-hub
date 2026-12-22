@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Перехід на Meshtastic 2.8: список кроків | Perunlight</title>
+<meta name="description" content="Що зробити до, під час і після оновлення вузла Meshtastic з 2.7 до 2.8: резервна копія, перехід з UA_868 на EU_868, новий номер вузла, вимкнені позиція й телеметрія, ім&#x27;я до 24 байтів і вихід із нескінченного перезавантаження.">
+<link rel="canonical" href="https://perunlight.com/tools/uk/meshtastic-2-8-upgrade/">
+<link rel="alternate" hreflang="en" href="https://perunlight.com/tools/meshtastic-2-8-upgrade/">
+<link rel="alternate" hreflang="uk" href="https://perunlight.com/tools/uk/meshtastic-2-8-upgrade/">
+<link rel="alternate" hreflang="ru" href="https://perunlight.com/tools/ru/meshtastic-2-8-upgrade/">
+<link rel="alternate" hreflang="x-default" href="https://perunlight.com/tools/meshtastic-2-8-upgrade/">
+<meta property="og:site_name" content="Perunlight">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:title" content="Перехід на Meshtastic 2.8: список кроків | Perunlight">
+<meta property="og:description" content="Що зробити до, під час і після оновлення вузла Meshtastic з 2.7 до 2.8: резервна копія, перехід з UA_868 на EU_868, новий номер вузла, вимкнені позиція й телеметрія, ім&#x27;я до 24 байтів і вихід із нескінченного перезавантаження.">
+<meta property="og:url" content="https://perunlight.com/tools/uk/meshtastic-2-8-upgrade/">
+<meta name="theme-color" content="#f6f6f3">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../hub.css?v=f02f3de897f9">
+</head>
+<body data-title="tools.meshtastic-2-8-upgrade.title" data-page="meshtastic-2-8-upgrade">
+<a class="skip" href="#main" data-s="shell.skip">Перейти до вмісту</a>
+<div class="topbar"><div class="wrap"><p><strong data-s="shell.top1">Радіохаб.</strong> <span data-s="shell.top2">Безкоштовні інструменти для Meshtastic і LoRa. Усе працює в браузері.</span></p></div></div>
+<header class="site-head"><div class="wrap head-row"><a class="mark" href="https://perunlight.com/" data-sl="shell.home" aria-label="Perunlight: головна"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><nav class="nav" data-sl="shell.primary" aria-label="Основне меню"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Знайти програму</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Посібники</a></li><li><a href="../" data-s="hub.name">Радіохаб</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Відновити завантаження</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Підтримка</a></li></ul></nav><details class="menu"><summary><svg viewBox="0 0 20 20" aria-hidden="true"><path class="menu-open" d="M3 6h14M3 10h14M3 14h14"/><path class="menu-close" d="m5 5 10 10M15 5 5 15"/></svg><span data-s="shell.menu">Меню</span></summary><nav class="menu-panel" data-sl="shell.primary" aria-label="Основне меню"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Знайти програму</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Посібники</a></li><li><a href="../" data-s="hub.name">Радіохаб</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Відновити завантаження</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Підтримка</a></li></ul></nav></details></div></header>
+<nav class="hub-bar" data-sl="hub.name" aria-label="Радіохаб"><div class="wrap hub-row"><ul><li><a class="hub-home" href="../" data-s="hub.name">Радіохаб</a></li><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.short">Конструктор</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.short">Канал</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.short">Радіолінія</a></li><li><a href="../lora-path-profile/" data-s="tools.lora-path-profile.short">Траса</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.short">Антена</a></li><li><a href="../meshtastic-wiring/" data-s="tools.meshtastic-wiring.short">Розпаювання</a></li><li><a href="../meshtastic-cases/" data-s="tools.meshtastic-cases.short">Корпуси</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.short">Журнал завантаження</a></li><li><a href="../meshtastic-2-8-upgrade/" aria-current="page" data-s="tools.meshtastic-2-8-upgrade.short">Перехід на 2.8</a></li></ul><div class="lang" role="group" aria-label="Language / Мова / Язык"><a href="../../meshtastic-2-8-upgrade/" hreflang="en" data-lang="en" lang="en" aria-label="EN, English">EN</a><a href="./" hreflang="uk" data-lang="uk" lang="uk" aria-label="UA, Українська" aria-current="true">UA</a><a href="../../ru/meshtastic-2-8-upgrade/" hreflang="ru" data-lang="ru" lang="ru" aria-label="RU, Русский">RU</a></div></div></nav>
+<main id="main" tabindex="-1">
+<section class="doc-hero"><div class="wrap">
+<nav class="crumbs" data-sl="shell.crumbs" aria-label="Навігаційний ланцюжок"><ol><li><a href="https://perunlight.com/">Perunlight</a></li><li><a href="../" data-s="hub.name">Радіохаб</a></li><li aria-current="page" data-s="tools.meshtastic-2-8-upgrade.name">Перехід на 2.8</li></ol></nav>
+<p class="eyebrow" data-s="tools.meshtastic-2-8-upgrade.kicker">Оновити · з 2.7 на 2.8</p>
+<h1 data-s="tools.meshtastic-2-8-upgrade.name">Перехід на 2.8</h1>
+<p class="lede" data-s="tools.meshtastic-2-8-upgrade.lede">Укажіть плату, регіон і прошивку вузла. Сторінка перелічить, що зробити до, під час і після переходу на Meshtastic 2.8 і що перестане працювати, якщо це пропустити.</p>
+</div></section>
+<div class="wrap tool even">
+  <form id="form" class="panel" autocomplete="off">
+    <fieldset>
+      <legend><span class="n">1</span><span id="q1L" data-i="q1">Що стоїть на вузлі зараз</span></legend>
+      <div class="opts" id="ver" role="radiogroup" aria-labelledby="q1L"></div>
+    </fieldset>
+    <fieldset>
+      <legend><span class="n">2</span><span id="q2L" data-i="q2">Плата</span></legend>
+      <div class="opts" id="board" role="radiogroup" aria-labelledby="q2L"></div>
+    </fieldset>
+    <fieldset>
+      <legend><span class="n">3</span><span id="q3L" data-i="q3">Регіон</span></legend>
+      <div class="opts" id="region" role="radiogroup" aria-labelledby="q3L"></div>
+    </fieldset>
+    <fieldset>
+      <legend><span class="n">4</span><span data-i="q4">Про цей вузол</span></legend>
+      <div class="checks">
+        <label><input type="checkbox" id="mqtt"><span data-i="mqtt">MQTT або Home Assistant</span></label>
+        <label><input type="checkbox" id="far"><span data-i="far">Важко дістати: дах, щогла</span></label>
+      </div>
+      <div class="field up-name">
+        <label for="name" data-i="nameL">Довге ім&#x27;я вузла</label>
+        <input type="text" id="name" maxlength="80" aria-describedby="nameH nameOut">
+        <small id="nameH" data-i="nameH">У 2.8 на ім&#x27;я відведено 24 байти. Ім&#x27;я залишається на цій сторінці: воно нікуди не надсилається й не потрапляє в посилання.</small>
+        <p class="up-name-out" id="nameOut" role="status"></p>
+      </div>
+    </fieldset>
+  </form>
+  <div>
+  <section class="panel" id="out" aria-live="polite">
+    <p class="eyebrow" data-i="kicker">Перевірено 22 грудня 2026 року</p>
+    <h2 id="verdict"></h2>
+    <p class="out-lede" id="lede"></p>
+  </section>
+  <section class="panel up">
+    <div class="bar"><h2 class="panel-h" data-i="beforeH">До оновлення</h2><span class="sp"></span><button id="print" class="btn btn-ghost btn-sm no-print" type="button" data-i="print">Роздрукувати</button></div>
+    <ol id="before"></ol>
+  </section>
+  <section class="panel up">
+    <h2 class="panel-h" data-i="flashH">Оновлення</h2>
+    <ol id="flash"></ol>
+  </section>
+  <section class="panel up">
+    <h2 class="panel-h" data-i="afterH">Після оновлення</h2>
+    <ol id="after"></ol>
+  </section>
+  <section class="panel">
+    <h2 class="panel-h" data-i="moreH">Що ще змінилося</h2>
+    <ul class="list"><li data-i="more1">Підписи: 2.8.0 і 2.8.1 типово підписували широкомовні пакети. Починаючи з 2.8.2 типовий режим, Compatible, нічого не підписує, але отримані підписи перевіряє.</li><li data-i="more2">Дуже старі сусіди: пакети від прошивок, старших за 2.3, більше не пересилаються.</li><li data-i="more3">З&#x27;явилися пресети Lite, Narrow і Tiny, кожен у варіантах Fast і Slow, і запрацював Medium Turbo. Прошивка 2.7 пресетів Lite, Narrow і Tiny не знає.</li><li data-i="more4">Для плат на чипі nRF52832 прошивки 2.8 немає. Для nRF52840 вона є.</li></ul>
+  </section>
+  </div>
+</div>
+<div class="wrap">
+  <div class="about">
+    <section><h2 data-s="hub.srcH">Джерела</h2><p data-i="src">Кроки взято з вихідного коду Meshtastic 2.8.3 (src/mesh/NodeDB.cpp, src/mesh/RadioInterface.cpp) і зі статті розробників про 2.8. Наші вузли працюють на 2.8, але сам перехід із 2.7 ми не перевіряли.</p></section>
+    <section><h2 data-s="hub.linksH">Посилання</h2><ul><li><a href="https://meshtastic.org/blog/lets-talk-about-2-8/" data-i="l1">Стаття про 2.8 на meshtastic.org (англійською)</a></li><li><a href="https://github.com/meshtastic/firmware/releases" data-i="l2">Релізи прошивки на GitHub</a></li><li><a href="https://meshtastic.org/docs/getting-started/flashing-firmware/nrf52/nrf52-erase/" data-i="l3">Як стерти плати nRF52 і RP2040 (англійською)</a></li><li><a href="../meshtastic-boot-log-doctor/" data-i="l4">Радіо не запускається? Розбір журналу завантаження</a></li></ul></section>
+  </div>
+</div>
+
+</main>
+<footer class="site-foot"><div class="wrap foot-grid"><div class="foot-intro"><a class="mark" href="https://perunlight.com/"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><p data-s="shell.footIntro">Безкоштовні браузерні інструменти для Meshtastic і LoRa. Усе рахується на вашому пристрої, нічого нікуди не надсилається.</p></div>
+<nav class="foot-nav" data-sl="hub.name" aria-label="Радіохаб"><h2 class="foot-h" data-s="hub.name">Радіохаб</h2><ul><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.name">Конструктор вузла</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.name">Калькулятор каналу</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.name">Калькулятор радіолінії</a></li><li><a href="../lora-path-profile/" data-s="tools.lora-path-profile.name">Профіль траси</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.name">Калькулятор антен</a></li><li><a href="../meshtastic-wiring/" data-s="tools.meshtastic-wiring.name">Розпаювання DIY</a></li><li><a href="../meshtastic-cases/" data-s="tools.meshtastic-cases.name">Корпуси для друку</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.name">Розбір журналу завантаження</a></li><li><a href="../meshtastic-2-8-upgrade/" data-s="tools.meshtastic-2-8-upgrade.name">Перехід на 2.8</a></li><li><a href="https://github.com/drutsan/meshtastic-radio-hub" data-s="shell.source">Вихідний код (MIT)</a></li></ul></nav>
+<nav class="foot-nav" aria-label="Perunlight"><h2 class="foot-h">Perunlight</h2><ul><li><a href="https://perunlight.com/support/" data-s="shell.support">Підтримка</a></li><li><a href="https://perunlight.com/privacy/" data-s="shell.privacy">Конфіденційність</a></li><li><a href="https://perunlight.com/license/" data-s="shell.license">Ліцензії</a></li><li><a href="https://perunlight.com/terms/" data-s="shell.terms">Умови</a></li></ul></nav></div>
+<div class="wrap foot-base"><p data-s="shell.tm">Неофіційні інструменти спільноти, не пов’язані з Meshtastic LLC і не схвалені нею. Meshtastic® — зареєстрована торговельна марка Meshtastic LLC.</p><p data-s="shell.ghBase">© 2026 Perunlight. Вихідний код за ліцензією MIT.</p></div></footer>
+<script src="../../hub.js?v=08d225ad3ea5"></script>
+<script src="../../meshtastic-2-8-upgrade/app.js?v=6e4846b888c1"></script>
+</body>
+</html>

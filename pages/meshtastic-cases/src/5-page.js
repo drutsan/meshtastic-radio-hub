@@ -57,7 +57,9 @@ const D = {
   ownFHint: L('New printer or new plastic? Print the three small test pieces first: they check the USB window, the SMA hole and how the board sits, in minutes and a few grams.', 'Новый принтер или новый пластик? Сначала напечатайте три маленькие пробы: они проверяют окно USB, отверстие SMA и посадку платы за минуты и несколько граммов.', 'Новий принтер чи новий пластик? Спершу надрукуйте три маленькі проби: вони перевіряють вікно USB, отвір SMA і посадку плати за хвилини й кілька грамів.'),
   ownNeedH: L('What else you need', 'Что ещё понадобится', 'Що ще знадобиться'),
   ownAsmH: L('Putting it together', 'Сборка', 'Складання'),
-  ownLic: L('Licence: <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener" target="_blank">CC BY-NC 4.0</a>, © 2026 Perunlight. For every case here: you may print it for yourself, share it and change it if you name Perunlight; you may not sell prints or the files. The same terms are in <a href="models/license.txt">the licence file</a>.', 'Лицензия: <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener" target="_blank">CC BY-NC 4.0</a>, © 2026 Perunlight. Для каждого корпуса здесь: печатать для себя, делиться и изменять можно, если указать Perunlight; продавать отпечатки или файлы нельзя. Те же условия — в <a href="models/license.txt">файле лицензии</a> (на английском).', 'Ліцензія: <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener" target="_blank">CC BY-NC 4.0</a>, © 2026 Perunlight. Для кожного корпусу тут: друкувати для себе, ділитися й змінювати можна, якщо зазначити Perunlight; продавати надруковані копії чи файли не можна. Ті самі умови — у <a href="models/license.txt">файлі ліцензії</a> (англійською).'),
+  ownSize: L('75 × 78 × 15.5 mm', '75 × 78 × 15,5 мм', '75 × 78 × 15,5 мм'),
+  ownGrams: L('about 33 g of PETG', 'около 33 г PETG', 'близько 33 г PETG'), // the first case; renderOwn() writes the chosen one's
+  ownLic: L(`Licence: <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener" target="_blank">CC BY-NC 4.0</a>, © 2026 Perunlight. For every case here: you may print it for yourself, share it and change it if you name Perunlight; you may not sell prints or the files. The same terms are in <a href="${RH.asset('models/license.txt')}">the licence file</a>.`, `Лицензия: <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener" target="_blank">CC BY-NC 4.0</a>, © 2026 Perunlight. Для каждого корпуса здесь: печатать для себя, делиться и изменять можно, если указать Perunlight; продавать отпечатки или файлы нельзя. Те же условия — в <a href="${RH.asset('models/license.txt')}">файле лицензии</a> (на английском).`, `Ліцензія: <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener" target="_blank">CC BY-NC 4.0</a>, © 2026 Perunlight. Для кожного корпусу тут: друкувати для себе, ділитися й змінювати можна, якщо зазначити Perunlight; продавати надруковані копії чи файли не можна. Ті самі умови — у <a href="${RH.asset('models/license.txt')}">файлі ліцензії</a> (англійською).`),
   ab1h: L('Where the models come from', 'Откуда модели', 'Звідки моделі'),
   ab1: L(`The list holds models from Printables made for the boards in the node planner, as they stood on ${CHECKED}. Each one links to its page, where the files, print settings and the author’s notes are. “Posted prints” counts people who uploaded a photo of their own print: a rough sign that a model works. Nothing here is a copy of anyone’s files.`, `В списке модели с Printables для плат из конструктора узла, данные на ${CHECKED}. Каждая ссылка ведёт на страницу модели: там файлы, настройки печати и заметки автора. «Выложенных отпечатков» — сколько людей загрузили фото своего отпечатка: грубый признак того, что модель удачная. Чужих файлов здесь нет, только ссылки.`, `У списку моделі з Printables для плат із конструктора вузла, дані станом на ${CHECKED}. Кожне посилання веде на сторінку моделі: там файли, налаштування друку й нотатки автора. «Фото надрукованих копій» — скільки людей завантажили фото своєї надрукованої копії: груба ознака того, що модель вдала. Чужих файлів тут немає, лише посилання.`),
   ab2h: L('Licences in plain words', 'Лицензии простыми словами', 'Ліцензії простими словами'),
@@ -180,7 +182,7 @@ function renderOwn() {
   pick.innerHTML = OWN.map(x => `<button type="button" class="opt" role="radio" data-own="${x.id}" aria-checked="${x === m}" tabindex="${x === m ? 0 : -1}"><b>${esc(T(x.name))}</b><small>${esc(sizeOf(x))}</small></button>`).join('');
   ['closed', 'open', 'exploded', 'print'].forEach((v, i) => {
     const img = $('#oi' + (i + 1));
-    img.src = `models/${m.slug}-${v}.png`;
+    img.src = RH.asset(`models/${m.slug}-${v}.png`);
     img.alt = T(m.alts[i]);
   });
   m.caps.forEach((c, i) => { $('#oc' + (i + 2)).textContent = T(c); });
@@ -191,7 +193,7 @@ function renderOwn() {
   const parts = [...new Set(m.files.map(f => f.part))];
   const cell = (part, kind) => {
     const f = m.files.find(x => x.part === part && x.kind === kind);
-    return f ? `<td><a href="models/${f.file}" download="${f.file}">${kind}, ${esc(sizeText(f.bytes))}</a></td>` : '<td>—</td>';
+    return f ? `<td><a href="${RH.asset('models/' + f.file)}" download="${f.file}">${kind}, ${esc(sizeText(f.bytes))}</a></td>` : '<td>—</td>';
   };
   const label = k => T((m.parts && m.parts[k]) || OWN_PARTS[k]);
   $('#ownFiles').innerHTML = `<thead><tr><th scope="col">${esc(T(L('Part', 'Деталь', 'Деталь')))}</th>${kinds.map(k => `<th scope="col">${k}</th>`).join('')}</tr></thead>`

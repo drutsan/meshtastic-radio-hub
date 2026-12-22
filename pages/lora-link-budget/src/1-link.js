@@ -15,6 +15,10 @@ const D = {
   pathH: L('Path and Fresnel zone', 'Трасса и зона Френеля', 'Траса й зона Френеля'),
   terrLink: L('Check a real path over terrain in the path profile', 'Проверить реальную трассу по рельефу в профиле трассы', 'Перевірити реальну трасу за рельєфом у профілі траси'),
   pathHint: L('Flat ground with the curve of the Earth (k = 4/3), not real terrain. Heights are stretched so you can see the zone; the shaded shape is the first Fresnel zone and the dashed line is 60% of it, the part that should stay clear.', 'Ровная земля с учётом кривизны Земли (k = 4/3), без реального рельефа. Высоты растянуты, чтобы зону было видно; заливка — первая зона Френеля, пунктир — её 60%, которые должны быть свободны.', 'Рівна земля з урахуванням кривини Землі (k = 4/3), без реального рельєфу. Висоти розтягнуто, щоб зону було видно; заливка — перша зона Френеля, пунктир — її 60%, які мають лишатися вільними.'),
+  // Headings that render() completes with the distance, the region and the frequency.
+  marginH: L('Margin', 'Запас', 'Запас'),
+  cmpH: L('Presets compared', 'Сравнение пресетов', 'Порівняння пресетів'),
+  coaxH: L('Cable loss', 'Потери в кабеле', 'Втрати в кабелі'),
   cmpHint: L('Same antennas, cables and distance. Each step to a slower preset buys about 2.5 dB of margin and costs more time on air.', 'Те же антенны, кабели и расстояние. Каждый шаг к более медленному пресету даёт около 2,5 дБ запаса и стоит больше времени в эфире.', 'Ті самі антени, кабелі й відстань. Кожен крок до повільнішого пресету дає близько 2,5 дБ запасу й коштує більше часу в ефірі.'),
   coaxHint: L('Loss of common coax at the frequency above. Thin cable eats range fast: every 6 dB lost halves the free-space distance.', 'Потери распространённых кабелей на указанной выше частоте. Тонкий кабель быстро съедает дальность: каждые потерянные 6 дБ вдвое сокращают дальность в свободном пространстве.', 'Втрати поширених кабелів на вказаній вище частоті. Тонкий кабель швидко з’їдає дальність: кожні втрачені 6 дБ удвічі скорочують дальність у вільному просторі.'),
   ab1h: L('How it is calculated', 'Как считается', 'Як обчислюється'),

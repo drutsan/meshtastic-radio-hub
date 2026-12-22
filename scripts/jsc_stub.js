@@ -8,6 +8,8 @@ var RH = {
   fmt: n => String(n),
   onLang() {},
   applyDict() {},
+  // Not the bare path: that would let a page skip RH.asset(), and break its files under uk/ and ru/.
+  asset: p => '/hub/' + p,
 };
 // Browser globals JavaScriptCore lacks, as far as the hub pages use them.
 var navigator = globalThis.navigator || { language: 'en' };

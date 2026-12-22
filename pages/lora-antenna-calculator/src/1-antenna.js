@@ -2,6 +2,7 @@
 const { T, $, $$, esc, fmt } = RH;
 const C = 299.792458; // metres x MHz
 const D = {
+  resH: L('Cut list', 'Размеры', 'Розміри'), // render() adds the frequency
   setH: L('Your antenna', 'Ваша антенна', 'Ваша антена'),
   freq: L('Frequency, MHz', 'Частота, МГц', 'Частота, МГц'),
   fromRegion: L('Or take the default channel of a region', 'Или взять канал по умолчанию для региона', 'Або взяти канал за замовчуванням для регіону'),

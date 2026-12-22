@@ -6,7 +6,8 @@ var fetch = url => {
   FETCHES.push(url);
   if (FAIL_FETCH.has(url)) return Promise.reject(new TypeError('Failed to fetch'));
   let bytes = null;
-  try { bytes = readFile('pages/lora-path-profile/static/' + url, 'binary'); } catch (e) { /* not built in */ }
+  // Only addresses from RH.asset() lead to the tool's files, as on the pages under uk/ and ru/.
+  if (url.startsWith('/hub/')) try { bytes = readFile('pages/lora-path-profile/static/' + url.slice(5), 'binary'); } catch (e) { /* not built in */ }
   return Promise.resolve(bytes ? { ok: true, status: 200, arrayBuffer: () => Promise.resolve(bytes.buffer) } : { ok: false, status: 404 });
 };
 RH.fmt = (n, d = 0) => (typeof n === 'number' && isFinite(n) ? n.toFixed(d) : '—');

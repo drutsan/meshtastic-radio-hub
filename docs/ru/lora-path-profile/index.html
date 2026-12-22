@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Профиль трассы LoRa по реальному рельефу | Perunlight</title>
+<meta name="description" content="Профиль трассы для LoRa и Meshtastic: рельеф между двумя точками с кривизной Земли и зоной Френеля, свободна трасса или закрыта, дифракционные потери и на сколько поднять антенну. Рельеф Украины уже встроен.">
+<link rel="canonical" href="https://perunlight.com/tools/ru/lora-path-profile/">
+<link rel="alternate" hreflang="en" href="https://perunlight.com/tools/lora-path-profile/">
+<link rel="alternate" hreflang="uk" href="https://perunlight.com/tools/uk/lora-path-profile/">
+<link rel="alternate" hreflang="ru" href="https://perunlight.com/tools/ru/lora-path-profile/">
+<link rel="alternate" hreflang="x-default" href="https://perunlight.com/tools/lora-path-profile/">
+<meta property="og:site_name" content="Perunlight">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="Профиль трассы LoRa по реальному рельефу | Perunlight">
+<meta property="og:description" content="Профиль трассы для LoRa и Meshtastic: рельеф между двумя точками с кривизной Земли и зоной Френеля, свободна трасса или закрыта, дифракционные потери и на сколько поднять антенну. Рельеф Украины уже встроен.">
+<meta property="og:url" content="https://perunlight.com/tools/ru/lora-path-profile/">
+<meta name="theme-color" content="#f6f6f3">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../hub.css?v=f02f3de897f9">
+</head>
+<body data-title="tools.lora-path-profile.title" data-page="lora-path-profile">
+<a class="skip" href="#main" data-s="shell.skip">Перейти к содержимому</a>
+<div class="topbar"><div class="wrap"><p><strong data-s="shell.top1">Радиохаб.</strong> <span data-s="shell.top2">Бесплатные инструменты для Meshtastic и LoRa. Всё работает в браузере.</span></p></div></div>
+<header class="site-head"><div class="wrap head-row"><a class="mark" href="https://perunlight.com/" data-sl="shell.home" aria-label="Perunlight: главная"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><nav class="nav" data-sl="shell.primary" aria-label="Основное меню"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Найти программу</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Руководства</a></li><li><a href="../" data-s="hub.name">Радиохаб</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Восстановить загрузку</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Поддержка</a></li></ul></nav><details class="menu"><summary><svg viewBox="0 0 20 20" aria-hidden="true"><path class="menu-open" d="M3 6h14M3 10h14M3 14h14"/><path class="menu-close" d="m5 5 10 10M15 5 5 15"/></svg><span data-s="shell.menu">Меню</span></summary><nav class="menu-panel" data-sl="shell.primary" aria-label="Основное меню"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Найти программу</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Руководства</a></li><li><a href="../" data-s="hub.name">Радиохаб</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Восстановить загрузку</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Поддержка</a></li></ul></nav></details></div></header>
+<nav class="hub-bar" data-sl="hub.name" aria-label="Радиохаб"><div class="wrap hub-row"><ul><li><a class="hub-home" href="../" data-s="hub.name">Радиохаб</a></li><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.short">Конструктор</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.short">Канал</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.short">Радиолиния</a></li><li><a href="../lora-path-profile/" aria-current="page" data-s="tools.lora-path-profile.short">Трасса</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.short">Антенна</a></li><li><a href="../meshtastic-wiring/" data-s="tools.meshtastic-wiring.short">Распайка</a></li><li><a href="../meshtastic-cases/" data-s="tools.meshtastic-cases.short">Корпуса</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.short">Лог загрузки</a></li><li><a href="../meshtastic-2-8-upgrade/" data-s="tools.meshtastic-2-8-upgrade.short">Переход на 2.8</a></li></ul><div class="lang" role="group" aria-label="Language / Мова / Язык"><a href="../../lora-path-profile/" hreflang="en" data-lang="en" lang="en" aria-label="EN, English">EN</a><a href="../../uk/lora-path-profile/" hreflang="uk" data-lang="uk" lang="uk" aria-label="UA, Українська">UA</a><a href="./" hreflang="ru" data-lang="ru" lang="ru" aria-label="RU, Русский" aria-current="true">RU</a></div></div></nav>
+<main id="main" tabindex="-1">
+<section class="doc-hero"><div class="wrap">
+<nav class="crumbs" data-sl="shell.crumbs" aria-label="Навигационная цепочка"><ol><li><a href="https://perunlight.com/">Perunlight</a></li><li><a href="../" data-s="hub.name">Радиохаб</a></li><li aria-current="page" data-s="tools.lora-path-profile.name">Профиль трассы</li></ol></nav>
+<p class="eyebrow" data-s="tools.lora-path-profile.kicker">План · рельеф</p>
+<h1 data-s="tools.lora-path-profile.name">Профиль трассы</h1>
+<p class="lede" data-s="tools.lora-path-profile.lede">На входе две точки и высоты антенн; на выходе разрез рельефа между ними, зона Френеля, закрывают ли её холмы, сколько они добавляют потерь и на сколько поднять антенну.</p>
+</div></section>
+<div class="wrap tool">
+  <form class="panel sticky" id="form" autocomplete="off" novalidate>
+    <h2 class="panel-h" data-i="setH">Трасса</h2>
+    <fieldset class="side"><legend data-i="sideA">Точка A</legend>
+      <div class="field"><span><label for="a" data-i="where">Координаты, ссылка на карту или локатор</label></span><input id="a" aria-describedby="aNote" type="text" spellcheck="false" autocapitalize="off" inputmode="text"><small id="aNote"></small></div>
+      <div class="field"><span><label for="ha" data-i="height">Высота антенны над землёй, м</label></span><input id="ha" type="number" min="0.5" max="500" step="0.5" inputmode="decimal" aria-describedby="haErr"><small id="haErr" hidden></small></div>
+      <div class="field"><span><label for="ca" data-i="clutter">Деревья или крыши здесь, м</label></span><input id="ca" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="0" aria-describedby="caErr"><small id="caErr" hidden></small></div>
+    </fieldset>
+    <fieldset class="side"><legend data-i="sideB">Точка B</legend>
+      <div class="field"><span><label for="b" data-i="where">Координаты, ссылка на карту или локатор</label></span><input id="b" aria-describedby="bNote" type="text" spellcheck="false" autocapitalize="off" inputmode="text"><small id="bNote"></small></div>
+      <div class="field"><span><label for="hb" data-i="height">Высота антенны над землёй, м</label></span><input id="hb" type="number" min="0.5" max="500" step="0.5" inputmode="decimal" aria-describedby="hbErr"><small id="hbErr" hidden></small></div>
+      <div class="field"><span><label for="cb" data-i="clutter">Деревья или крыши здесь, м</label></span><input id="cb" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="0" aria-describedby="cbErr"><small id="cbErr" hidden></small></div>
+    </fieldset>
+    <p class="fine" data-i="clutterNote">Рельеф включает деревья и здания: это верх леса или крыш, а не земля под ними. Если антенна стоит среди них, укажите их высоту: она вычитается из рельефа в этой точке до того, как добавляется высота антенны, а деревья и крыши рядом с антенной тогда считаются препятствиями.</p>
+    <div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="swap" data-i="swap">Поменять A и B местами</button></div>
+    <fieldset class="side">
+      <label class="field"><span data-i="region">Регион</span><select id="region"></select></label>
+      <div class="field"><span><label for="f" data-i="freq">Частота, МГц</label></span><input id="f" type="number" min="137" max="1000" step="0.001" inputmode="decimal" aria-describedby="fErr fNote"><small id="fErr" hidden></small><small id="fNote"></small></div>
+      <fieldset><legend data-i="kH">Рефракция (k-фактор)</legend>
+        <div class="checks" id="k">
+          <label><input type="radio" name="k" value="4/3"> <span data-i="k43">4/3, обычная</span></label>
+          <label><input type="radio" name="k" value="1"> <span data-i="k1">1, без изгиба</span></label>
+          <label><input type="radio" name="k" value="2/3"> <span data-i="k23">2/3, худший случай</span></label>
+        </div>
+      </fieldset>
+    </fieldset>
+    <div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="reset" data-i="reset">Вернуть пример</button></div>
+    <p class="fine" data-i="privacy">Координаты остаются в вашем браузере: часть адреса после # никогда не отправляется на сервер. Встроенный рельеф загружается с этого сайта клетками по 1°, поэтому в журналах сервера видно, какие клетки открывались.</p>
+  </form>
+  <div>
+    <section class="panel">
+      <p class="visually-hidden" id="live" role="status"></p>
+      <p class="eyebrow" data-i="resH">Худший просвет зоны Френеля</p>
+      <p class="big" id="clr"></p>
+      <div id="verdict"></div>
+      <dl class="stats" id="stats"></dl>
+      <div class="actions" id="lbWrap" hidden><a class="btn" id="lb" href="../lora-link-budget/"><span data-i="toLb">Открыть в калькуляторе радиолинии</span> →</a></div>
+    </section>
+    <section class="panel" id="terrain">
+      <p class="eyebrow" data-i="terrH">Рельеф</p>
+      <div id="tstatus" tabindex="-1"></div>
+      <div id="upload" hidden>
+        <ul class="cells" id="cells"></ul>
+        <label class="drop" id="drop"><span data-i="dropT">Перетащите файлы сюда или выберите их</span><input id="files" type="file" multiple accept=".tif,.tiff,.hgt"></label>
+        <p class="fine" data-i="uploadNote">Подходят тайлы GLO-90 GeoTIFF из хранилища Copernicus и файлы SRTM .hgt. Файлы читаются в браузере и хранятся, пока открыта страница; ничего никуда не загружается.</p>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="wrap tool-more">
+  <section class="panel">
+    <h2 class="panel-h" data-i="cutH">Разрез рельефа и зона Френеля</h2>
+    <p class="hint" id="cutHint"></p>
+    <div class="scroll"><div class="profile cut" id="profile"></div></div>
+  </section>
+</div>
+<div class="wrap">
+  <div class="about">
+    <section><h2 data-i="ab1h">Как считается</h2><p data-i="ab1">Трасса идёт по дуге большого круга между точками на сфере радиусом 6371 км, шаг 45 м (на трассах длиннее 90 км реже, не больше 2001 точки). Высота земли берётся из модели рельефа билинейной интерполяцией. К земле добавляется выпуклость Земли d1·d2/(2kR) с выбранным k-фактором. Радиус первой зоны Френеля = 17,32·√(d1·d2 / (f·d)) м при f в ГГц и d в км (МСЭ-R P.530); трасса свободна, если по всему пути, кроме земли у самих антенн (первые 100 м, примерно один шаг 90-метровой модели рельефа, или четверть трассы короче 400 м; у конца с указанными деревьями или крышами она учитывается, но не выше поверхности в точке антенны), над землёй остаётся не меньше 60% зоны, частично закрыта, если прямая видимость есть, но свободно меньше 60%, и закрыта, если земля поднимается выше прямой. Дифракционные потери считаются методом для произвольной трассы из МСЭ-R P.526-16, § 4.5: построение Буллингтона по реальному профилю минус то же построение по гладкой поверхности, подогнанной к профилю, плюс потери дифракции на сферической Земле по § 3.2 для высот антенн над этой поверхностью (вертикальная поляризация, средний грунт); везде берётся эквивалентный радиус Земли k·6371 км. В часть Буллингтона входит поправка из рекомендации (1 − e^(−L/6))·(10 + 0,02·d км), поэтому один острый хребет даёт примерно на 10 дБ больше, чем учебное клиновидное препятствие. Так учитываются и несколько холмов подряд, и кривизна Земли на длинных ровных трассах; точки берутся те же, что и для вердикта. Подъём — сколько добавить к высоте антенны с одной стороны, не меняя другую, или к обеим поровну, чтобы освободить 60% зоны; ищется до 200 м.</p></section>
+    <section><h2 data-i="ab2h">Ограничения</h2><p data-i="ab2">Рельеф — модель поверхности с шагом 90 м, а не голая земля: в неё входят деревья и здания. Лес и крупные здания в ней учтены примерно, а небольшие дома, отдельные деревья, мачты и точное место вашей антенны — нет. Среди деревьев или домов высота антенны отсчитывалась бы от их верхушек: укажите их высоту в поле «Деревья или крыши здесь», и она будет отсчитываться от земли. Если антенны стоят под деревьями с обеих сторон, метод сводит два края леса в один высокий край посередине трассы, поэтому на длинных трассах потери получаются завышенными; в МСЭ-R P.526 и P.1812 так же. Свободная трасса здесь — необходимое условие, а не достаточное; ближний участок трассы проверьте на месте. Над водой модель бывает шумной.</p></section>
+    <section><h2 data-i="ab3h">Данные и источники</h2><p data-ih="ab3">Встроенный рельеф покрывает Украину, включая Крым, с запасом около 10 км; источник — <a href="https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM">цифровая модель поверхности Copernicus GLO-90</a> (3 угловые секунды), используется по её <a href="https://dataspace.copernicus.eu/sites/default/files/media/files/2025-06/copernicus_contributing_mission_data_access_v2_cop_dem_licenses.pdf">лицензии</a>. Клетки выбраны по контуру admin-0 <a href="https://www.naturalearthdata.com/">Natural Earth</a> в варианте «с точки зрения Украины». Клетки открытого моря без суши считаются 0 м. Код — под MIT, данные рельефа — нет: кто распространяет файлы рельефа дальше, обязан сохранить ту же пометку; она приведена по-английски внизу этой страницы.</p></section>
+  </div>
+</div>
+
+</main>
+<footer class="site-foot"><div class="wrap foot-grid"><div class="foot-intro"><a class="mark" href="https://perunlight.com/"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><p data-s="shell.footIntro">Бесплатные браузерные инструменты для Meshtastic и LoRa. Всё считается на вашем устройстве, ничего никуда не отправляется.</p></div>
+<nav class="foot-nav" data-sl="hub.name" aria-label="Радиохаб"><h2 class="foot-h" data-s="hub.name">Радиохаб</h2><ul><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.name">Конструктор узла</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.name">Калькулятор канала</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.name">Калькулятор радиолинии</a></li><li><a href="../lora-path-profile/" data-s="tools.lora-path-profile.name">Профиль трассы</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.name">Калькулятор антенн</a></li><li><a href="../meshtastic-wiring/" data-s="tools.meshtastic-wiring.name">Распайка DIY</a></li><li><a href="../meshtastic-cases/" data-s="tools.meshtastic-cases.name">Корпуса для печати</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.name">Разбор лога загрузки</a></li><li><a href="../meshtastic-2-8-upgrade/" data-s="tools.meshtastic-2-8-upgrade.name">Переход на 2.8</a></li><li><a href="https://github.com/drutsan/meshtastic-radio-hub" data-s="shell.source">Исходный код (MIT)</a></li></ul></nav>
+<nav class="foot-nav" aria-label="Perunlight"><h2 class="foot-h">Perunlight</h2><ul><li><a href="https://perunlight.com/support/" data-s="shell.support">Поддержка</a></li><li><a href="https://perunlight.com/privacy/" data-s="shell.privacy">Конфиденциальность</a></li><li><a href="https://perunlight.com/license/" data-s="shell.license">Лицензии</a></li><li><a href="https://perunlight.com/terms/" data-s="shell.terms">Условия</a></li></ul></nav></div>
+<div class="wrap foot-base"><p data-s="shell.tm">Неофициальные инструменты сообщества, не связаны с Meshtastic LLC и не одобрены ею. Meshtastic® — зарегистрированная торговая марка Meshtastic LLC.</p><p data-s="shell.ghBase">© 2026 Perunlight. Исходный код под лицензией MIT.</p><p class="fine" lang="en">produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-90.</p></div></footer>
+<script src="../../hub.js?v=08d225ad3ea5"></script>
+<script src="../../lora-path-profile/app.js?v=44bf868aebeb"></script>
+</body>
+</html>

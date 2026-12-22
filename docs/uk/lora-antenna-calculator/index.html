@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Калькулятор антен LoRa: GP, диполь, J-pole, колінеар | Perunlight</title>
+<meta name="description" content="Калькулятор саморобних антен для LoRa і Meshtastic: розміри GP, диполя, J-pole і коаксіального колінеара на вашу частоту (433 і 868 МГц та інші), коефіцієнт укорочення і втрати через КСХ.">
+<link rel="canonical" href="https://perunlight.com/tools/uk/lora-antenna-calculator/">
+<link rel="alternate" hreflang="en" href="https://perunlight.com/tools/lora-antenna-calculator/">
+<link rel="alternate" hreflang="uk" href="https://perunlight.com/tools/uk/lora-antenna-calculator/">
+<link rel="alternate" hreflang="ru" href="https://perunlight.com/tools/ru/lora-antenna-calculator/">
+<link rel="alternate" hreflang="x-default" href="https://perunlight.com/tools/lora-antenna-calculator/">
+<meta property="og:site_name" content="Perunlight">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:title" content="Калькулятор антен LoRa: GP, диполь, J-pole, колінеар | Perunlight">
+<meta property="og:description" content="Калькулятор саморобних антен для LoRa і Meshtastic: розміри GP, диполя, J-pole і коаксіального колінеара на вашу частоту (433 і 868 МГц та інші), коефіцієнт укорочення і втрати через КСХ.">
+<meta property="og:url" content="https://perunlight.com/tools/uk/lora-antenna-calculator/">
+<meta name="theme-color" content="#f6f6f3">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../hub.css?v=f02f3de897f9">
+</head>
+<body data-title="tools.lora-antenna-calculator.title" data-page="lora-antenna-calculator">
+<a class="skip" href="#main" data-s="shell.skip">Перейти до вмісту</a>
+<div class="topbar"><div class="wrap"><p><strong data-s="shell.top1">Радіохаб.</strong> <span data-s="shell.top2">Безкоштовні інструменти для Meshtastic і LoRa. Усе працює в браузері.</span></p></div></div>
+<header class="site-head"><div class="wrap head-row"><a class="mark" href="https://perunlight.com/" data-sl="shell.home" aria-label="Perunlight: головна"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><nav class="nav" data-sl="shell.primary" aria-label="Основне меню"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Знайти програму</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Посібники</a></li><li><a href="../" data-s="hub.name">Радіохаб</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Відновити завантаження</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Підтримка</a></li></ul></nav><details class="menu"><summary><svg viewBox="0 0 20 20" aria-hidden="true"><path class="menu-open" d="M3 6h14M3 10h14M3 14h14"/><path class="menu-close" d="m5 5 10 10M15 5 5 15"/></svg><span data-s="shell.menu">Меню</span></summary><nav class="menu-panel" data-sl="shell.primary" aria-label="Основне меню"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Знайти програму</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Посібники</a></li><li><a href="../" data-s="hub.name">Радіохаб</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Відновити завантаження</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Підтримка</a></li></ul></nav></details></div></header>
+<nav class="hub-bar" data-sl="hub.name" aria-label="Радіохаб"><div class="wrap hub-row"><ul><li><a class="hub-home" href="../" data-s="hub.name">Радіохаб</a></li><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.short">Конструктор</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.short">Канал</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.short">Радіолінія</a></li><li><a href="../lora-path-profile/" data-s="tools.lora-path-profile.short">Траса</a></li><li><a href="../lora-antenna-calculator/" aria-current="page" data-s="tools.lora-antenna-calculator.short">Антена</a></li><li><a href="../meshtastic-wiring/" data-s="tools.meshtastic-wiring.short">Розпаювання</a></li><li><a href="../meshtastic-cases/" data-s="tools.meshtastic-cases.short">Корпуси</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.short">Журнал завантаження</a></li><li><a href="../meshtastic-2-8-upgrade/" data-s="tools.meshtastic-2-8-upgrade.short">Перехід на 2.8</a></li></ul><div class="lang" role="group" aria-label="Language / Мова / Язык"><a href="../../lora-antenna-calculator/" hreflang="en" data-lang="en" lang="en" aria-label="EN, English">EN</a><a href="./" hreflang="uk" data-lang="uk" lang="uk" aria-label="UA, Українська" aria-current="true">UA</a><a href="../../ru/lora-antenna-calculator/" hreflang="ru" data-lang="ru" lang="ru" aria-label="RU, Русский">RU</a></div></div></nav>
+<main id="main" tabindex="-1">
+<section class="doc-hero"><div class="wrap">
+<nav class="crumbs" data-sl="shell.crumbs" aria-label="Навігаційний ланцюжок"><ol><li><a href="https://perunlight.com/">Perunlight</a></li><li><a href="../" data-s="hub.name">Радіохаб</a></li><li aria-current="page" data-s="tools.lora-antenna-calculator.name">Калькулятор антен</li></ol></nav>
+<p class="eyebrow" data-s="tools.lora-antenna-calculator.kicker">Збирання · антени</p>
+<h1 data-s="tools.lora-antenna-calculator.name">Калькулятор антен</h1>
+<p class="lede" data-s="tools.lora-antenna-calculator.lede">Розміри GP, диполя, J-pole і коаксіального колінеара на вашу точну частоту, плюс КСХ простими словами.</p>
+</div></section>
+<div class="wrap tool">
+  <form class="panel sticky" id="form" autocomplete="off" novalidate>
+    <h2 class="panel-h" data-i="setH">Ваша антена</h2>
+    <label class="field"><span data-i="freq">Частота, МГц</span><input id="f" type="number" min="100" max="2500" step="0.001" inputmode="decimal"><small class="callout bad" id="fErr" hidden></small><small id="fnote"></small></label>
+    <label class="field"><span data-i="fromRegion">Або взяти канал за замовчуванням для регіону</span><select id="region"></select></label>
+    <fieldset><legend data-i="type" id="typeL">Антена</legend><div class="opts" id="types" role="radiogroup" aria-labelledby="typeL"></div></fieldset>
+    <label class="field"><span data-i="dia">Діаметр дроту або трубки, мм</span><input id="d" type="number" min="0.2" max="25" step="0.1" inputmode="decimal"><small class="callout bad" id="dErr" hidden></small><small id="knote"></small><small data-i="diaHint">Задає коефіцієнт укорочення k: що товщий провідник, то менша його резонансна довжина. k рахується за формулою з ARRL Antenna Book для голого дроту й трубки; дріт в ізоляції резонує ще трохи коротше. Ріжте із запасом і підрізайте, стежачи за КСХ.</small></label>
+    <div id="cocoOpts" hidden>
+      <label class="field"><span data-i="cable">Кабель для секцій</span><select id="cable"></select></label>
+      <label class="field"><span data-i="vf">Коефіцієнт укорочення кабелю</span><input id="vf" type="number" min="0.5" max="1" step="0.005" inputmode="decimal"><small class="callout bad" id="vfErr" hidden></small><small data-i="vfHint">З паспорта кабелю. У кабелів зі спіненим діелектриком він гуляє від партії до партії, тож краще виміряти.</small></label>
+      <label class="field"><span data-i="seg">Кількість секцій</span><input id="seg" type="number" min="2" max="12" step="1" inputmode="numeric"><small class="callout bad" id="segErr" hidden></small></label>
+    </div>
+    <div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="reset" data-i="reset">Скинути</button></div>
+  </form>
+  <div>
+    <section class="panel" aria-live="polite">
+      <p class="eyebrow" id="resH" data-i="resH">Розміри</p>
+      <div id="stale"></div>
+      <p class="big" id="lenBig"></p>
+      <p class="hint" id="lenLbl"></p>
+      <div class="ant-fig" id="fig"></div>
+      <div class="scroll"><table class="data stack" id="cut"></table></div>
+      <div id="notes"></div>
+    </section>
+  </div>
+</div>
+<div class="wrap tool-more">
+  <section class="panel" id="swr">
+    <h2 class="panel-h" data-i="swrH">КСХ простими словами</h2>
+    <p class="hint" data-i="swrHint">Введіть будь-яке з трьох значень, решта порахується сама. NanoVNA показує КСХ і зворотні втрати напряму. Якщо прилад стоїть біля радіо, на іншому кінці кабелю, виберіть кабель і його довжину: втрати в кабелі роблять КСХ кращим, ніж він є біля антени. Втрати беруться на частоті, заданій вище.</p>
+    <div class="row">
+      <label class="field"><span data-i="swrIn">КСХ</span><input id="sw" type="number" min="1" step="0.01" inputmode="decimal"><small class="callout bad" id="swErr" hidden></small></label>
+      <label class="field"><span data-i="rlIn">Зворотні втрати, дБ</span><input id="rl" type="number" min="0" step="0.1" inputmode="decimal"><small class="callout bad" id="rlErr" hidden></small></label>
+      <label class="field"><span data-i="reflIn">Відбита потужність, %</span><input id="rp" type="number" min="0" max="100" step="0.1" inputmode="decimal"><small class="callout bad" id="rpErr" hidden></small></label>
+    </div>
+    <div class="row">
+      <label class="field"><span data-i="swcIn">Кабель між приладом і антеною</span><select id="swc"></select></label>
+      <label class="field"><span data-i="swlIn">Довжина кабелю, м</span><input id="swl" type="number" min="0" max="100" step="0.1" inputmode="decimal"><small class="callout bad" id="swlErr" hidden></small></label>
+    </div>
+    <div id="swrStale"></div>
+    <dl class="stats" id="swrOut"></dl>
+    <div id="swrNote"></div>
+  </section>
+  <section class="panel" id="whip">
+    <h2 class="panel-h" data-i="whipH">На який діапазон ця антена?</h2>
+    <p class="hint" data-i="whipHint">Виміряйте пряму випромінювальну частину від роз’єму або точки живлення до кінчика. Антени з котушкою чи пружиною всередині електрично довші, ніж здаються, тому спосіб годиться лише для прямого дроту або штиря. Береться діаметр дроту або трубки, заданий вище.</p>
+    <label class="field narrow"><span data-i="whipIn">Довжина, мм</span><input id="wl" type="number" min="10" max="3000" step="1" inputmode="numeric"><small class="callout bad" id="wlErr" hidden></small></label>
+    <div id="whipStale"></div>
+    <div class="scroll"><table class="data stack" id="whipOut"></table></div>
+  </section>
+  <section class="panel">
+    <h2 class="panel-h" data-i="tabH">Довжини хвиль на каналах Meshtastic за замовчуванням</h2>
+    <p class="hint" data-i="tabHint">Ідеальні довжини у вільному просторі, без коефіцієнта укорочення.</p>
+    <div class="scroll"><table class="data stack" id="waves"></table></div>
+  </section>
+</div>
+<div class="wrap">
+  <div class="about">
+    <section><h2 data-i="ab1h">Як обчислюється</h2><p data-i="ab1">Довжина хвилі — швидкість світла, поділена на частоту: λ = 299,792458 / f(МГц) метрів. Елементи з дроту чи трубки — ідеальна частка λ, помножена на коефіцієнт укорочення k, що залежить від діаметра провідника d: k = 1 − 0,2251 / (ln(λ/2d) − 0,4295), формула з ARRL Antenna Book (24-те видання). Вона дає близько 0,98 для дуже тонкого дроту й 0,94 для провідника завтовшки λ/125 і не розрахована на провідники, товщі за λ/20. Узгоджувальна секція J-pole — чвертьхвильовий відрізок повітряної лінії, а не випромінювач, тому k до неї не застосовується: її довжина λ/4 × 0,96, такий коефіцієнт укорочення має узгоджувальна секція в моделі класичної J-pole зі статті L. B. Cebik. Секції з коаксіалу — електричні півхвилі всередині кабелю, тому їхня довжина — λ/2, помножена на коефіцієнт укорочення кабелю. КСХ, зворотні втрати й втрати неузгодженості виводяться з коефіцієнта відбиття Γ = (КСХ − 1) / (КСХ + 1). Відбиття, виміряне через кабель, пройшло кабель двічі, тому КСХ біля антени рахується з виміряних зворотних втрат мінус подвоєні втрати кабелю.</p></section>
+    <section><h2 data-i="ab2h">Перш ніж різати</h2><p data-i="ab2">Будь-який результат тут — початкова довжина. Метал поруч, щогла, корпус і кабель розстроюють антену. Зробіть її на кілька відсотків довшою, поставте на місце й підріжте за КСХ-метром або NanoVNA. Ніколи не вмикайте передавання без антени: можна спалити вихідний каскад радіо.</p></section>
+  </div>
+</div>
+
+</main>
+<footer class="site-foot"><div class="wrap foot-grid"><div class="foot-intro"><a class="mark" href="https://perunlight.com/"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><p data-s="shell.footIntro">Безкоштовні браузерні інструменти для Meshtastic і LoRa. Усе рахується на вашому пристрої, нічого нікуди не надсилається.</p></div>
+<nav class="foot-nav" data-sl="hub.name" aria-label="Радіохаб"><h2 class="foot-h" data-s="hub.name">Радіохаб</h2><ul><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.name">Конструктор вузла</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.name">Калькулятор каналу</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.name">Калькулятор радіолінії</a></li><li><a href="../lora-path-profile/" data-s="tools.lora-path-profile.name">Профіль траси</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.name">Калькулятор антен</a></li><li><a href="../meshtastic-wiring/" data-s="tools.meshtastic-wiring.name">Розпаювання DIY</a></li><li><a href="../meshtastic-cases/" data-s="tools.meshtastic-cases.name">Корпуси для друку</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.name">Розбір журналу завантаження</a></li><li><a href="../meshtastic-2-8-upgrade/" data-s="tools.meshtastic-2-8-upgrade.name">Перехід на 2.8</a></li><li><a href="https://github.com/drutsan/meshtastic-radio-hub" data-s="shell.source">Вихідний код (MIT)</a></li></ul></nav>
+<nav class="foot-nav" aria-label="Perunlight"><h2 class="foot-h">Perunlight</h2><ul><li><a href="https://perunlight.com/support/" data-s="shell.support">Підтримка</a></li><li><a href="https://perunlight.com/privacy/" data-s="shell.privacy">Конфіденційність</a></li><li><a href="https://perunlight.com/license/" data-s="shell.license">Ліцензії</a></li><li><a href="https://perunlight.com/terms/" data-s="shell.terms">Умови</a></li></ul></nav></div>
+<div class="wrap foot-base"><p data-s="shell.tm">Неофіційні інструменти спільноти, не пов’язані з Meshtastic LLC і не схвалені нею. Meshtastic® — зареєстрована торговельна марка Meshtastic LLC.</p><p data-s="shell.ghBase">© 2026 Perunlight. Вихідний код за ліцензією MIT.</p></div></footer>
+<script src="../../hub.js?v=08d225ad3ea5"></script>
+<script src="../../lora-antenna-calculator/app.js?v=13b5e08217de"></script>
+</body>
+</html>
