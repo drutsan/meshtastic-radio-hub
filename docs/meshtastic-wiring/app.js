@@ -10,6 +10,7 @@ const units = s => RH.lang !== 'en' ? s.replace(/GHz/g, 'ГГц').replace(/MHz/g
 const FW = {"commit":"ca22ccb31a82adc0a566f3bddb49dd9388093d86","date":"2026-12-14"};
 const ENVS = {
   "EBYTE_ESP32-S3": {"display":null,"flasher":false,"level":"extra","variant":"variants/esp32s3/EBYTE_ESP32-S3/variant.h"},
+  "esp32c3_super_mini": {"display":null,"flasher":false,"level":"extra","variant":"variants/esp32c3/diy/esp32c3_super_mini/variant.h"},
   "lilka": {"display":null,"flasher":false,"level":"extra","variant":"variants/esp32s3/diy/lilka/variant.h"},
   "meshtastic-diy-v1": {"display":"DIY V1","flasher":true,"level":"release","variant":"variants/esp32/diy/v1/variant.h"},
   "meshtastic-diy-v1_1": {"display":null,"flasher":false,"level":"extra","variant":"variants/esp32/diy/v1_1/variant.h"},
@@ -19,6 +20,7 @@ const ENVS = {
   "pico2_w5500_e22": {"display":null,"flasher":false,"level":"extra","variant":"variants/rp2350/diy/pico2_w5500_e22/variant.h"},
   "pico2w": {"display":null,"flasher":false,"level":"pr","variant":"variants/rp2350/rpipico2w/variant.h"},
   "picow": {"display":"Raspberry Pi Pico W","flasher":true,"level":"pr","variant":"variants/rp2040/rpipicow/variant.h"},
+  "rp2040-lora": {"display":"RP2040 LoRa","flasher":true,"level":"release","variant":"variants/rp2040/rp2040-lora/variant.h"},
   "seeed_xiao_nrf52840_e22_900m30s": {"display":"Seeed Xiao NRF52840 Kit","flasher":false,"level":"extra","variant":"variants/nrf52840/seeed_xiao_nrf52840_kit/variant.h"},
   "seeed_xiao_nrf52840_e22_900m33s": {"display":"Seeed Xiao NRF52840 Kit","flasher":false,"level":"extra","variant":"variants/nrf52840/seeed_xiao_nrf52840_kit/variant.h"},
   "seeed_xiao_rp2040": {"display":null,"flasher":false,"level":"release","variant":"variants/rp2040/seeed_xiao_rp2040/variant.h"},
@@ -29,6 +31,7 @@ const ENVS = {
 };
 const PINS = {
   "EBYTE_ESP32-S3": {"BUTTON_PIN":[0,112],"EXT_NOTIFY_OUT":[2,108],"GPS_EN_ACTIVE":[1,147],"GPS_RX_PIN":[17,149],"GPS_TX_PIN":[16,148],"HAS_GPS":[1,145],"HAS_SCREEN":[0,141],"I2C_SCL":[18,114],"I2C_SDA":[8,115],"LED_POWER":[1,103],"LED_STATE_ON":[1,104],"LORA_CS":[14,176],"LORA_DIO1":[42,185],"LORA_MISO":[39,41],"LORA_MOSI":[38,40],"LORA_SCK":[21,39],"PIN_BUZZER":[11,110],"PIN_GPS_EN":[15,146],"SX126X_BUSY":[41,43],"SX126X_CS":[14,38],"SX126X_DIO1":[42,44],"SX126X_DIO2_AS_RF_SWITCH":[true,74],"SX126X_DIO3_TCXO_VOLTAGE":[1.8,174],"SX126X_MAX_POWER":[22,135],"SX126X_RESET":[40,42],"SX126X_RXEN":[10,76],"SX126X_TXEN":[null,75],"USE_SX1262":[true,157],"USE_SX1268":[true,158]},
+  "esp32c3_super_mini": {"BUTTON_PIN":[9,26],"GPS_RX_PIN":[20,22],"GPS_TX_PIN":[21,23],"I2C_SCL":[0,15],"I2C_SDA":[1,14],"LORA_BUSY":[4,38],"LORA_CS":[8,42],"LORA_DIO0":[null,34],"LORA_DIO1":[3,36],"LORA_MISO":[6,40],"LORA_MOSI":[7,41],"LORA_RESET":[5,35],"LORA_RXEN":[2,37],"LORA_SCK":[10,39],"SX126X_BUSY":[4,46],"SX126X_CS":[8,44],"SX126X_DIO1":[3,45],"SX126X_DIO3_TCXO_VOLTAGE":[1.8,50],"SX126X_RESET":[5,47],"SX126X_RXEN":[2,48],"TCXO_OPTIONAL":[true,51],"USE_LLCC68":[true,29],"USE_SSD1306":[true,17],"USE_SX1262":[true,30],"USE_SX1268":[true,32]},
   "lilka": {"ADC_MULTIPLIER":[1.3,3],"BATTERY_PIN":[3,2],"I2C_SCL":[42,5],"I2C_SDA":[2,6],"LORA_CS":[13,45],"LORA_DIO1":[44,60],"LORA_MISO":[47,48],"LORA_MOSI":[21,47],"LORA_SCK":[14,46],"PIN_BUZZER":[11,1],"SPI_FREQUENCY":[40000000,30],"SPI_READ_FREQUENCY":[16000000,31],"SX126X_BUSY":[43,50],"SX126X_CS":[13,59],"SX126X_DIO1":[44,51],"SX126X_DIO2_AS_RF_SWITCH":[true,53],"SX126X_DIO3_TCXO_VOLTAGE":[1.8,57],"SX126X_MAX_POWER":[22,56],"SX126X_RESET":[48,49],"SX126X_RXEN":[12,52],"SX126X_TXEN":[null,54],"TCXO_OPTIONAL":[true,58],"USE_SX1262":[true,44],"USE_SX1268":[true,43],"USE_TFTDISPLAY":[1,40]},
   "meshtastic-diy-v1": {"ADC_MULTIPLIER":[1.85,15],"BATTERY_PIN":[35,13],"BUTTON_PIN":[39,12],"EXT_NOTIFY_OUT":[12,17],"GPS_RX_PIN":[12,8],"GPS_TX_PIN":[15,9],"GPS_UBLOX":[true,10],"I2C_SCL":[22,3],"I2C_SDA":[21,2],"LED_POWER":[2,18],"LORA_CS":[18,29],"LORA_DIO0":[26,20],"LORA_DIO1":[33,22],"LORA_DIO2":[32,23],"LORA_DIO3":[true,24],"LORA_MISO":[19,27],"LORA_MOSI":[27,28],"LORA_RESET":[23,21],"LORA_SCK":[5,26],"RF95_RXEN":[14,46],"RF95_TXEN":[13,47],"SX126X_BUSY":[32,40],"SX126X_CS":[18,38],"SX126X_DIO1":[33,39],"SX126X_DIO3_TCXO_VOLTAGE":[1.8,55],"SX126X_MAX_POWER":[22,50],"SX126X_RESET":[23,41],"SX126X_RXEN":[null,42],"SX126X_TXEN":[13,43],"TCXO_OPTIONAL":[true,56],"USE_LLCC68":[true,35],"USE_RF95":[true,32],"USE_SX1262":[true,33],"USE_SX1268":[true,34]},
   "meshtastic-diy-v1_1": {"BUTTON_PIN":[2,9],"EXT_NOTIFY_OUT":[12,11],"GPS_RX_PIN":[15,7],"I2C_SCL":[22,3],"I2C_SDA":[21,2],"LORA_CS":[5,32],"LORA_DIO0":[26,13],"LORA_DIO1":[33,15],"LORA_DIO2":[32,16],"LORA_DIO3":[true,17],"LORA_MISO":[19,28],"LORA_MOSI":[23,30],"LORA_RESET":[27,14],"LORA_RXEN":[14,22],"LORA_SCK":[18,26],"LORA_TXEN":[13,23],"RF95_RXEN":[14,35],"RF95_TXEN":[13,36],"SX126X_BUSY":[32,42],"SX126X_CS":[5,40],"SX126X_DIO1":[33,41],"SX126X_DIO3_TCXO_VOLTAGE":[1.8,56],"SX126X_RESET":[27,43],"SX126X_RXEN":[14,44],"SX126X_TXEN":[13,45],"TCXO_OPTIONAL":[true,57],"USE_LLCC68":[true,51],"USE_RF95":[true,48],"USE_SX1262":[true,49],"USE_SX1268":[true,50]},
@@ -38,6 +41,7 @@ const PINS = {
   "pico2_w5500_e22": {"ADC_MULTIPLIER":[3.0,27],"BATTERY_PIN":[29,26],"ETH_SPI0_MISO":[16,82],"ETH_SPI0_MOSI":[19,84],"ETH_SPI0_SCK":[18,83],"ETH_SPI_PORT":["?SPI",88],"GPS_BAUDRATE":[38400,43],"GPS_RX_PIN":[9,42],"GPS_SERIAL_PORT":["?Serial2",44],"GPS_TX_PIN":[8,41],"HAS_GPS":[1,40],"LED_POWER":["?PIN_LED",20],"LORA_CS":[13,57],"LORA_DIO0":[null,59],"LORA_DIO1":[14,61],"LORA_DIO2":[2,62],"LORA_DIO3":[null,63],"LORA_MISO":[12,56],"LORA_MOSI":[11,55],"LORA_RESET":[15,60],"LORA_SCK":[10,54],"PIN_ETHERNET_RESET":[20,86],"PIN_ETHERNET_SS":[17,87],"SX126X_ANT_SW":[3,72],"SX126X_BUSY":[2,68],"SX126X_CS":[13,66],"SX126X_DIO1":[14,67],"SX126X_DIO2_AS_RF_SWITCH":[true,73],"SX126X_DIO3_TCXO_VOLTAGE":[1.8,74],"SX126X_RESET":[15,69],"USE_ARDUINO_ETHERNET":[1,80],"USE_SX1262":[true,47]},
   "pico2w": {"ADC_MULTIPLIER":[3.1,24],"BATTERY_PIN":[26,22],"BUTTON_PIN":[17,20],"EXT_NOTIFY_OUT":[22,19],"LORA_CS":[3,37],"LORA_DIO0":[null,39],"LORA_DIO1":[20,41],"LORA_DIO2":[2,42],"LORA_DIO3":[null,43],"LORA_MISO":[12,35],"LORA_MOSI":[11,36],"LORA_RESET":[15,40],"LORA_SCK":[10,34],"SX126X_BUSY":[2,48],"SX126X_CS":[3,46],"SX126X_DIO1":[20,47],"SX126X_DIO2_AS_RF_SWITCH":[true,50],"SX126X_DIO3_TCXO_VOLTAGE":[1.8,51],"SX126X_RESET":[15,49],"USE_SX1262":[true,27]},
   "picow": {"ADC_MULTIPLIER":[3.1,26],"BATTERY_PIN":[26,24],"BUTTON_PIN":[17,20],"EXT_NOTIFY_OUT":[22,19],"LED_POWER":["?PIN_LED",22],"LORA_CS":[3,39],"LORA_DIO0":[null,41],"LORA_DIO1":[20,43],"LORA_DIO2":[2,44],"LORA_DIO3":[null,45],"LORA_MISO":[12,37],"LORA_MOSI":[11,38],"LORA_RESET":[15,42],"LORA_SCK":[10,36],"SX126X_BUSY":[2,50],"SX126X_CS":[3,48],"SX126X_DIO1":[20,49],"SX126X_DIO2_AS_RF_SWITCH":[true,52],"SX126X_DIO3_TCXO_VOLTAGE":[1.8,53],"SX126X_RESET":[15,51],"USE_SX1262":[true,29]},
+  "rp2040-lora": {"BUTTON_PIN":[-1,18],"EXT_NOTIFY_OUT":[22,17],"LED_POWER":["?PIN_LED",20],"LORA_BUSY":[18,43],"LORA_CS":[13,39],"LORA_DIO0":[null,41],"LORA_DIO1":[16,44],"LORA_DIO2":[null,45],"LORA_DIO3":[null,46],"LORA_DIO4":[17,47],"LORA_MISO":[24,37],"LORA_MOSI":[15,38],"LORA_RESET":[23,42],"LORA_SCK":[14,36],"SX126X_BUSY":[18,55],"SX126X_CS":[13,53],"SX126X_DIO1":[16,54],"SX126X_DIO2_AS_RF_SWITCH":[true,57],"SX126X_RESET":[23,56],"SX126X_RXEN":[17,58],"USE_SX1262":[true,27]},
   "seeed_xiao_nrf52840_e22_900m30s": {"ADC_MULTIPLIER":[3,202],"BATTERY_PIN":[32,201],"GPS_BAUDRATE":[9600,193],"GPS_RX_PIN":[31,189],"GPS_THREAD_INTERVAL":[50,194],"GPS_TX_PIN":[30,188],"HAS_GPS":[1,192],"I2C_NO_RESCAN":[true,215],"LED_STATE_ON":[0,94],"PIN_LED1":[13,99],"PIN_LED2":[12,100],"PIN_LED3":[11,101],"PIN_SERIAL1_RX":[31,196],"PIN_SERIAL1_TX":[30,195],"PIN_SPI_MISO":[9,164],"PIN_SPI_MOSI":[10,165],"PIN_SPI_SCK":[8,166],"PIN_WIRE_SCL":[7,230],"PIN_WIRE_SDA":[6,229],"SPI_INTERFACES_COUNT":[1,162],"SX126X_BUSY":[3,147],"SX126X_CS":[4,145],"SX126X_DIO1":[1,146],"SX126X_DIO2_AS_RF_SWITCH":[true,155],"SX126X_DIO3_TCXO_VOLTAGE":[1.8,156],"SX126X_RESET":[2,148],"SX126X_RXEN":[5,149],"SX126X_TXEN":[null,154],"USE_LFXO":[true,7],"USE_SX1262":[true,123]},
   "seeed_xiao_nrf52840_e22_900m33s": {"ADC_MULTIPLIER":[3,202],"BATTERY_PIN":[32,201],"GPS_BAUDRATE":[9600,193],"GPS_RX_PIN":[31,189],"GPS_THREAD_INTERVAL":[50,194],"GPS_TX_PIN":[30,188],"HAS_GPS":[1,192],"I2C_NO_RESCAN":[true,215],"LED_STATE_ON":[0,94],"PIN_LED1":[13,99],"PIN_LED2":[12,100],"PIN_LED3":[11,101],"PIN_SERIAL1_RX":[31,196],"PIN_SERIAL1_TX":[30,195],"PIN_SPI_MISO":[9,164],"PIN_SPI_MOSI":[10,165],"PIN_SPI_SCK":[8,166],"PIN_WIRE_SCL":[7,230],"PIN_WIRE_SDA":[6,229],"SPI_INTERFACES_COUNT":[1,162],"SX126X_BUSY":[3,147],"SX126X_CS":[4,145],"SX126X_DIO1":[1,146],"SX126X_DIO2_AS_RF_SWITCH":[true,155],"SX126X_DIO3_TCXO_VOLTAGE":[1.8,156],"SX126X_RESET":[2,148],"SX126X_RXEN":[5,149],"SX126X_TXEN":[null,154],"USE_LFXO":[true,7],"USE_SX1262":[true,123]},
   "seeed_xiao_rp2040": {"ADC_MULTIPLIER":[3,9],"LED_POWER":["?PIN_LED_R",4],"LORA_MISO":[4,15],"LORA_MOSI":[3,16],"LORA_SCK":[2,14],"SX126X_BUSY":[29,20],"SX126X_CS":[6,18],"SX126X_DIO1":[27,19],"SX126X_DIO2_AS_RF_SWITCH":[true,24],"SX126X_DIO3_TCXO_VOLTAGE":[1.8,25],"SX126X_RESET":[28,21],"SX126X_RXEN":[7,22],"USE_SX1262":[true,12]},
@@ -147,10 +151,33 @@ const MCUS = {
       { pins: [6, 7, 8, 9, 10, 11], text: L('GPIO 6–11 belong to the flash chip.', 'GPIO 6–11 заняты флеш-памятью.', 'GPIO 6–11 зайняті флеш-пам’яттю.') },
     ],
   },
+  // ESP32-C3 Super Mini: the pins are printed as plain numbers; GPIO 8 is also the blue LED, GPIO 9 the BOOT button.
+  esp32c3: {
+    name: 'ESP32-C3 Super Mini', label: gpio,
+    pwr: { batt: null, v5: '5V', v3: '3V3', gnd: 'GND' },
+    warn: [
+      { pins: [2], text: L('GPIO 2 is read at power-up and should be high then (Espressif recommends a pull-up). If the board does not start with the module connected, add a 10 kΩ resistor from GPIO 2 to 3.3 V.', 'GPIO 2 считывается при включении и должен быть в высоком уровне (Espressif советует подтяжку к питанию). Если с подключённым модулем плата не стартует, добавьте резистор 10 кОм с GPIO 2 на 3,3 В.', 'GPIO 2 зчитується під час увімкнення й має бути на високому рівні (Espressif радить підтяжку до живлення). Якщо з під’єднаним модулем плата не стартує, додайте резистор 10 кОм з GPIO 2 на 3,3 В.') },
+      { pins: [8], text: L('GPIO 8 also drives the blue LED of the board: it flickers whenever the radio is addressed. That is normal.', 'К GPIO 8 подключён и синий светодиод платы: он мигает при каждом обращении к радио. Это нормально.', 'До GPIO 8 під’єднано й синій світлодіод плати: він блимає під час кожного звернення до радіо. Це нормально.') },
+      { pins: [9], text: L('GPIO 9 is the BOOT button already on the board; no extra button is needed.', 'GPIO 9 — это кнопка BOOT, которая уже есть на плате; отдельная кнопка не нужна.', 'GPIO 9 — це кнопка BOOT, яка вже є на платі; окрема кнопка не потрібна.') },
+    ],
+  },
   pico: {
     name: 'Raspberry Pi Pico / Pico W / Pico 2 / Pico 2 W', label: n => (n in PICO_PHYS ? phys(`GP${n}`, PICO_PHYS[n]) : null),
     pwr: { batt: null, v5: phys('VSYS', 39), v3: phys('3V3(OUT)', 36), gnd: phys('GND', 38) },
     notes: [L('Flash it by holding BOOTSEL while plugging in USB, then copy the .uf2 file to the drive that appears.', 'Прошивка: держите BOOTSEL при подключении USB и скопируйте файл .uf2 на появившийся диск.', 'Прошивка: тримайте BOOTSEL під час під’єднання USB і скопіюйте файл .uf2 на диск, що з’явиться.')],
+  },
+  // Waveshare RP2040-Zero: GP0–GP15 and GP26–GP29 on the edges, GP17–GP25 on pads underneath, GP16 only at the RGB LED
+  // (pin and size drawings on the Waveshare wiki).
+  rp2040_zero: {
+    name: 'Waveshare RP2040-Zero',
+    label: n => n === 16 ? L('GP16 · RGB LED', 'GP16 · RGB-светодиод', 'GP16 · RGB-світлодіод') : n >= 17 && n <= 25 ? L(`GP${n} · pad underneath`, `GP${n} · площадка снизу`, `GP${n} · площадка знизу`) : `GP${n}`,
+    pwr: { batt: null, v5: '5V', v3: '3V3', gnd: 'GND' },
+    warn: [
+      { pins: [16], text: L('GP16 is not on the edge of the board: it only goes to the data input of the RGB LED in the middle. Solder the DIO1 wire to that LED pad or to the via next to it. The LED may light up at random; that does no harm.', 'GP16 не выведен на край платы: он идёт только на вход данных RGB-светодиода посередине. Припаяйте провод DIO1 к этой ножке светодиода или к переходному отверстию рядом. Светодиод может светиться как попало, это не мешает.', 'GP16 не виведено на край плати: він іде лише на вхід даних RGB-світлодіода посередині. Припаяйте дріт DIO1 до цієї ніжки світлодіода або до перехідного отвору поруч. Світлодіод може світитися як завгодно, це не заважає.') },
+      { pins: [17, 18, 19, 20, 21, 22, 23, 24, 25], text: L('Some shops show the row of pads underneath in the wrong order, starting with GP25 and ending with GND. On the RP2040-Zero the pad nearest the USB connector is GND, then come GP25 to GP17. Before soldering, check with a multimeter that this first pad rings out to the GND pin on the edge.', 'Некоторые продавцы показывают ряд площадок снизу в неверном порядке: первой GP25, последней GND. На RP2040-Zero ближайшая к USB площадка — это GND, дальше идут GP25…GP17. Перед пайкой проверьте мультиметром, что первая площадка прозванивается с выводом GND на краю платы.', 'Деякі продавці показують ряд площадок знизу в неправильному порядку: першою GP25, останньою GND. На RP2040-Zero найближча до USB площадка — це GND, далі йдуть GP25…GP17. Перед паянням перевірте мультиметром, що перша площадка продзвонюється з виводом GND на краю плати.') },
+    ],
+    notes: [L('Flash it by holding BOOT while plugging in USB, then copy the .uf2 file to the drive that appears.', 'Прошивка: держите BOOT при подключении USB и скопируйте файл .uf2 на появившийся диск.', 'Прошивка: тримайте BOOT під час під’єднання USB і скопіюйте файл .uf2 на диск, що з’явиться.'),
+      L('The board has no Wi-Fi and no Bluetooth: set the node up over USB.', 'На плате нет ни Wi-Fi, ни Bluetooth: настраивайте узел по USB.', 'На платі немає ні Wi-Fi, ні Bluetooth: налаштовуйте вузол через USB.')],
   },
   xiao_rp2040: {
     name: 'Seeed XIAO RP2040', label: xiaoD(XIAO_RP2040),
@@ -170,6 +197,14 @@ const MCUS = {
 // E22 M30S/M33S footprint pad numbers (variants/nrf52840/diy/xiao_ble/README.md, Ebyte pin table).
 const M30S_PADS = { NSS: 19, SCK: 18, MOSI: 17, MISO: 16, NRST: 15, BUSY: 14, DIO1: 13, TXEN: 7, RXEN: 6 };
 
+const DX_WARNS = [L('Feed this module from 3.3 V only: the maker\'s limit is 3.7 V, so 5 V or a full Li-ion cell on VCC can kill it.', 'Питайте этот модуль только от 3,3 В: предел по документации — 3,7 В, поэтому 5 В или заряженный Li-ion на VCC могут его убить.', 'Живіть цей модуль лише від 3,3 В: межа за документацією — 3,7 В, тому 5 В або заряджений Li-ion на VCC можуть його вбити.')];
+const DX_NOTES = [
+  L('The 433 and 900 MHz versions look the same: read the model number on the metal shield before soldering. One cannot stand in for the other.', 'Версии на 433 и 900 МГц выглядят одинаково: перед пайкой прочитайте модель на металлическом экране. Одна другую не заменит.', 'Версії на 433 і 900 МГц мають однаковий вигляд: перед паянням прочитайте модель на металевому екрані. Одна другу не замінить.'),
+  L('The maker\'s drawing calls pads 6 and 7 RX and TX. They switch the antenna between receive and transmit and are not a serial port; here they are RXEN and TXEN.', 'На чертеже производителя площадки 6 и 7 подписаны RX и TX. Они переключают антенну между приёмом и передачей и не имеют отношения к UART (serial); здесь это RXEN и TXEN.', 'На кресленні виробника площадки 6 і 7 підписані RX і TX. Вони перемикають антену між прийомом і передачею й не стосуються UART (serial); тут це RXEN і TXEN.'),
+  L('The same module is also sold on a small blue board (LR30-A) with an SMA socket and a 2×6 header. Go by the names printed on its back; the TXEN–DIO2 link joins two pins of that header.', 'Этот же модуль продаётся и на синей платке (LR30-A) с разъёмом SMA и гребёнкой 2×6. Ориентируйтесь по надписям на её обороте; перемычка TXEN–DIO2 соединяет два вывода этой гребёнки.', 'Цей самий модуль продається й на синій платці (LR30-A) з роз’ємом SMA і гребінкою 2×6. Орієнтуйтеся за написами на її звороті; перемичка TXEN–DIO2 з’єднує два виводи цієї гребінки.'),
+  L('The pads come from the maker\'s table. We have not built a node on this module; two working ones are described on DOU: dou.ua/forums/topic/62214 (ESP32-C3) and dou.ua/forums/topic/63889 (RP2040-Zero). The table in the first one has the pad numbers of BUSY and RST the other way round and uses other firmware: go by the numbers here, 14 is BUSY and 15 is NRST.', 'Площадки взяты из таблицы производителя. Сами мы узел на этом модуле не собирали; два рабочих описаны на DOU: dou.ua/forums/topic/62214 (ESP32-C3) и dou.ua/forums/topic/63889 (RP2040-Zero). В таблице первого номера площадок BUSY и RST переставлены, и прошивка там другая. Ориентируйтесь на номера здесь: 14 — BUSY, 15 — NRST.', 'Площадки взято з таблиці виробника. Самі ми вузол на цьому модулі не збирали; два робочі описано на DOU: dou.ua/forums/topic/62214 (ESP32-C3) і dou.ua/forums/topic/63889 (RP2040-Zero). У таблиці першого номери площадок BUSY і RST переставлено, і прошивка там інша. Орієнтуйтеся на номери тут: 14 — BUSY, 15 — NRST.'),
+];
+
 // fam: driver family. sw: RF switch — ext (TXEN/RXEN pins), ext_inv (the same pins with the opposite meaning: RXEN high
 // transmits, TXEN high receives), int (inside the module), wio (DIO2–TXEN inside, RXEN on RF_SW), hat (plugs on, no wiring). hi: 1 W class, needs battery or 5 V. Capabilities follow the firmware's module table
 // (variants/nrf52840/diy/nrf52_promicro_diy_tcxo/readme.md) and the makers' datasheets.
@@ -182,6 +217,9 @@ const MODULES = {
   e220_900m22s: { name: 'Ebyte E220-900M22S', chip: 'LLCC68', fam: 'sx126x', band: '850–930 MHz', dbm: 22, tcxo: false, sw: 'ext', hi: false,
     // Semtech LLCC68: SF7–9 at 125 kHz, SF7–10 at 250 kHz, SF7–11 at 500 kHz; RadioLib's LLCC68 class refuses the rest.
     warns: [L('LLCC68 chip: Semtech rates it only up to SF9 at 125 kHz, SF10 at 250 kHz and SF11 at 500 kHz. If the firmware detects it as an LLCC68, LongFast (the default preset), LongModerate, LongSlow, LiteSlow and the Narrow and Tiny presets fail with Critical Error #3; MediumSlow, MediumFast, LiteFast, LongTurbo and the Short presets work. Some E220s report themselves as an SX1262 and run LongFast anyway, but for a LongFast mesh an E22-900M22S is the safe choice.', 'Чип LLCC68: по данным Semtech он работает только до SF9 при 125 кГц, SF10 при 250 кГц и SF11 при 500 кГц. Если прошивка определит его как LLCC68, пресеты LongFast (пресет по умолчанию), LongModerate, LongSlow, LiteSlow, а также Narrow и Tiny не запустятся (Critical Error #3); MediumSlow, MediumFast, LiteFast, LongTurbo и пресеты Short работают. Некоторые E220 представляются как SX1262 и всё же работают на LongFast, но для сети на LongFast надёжнее взять E22-900M22S.', 'Чип LLCC68: за даними Semtech він працює лише до SF9 на 125 кГц, SF10 на 250 кГц і SF11 на 500 кГц. Якщо прошивка визначить його як LLCC68, пресети LongFast (пресет за замовчуванням), LongModerate, LongSlow, LiteSlow, а також Narrow і Tiny не запустяться (Critical Error #3); MediumSlow, MediumFast, LiteFast, LongTurbo і пресети Short працюють. Деякі E220 представляються як SX1262 і все ж працюють на LongFast, але для мережі на LongFast надійніше взяти E22-900M22S.')] },
+  // DX-SMART's own pin table: the same 22 pads as an E22-M22S, with DIO3 on pad 5, a 32 MHz crystal and 1.8–3.7 V supply.
+  dx_lr30_433: { name: 'DX-SMART DX-LR30-433', chip: 'SX1262', fam: 'sx126x', band: '430–470 MHz', dbm: 22, tcxo: false, sw: 'ext', hi: false, pads: M30S_PADS, warns: DX_WARNS, notes: DX_NOTES },
+  dx_lr30_900: { name: 'DX-SMART DX-LR30-900', chip: 'SX1262', fam: 'sx126x', band: '850–930 MHz', dbm: 22, tcxo: false, sw: 'ext', hi: false, pads: M30S_PADS, warns: DX_WARNS, notes: DX_NOTES },
   ra01sh: { name: 'AI-Thinker Ra-01SH', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: false, sw: 'int', hi: false },
   htra62: { name: 'Heltec HT-RA62', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: true, sw: 'int', hi: false },
   lora1262: { name: 'NiceRF LoRa1262', chip: 'SX1262', fam: 'sx126x', band: '868/915 MHz', dbm: 22, tcxo: true, sw: 'int', hi: false },
@@ -235,7 +273,7 @@ const EXTRAS = {
     sigs: [['CS', ['PIN_ETHERNET_SS']], ['SCK', ['ETH_SPI0_SCK']], ['MOSI', ['ETH_SPI0_MOSI']], ['MISO', ['ETH_SPI0_MISO']], ['RST', ['PIN_ETHERNET_RESET']]] },
 };
 
-const SX126X_ALL = ['e22_900m30s', 'e22_400m30s', 'e22_900m33s', 'e22_900m22s', 'e22_400m22s', 'ra01sh', 'htra62', 'lora1262', 'core1262', 'wio_sx1262'];
+const SX126X_ALL = ['e22_900m30s', 'e22_400m30s', 'e22_900m33s', 'e22_900m22s', 'e22_400m22s', 'dx_lr30_433', 'dx_lr30_900', 'ra01sh', 'htra62', 'lora1262', 'core1262', 'wio_sx1262'];
 const E22S = ['e22_900m30s', 'e22_400m30s', 'e22_900m33s', 'e22_900m22s', 'e22_400m22s'];
 const PICO_MODS = ['ws_pico_hat', 'htra62', 'ra01sh', 'lora1262', 'e22_900m30s'];
 
@@ -257,6 +295,10 @@ const BUILDS = {
     extNote: L('DIY V1 drives TXEN only; its source says defining RXEN broke switching on the E22-900M30S. For a new build use DIY V1.1, which drives TXEN on GPIO 13 and RXEN on GPIO 14.', 'DIY V1 управляет только TXEN; в её исходниках сказано, что объявление RXEN ломало переключение на E22-900M30S. Для новой сборки берите DIY V1.1: там TXEN на GPIO 13 и RXEN на GPIO 14.', 'DIY V1 керує лише TXEN; у її вихідному коді сказано, що оголошення RXEN ламало перемикання на E22-900M30S. Для нової збірки беріть DIY V1.1: там TXEN на GPIO 13 і RXEN на GPIO 14.') },
   diy_v1_1: { group: 'esp32', env: 'meshtastic-diy-v1_1', mcu: 'esp32', name: L('ESP32 DevKit + module (DIY V1.1 build)', 'ESP32 DevKit + модуль (сборка DIY V1.1)', 'ESP32 DevKit + модуль (збірка DIY V1.1)'),
     modules: [...E22S, 'e220_900m22s', 'ra02', 'rfm95'] },
+  // The target defines SX126X_RXEN but neither a TXEN pin nor SX126X_DIO2_AS_RF_SWITCH; dio2Flag adds the latter to the build command.
+  c3_supermini: { group: 'esp32c3', env: 'esp32c3_super_mini', mcu: 'esp32c3', dio2Flag: true, name: L('ESP32-C3 Super Mini + module', 'ESP32-C3 Super Mini + модуль', 'ESP32-C3 Super Mini + радіомодуль'),
+    modules: ['dx_lr30_433', 'dx_lr30_900', 'e22_400m22s', 'e22_900m22s', 'htra62', 'ra01sh'],
+    extNote: L('The web flasher\'s Heltec HT62 firmware uses the same SPI pins on an ESP32-C3, but it has no RXEN pin: GPIO 2 is its LED. With a module that has TXEN and RXEN pads the receive side then stays off most of the time, so build this target instead. If you do not want to build firmware, an RP2040-Zero with a DX-LR30 needs none of this.', 'Прошивка Heltec HT62 из веб-флешера использует на ESP32-C3 те же выводы SPI, но вывода RXEN в ней нет: GPIO 2 там светодиод. У модуля с площадками TXEN и RXEN приёмная часть тогда большую часть времени выключена, поэтому соберите эту цель. Если собирать прошивку не хочется, возьмите RP2040-Zero с DX-LR30: там это не нужно.', 'Прошивка Heltec HT62 із вебфлешера використовує на ESP32-C3 ті самі виводи SPI, але виводу RXEN у ній немає: GPIO 2 там світлодіод. У модуля з площадками TXEN і RXEN приймальна частина тоді більшість часу вимкнена, тому зберіть цю ціль. Якщо збирати прошивку не хочеться, візьміть RP2040-Zero з DX-LR30: там це не потрібно.') },
   pico: { group: 'rp2', env: 'pico', mcu: 'pico', name: L('Raspberry Pi Pico + SX1262', 'Raspberry Pi Pico + SX1262', 'Raspberry Pi Pico + SX1262'), modules: PICO_MODS },
   picow: { group: 'rp2', env: 'picow', mcu: 'pico', name: L('Raspberry Pi Pico W + SX1262', 'Raspberry Pi Pico W + SX1262', 'Raspberry Pi Pico W + SX1262'), modules: PICO_MODS },
   pico2: { group: 'rp2', env: 'pico2', mcu: 'pico', name: L('Raspberry Pi Pico 2 + SX1262', 'Raspberry Pi Pico 2 + SX1262', 'Raspberry Pi Pico 2 + SX1262'), modules: PICO_MODS },
@@ -264,6 +306,9 @@ const BUILDS = {
   pico2_eth: { group: 'rp2', env: 'pico2_w5500_e22', mcu: 'pico', name: L('Pico 2 + W5500 Ethernet + E22 / E22P', 'Pico 2 + Ethernet W5500 + E22 / E22P', 'Pico 2 + Ethernet W5500 + E22 / E22P'), modules: ['e22_900m30s', 'e22p_868m30s'], always: ['eth'] },
   w5500_pico2: { group: 'rp2', env: 'wiznet_5500_evb_pico2_e22p', mcu: 'pico', board: 'WIZnet W5500-EVB-Pico2', name: L('WIZnet W5500-EVB-Pico2 + E22 / E22P', 'WIZnet W5500-EVB-Pico2 + E22 / E22P', 'WIZnet W5500-EVB-Pico2 + E22 / E22P'), modules: ['e22p_868m30s', 'e22_900m30s'],
     notes: [L('Ethernet is built into this board; only the radio needs wiring.', 'Ethernet уже есть на плате; паять нужно только радио.', 'Ethernet уже є на платі; паяти треба лише радіо.')] },
+  // The firmware is made for the Waveshare RP2040-LoRa board and sets no TCXO voltage: crystal modules only.
+  rp2040_zero: { group: 'rp2', env: 'rp2040-lora', mcu: 'rp2040_zero', name: L('RP2040-Zero + SX1262 (RP2040 LoRa build)', 'RP2040-Zero + SX1262 (сборка RP2040 LoRa)', 'RP2040-Zero + SX1262 (збірка RP2040 LoRa)'), modules: ['dx_lr30_433', 'dx_lr30_900', 'ra01sh'],
+    notes: [L('This is the ready firmware of the Waveshare RP2040-LoRa board; the wiring copies that board\'s radio pins onto an RP2040-Zero.', 'Это готовая прошивка платы Waveshare RP2040-LoRa; разводка повторяет выводы радио этой платы на RP2040-Zero.', 'Це готова прошивка плати Waveshare RP2040-LoRa; розводка повторює виводи радіо цієї плати на RP2040-Zero.')] },
   xiao_rp2040: { group: 'rp2', env: 'seeed_xiao_rp2040', mcu: 'xiao_rp2040', name: L('XIAO RP2040 + SX1262', 'XIAO RP2040 + SX1262', 'XIAO RP2040 + SX1262'), modules: ['wio_sx1262', 'e22_900m30s', 'e22_900m22s'] },
   xiao_rp2350: { group: 'rp2', env: 'seeed_xiao_rp2350', mcu: 'xiao_rp2350', name: L('XIAO RP2350 + SX1262', 'XIAO RP2350 + SX1262', 'XIAO RP2350 + SX1262'), modules: ['wio_sx1262', 'e22_900m30s', 'e22_900m22s'] },
   pi_meshadv: { group: 'rpi', pi: 'lora-MeshAdv-900M30S.yaml', mcu: 'rpi', name: L('Raspberry Pi + E22 (1 W), wired like the MeshAdv Pi Hat', 'Raspberry Pi + E22 (1 Вт), разводка как у MeshAdv Pi Hat', 'Raspberry Pi + E22 (1 Вт), розводка як у MeshAdv Pi Hat'),
@@ -271,7 +316,7 @@ const BUILDS = {
   pi_meshadv_mini: { group: 'rpi', pi: 'lora-MeshAdv-Mini-900M22S.yaml', mcu: 'rpi', name: L('Raspberry Pi + E22-M22S, wired like the MeshAdv Mini', 'Raspberry Pi + E22-M22S, разводка как у MeshAdv Mini', 'Raspberry Pi + E22-M22S, розводка як у MeshAdv Mini'),
     modules: ['e22_900m22s', 'e22_400m22s'] },
 };
-const GROUPS = [['nrf52', 'nRF52840'], ['esp32s3', 'ESP32-S3'], ['esp32', 'ESP32'], ['rp2', 'RP2040 / RP2350'], ['rpi', L('Raspberry Pi (meshtasticd)', 'Raspberry Pi (meshtasticd)', 'Raspberry Pi (meshtasticd)')]];
+const GROUPS = [['nrf52', 'nRF52840'], ['esp32s3', 'ESP32-S3'], ['esp32', 'ESP32'], ['esp32c3', 'ESP32-C3'], ['rp2', 'RP2040 / RP2350'], ['rpi', L('Raspberry Pi (meshtasticd)', 'Raspberry Pi (meshtasticd)', 'Raspberry Pi (meshtasticd)')]];
 const DEFAULT_BUILD = 'promicro';
 const FW_REPO = 'https://github.com/meshtastic/firmware';
 
@@ -302,6 +347,7 @@ function buildPins(b) {
   if (!b.pi) {
     const out = {};
     for (const [k, v] of Object.entries(PINS[b.env])) out[k] = v[0];
+    if (b.dio2Flag) out.SX126X_DIO2_AS_RF_SWITCH = true;
     return out;
   }
   const l = PICONF[b.pi].lora;
@@ -441,12 +487,18 @@ const needsTcxoFlag = (buildId, moduleId) => {
   const P = buildPins(b);
   return !('TCXO_OPTIONAL' in P) && !!P.SX126X_DIO3_TCXO_VOLTAGE;
 };
+// A build that never tells the radio chip to raise DIO2 while it transmits: every module it lists needs that (dio2Flag in BUILDS).
+const DIO2_FLAG = '-D SX126X_DIO2_AS_RF_SWITCH';
 const LEVEL_ORDER = { bad: 0, warn: 1, info: 2 };
 function checks(buildId, moduleId, extras = new Set()) {
   const c = ctx(buildId, moduleId), { b, mod, mcu, P } = c, out = [];
   const ws = wires(buildId, moduleId, extras);
   out.push(...switchPlan(c).issues);
   if (mod.sw === 'hat') out.push({ level: 'info', text: L('The HAT plugs straight onto the Pico: nothing to wire. The list shows which Pico pins it takes.', 'HAT надевается прямо на Pico: паять ничего не нужно. В списке видно, какие выводы Pico он занимает.', 'HAT встановлюється безпосередньо на Pico: паяти нічого не треба. У списку видно, які виводи Pico він займає.') });
+  if (b.dio2Flag) out.push({ level: 'warn', text: L(
+    `As it stands in the firmware, this target does not let the radio chip switch the antenna to transmit through DIO2. Build it with ${DIO2_FLAG} (the command above does it); without the flag the node receives, but is heard only a few metres away.`,
+    `В исходном виде эта цель прошивки не разрешает радиочипу переключать антенну на передачу через DIO2. Собирайте её с ${DIO2_FLAG} (команда выше это делает): без флага узел принимает, но его слышно лишь за несколько метров.`,
+    `У вихідному вигляді ця ціль прошивки не дозволяє радіочипу перемикати антену на передачу через DIO2. Збирайте її з ${DIO2_FLAG} (команда вище це робить): без прапорця вузол приймає, але його чути лише за кілька метрів.`) });
   if ((mod.sw === 'ext' || mod.sw === 'ext_inv') && b.extNote) out.push({ level: 'warn', text: b.extNote });
 
   // Oscillator.
@@ -473,7 +525,7 @@ function checks(buildId, moduleId, extras = new Set()) {
     if (src === 'v3') out.push({ level: 'warn', text: L('This board has no 5 V or battery pin to spare, so the 1 W module runs from 3.3 V: it works at reduced power, and only if the board\'s 3.3 V regulator keeps up with the transmit current. For full power feed the module\'s VCC from its own 5 V supply and join the grounds.', 'На этой плате нет свободного вывода 5 В или аккумулятора, поэтому модуль на 1 Вт питается от 3,3 В: он работает на пониженной мощности и только если стабилизатор 3,3 В платы выдерживает ток передачи. Для полной мощности подайте на VCC модуля отдельные 5 В и соедините земли.', 'На цій платі немає вільного виводу 5 В або акумулятора, тому модуль на 1 Вт живиться від 3,3 В: він працює на зниженій потужності й лише якщо стабілізатор 3,3 В плати витримує струм передачі. Для повної потужності подайте на VCC модуля окремі 5 В і з’єднайте землі.') });
     if (src === 'batt') out.push({ level: 'info', text: L('From a 4.2 V Li-ion cell the module tops out around 26–27 dBm; full power needs 5–5.5 V.', 'От Li-ion 4,2 В модуль выдаёт около 26–27 дБм; полная мощность — при 5–5,5 В.', 'Від Li-ion 4,2 В модуль видає близько 26–27 дБм; повна потужність — при 5–5,5 В.') });
   }
-  if (/^410/.test(mod.band)) out.push({ level: 'info', text: L('433 MHz module: pick a 433 MHz region in the app, for example EU_433 or UA_433.', 'Модуль на 433 МГц: выберите в приложении регион 433 МГц, например EU_433 или UA_433.', 'Модуль на 433 МГц: виберіть у застосунку регіон 433 МГц, наприклад EU_433 або UA_433.') });
+  if (/^4[13]0/.test(mod.band)) out.push({ level: 'info', text: L('433 MHz module: pick a 433 MHz region in the app, for example EU_433 or UA_433.', 'Модуль на 433 МГц: выберите в приложении регион 433 МГц, например EU_433 или UA_433.', 'Модуль на 433 МГц: виберіть у застосунку регіон 433 МГц, наприклад EU_433 або UA_433.') });
 
   // Board pins with a catch, and pins used twice.
   const used = new Map();
@@ -498,7 +550,8 @@ const PP = 26, LS = 9; // px per pin pitch; px between wire lanes
 
 // Board pictures, seen from the top with the USB end up. cols: pin columns on the board's left ('l') or right
 // ('r') edge, x in pitches from the board's left edge, pins top to bottom. A pin is a key: key(n) turns a build's
-// pin number into one; power pins are names. inner: pads off the edges, [key, x, y, underside].
+// pin number into one; power pins are names. inner: pads off the edges, [key, x, y, underside, label side]: 'r' to the
+// right of the pad, 't' above it, none above and below in turn.
 const XIAO_COLS = [{ side: 'l', x: 0.45, pins: ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6'] },
   { side: 'r', x: 6.45, pins: ['5V', 'GND', '3V3', 'D10', 'D9', 'D8', 'D7'] }];
 const XIAO_DECO = [['usb', 2.25, -0.7, 2.4, 1.7], ['part', 2.4, 2.0, 3.2, 4.4, '']];
@@ -543,6 +596,23 @@ const ART_BOARDS = {
     rails: { v5: ['VSYS'], v3: ['3V3(OUT)'], gnd: ['GND'] },
     deco: [['usb', 3.15, -0.6, 2.0, 1.5], ['btn', 2.5, 2.9, 'BOOTSEL'], ['part', 2.65, 8.4, 3.0, 3.0, 'RP2040 / RP2350']],
   },
+  esp32c3: {
+    title: 'ESP32-C3 Super Mini', fill: '#1d1f24', w: 7, h: 10.4, y0: 1.3, key: n => n,
+    cols: [{ side: 'l', x: 0.5, pins: [5, 6, 7, 8, 9, 10, 20, 21] }, { side: 'r', x: 6.5, pins: ['5V', 'GND', '3V3', 4, 3, 2, 1, 0] }],
+    text: { GND: 'G', '3V3': '3.3' },
+    rails: { v5: ['5V'], v3: ['3V3'], gnd: ['GND'] },
+    deco: [['usb', 2.2, -0.7, 2.6, 1.7], ['part', 2.4, 4.4, 2.2, 2.2, 'C3'], ['ant', 1.6, 9.2, 3.8, 0.9, '2.4 GHz']],
+    note: L('The board prints the bare GPIO number next to each pin.', 'На плате рядом с выводом напечатан просто номер GPIO.', 'На платі поруч із виводом надруковано просто номер GPIO.'),
+  },
+  rp2040_zero: {
+    title: 'Waveshare RP2040-Zero', fill: '#1d3f78', w: 9.4, h: 12.7, y0: 1.3, key: n => n,
+    cols: [{ side: 'l', x: 0.5, pins: ['5V', 'GND', '3V3', 29, 28, 27, 26, 15, 14] }, { side: 'r', x: 8.9, pins: [0, 1, 2, 3, 4, 5, 6, 7, 8] }],
+    inner: [...['GNDu', 25, 24, 23, 22, 21, 20, 19, 18, 17].map((k, i) => [k, 2.35, 1.3 + i, true, 'r']), [16, 4.69, 7.3, false, 't'], ...[13, 12, 11, 10, 9].map((k, i) => [k, 2.7 + i, 11.7, false, 't'])],
+    text: k => (k === 'GNDu' ? 'GND' : k >= 16 && k <= 25 ? `GP${k}` : String(k)),
+    rails: { v5: ['5V'], v3: ['3V3'], gnd: ['GND'] },
+    deco: [['usb', 3.4, -0.7, 2.6, 1.7]],
+    note: L('The dashed circles are pads on the underside, drawn where they sit when you look through the board from above. GP16 is the data leg of the RGB LED.', 'Пунктирные кружки — площадки на обороте; они нарисованы там, где были бы видны сквозь плату сверху. GP16 — это ножка данных RGB-светодиода.', 'Пунктирні кружки — площадки на звороті; вони намальовані там, де були б видні крізь плату згори. GP16 — це ніжка даних RGB-світлодіода.'),
+  },
   xiao_rp2040: { title: 'Seeed XIAO RP2040', fill: '#1b2030', w: 6.9, h: 8.4, y0: 1.2, key: n => `D${XIAO_RP2040[n]}`, cols: XIAO_COLS, deco: XIAO_DECO, rails: { v5: ['5V'], v3: ['3V3'], gnd: ['GND'] } },
   xiao_rp2350: { title: 'Seeed XIAO RP2350', fill: '#1b2030', w: 6.9, h: 8.4, y0: 1.2, key: n => `D${XIAO_RP2350[n]}`, cols: XIAO_COLS, deco: XIAO_DECO, rails: { v5: ['5V'], v3: ['3V3'], gnd: ['GND'] } },
   rpi: {
@@ -577,6 +647,9 @@ const ART_MODULES = {
   e220: { w: 10.4, fill: '#2e7d32', ant: [['bl', 'IPEX']], left: M30S_L,
     right: [[11, 'GND'], [10, 'GND'], [9, 'VCC'], [8, 'DIO2'], [7, 'TXEN'], [6, 'RXEN'], [5, 'DIO3'], [4, 'GND'], null, null, [3, 'GND'], [2, 'GND'], [1, 'GND']],
     vcc: 9, gnd: 10, dont: [21], src: 'Ebyte E220-900M22S user manual v1.0, §3' },
+  dxlr30: { w: 10.4, fill: '#2e7d32', ant: [['bl', 'IPEX']], left: M30S_L,
+    right: [[11, 'GND'], [10, 'GND'], [9, 'VCC'], [8, 'DIO2'], [7, 'TXEN'], [6, 'RXEN'], [5, 'DIO3'], [4, 'GND'], null, null, [3, 'GND'], [2, 'GND'], [1, 'GND']],
+    vcc: 9, gnd: 10, dont: [21], src: L('DX-SMART DX-LR30 pin table (szdx-smart.com)', 'таблица выводов DX-SMART DX-LR30 (szdx-smart.com)', 'таблиця виводів DX-SMART DX-LR30 (szdx-smart.com)') },
   e22p: { w: 10.4, fill: '#2e7d32', ant: [['bl', 'IPEX']], left: M30S_L,
     right: [[11, 'GND'], [10, 'VCC'], [9, 'VCC'], [8, 'DIO2'], [7, 'T/R CTRL'], [6, 'EN'], [5, 'GND'], [4, 'GND'], null, null, [3, 'GND'], [2, 'GND'], [1, 'GND']],
     vcc: 10, gnd: 11, bridge: [[9, 10]], cap: [10, 11], dont: [21], src: 'Ebyte E22P-xxxMxxS specification v1.3, §3.2' },
@@ -609,7 +682,7 @@ const ART_MODULES = {
     right: [[16, 'DIO2'], [15, 'DIO1'], [14, 'DIO0'], [13, '3.3V'], [12, 'DIO4'], [11, 'DIO3'], [10, 'GND'], [9, 'ANT']],
     vcc: 13, gnd: 10, dont: [], src: 'HopeRF RFM95/96/97/98(W) datasheet v1.0, §1.3' },
 };
-const MOD_ART = { e22_900m30s: 'm30s', e22_400m30s: 'm30s', e22_900m33s: 'm30s', e22_900m22s: 'm22s', e22_400m22s: 'm22s', e220_900m22s: 'e220',
+const MOD_ART = { e22_900m30s: 'm30s', e22_400m30s: 'm30s', e22_900m33s: 'm30s', e22_900m22s: 'm22s', e22_400m22s: 'm22s', e220_900m22s: 'e220', dx_lr30_433: 'dxlr30', dx_lr30_900: 'dxlr30',
   e22p_868m30s: 'e22p', e80: 'e80', ra01sh: 'ra62', htra62: 'ra62', lora1262: 'lora1262', core1262: 'core1262', wio_sx1262: 'wio', ra02: 'ra02', rfm95: 'rfm95' };
 
 // Optional parts: a typical pin order (it varies between makers, so the picture says to go by the labels).
@@ -635,7 +708,7 @@ const artShort = (art, k) => (art.short ? art.short(k) : artText(art, k));
 function boardPins(art) {
   const out = [];
   art.cols.forEach((c, ci) => c.pins.forEach((key, i) => { if (key !== null) out.push({ key, ci, i, side: c.side, x: c.x, y: art.y0 + i }); }));
-  (art.inner || []).forEach(([key, x, y, under], k) => out.push({ key, ci: -1, i: k, side: null, x, y, under: !!under }));
+  (art.inner || []).forEach(([key, x, y, under, at], k) => out.push({ key, ci: -1, i: k, side: null, x, y, under: !!under, at }));
   return out;
 }
 // On a numbered header a supply label names its pins ('GND · pin 6'): the wire starts at one of those, so the picture,
@@ -956,9 +1029,9 @@ function pictureSVG(buildId, moduleId, extras = new Set()) {
     const lab = artText(art, p.key);
     if (lab) {
       const left = p.side === 'l' || (p.side === null && p.x < art.w / 2);
-      const lx = p.side === null ? x : left ? x + 0.5 * PP : x - 0.5 * PP;
-      const ly = p.side === null ? y + (p.i % 2 ? 0.8 * PP : -0.45 * PP) : y + 4; // pads off the edge: labels above and below in turn
-      g += tx(lx, ly, lab + (p.under ? ' ▫' : ''), ` class="pbl${r ? ' on' : ''}${p.side === null ? ' in' : ''}"${p.side === null ? ' text-anchor="middle"' : left ? '' : ' text-anchor="end"'}`);
+      const beside = p.at === 'r', lx = beside ? x + 0.5 * PP : p.side === null ? x : left ? x + 0.5 * PP : x - 0.5 * PP;
+      const ly = beside ? y + 4 : p.side === null ? y + (p.i % 2 && p.at !== 't' ? 0.8 * PP : -0.45 * PP) : y + 4; // pads off the edge: labels above and below in turn
+      g += tx(lx, ly, lab + (p.under ? ' ▫' : ''), ` class="pbl${r ? ' on' : ''}${p.side === null ? ' in' : ''}"${beside ? '' : p.side === null ? ' text-anchor="middle"' : left ? '' : ' text-anchor="end"'}`);
     }
   }
   // labels on the wires next to the board
@@ -992,8 +1065,8 @@ function parseHash(h) {
 const toHash = s => `#b=${s.b}&m=${s.m}${s.x.size ? '&x=' + [...s.x].join(',') : ''}`;
 
 // One line on how to get the firmware for a build.
-// buildFlags: what the build lacks for this module (the M33S cap, TCXO_OPTIONAL for an SX1268); pioCommand adds them to the upload command.
-const buildFlags = (buildId, moduleId) => moduleId ? [needsM33Flag(buildId, moduleId) && M33S_FLAG, needsTcxoFlag(buildId, moduleId) && TCXO_FLAG].filter(Boolean) : [];
+// buildFlags: what the build lacks for this module (the DIO2 switch, the M33S cap, TCXO_OPTIONAL for an SX1268); pioCommand adds them to the upload command.
+const buildFlags = (buildId, moduleId) => moduleId ? [BUILDS[buildId].dio2Flag && DIO2_FLAG, needsM33Flag(buildId, moduleId) && M33S_FLAG, needsTcxoFlag(buildId, moduleId) && TCXO_FLAG].filter(Boolean) : [];
 const pioCommand = (buildId, moduleId) => { const f = buildFlags(buildId, moduleId); return `${f.length ? `PLATFORMIO_BUILD_FLAGS="${f.join(' ')}" ` : ''}pio run -e ${BUILDS[buildId].env} -t upload`; };
 function firmwareLine(buildId, moduleId) {
   const b = BUILDS[buildId];
@@ -1039,6 +1112,61 @@ function wireText(buildId, moduleId, extras) {
   ].join('\n');
 }
 
+// ---- after soldering: what to check, in order ----
+// afterSteps(buildId, moduleId) -> [{id, text: L()}]. `…` in a text marks a log line. The lines are the ones the
+// firmware prints ("%s init success" in RadioInterface.cpp, printPacket() in RadioLibInterface.cpp).
+const logChip = (b, mod) => { const c = mod.fam === 'sx127x' ? 'RF95' : mod.chip; return b.pi ? c.toLowerCase() : c; };
+
+function afterSteps(buildId, moduleId) {
+  const b = BUILDS[buildId], mod = MODULES[moduleId], ws = wires(buildId, moduleId, new Set()), out = [];
+  const add = (id, text) => out.push({ id, text });
+  const src = ws.find(w => w.sig === 'VCC').src, link = ws.find(w => w.kind === 'jumper'), chip = logChip(b, mod);
+  if (mod.sw !== 'hat') {
+    add('short', L('With the power off, check with a multimeter that VCC and GND at the module are not shorted. Then ring out every wire of the table, from the board to the module pad.',
+      'При выключенном питании проверьте мультиметром, что VCC и GND у модуля не замкнуты. Затем прозвоните каждый провод из таблицы от платы до площадки модуля.',
+      'За вимкненого живлення перевірте мультиметром, що VCC і GND біля модуля не замкнені. Потім продзвоніть кожен дріт із таблиці від плати до площадки модуля.'));
+    if (link) add('link', L(`On the module, ${link.from}–${link.to} must ring out to each other and to no pad next to them. Without this link the node hears the others, but is itself heard only a few metres away.`,
+      `На модуле ${link.from}–${link.to} должны прозваниваться между собой и не касаться соседних площадок. Без этой перемычки узел слышит других, а его самого слышно лишь за несколько метров.`,
+      `На модулі ${link.from}–${link.to} мають продзвонюватися між собою й не торкатися сусідніх площадок. Без цієї перемички вузол чує інших, а його самого чути лише за кілька метрів.`));
+    if (b.mcu === 'esp32s3' && src === 'v5') add('inout', L('On a YD-ESP32-S3 (VCC-GND) the 5V pin gets nothing from USB until the two IN-OUT pads on the board are bridged. Check that there is solder across them.',
+      'На YD-ESP32-S3 (VCC-GND) на вывод 5V ничего не приходит от USB, пока не замкнуты две площадки IN-OUT на плате. Проверьте, что они соединены припоем.',
+      'На YD-ESP32-S3 (VCC-GND) на вивід 5V нічого не надходить від USB, доки не замкнено дві площадки IN-OUT на платі. Перевірте, що їх з’єднано припоєм.'));
+  }
+  add('antenna', L('Connect the antenna before you pick a region: the node starts transmitting as soon as the region is set.',
+    'Подключите антенну до выбора региона: узел начинает передавать сразу, как только регион задан.',
+    'Під’єднайте антену до вибору регіону: вузол починає передавати одразу, щойно регіон задано.'));
+  if (mod.sw !== 'hat') {
+    const v = src === 'v5' ? L('about 5 V', 'около 5 В', 'близько 5 В') : src === 'batt' ? L('the battery voltage, 3.3–4.2 V', 'напряжение аккумулятора, 3,3–4,2 В', 'напруга акумулятора, 3,3–4,2 В') : L('about 3.3 V', 'около 3,3 В', 'близько 3,3 В');
+    add('vcc', L(`Switch it on and measure between VCC and GND at the module, not at the board. You want ${v.en}. With no supply at all the radio can still answer through its signal wires: the log then says it was found, but transmissions hang.`,
+      `Включите питание и измерьте напряжение между VCC и GND у самого модуля, а не на плате. Должно быть ${v.ru}. Даже совсем без питания радио может отвечать через сигнальные провода: в логе оно найдено, а передача зависает.`,
+      `Увімкніть живлення й виміряйте напругу між VCC і GND біля самого модуля, а не на платі. Має бути ${v.uk}. Навіть зовсім без живлення радіо може відповідати через сигнальні дроти: у журналі його знайдено, а передача зависає.`));
+  }
+  // meshtasticd ships with LogLevel: info (bin/config-dist.yaml); the packet lines below are debug lines.
+  if (b.pi) add('loglevel', L('Turn on debug logging: put `LogLevel: debug` under `Logging:` in /etc/meshtasticd/config.yaml, then restart the service. At the usual info level the lines about packets are not printed. Set it back to info when you are done.',
+    'Включите подробный лог: в файле /etc/meshtasticd/config.yaml в разделе `Logging:` поставьте `LogLevel: debug` и перезапустите службу. На обычном уровне info строк о пакетах нет. Когда закончите, верните info.',
+    'Увімкніть докладний журнал: у файлі /etc/meshtasticd/config.yaml у розділі `Logging:` поставте `LogLevel: debug` і перезапустіть службу. На звичайному рівні info рядків про пакети немає. Коли закінчите, поверніть info.'));
+  const alt = mod.chip === 'LLCC68' ? L(' (some of these modules report SX1262)', ' (некоторые такие модули называют себя SX1262)', ' (деякі такі модулі називають себе SX1262)') : L('', '', '');
+  add('init', L(`Open the log and restart the node. You want \`${chip} init success\`${alt.en}. \`No ${chip} radio\` points at the supply or an SPI wire only if no such line follows: some builds try the chip twice.`,
+    `Откройте лог и перезапустите узел. Нужна строка \`${chip} init success\`${alt.ru}. Строка \`No ${chip} radio\` указывает на питание или провод SPI, только если после неё нет строки об успехе: некоторые сборки пробуют чип дважды.`,
+    `Відкрийте журнал і перезапустіть вузол. Потрібен рядок \`${chip} init success\`${alt.uk}. Рядок \`No ${chip} radio\` вказує на живлення або дріт SPI, лише якщо після нього немає рядка про успіх: деякі збірки пробують чип двічі.`));
+  const load = mod.sw === 'hat' ? L('', '', '') : L(' Measure at the module again while it sends: the voltage must hardly drop.', ' Ещё раз измерьте напряжение у модуля во время передачи: оно почти не должно просесть.', ' Ще раз виміряйте напругу біля модуля під час передачі: вона майже не має просісти.');
+  add('tx', L(`Set the region. \`Started Tx\` has to be followed by \`Completed sending\` within seconds. If the second line never comes, check the supply at the module and the interrupt wire.${load.en}`,
+    `Задайте регион. После \`Started Tx\` через несколько секунд должна идти \`Completed sending\`. Если второй строки нет, проверьте питание у модуля и провод прерывания.${load.ru}`,
+    `Задайте регіон. Після \`Started Tx\` за кілька секунд має йти \`Completed sending\`. Якщо другого рядка немає, перевірте живлення біля модуля й дріт переривання.${load.uk}`));
+  add('rx', L('Put a second node nearby: each packet it sends gives a line with `Lora RX`. When a neighbour repeats your own packet, that one shows up there too, so you know you are heard.',
+    'Поставьте рядом второй узел: каждый его пакет даёт строку с `Lora RX`. Когда сосед повторяет ваш собственный пакет, он тоже появляется там, и видно, что вас слышат.',
+    'Поставте поруч другий вузол: кожен його пакет дає рядок із `Lora RX`. Коли сусід повторює ваш власний пакет, він теж з’являється там, і видно, що вас чують.'));
+  const rx = ['ext', 'ext_inv', 'rfen', 'wio'].includes(mod.sw) && ws.find(w => (w.sig === 'RXEN' || w.sig === 'EN') && !w.extra);
+  if (rx) {
+    const why = rx.sig === 'EN' ? L('it must be high all the time, for receive and transmit alike', 'на ней всё время должен быть высокий уровень, и на приём, и на передачу', 'на ній весь час має бути високий рівень, і на прийом, і на передачу')
+      : L('it switches the antenna to receive', 'он переключает антенну на приём', 'він перемикає антену на прийом');
+    add('range', L(`Then carry the second node a few hundred metres away. If the link is lost after a few metres, look at the wire to the module's ${rx.to} pad: ${why.en}.`,
+      `Затем отнесите второй узел на несколько сотен метров. Если связь пропадает уже через несколько метров, проверьте провод к площадке ${rx.to} модуля: ${why.ru}.`,
+      `Потім віднесіть другий вузол на кілька сотень метрів. Якщо зв’язок зникає вже за кілька метрів, перевірте дріт до площадки ${rx.to} модуля: ${why.uk}.`));
+  }
+  return out;
+}
+
 // ---- page ----
 const UI = {
   q1: L('Board and firmware build', 'Плата и сборка прошивки', 'Плата й збірка прошивки'),
@@ -1066,6 +1194,13 @@ const UI = {
   copied: L('Copied', 'Скопировано', 'Скопійовано'),
   copyFail: L('Select the text below and copy it', 'Выделите текст ниже и скопируйте', 'Виділіть текст нижче й скопіюйте'),
   fwH: L('Firmware', 'Прошивка', 'Прошивка'),
+  afterH: L('After soldering: check in this order', 'После пайки: проверьте по порядку', 'Після паяння: перевірте по черзі'),
+  afterLog: L('Not the lines you expected? <a href="../meshtastic-boot-log-doctor/">Boot log doctor</a> reads the log over USB and says what is wrong.',
+    'Строки не те? <a href="../meshtastic-boot-log-doctor/">Разбор лога загрузки</a> прочитает лог по USB и скажет, что не так.',
+    'Рядки не ті? <a href="../meshtastic-boot-log-doctor/">Розбір журналу завантаження</a> прочитає журнал через USB і скаже, що не так.'),
+  afterLogPi: L('On a Raspberry Pi the log is in <code>journalctl -u meshtasticd -f</code>. Not the lines you expected? Paste it into the <a href="../meshtastic-boot-log-doctor/">Boot log doctor</a>.',
+    'На Raspberry Pi лог показывает <code>journalctl -u meshtasticd -f</code>. Строки не те? Вставьте его в <a href="../meshtastic-boot-log-doctor/">Разбор лога загрузки</a>.',
+    'На Raspberry Pi журнал показує <code>journalctl -u meshtasticd -f</code>. Рядки не ті? Вставте його в <a href="../meshtastic-boot-log-doctor/">Розбір журналу завантаження</a>.'),
   hatsH: L('Ready radios for Raspberry Pi', 'Готовые радиомодули для Raspberry Pi', 'Готові радіомодулі для Raspberry Pi'),
   hatsSub: L('HATs and USB radios that meshtasticd already has a config for: plug in, copy the file, restart. No soldering.', 'HAT-платы и USB-радио, для которых в meshtasticd уже есть конфиг: подключить, скопировать файл, перезапустить. Без пайки.', 'HAT-плати й USB-радіо, для яких у meshtasticd уже є конфіг: під’єднати, скопіювати файл, перезапустити. Без паяння.'),
   srcH: L('Where each pin comes from', 'Откуда каждый вывод', 'Звідки кожен вивід'),
@@ -1206,6 +1341,11 @@ function firmware() {
     : `<p>${esc(T(e.flasher ? needsM33Flag(S.b, S.m) ? UI.fw.pioM33 : UI.fw.pioTcxo : UI.fw.pio))}</p><pre>git clone --recursive https://github.com/meshtastic/firmware.git\ncd firmware\n${esc(pioCommand(S.b, S.m))}</pre>`;
   $('#fw').innerHTML = how + `<p class="note">${esc(T(UI.fw.variant))}: <a href="${esc(url)}"><code>${esc(e.variant)}</code></a> · <code>${esc(b.env)}</code></p>`;
 }
+const codeHtml = s => esc(s).replace(/\x60([^\x60]+)\x60/g, '<code>$1</code>'); // \x60 is the backtick
+function afterList() {
+  $('#after').innerHTML = afterSteps(S.b, S.m).map(s => `<li>${codeHtml(T(s.text))}</li>`).join('');
+  $('#afterLog').innerHTML = T(BUILDS[S.b].pi ? UI.afterLogPi : UI.afterLog);
+}
 function sources(ws) {
   const b = BUILDS[S.b];
   $('#srcSub').textContent = T(UI.srcSub)(FW.commit.slice(0, 10));
@@ -1271,6 +1411,7 @@ function render() {
     return `<tr${w.optional ? ' class="optw"' : ''}><td><input type="checkbox" id="w${i}" aria-label="${esc(w.sig)}"></td><td><i class="sw k-${w.kind}"></i><b>${esc(w.sig)}</b></td><td class="mono">${w.kind === 'jumper' ? '—' : esc(T(w.from))}</td><td class="mono">${esc(to)}</td><td>${esc(T(w.why))}</td></tr>`;
   }).join('') + '</tbody>';
   firmware();
+  afterList();
   $('#hatsband').hidden = b.group !== 'rpi';
   if (b.group === 'rpi') hats();
   sources(ws);
