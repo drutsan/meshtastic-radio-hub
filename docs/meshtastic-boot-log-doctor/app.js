@@ -231,8 +231,12 @@ const COLOUR = /(?:\x1b|\^\[|\u241b)\[[0-9;]*m|\[\d+(?:;\d+)*m/g;
 // (platformio/device/monitor/filters/time.py), or "[12:00:00.123] ".
 const STAMP = /^\s*(?:\[(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d(?:[.,]\d+)?\]|(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d(?:[.,]\d+)? -?>) ?/;
 
+// journalctl puts "Dec 22 12:00:00 host meshtasticd[123]: " before each line, with the month in the system's language, or an ISO
+// date with -o short-iso. The host name goes with it, so it does not reach the copied report either.
+const JOURNAL = /^\s*(?:\p{L}{3,5}\.? +\d{1,2} \d\d:\d\d:\d\d(?:\.\d+)?|\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:[.,]\d+)?(?:Z|[+-]\d\d:?\d\d)) \S+ [^\s:[\]]+\[\d+\]: /u;
+
 function parse(text) {
-  const lines = text.split(/\r\n|\r|\n/).map(s => s.replace(COLOUR, '').replace(STAMP, ''));
+  const lines = text.split(/\r\n|\r|\n/).map(s => s.replace(COLOUR, '').replace(JOURNAL, '').replace(STAMP, ''));
   const P = {lines, at: [], crit: [], fx: {}, boots: [], rom: [], bod: [], misfit: [], starts: [], reboot: [], unset: [], crash: [], down: [], no24: [], xosc: [], tcxoRetry: [],
     toa: [], lost: [], deaf: [], busy: [], hw: [], missed: [], txFail: [], sent: [], got: [], echo: []};
   const onAir = new Map(), heard = new Set();
@@ -876,17 +880,33 @@ async function pickAndRead(ports) {
     if (end) box.scrollTop = box.scrollHeight;
     render();
   };
+  // Web Serial tells the vendor and product number only, so two boards of one model look the same. A board that restarts can come
+  // back as a new port object. Ports that were there while the chosen board was connected are other boards; a new one is taken
+  // only when it is the single new port of that model.
+  let mine = port, gone = false;
+  const seen = new Set();
+  const came = e => { if (e.target === mine) gone = false; else if (!gone) seen.add(e.target); };
+  const went = e => { if (e.target === mine) gone = true; };
   sampleId = ''; box.value = ''; renderSamples(); render();
   const job = usbJob = usbReader(port, {
     onText: x => { if (left) return; raw = (raw + x).slice(-2e6); if (!due) due = setTimeout(show, 300); },
-    // A board that restarts can come back as a new port object with the same identity.
-    find: async () => (await ports.getPorts()).find(p => { const i = p.getInfo(); return p.connected !== false && i.usbVendorId === id.usbVendorId && i.usbProductId === id.usbProductId; }),
+    find: async () => {
+      const list = (await ports.getPorts()).filter(p => p.connected !== false);
+      if (!gone && list.includes(mine)) return mine;
+      const fresh = list.filter(p => { const i = p.getInfo(); return !seen.has(p) && i.usbVendorId === id.usbVendorId && i.usbProductId === id.usbProductId; });
+      if (fresh.length === 1) { mine = fresh[0]; gone = false; seen.add(mine); }
+      return mine;
+    },
   });
+  ports.getPorts().then(l => l.forEach(p => seen.add(p)), () => {});
+  const listen = f => { if (ports[f]) { ports[f]('connect', came); ports[f]('disconnect', went); } };
+  listen('addEventListener');
   // Clear empties the box and reading goes on. Any other text in the box ends the reading, or the live log would overwrite it.
   const drop = () => { raw = ''; clearTimeout(due); due = null; };
   usbBox = {clear: drop, leave() { left = true; drop(); job.stop(); }};
   usbMsg = UI.usbOn; renderUsb();
   try { await job.done; usbMsg = UI.usbEnd; } catch (e) { usbMsg = job.opened() ? UI.usbLost : UI.usbBusy; }
+  listen('removeEventListener');
   if (due) { clearTimeout(due); show(); }
   usbJob = usbBox = null; renderUsb();
 }

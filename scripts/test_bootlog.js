@@ -691,6 +691,19 @@ t('without debug lines two busyTx lines far apart are not one long wait', () => 
   ok(!find(D(log(info, ...BUSY(300, 300), ...BUSY(400, 400))).F, STUCK), 'two unrelated packets');
   ok(find(D(log(info, ...BUSY(300, 300), ...HW(361))).F, STUCK), 'the firmware itself says it');
 });
+t('a log copied from journalctl reads the same as without its prefix', () => {
+  // The wiring page sends Raspberry Pi owners to "journalctl -u meshtasticd -f". Month names follow the system language.
+  const plain = log(DBG, ...BUSY(60, 118), 'INFO  | ??:??:?? 130 Slot time: 28 msec, preamble time: 131 msec');
+  const want = D(plain).F.map(f => f.sev + f.title.en);
+  ok(find(D(plain).F, STUCK), 'the plain log has the fault');
+  for (const pre of ['Dec 22 12:00:00 raspberrypi meshtasticd[123]: ', 'Dec  2 12:00:00.123456 pi-roof meshtasticd-start.sh[4]: ', '2026-12-22T12:00:00+0200 raspberrypi meshtasticd[123]: ',
+    '2026-12-22T12:00:00.123456+02:00 raspberrypi meshtasticd[123]: ', 'гру 22 12:00:00 raspberrypi meshtasticd[123]: ', 'дек 22 12:00:00 raspberrypi meshtasticd[123]: ']) {
+    const x = D(plain.split('\n').map(l => pre + l).join('\n'));
+    eq(x.F.map(f => f.sev + f.title.en), want);
+    ok(!x.P.lines.some(l => /raspberrypi|pi-roof/.test(l)), pre);
+  }
+  eq(parse('Dec 22 is a date, not a prefix: INFO').lines[0], 'Dec 22 is a date, not a prefix: INFO');
+});
 t('the wait counts from 20 s, or from 40 s on VeryLongSlow, whose longest packet takes 29 s', () => {
   // A real 40 s capture of a hung node held its busyTx lines within 27 s.
   ok(find(D(log(DBG, ...BUSY(91, 118, 1))).F, STUCK));
@@ -829,6 +842,28 @@ t('an example, an edit or an opened file ends the reading, and the live log does
     eq(RH.$('#snote').hidden, name !== 'example');
   }
   loadSample('power');
+});
+t('with two boards of one model the reading stays with the chosen one', () => {
+  // Web Serial tells the vendor and product number only. A board that drops off the bus comes back as a new port object.
+  const run = (mine, list, tail) => {
+    const on = {}, ports = { requestPort: async () => mine, getPorts: async () => list.slice(), addEventListener: (k, f) => { on[k] = f; }, removeEventListener: k => { delete on[k]; } };
+    readUsb(ports); USB.tick(); tail({ list, on }); USB.tick();
+    const text = RH.$('#log').value; USB.end(); eq(Object.keys(on), []); return text;
+  };
+  const other = () => fakePort(ESP, [['OTHER\n']]), swap = (l, a, b) => l.splice(l.indexOf(a), 1, ...b);
+  { const o = other(), m = fakePort(ESP, [['A\n'], ['B\n']]); eq(run(m, [o, m], () => m.push('lost')), 'A\nB\n'); eq(o.log, []); }
+  { const o = other(), m = fakePort(ESP, [['A\n']]), m2 = fakePort(ESP, [['B\n']]); eq(run(m, [o, m], ({ list, on }) => { m.push('lost'); on.disconnect({ target: m }); swap(list, m, [m2]); on.connect({ target: m2 }); }), 'A\nB\n'); eq(o.log, []); }
+  // The other board was plugged in while the first one was being read.
+  { const o = other(), m = fakePort(ESP, [['A\n']]), m2 = fakePort(ESP, [['B\n']]); eq(run(m, [m], ({ list, on }) => { list.unshift(o); on.connect({ target: o }); m.push('lost'); on.disconnect({ target: m }); swap(list, m, [m2]); on.connect({ target: m2 }); }), 'A\nB\n'); eq(o.log, []); }
+  // Two new ports at once: nobody can tell which is which, so neither is opened.
+  { const a = other(), b = other(), m = fakePort(ESP, [['A\n']], [null, ...Array(100).fill(new Error('gone'))]); eq(run(m, [m], ({ list, on }) => { m.push('lost'); on.disconnect({ target: m }); swap(list, m, [a, b]); }), 'A\n'); eq([a.log, b.log], [[], []]); }
+});
+t('when the chosen board does not come back, the page says so and leaves the other one alone', () => {
+  const o = fakePort(ESP, [['OTHER\n']]), m = fakePort(ESP, [['A\n']], [null, ...Array(100).fill(new Error('gone'))]), list = [o, m];
+  readUsb({ requestPort: async () => m, getPorts: async () => list.slice() }); USB.tick();
+  m.push('lost'); list.pop(); for (let i = 0; i < 12; i++) USB.tick();
+  eq(RH.$('#log').value, 'A\n'); eq(o.log, []);
+  ok(/did not come back/.test(RH.$('#usbnote').textContent), RH.$('#usbnote').textContent);
 });
 t('the copied report hides node numbers written without 0x and in nextHop too', () => {
   eq(mask('source=2233aabb dest=ffffffff nextHop=0x5c relay=0x5d id=0x11111111'), 'source=0x… dest=ffffffff nextHop=0x… relay=0x… id=0x11111111');
