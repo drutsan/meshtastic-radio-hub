@@ -20,9 +20,9 @@ const UI = {
   more2: L('Very old neighbours: packets from firmware before 2.3 are no longer passed on.',
     'Очень старые соседи: пакеты от прошивок старше 2.3 больше не пересылаются.',
     'Дуже старі сусіди: пакети від прошивок, старших за 2.3, більше не пересилаються.'),
-  more3: L('New presets, Tiny Fast and Tiny Slow, and a working Medium Turbo. 2.7 does not know the Tiny presets.',
-    'Появились пресеты Tiny Fast и Tiny Slow, заработал Medium Turbo. Прошивка 2.7 пресетов Tiny не знает.',
-    'З\'явилися пресети Tiny Fast і Tiny Slow, запрацював Medium Turbo. Прошивка 2.7 пресетів Tiny не знає.'),
+  more3: L('New presets: Lite, Narrow and Tiny, each Fast and Slow, and a working Medium Turbo. 2.7 does not know Lite, Narrow and Tiny.',
+    'Появились пресеты Lite, Narrow и Tiny, каждый в вариантах Fast и Slow, и заработал Medium Turbo. Прошивка 2.7 пресетов Lite, Narrow и Tiny не знает.',
+    'З\'явилися пресети Lite, Narrow і Tiny, кожен у варіантах Fast і Slow, і запрацював Medium Turbo. Прошивка 2.7 пресетів Lite, Narrow і Tiny не знає.'),
   more4: L('Boards with the nRF52832 chip have no 2.8 firmware. nRF52840 boards do.',
     'Для плат на чипе nRF52832 прошивки 2.8 нет. Для nRF52840 она есть.',
     'Для плат на чипі nRF52832 прошивки 2.8 немає. Для nRF52840 вона є.'),
@@ -47,7 +47,7 @@ function options() {
   }
   for (const k of ['mqtt', 'far']) $('#' + k).checked = S[k];
 }
-const list = steps => steps.map(s => `<li>${esc(T(s.text))}${s.code ? `<pre><code>${esc(s.code)}</code></pre>` : ''}</li>`).join('');
+const list = steps => steps.map(s => `<li>${esc(T(s.text))}${s.code ? `<pre><code>${esc(s.code)}</code></pre>` : ''}${s.link ? `<p><a href="${esc(s.link.href)}">${esc(T(s.link.text))}</a></p>` : ''}</li>`).join('');
 function render() {
   const p = plan(S);
   $('#out').className = 'panel up-' + p.verdict.sev;

@@ -16,17 +16,21 @@ const BOARDS = {
   pi: ['Raspberry Pi', L('meshtasticd', 'meshtasticd', 'meshtasticd')],
 };
 const REGIONS = {
-  433: ['EU_433 / UA_433', L('433 MHz', '433 МГц', '433 МГц')],
+  eu433: ['EU_433', L('433 MHz', '433 МГц', '433 МГц')],
+  ua433: ['UA_433', L('frequency may move', 'частота может сместиться', 'частота може зміститися')],
   ua868: ['UA_868', L('gone in 2.8', 'в 2.8 его нет', 'у 2.8 його немає')],
   eu868: ['EU_868', L('868 MHz', '868 МГц', '868 МГц')],
   us: ['US', L('915 MHz', '915 МГц', '915 МГц')],
-  other: [L('Another region', 'Другой регион', 'Інший регіон'), L('stays as it is', 'не меняется', 'не змінюється')],
+  other: [L('Another region', 'Другой регион', 'Інший регіон'), L('check its frequency', 'проверьте частоту', 'перевірте частоту')],
 };
 const VERSIONS = {
   27: ['2.7.x', L('the stable line', 'стабильная ветка', 'стабільна гілка')],
   280: ['2.8.0', L('or another withdrawn 2.8', 'или другая отозванная 2.8', 'або інша відкликана 2.8')],
 };
-const DEFAULTS = { b: 'esp32', r: '433', v: '27', mqtt: false, far: false, name: '' };
+// Regions whose band 2.8 splits into another number of slots: 2.7 rounds the count down (v2.7.26 RadioInterface.cpp:846), 2.8 to
+// the nearest (v2.8.3 :1452). With automatic slot choice the same channel name then lands on another frequency.
+const MOVED = ['UA_433', 'ANZ_433', 'KZ_433', 'PH_433', 'PH_868', 'LORA_24'];
+const DEFAULTS = { b: 'esp32', r: 'eu433', v: '27', mqtt: false, far: false, name: '' };
 
 // ---- the long name: 24 bytes of UTF-8; what is left of a letter cut in half becomes question marks (sanitizeUtf8) ----
 function clampName(name) {
@@ -53,6 +57,18 @@ const UA868 = L(
   'Move every node of your group from UA_868 to EU_868 while they still run 2.7, the distant ones first. 2.8 has no UA_868 and switches such a node to EU_868 by itself, but the bands do not overlap: UA_868 is 868.0–868.6 MHz, EU_868 is 869.4–869.65 MHz. An updated node and a node left on UA_868 do not hear each other.',
   'Переведите все узлы группы с UA_868 на EU_868, пока на них ещё стоит 2.7, и начните с самых дальних. В 2.8 региона UA_868 нет, и такой узел сам перейдёт на EU_868, но полосы не пересекаются: UA_868 — это 868,0–868,6 МГц, EU_868 — 869,4–869,65 МГц. Обновлённый узел и узел, оставшийся на UA_868, друг друга не слышат.',
   'Переведіть усі вузли групи з UA_868 на EU_868, поки на них ще стоїть 2.7, і почніть із найдальших. У 2.8 регіону UA_868 немає, і такий вузол сам перейде на EU_868, але смуги не перетинаються: UA_868 — це 868,0–868,6 МГц, EU_868 — 869,4–869,65 МГц. Оновлений вузол і вузол, що лишився на UA_868, один одного не чують.');
+const SLOT_LINK = r => ({ href: '../meshtastic-channel-calculator/' + (r === 'ua433' ? '#r=UA_433' : ''),
+  text: L('Find the slot in the channel calculator', 'Найти слот в калькуляторе канала', 'Знайти слот у калькуляторі каналу') });
+const SLOT = {
+  ua433: L(
+    'Pin the frequency slot on every node of the group. 2.7 splits UA_433 into 6 slots at the LongFast width, 2.8 into 7, so with automatic choice a channel with its own name, or a preset other than LongFast, usually lands on another frequency, and an updated node no longer hears its neighbours on 2.7. The command shows the current setting: 0 means automatic. In that case take the 2.7 slot from the channel calculator and set it on all nodes. A slot that is already pinned, as in the national network, stays where it is.',
+    'Закрепите частотный слот на каждом узле группы. 2.7 делит UA_433 на 6 слотов при ширине LongFast, а 2.8 — на 7. Поэтому при автоматическом выборе канал со своим именем или пресет, отличный от LongFast, обычно попадает на другую частоту, и обновлённый узел перестаёт слышать соседей на 2.7. Команда покажет текущую настройку: 0 значит «автоматически». Тогда возьмите слот для 2.7 из калькулятора канала и задайте его на всех узлах. Уже закреплённый слот, как в национальной сети, остаётся на месте.',
+    'Закріпіть частотний слот на кожному вузлі групи. 2.7 ділить UA_433 на 6 слотів за ширини LongFast, а 2.8 — на 7. Тому за автоматичного вибору канал із власною назвою або пресет, відмінний від LongFast, зазвичай потрапляє на іншу частоту, і оновлений вузол перестає чути сусідів на 2.7. Команда покаже поточне налаштування: 0 означає «автоматично». Тоді візьміть слот для 2.7 з калькулятора каналу й задайте його на всіх вузлах. Уже закріплений слот, як у національній мережі, залишається на місці.'),
+  other: L(
+    'In ANZ_433, KZ_433, PH_433, PH_868 and LORA_24, pin the frequency slot on every node of the group. 2.8 splits these bands into another number of slots, so with automatic choice a node can move to another frequency and stop hearing its neighbours on 2.7. The command shows the current setting: 0 means automatic. In that case take the 2.7 slot from the channel calculator. The other regions keep their frequencies.',
+    'В регионах ANZ_433, KZ_433, PH_433, PH_868 и LORA_24 закрепите частотный слот на каждом узле группы. 2.8 делит эти полосы на другое число слотов, поэтому при автоматическом выборе узел может уйти на другую частоту и перестать слышать соседей на 2.7. Команда покажет текущую настройку: 0 значит «автоматически». Тогда возьмите слот для 2.7 из калькулятора канала. В остальных регионах частоты прежние.',
+    'У регіонах ANZ_433, KZ_433, PH_433, PH_868 і LORA_24 закріпіть частотний слот на кожному вузлі групи. 2.8 ділить ці смуги на іншу кількість слотів, тому за автоматичного вибору вузол може перейти на іншу частоту й перестати чути сусідів на 2.7. Команда покаже поточне налаштування: 0 означає «автоматично». Тоді візьміть слот для 2.7 з калькулятора каналу. В інших регіонах частоти ті самі.'),
+};
 const NAME = L(
   'Shorten the long name to 24 bytes, or the update cuts it off. A Latin letter takes one byte, a Cyrillic one takes two, an emoji usually four.',
   'Сократите длинное имя до 24 байт, иначе обновление его обрежет. Латинская буква занимает один байт, кириллическая — два, эмодзи обычно четыре.',
@@ -102,9 +118,12 @@ const BACK = L(
   'Возврат на 2.7 мы не проверяли. Рассчитывайте, что узел придётся полностью стереть и восстановить из копии.',
   'Повернення на 2.7 ми не перевіряли. Розраховуйте, що вузол доведеться повністю стерти й відновити з копії.');
 const REGION = {
-  433: L('Check the region. EU_433 and UA_433 are both still there, with the same frequencies.',
-    'Проверьте регион. EU_433 и UA_433 остались, частоты у них прежние.',
-    'Перевірте регіон. EU_433 і UA_433 залишилися, частоти в них ті самі.'),
+  eu433: L('Check the region. EU_433 is still there, with the same frequencies.',
+    'Проверьте регион. EU_433 остался, частоты у него прежние.',
+    'Перевірте регіон. EU_433 залишився, частоти в нього ті самі.'),
+  ua433: L('Check the region and the frequency slot: UA_433 and the slot you pinned must both be there. The start-up log shows the frequency in the line with “Radio freq”.',
+    'Проверьте регион и частотный слот: должны стоять UA_433 и слот, который вы закрепили. Частота видна в логе запуска, в строке с «Radio freq».',
+    'Перевірте регіон і частотний слот: мають стояти UA_433 і слот, який ви закріпили. Частоту видно в журналі запуску, у рядку з «Radio freq».'),
   ua868: L('Check the region: it must now be EU_868. The limits differ too: UA_868 allowed 14 dBm and 1 % of air time, EU_868 allows 27 dBm and 10 %.',
     'Проверьте регион: теперь должен стоять EU_868. Отличаются и пределы: в UA_868 было 14 дБм и 1 % времени в эфире, в EU_868 — 27 дБм и 10 %.',
     'Перевірте регіон: тепер має стояти EU_868. Відрізняються й межі: в UA_868 було 14 дБм і 1 % часу в ефірі, в EU_868 — 27 дБм і 10 %.'),
@@ -114,26 +133,26 @@ const REGION = {
   us: L('Check the preset. The update leaves it alone: Long Turbo is the default only when US is chosen for the first time. If you erased the node, choose your mesh\'s preset again.',
     'Проверьте пресет. Обновление его не меняет: Long Turbo ставится, только когда US выбирают впервые. Если вы стирали узел, снова выберите пресет своей сети.',
     'Перевірте пресет. Оновлення його не змінює: Long Turbo ставиться, лише коли US обирають уперше. Якщо ви стирали вузол, знову виберіть пресет своєї мережі.'),
-  other: L('Check the region and the preset. The update does not change them.',
-    'Проверьте регион и пресет. Обновление их не меняет.',
-    'Перевірте регіон і пресет. Оновлення їх не змінює.'),
+  other: L('Check the region, the preset and the frequency slot. The start-up log shows the frequency in the line with “Radio freq”: it must be the one your neighbours use.',
+    'Проверьте регион, пресет и частотный слот. Частота видна в логе запуска, в строке с «Radio freq»: она должна быть той же, что у соседей.',
+    'Перевірте регіон, пресет і частотний слот. Частоту видно в журналі запуску, у рядку з «Radio freq»: вона має бути тією самою, що в сусідів.'),
 };
 const NUMBER = L(
   'The node has a new number: 2.8 works it out from the public key, no longer from the hardware address. Others see a new node next to the old entry, which disappears with time. Ask those who marked it as a favourite to mark it again.',
   'У узла новый номер: 2.8 вычисляет его из публичного ключа, а не из аппаратного адреса. Другие видят новый узел рядом со старой записью, которая со временем исчезнет. Попросите тех, кто держал его в избранном, отметить его заново.',
   'У вузла новий номер: 2.8 обчислює його з публічного ключа, а не з апаратної адреси. Інші бачать новий вузол поряд зі старим записом, який із часом зникне. Попросіть тих, хто тримав його в обраному, позначити його знову.');
 const MQTT = L(
-  'Put the new number into everything that used the old one: MQTT topic filters, Home Assistant entities, dashboards, scripts.',
-  'Впишите новый номер везде, где стоял старый: в фильтрах топиков MQTT, сущностях Home Assistant, панелях и скриптах.',
-  'Впишіть новий номер усюди, де стояв старий: у фільтрах топіків MQTT, сутностях Home Assistant, панелях і скриптах.');
+  'Put the new number into everything that used the old one: MQTT topic filters, Home Assistant entities, dashboards, scripts. If the node reports to the public MQTT map, the update has also taken its location out of that report.',
+  'Впишите новый номер везде, где стоял старый: в фильтрах топиков MQTT, сущностях Home Assistant, панелях и скриптах. Если узел отправляет данные на публичную карту MQTT, обновление убрало из них и его координаты.',
+  'Впишіть новий номер усюди, де стояв старий: у фільтрах топіків MQTT, сутностях Home Assistant, панелях і скриптах. Якщо вузол надсилає дані на публічну карту MQTT, оновлення прибрало з них і його координати.');
 const TELEMETRY = L(
-  'Telemetry is off, on private channels too: battery, environment, air quality and power. If someone needs it, turn on Device telemetry in the telemetry settings, and the sensors one by one.',
-  'Телеметрия выключена, в том числе на приватных каналах: батарея, датчики среды, качество воздуха и питание. Если она кому-то нужна, включите Device telemetry в настройках телеметрии, а датчики — каждый отдельно.',
-  'Телеметрію вимкнено, зокрема й на приватних каналах: батарея, датчики середовища, якість повітря та живлення. Якщо вона комусь потрібна, увімкніть Device telemetry в налаштуваннях телеметрії, а датчики — кожен окремо.');
+  'Telemetry is off, on private channels too: battery, environment, air quality, power and health. If someone needs it, turn on Device telemetry in the telemetry settings, and the sensors one by one. If you erased the node and restored a backup, the old settings are back: check them yourself.',
+  'Телеметрия выключена, в том числе на приватных каналах: батарея, датчики среды, качество воздуха, питание и датчики здоровья. Если она кому-то нужна, включите Device telemetry в настройках телеметрии, а датчики — каждый отдельно. Если вы стирали узел и восстановили его из копии, вернулись старые настройки: проверьте их сами.',
+  'Телеметрію вимкнено, зокрема й на приватних каналах: батарея, датчики середовища, якість повітря, живлення та датчики здоров\'я. Якщо вона комусь потрібна, увімкніть Device telemetry в налаштуваннях телеметрії, а датчики — кожен окремо. Якщо ви стирали вузол і відновили його з копії, повернулися старі налаштування: перевірте їх самі.');
 const POSITION = L(
-  'Position is off on every public channel; a private channel keeps its setting. To share it publicly again, turn it on for that channel. On a public channel 2.8 never sends it finer than about 700 m. The command is for channel 0.',
-  'Позиция выключена на всех публичных каналах, а у приватного настройка остаётся прежней. Чтобы снова показывать её публично, включите её у нужного канала. На публичном канале 2.8 не передаёт её точнее чем примерно до 700 м. Команда написана для канала 0.',
-  'Позицію вимкнено на всіх публічних каналах, а в приватного налаштування лишається тим самим. Щоб знову показувати її публічно, увімкніть її для потрібного каналу. На публічному каналі 2.8 не передає її точніше ніж приблизно до 700 м. Команду написано для каналу 0.');
+  'Position is off on every public channel; a private channel keeps its setting. To share it publicly again, turn it on for that channel. On a public channel 2.8 never sends it finer than about 700 m. A restored backup can turn it on again, so check it yourself. The command is for channel 0.',
+  'Позиция выключена на всех публичных каналах, а у приватного настройка остаётся прежней. Чтобы снова показывать её публично, включите её у нужного канала. На публичном канале 2.8 не передаёт её точнее чем примерно до 700 м. Восстановление из копии может снова её включить, поэтому проверьте сами. Команда написана для канала 0.',
+  'Позицію вимкнено на всіх публічних каналах, а в приватного налаштування лишається тим самим. Щоб знову показувати її публічно, увімкніть її для потрібного каналу. На публічному каналі 2.8 не передає її точніше ніж приблизно до 700 м. Відновлення з копії може знову її ввімкнути, тож перевірте самі. Команду написано для каналу 0.');
 const TEST = L(
   'Exchange a message with a neighbour on 2.7, both ways. The two versions understand each other.',
   'Обменяйтесь сообщениями с соседом на 2.7 в обе стороны. Эти версии понимают друг друга.',
@@ -159,11 +178,14 @@ const VERDICT = {
 
 function plan(s) {
   const from27 = s.v === '27', st = (id, text, code) => (code ? { id, text, code } : { id, text });
-  const before = [st('backup', BACKUP, 'meshtastic --export-config > node.yaml')];
+  const before = [];
   if (s.far) before.push(st('far', FAR));
   before.push(st('apps', APPS));
   if (from27 && s.r === 'ua868') before.push(st('ua868', UA868));
+  if (from27 && own(SLOT, s.r)) before.push({ ...st('slot', SLOT[s.r], 'meshtastic --get lora.channel_num'), link: SLOT_LINK(s.r) });
   if (clampName(s.name).over) before.push(st('name', NAME));
+  // Last, so that the copy holds the new region, slot and name: after an erase 2.8 refuses a LoRa section that says UA_868.
+  before.push(st('backup', BACKUP, 'meshtastic --export-config > node.yaml'));
   const flash = [st('install', INSTALL[s.b]), st('loop', LOOP[s.b], 'meshtastic --configure node.yaml')];
   if (from27) flash.push(st('back', BACK));
   const after = [st('region', REGION[s.r])];

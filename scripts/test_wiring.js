@@ -440,6 +440,37 @@ t('after soldering: the voltage to expect at the module follows its supply', () 
   ok(/about 5 V/.test(v('tenergy', 'e22_900m30s').en) && /около 5 В/.test(v('tenergy', 'e22_900m30s').ru), v('tenergy', 'e22_900m30s').en);
   ok(/battery/.test(v('promicro', 'e22_900m30s').en), v('promicro', 'e22_900m30s').en);
   ok(/at the module/.test(v('tenergy', 'e22_900m30s').en), 'where to measure');
+  // The region is still unset at this step, so nothing is transmitted yet: the load test belongs to the tx step.
+  ok(!/transmits/.test(v('tenergy', 'e22_900m30s').en) && /voltage/.test(step('tenergy', 'e22_900m30s', 'tx').text.en), 'load test');
+  ok(!/voltage/.test(step('pico', 'ws_pico_hat', 'tx').text.en), 'a HAT has no pads to measure at');
+});
+t('after soldering: on a Raspberry Pi debug logging comes first, or the packet lines never appear', () => {
+  // meshtasticd ships with "Logging: LogLevel: info" (bin/config-dist.yaml); Started Tx, Completed sending and Lora RX are debug lines.
+  for (const [id, b] of Object.entries(BUILDS)) for (const m of b.modules) {
+    const l = after(id, m).map(s => s.id);
+    eq([id, m, l.includes('loglevel')], [id, m, !!b.pi]);
+    if (b.pi) ok(l.indexOf('loglevel') < l.indexOf('init'), id);
+  }
+  for (const l of ['en', 'ru', 'uk']) { const x = step('pi_meshadv', 'e22_900m30s', 'loglevel').text[l]; ok(/`LogLevel: debug`/.test(x) && /config\.yaml/.test(x), x); }
+});
+t('after soldering: the range step names a wire that is really there, and leaves EN alone', () => {
+  for (const [id, b] of Object.entries(BUILDS)) for (const m of b.modules) {
+    const r = step(id, m, 'range'), w = wires(id, m, new Set()).find(x => x.sig === 'RXEN' || x.sig === 'EN');
+    const real = !!w && w.to !== '—' && MODULES[m].sw !== 'int' && MODULES[m].sw !== 'hat';
+    eq([id, m, !!r], [id, m, real]);
+    if (r) ok(r.text.en.includes(w.to), id + ' ' + m + ': ' + r.text.en);
+  }
+  eq(step('pico', 'e22_900m30s', 'range'), undefined);
+  const e22p = Object.entries(BUILDS).find(([, b]) => b.modules.includes('e22p_868m30s') && true)[0], x = step(e22p, 'e22p_868m30s', 'range');
+  if (x) ok(/EN/.test(x.text.en) && !/to receive/.test(x.text.en) && /high/.test(x.text.en), x.text.en);
+});
+t('after soldering: "No … radio" counts only when no success line follows', () => {
+  // A TCXO_OPTIONAL build tries the TCXO first: a module with a crystal logs one failure and then success (v2.7.26 RadioInterface.cpp:357, 373).
+  ok(/only if/i.test(step('promicro', 'ra01sh', 'init').text.en), step('promicro', 'ra01sh', 'init').text.en);
+});
+t('the DX-LR30 notes say which table to follow where the ESP32-C3 write-up swaps BUSY and RST', () => {
+  for (const l of ['en', 'ru', 'uk']) ok(MODULES.dx_lr30_433.notes.some(n => /62214/.test(n[l]) && /BUSY/.test(n[l]) && /RST/.test(n[l])), l);
+  eq([MODULES.dx_lr30_433.pads.BUSY, MODULES.dx_lr30_433.pads.NRST], [14, 15]);
 });
 t('after soldering: the log line names the chip the firmware prints for this module', () => {
   const line = (b, m) => (/`([^`]*init success)`/.exec(step(b, m, 'init').text.en) || [])[1];

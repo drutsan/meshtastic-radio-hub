@@ -284,6 +284,9 @@ function parse(text) {
     // A chip that kept its settings answers with the LoRa packet type; one that was reset answers with its power-on default, and
     // the airtime cannot be read ("RadioLib err=%d from getTimeOnAir, use configured modem", RadioLibInterface.h, 2.8.1 and newer).
     if (/from getTimeOnAir, use configured modem/.test(s)) P.toa.push(i);
+    if (/^\s*DEBUG\s*\|/.test(s)) P.debug = true;
+    // applyModemConfig(): "Slot time: %u msec, preamble time: %u msec", the preamble being 16 symbols.
+    if ((m = s.match(/Slot time: \d+ msec, preamble time: (\d+) msec/))) P.fx.preamble = +m[1];
     // "busyTx": a packet waits because the one before it has not been reported as sent. That is normal while a packet is on the
     // air, which takes seconds; after 60 s the firmware logs "Hardware Failure! busyTx …" and restarts 5 s later.
     const up = (s.match(/^\s*[A-Z]+\s*\|\s*\S+\s+(\d+)\s/) || [])[1];
@@ -529,11 +532,11 @@ function diagnose(P) {
   // The chip was reset behind the firmware's back. On a healthy board neither line appears at all.
   const nLoss = P.toa.length + P.lost.length;
   if (nLoss || P.deaf.length) {
-    const once = nLoss === 1 && !P.lost.length && !P.deaf.length;
+    const once = nLoss === 1 && !P.deaf.length;
     const times = L(nLoss === 1 ? 'once' : nLoss + ' times', nLoss + ' ' + plural(nLoss, 'раз', 'раза', 'раз'), nLoss + ' ' + plural(nLoss, 'раз', 'рази', 'разів'));
     const dead = P.deaf.length ? L(' Starting it again could not bring it back.', ' Повторный запуск радио не помог.', ' Повторний запуск радіо не допоміг.') : L('', '', '');
     F.push({sev: once ? 'check' : 'fault', big: 'RST',
-      title: L('The radio chip keeps resetting', 'Радиочип сбрасывается', 'Радіочип скидається'),
+      title: once ? L('The radio chip was reset once', 'Радиочип один раз сбросился', 'Радіочип один раз скинувся') : L('The radio chip keeps resetting', 'Радиочип раз за разом сбрасывается', 'Радіочип раз у раз скидається'),
       means: L(`After a good start the chip lost its LoRa settings: the firmware noticed it ${times.en}. The usual reason is the supply of the radio module: with too little or no power of its own, the chip can still answer at start-up through the signal wires, then it resets as soon as it has to work.${dead.en}`,
                `После нормального запуска чип потерял настройки LoRa: прошивка заметила это ${times.ru}. Обычная причина — питание радиомодуля: без своего питания или при слабом питании чип ещё отвечает при запуске, получая ток через сигнальные провода, но сбрасывается, как только ему нужно работать.${dead.ru}`,
                `Після нормального запуску чип втратив налаштування LoRa: прошивка помітила це ${times.uk}. Звична причина — живлення радіомодуля: без власного живлення або зі слабким живленням чип ще відповідає під час запуску, бо отримує струм через сигнальні проводи, але скидається, щойно має працювати.${dead.uk}`),
@@ -546,8 +549,10 @@ function diagnose(P) {
   }
 
   // The longest packet (255 bytes) is on the air for 14 s with LongSlow (SF12, 125 kHz, 4/8) and 29 s with VeryLongSlow (62.5 kHz).
-  const longest = P.fx.preset === 'VeryLongSlow' ? 40 : 20;
-  const held = P.busy.filter(b => b.to != null && b.to - b.from >= longest).sort((a, b) => (b.to - b.from) - (a.to - a.from))[0];
+  // Their preambles take 524 and 1049 ms, so custom settings scale from there. A wait ends on "Started Tx" or "Completed
+  // sending", which are debug lines: without them (meshtasticd logs at level info) two busyTx lines may belong to different packets.
+  const longest = Math.max(P.fx.preset === 'VeryLongSlow' ? 40 : 20, (P.fx.preamble || 0) / 26.2);
+  const held = P.debug && P.busy.filter(b => b.to != null && b.to - b.from >= longest).sort((a, b) => (b.to - b.from) - (a.to - a.from))[0];
   if (P.hw.length || held) {
     // 2.8.0 and newer also ask the chip once a second whether it has finished (checkTxDoneIrqFlag), so there a dead DIO1 wire
     // alone does not hold a transmission up; 2.7.x relies on the interrupt.
@@ -575,9 +580,10 @@ function diagnose(P) {
       ev: P.txFail.slice(0, 3).map(y => y.i)});
   }
 
-  // One or two are only a late interrupt that the poll picked up; again and again means the interrupt does not arrive.
-  if (P.missed.length > 2) F.push({sev: 'check', big: 'DIO1',
-    title: L('The DIO1 signal does not reach the processor', 'Сигнал DIO1 не доходит до процессора', 'Сигнал DIO1 не доходить до процесора'),
+  // A late interrupt that the poll picked up is normal now and then: packets back to back, light sleep. It means a bad wire only
+  // when a good part of the packets needs it (every such packet also has its own "Lora RX" or "Completed sending" line).
+  if (P.missed.length > 2 && P.missed.length >= (P.got.length + P.sent.length) / 5) F.push({sev: 'check', big: 'DIO1',
+    title: L('The processor misses signals on DIO1', 'Процессор пропускает сигналы DIO1', 'Процесор пропускає сигнали DIO1'),
     means: L(`The radio reports on DIO1 that a packet was sent or received. ${P.missed.length} times in this log the firmware missed that signal and found the packet only by asking the chip. The node works, but slower, and it can lose packets.`,
              `О принятом или отправленном пакете радио сообщает по DIO1. В этом логе прошивка ${P.missed.length} ${plural(P.missed.length, 'раз', 'раза', 'раз')} не увидела этот сигнал и узнала о пакете, только опросив чип. Узел работает, но медленнее и может терять пакеты.`,
              `Про прийнятий або надісланий пакет радіо повідомляє через DIO1. У цьому журналі прошивка ${P.missed.length} ${plural(P.missed.length, 'раз', 'рази', 'разів')} не побачила цей сигнал і дізналася про пакет, лише опитавши чип. Вузол працює, але повільніше й може губити пакети.`),
@@ -766,7 +772,10 @@ function render() {
 }
 
 // The report is made to be posted, so node numbers stay out of it; ffffffff is the broadcast address and says nothing about anyone.
-const mask = s => s.replace(/\b(fr|to|from|source|dest|relay|next)=0x(?!f{8}\b)[0-9a-f]+/gi, '$1=0x…').replace(/![0-9a-f]{8}\b/gi, '!…');
+// 2.7 prints source and dest without 0x.
+function mask(s) {
+  return s.replace(/\b(fr|to|from|source|dest|relay|next|nextHop)=(?:0x(?!f{8}\b)[0-9a-f]+|(?!f{8}\b)[0-9a-f]{8}\b)/gi, '$1=0x…').replace(/![0-9a-f]{8}\b/gi, '!…');
+}
 function report() {
   const fx = P.fx, out = ['### Boot log doctor report', ''];
   const row = (k, v) => v != null && v !== '' && out.push(`- ${k}: ${v}`);
@@ -848,18 +857,18 @@ function usbReader(port, {onText, sleep = ms => new Promise(r => setTimeout(r, m
 }
 
 const serial = typeof navigator !== 'undefined' && navigator.serial;
-let usbJob = null, usbMsg = null;
+let usbJob = null, usbMsg = null, usbBox = null; // usbBox: what the text box can do to a running reading
 function renderUsb() {
   $('#usb').hidden = !serial;
   $('#usb').textContent = T(usbJob ? UI.usbStop : UI.usb);
   $('#usbnote').textContent = T(usbMsg || (serial ? UI.usbHint : UI.usbNo));
 }
-async function readUsb() {
-  if (usbJob) return usbJob.stop();
+function readUsb(ports = serial) { return usbJob ? usbJob.stop() : pickAndRead(ports); }
+async function pickAndRead(ports) {
   let port;
-  try { port = await serial.requestPort(); } catch (e) { return; } // the port list was closed
+  try { port = await ports.requestPort(); } catch (e) { return; } // the port list was closed
   const id = port.getInfo(), box = $('#log');
-  let raw = '', due = null;
+  let raw = '', due = null, left = false;
   const show = () => {
     due = null;
     const end = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
@@ -869,14 +878,17 @@ async function readUsb() {
   };
   sampleId = ''; box.value = ''; renderSamples(); render();
   const job = usbJob = usbReader(port, {
-    onText: x => { raw = (raw + x).slice(-2e6); if (!due) due = setTimeout(show, 300); },
+    onText: x => { if (left) return; raw = (raw + x).slice(-2e6); if (!due) due = setTimeout(show, 300); },
     // A board that restarts can come back as a new port object with the same identity.
-    find: async () => (await serial.getPorts()).find(p => { const i = p.getInfo(); return p.connected !== false && i.usbVendorId === id.usbVendorId && i.usbProductId === id.usbProductId; }),
+    find: async () => (await ports.getPorts()).find(p => { const i = p.getInfo(); return p.connected !== false && i.usbVendorId === id.usbVendorId && i.usbProductId === id.usbProductId; }),
   });
+  // Clear empties the box and reading goes on. Any other text in the box ends the reading, or the live log would overwrite it.
+  const drop = () => { raw = ''; clearTimeout(due); due = null; };
+  usbBox = {clear: drop, leave() { left = true; drop(); job.stop(); }};
   usbMsg = UI.usbOn; renderUsb();
   try { await job.done; usbMsg = UI.usbEnd; } catch (e) { usbMsg = job.opened() ? UI.usbLost : UI.usbBusy; }
   if (due) { clearTimeout(due); show(); }
-  usbJob = null; renderUsb();
+  usbJob = usbBox = null; renderUsb();
 }
 
 function applyLang() {
@@ -887,25 +899,23 @@ function applyLang() {
   renderSamples(); renderUsb(); render(); renderRef();
 }
 
-function loadSample(id) {
-  const s = SAMPLES.find(x => x.id === id); if (!s) return;
-  sampleId = id; $('#log').value = s.text; renderSamples(); render();
-}
+function showText(text, id = '') { if (usbBox) usbBox.leave(); sampleId = id; $('#log').value = text; renderSamples(); render(); }
+function loadSample(id) { const s = SAMPLES.find(x => x.id === id); if (s) showText(s.text, id); }
 
 let tmr;
-$('#log').addEventListener('input', () => { if (sampleId) { sampleId = ''; renderSamples(); } clearTimeout(tmr); tmr = setTimeout(render, 200); });
+$('#log').addEventListener('input', () => { if (usbBox) usbBox.leave(); if (sampleId) { sampleId = ''; renderSamples(); } clearTimeout(tmr); tmr = setTimeout(render, 200); });
 $('#samples').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) loadSample(b.dataset.s); });
-$('#clear').addEventListener('click', () => { $('#log').value = ''; sampleId = ''; renderSamples(); render(); $('#log').focus(); });
-$('#usb').addEventListener('click', readUsb);
+$('#clear').addEventListener('click', () => { if (usbBox) usbBox.clear(); $('#log').value = ''; sampleId = ''; renderSamples(); render(); $('#log').focus(); });
+$('#usb').addEventListener('click', () => readUsb());
 $('#q').addEventListener('input', renderRef);
 RH.onLang(() => { lang = RH.lang; applyLang(); });
-const readFile = f => { if (!f) return; const r = new FileReader(); r.onload = () => { $('#log').value = String(r.result); sampleId = ''; renderSamples(); render(); }; r.readAsText(f); };
+const readFile = f => { if (!f) return; const r = new FileReader(); r.onload = () => showText(String(r.result)); r.readAsText(f); };
 $('#file').addEventListener('change', e => { readFile(e.target.files[0]); e.target.value = ''; });
 const ta = $('#log');
 // While an example is shown, pasted or dropped text replaces it instead of going in at the caret.
 const replaceSample = (e, text) => {
   if (!sampleId || !text) return;
-  e.preventDefault(); ta.value = text; sampleId = ''; renderSamples(); render();
+  e.preventDefault(); showText(text);
 };
 ta.addEventListener('paste', e => replaceSample(e, e.clipboardData && e.clipboardData.getData('text/plain')));
 ta.addEventListener('dragover', e => { e.preventDefault(); ta.classList.add('drag'); });
