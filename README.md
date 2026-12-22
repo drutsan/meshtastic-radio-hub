@@ -16,6 +16,7 @@ Pages open in the visitor's browser language (Ukrainian for `uk`, Russian for `r
 | [DIY wiring](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-wiring/) | Every wire for 21 DIY builds (nRF52840, ESP32, ESP32-S3, ESP32-C3, RP2040/RP2350, Raspberry Pi) with 18 radio modules: the TXEN–DIO2 link, the power rail, known pitfalls, and the 28 ready Raspberry Pi radios. |
 | [Printable cases](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-cases/) | 49 checked Printables models for 11 boards, filtered by battery, GPS, SMA antenna and licence (each licence in plain words), a generator that writes STL files for a plain box with a push-on lid to your own sizes, and five flat cases of our own (STL, 3MF, STEP and test pieces): a YD-ESP32-S3 or a Raspberry Pi Zero 2 W with an E22-400M30S module, the Heltec V3, the Heltec T114 and a RAK19007 with a RAK4631. |
 | [Boot log doctor](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-boot-log-doctor/) | Paste a serial log, or read it over USB in Chrome or Edge, and see why the LoRa radio did not start or why it hangs later. |
+| [Moving to 2.8](https://drutsan.github.io/meshtastic-radio-hub/meshtastic-2-8-upgrade/) | What to do before, during and after updating a node from Meshtastic 2.7 to 2.8, for its board and region: backup, UA_868, the new node number, position and telemetry, the 24-byte name, boot loops. |
 
 ## Where the numbers come from
 
