@@ -1,0 +1,58 @@
+<div class="wrap tool even">
+  <form id="form" class="panel" autocomplete="off">
+    <fieldset>
+      <legend><span class="n">1</span><span id="q1L" data-i="q1">What is on the node now</span></legend>
+      <div class="opts" id="ver" role="radiogroup" aria-labelledby="q1L"></div>
+    </fieldset>
+    <fieldset>
+      <legend><span class="n">2</span><span id="q2L" data-i="q2">Board</span></legend>
+      <div class="opts" id="board" role="radiogroup" aria-labelledby="q2L"></div>
+    </fieldset>
+    <fieldset>
+      <legend><span class="n">3</span><span id="q3L" data-i="q3">Region</span></legend>
+      <div class="opts" id="region" role="radiogroup" aria-labelledby="q3L"></div>
+    </fieldset>
+    <fieldset>
+      <legend><span class="n">4</span><span data-i="q4">About this node</span></legend>
+      <div class="checks">
+        <label><input type="checkbox" id="mqtt"><span data-i="mqtt">MQTT or Home Assistant</span></label>
+        <label><input type="checkbox" id="far"><span data-i="far">Hard to reach: roof, mast</span></label>
+      </div>
+      <div class="field up-name">
+        <label for="name" data-i="nameL">Long name of the node</label>
+        <input type="text" id="name" maxlength="80" aria-describedby="nameH nameOut">
+        <small id="nameH" data-i="nameH">2.8 allows 24 bytes. The name stays on this page: it is not sent and not put into the link.</small>
+        <p class="up-name-out" id="nameOut" role="status"></p>
+      </div>
+    </fieldset>
+  </form>
+  <div>
+  <section class="panel" id="out" aria-live="polite">
+    <p class="eyebrow" data-i="kicker">Checked on 22 December 2026</p>
+    <h2 id="verdict"></h2>
+    <p class="out-lede" id="lede"></p>
+  </section>
+  <section class="panel up">
+    <div class="bar"><h2 class="panel-h" data-i="beforeH">Before the update</h2><span class="sp"></span><button id="print" class="btn btn-ghost btn-sm no-print" type="button" data-i="print">Print</button></div>
+    <ol id="before"></ol>
+  </section>
+  <section class="panel up">
+    <h2 class="panel-h" data-i="flashH">The update</h2>
+    <ol id="flash"></ol>
+  </section>
+  <section class="panel up">
+    <h2 class="panel-h" data-i="afterH">After the update</h2>
+    <ol id="after"></ol>
+  </section>
+  <section class="panel">
+    <h2 class="panel-h" data-i="moreH">What else is different</h2>
+    <ul class="list"><li data-i="more1"></li><li data-i="more2"></li><li data-i="more3"></li><li data-i="more4"></li></ul>
+  </section>
+  </div>
+</div>
+<div class="wrap">
+  <div class="about">
+    <section><h2 data-s="hub.srcH">Sources</h2><p data-i="src">The steps follow the Meshtastic firmware source of 2.8.3 (src/mesh/NodeDB.cpp, src/mesh/RadioInterface.cpp) and the project's own post about 2.8. Our own nodes run 2.8, but we have not done the move from 2.7 ourselves.</p></section>
+    <section><h2 data-s="hub.linksH">Links</h2><ul><li><a href="https://meshtastic.org/blog/lets-talk-about-2-8/" data-i="l1">Let's talk about 2.8: the post on meshtastic.org</a></li><li><a href="https://github.com/meshtastic/firmware/releases" data-i="l2">Firmware releases on GitHub</a></li><li><a href="https://meshtastic.org/docs/getting-started/flashing-firmware/nrf52/nrf52-erase/" data-i="l3">How to erase nRF52 and RP2040 boards</a></li><li><a href="../meshtastic-boot-log-doctor/" data-i="l4">The radio does not start? Boot log doctor</a></li></ul></section>
+  </div>
+</div>

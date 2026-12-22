@@ -616,3 +616,15 @@ td .thin { color: var(--warn); font-weight: 650; }
 }
 @media (max-width: 40rem) { #tbl td.mono { white-space: normal; overflow-wrap: anywhere; } }
 #tbl td:nth-child(2) { white-space: nowrap; }
+
+/* 2.8 upgrade list */
+.up ol { margin: 0; padding-left: 1.5em; max-width: 74ch; }
+.up li { margin: 0 0 1rem; padding-left: .25em; line-height: 1.55; }
+.up li:last-child { margin-bottom: 0; }
+.up li::marker { font-weight: 650; }
+.up .bar { margin-bottom: .9rem; }
+.up pre { margin: .5rem 0 0; padding: .6rem .75rem; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--ground); border-left: 3px solid var(--line-strong); border-radius: 0 var(--r-btn) var(--r-btn) 0; font-size: .8125rem; }
+.up-warn { border-top: 4px solid #b7791f; }
+.up-bad { border-top: 4px solid var(--brand); }
+.up-name { margin-top: 1.25rem; }
+.up-name-out { margin: .5rem 0 0; font-weight: 600; font-size: .9375rem; overflow-wrap: anywhere; }

@@ -382,11 +382,11 @@ t('dropping text while an example is shown replaces the example', () => {
 t('choosing an example keeps the same buttons', () => {
   loadSample('tcxo');
   const before = SAMPLE_BOX.buttons.slice();
-  ok(before.length === 4, 'buttons: ' + before.length);
+  ok(before.length === 5, 'buttons: ' + before.length);
   fire('click', '#samples', { target: { closest: () => before[1] } });
   eq(SAMPLE_BOX.buttons.length, before.length);
   ok(SAMPLE_BOX.buttons.every((b, i) => b === before[i]), 'the buttons were rebuilt, so the focused one is gone');
-  eq(SAMPLE_BOX.buttons.map(b => b.attrs['aria-pressed']), ['false', 'true', 'false', 'false']);
+  eq(SAMPLE_BOX.buttons.map(b => b.attrs['aria-pressed']), ['false', 'true', 'false', 'false', 'false']);
   setLang('uk');
   ok(SAMPLE_BOX.buttons[1] === before[1] && SAMPLE_BOX.buttons[1].textContent === 'Помилка підключення', SAMPLE_BOX.buttons[1].textContent);
   setLang('en');
@@ -606,6 +606,239 @@ t('the Ukrainian text writes вебфлешер as one word', () => {
   ok(uk.length > 50, 'found ' + uk.length + ' uk strings');
   const bad = uk.filter(x => /веб-флешер/.test(x));
   ok(!bad.length, bad.join(' | '));
+});
+
+// ---- faults after a good start ----
+// src/mesh/RadioLibInterface.cpp at v2.8.3.65961e2 (v2.8.2: the same): canSendImmediately() "Can not send yet, busyTx",
+// "Hardware Failure! busyTx >60s" + RECORD_CRITICALERROR(TRANSMIT_FAILED) (:129-149; v2.7.26 :97-111 "Hardware Failure! busyTx for
+// more than 60s"); maybeRecoverChipStateLoss() records critical error 7, then "Radio chip state lost mid-operation, re-init" and
+// "Radio re-init succeeded|failed"; "Radio still deaf after %u re-inits, rebooting"; checkTxDoneIrqFlag() "caught missed TX_DONE"
+// (2.8.0 and newer, 2.7.x polls RX_DONE only); "startTransmit failed, error=%d". RadioLibInterface.h: "RadioLib err=%d from
+// getTimeOnAir, use configured modem" (2.8.1 and newer). printPacket(): "Started Tx (id=0x%08x fr=0x%08x to=0x%08x, transport = %u,
+// WantAck=%d, HopLim=%d Ch=0x%x encrypted len=%d". The number after the clock is the uptime in seconds.
+const at = (lvl, up, s) => `${lvl.padEnd(5)} | 17:44:41 ${up} [RadioIf] ${s}`;
+const pkt = (what, id, from, hop, extra = '') => `${what} (id=0x${id} fr=0x${from} to=0xffffffff, transport = 0, WantAck=0, HopLim=${hop} Ch=98 encrypted len=50 hopStart=5 relay=0x0${extra})`;
+const TOA = up => at('WARN', up, 'RadioLib err=0 from getTimeOnAir, use configured modem');
+const LOST = (up, end = 'succeeded') => [
+  at('ERROR', up, 'NOTE! Record critical error 7 at src/mesh/RadioLibInterface.cpp:1204'),
+  at('ERROR', up, 'Radio chip state lost mid-operation, re-init'),
+  at('INFO', up, 'Final Tx power: 18 dBm'),
+  at('INFO', up, 'SX126x init result 0'),
+  at('INFO', up, 'Radio re-init ' + end)];
+const BUSY = (from, to, step = 2) => { const r = []; for (let u = from; u <= to; u += step) r.push(at('WARN', u, 'Can not send yet, busyTx')); return r; };
+const HW = (up, text = '>60s') => [at('ERROR', up, 'Hardware Failure! busyTx ' + text), at('ERROR', up, 'NOTE! Record critical error 8 at src/mesh/RadioLibInterface.cpp:146')];
+const DBG = 'DEBUG | 17:44:41 39 [Router] handleReceived';
+const UP = ['INFO  | ??:??:?? 0 S:B:54,2.8.3.65961e2,t-energy-s3_e22,meshtastic/firmware', 'INFO  | ??:??:?? 0 SX126x init result 0', 'INFO  | ??:??:?? 1 SX1268 init success'];
+const LOSES = /radio chip (?:keeps resetting|was reset)/, STUCK = /transmission never finished/, SENDS = /radio sends/;
+
+t('time-on-air warnings after a good start are a fault: the chip lost its settings', () => {
+  const { F } = D(log(...UP, ...[1, 2, 3, 4, 5].map(TOA))), f = find(F, LOSES);
+  ok(f && f.sev === 'fault' && F[0] === f, list(F));
+  ok(/supply/.test(f.means.en) && f.todo.some(x => /IN-OUT/.test(x.en)), JSON.stringify(f.todo));
+  ok(/5 times/.test(f.means.en), f.means.en);
+  ok(f.links.some(([h]) => h === '../meshtastic-wiring/'), JSON.stringify(f.links));
+});
+t('one single time-on-air warning is only something to check', () => {
+  const f = find(D(log(...UP, TOA(3))).F, LOSES);
+  ok(f && f.sev === 'check' && /once/.test(f.means.en), f && f.means.en);
+});
+t('a single reset the firmware recovered from is not called "keeps resetting", in any language', () => {
+  const one = find(D(log(...UP, ...LOST(34))).F, LOSES), many = find(D(log(...UP, ...LOST(34), ...LOST(80))).F, LOSES);
+  ok(one.sev === 'check' && !/keeps/.test(one.title.en), one.sev + ' ' + one.title.en);
+  ok(many.sev === 'fault' && /keeps/.test(many.title.en), many.sev + ' ' + many.title.en);
+  for (const l of ['en', 'ru', 'uk']) ok(one.title[l] !== many.title[l], l);
+  ok(find(D(log(...UP, ...LOST(34, 'failed'))).F, LOSES).sev === 'fault', 'a failed re-init is a fault at once');
+});
+t('a long log quotes only a few of the repeated lines', () => {
+  const f = find(D(log(...UP, ...Array.from({ length: 90 }, (_, i) => TOA(i + 1)))).F, LOSES);
+  ok(f.ev.length <= 6 && /90 times/.test(f.means.en), f.ev.length + ' ' + f.means.en);
+});
+t('"chip state lost mid-operation" is the supply, not a rejected region or preset', () => {
+  const { P, F } = D(log(...UP, ...LOST(34)));
+  ok(find(F, LOSES), list(F));
+  ok(!find(F, /INVALID_RADIO_SETTING/), list(F));
+  eq(probes(P), ['SX1268 0']);
+});
+t('critical error 7 from somewhere else still has its own card', () => {
+  const { F } = D(log(...UP, ...LOST(34), at('ERROR', 40, 'NOTE! Record critical error 7 at src/mesh/SX126xInterface.cpp:300')));
+  ok(find(F, LOSES) && find(F, /INVALID_RADIO_SETTING/), list(F));
+});
+t('a re-init that keeps failing says the radio stays deaf', () => {
+  const f = find(D(log(...UP, ...LOST(34, 'failed'), at('ERROR', 95, 'Radio still deaf after 3 re-inits, rebooting'))).F, LOSES);
+  ok(/could not bring it back/.test(f.means.en), f.means.en);
+});
+t('a new start after an unfinished re-init is probed as usual', () => {
+  const { P } = D(log(...UP, ...LOST(34).slice(0, 4), ...UP));
+  eq(P.groups.length, 2); eq(P.cur.map(a => a.name), ['SX1268']);
+});
+for (const [name, text] of [['2.8', '>60s'], ['2.7', 'for more than 60s']])
+  t('busyTx for a minute is a transmission that never finished (' + name + ')', () => {
+    const { F } = D(log(...UP, at('DEBUG', 34, pkt('Started Tx', '11111111', '22222222', 5)), ...BUSY(40, 92), ...HW(94, text), ...HW(95, text)));
+    const f = find(F, STUCK);
+    ok(f && f.sev === 'fault' && F[0] === f, list(F));
+    ok(!find(F, /TRANSMIT_FAILED/), 'the same fault twice: ' + list(F));
+    ok(/restarts/.test(f.means.en), f.means.en);
+    ok(f.ev.length <= 6, f.ev.length);
+  });
+t('busyTx over half a minute counts even when the capture ends before the 60 s mark or has no start-up lines', () => {
+  const { F } = D(log(DBG, ...BUSY(60, 118)));
+  ok(find(F, STUCK) && F[0] === find(F, STUCK), list(F));
+  ok(/58 s/.test(find(F, STUCK).means.en), find(F, STUCK).means.en);
+});
+t('without debug lines two busyTx lines far apart are not one long wait', () => {
+  // meshtasticd logs at level info unless told otherwise (bin/config-dist.yaml): "Started Tx" and "Completed sending" are missing.
+  const info = log('INFO  | ??:??:?? 0 S:B:37,2.8.3.65961e2,native,meshtastic/firmware', 'INFO  | ??:??:?? 0 SX126x init result 0', 'INFO  | ??:??:?? 1 SX1262 init success');
+  ok(!find(D(log(info, ...BUSY(300, 300), ...BUSY(400, 400))).F, STUCK), 'two unrelated packets');
+  ok(find(D(log(info, ...BUSY(300, 300), ...HW(361))).F, STUCK), 'the firmware itself says it');
+});
+t('the wait counts from 20 s, or from 40 s on VeryLongSlow, whose longest packet takes 29 s', () => {
+  // A real 40 s capture of a hung node held its busyTx lines within 27 s.
+  ok(find(D(log(DBG, ...BUSY(91, 118, 1))).F, STUCK));
+  ok(!find(D(log(DBG, ...BUSY(40, 55, 1))).F, STUCK), '15 s is one LongSlow packet');
+  const slow = 'INFO  | ??:??:?? 0 Set radio: region=EU_433, name=X, config=2, ch=0, power=10';
+  ok(!find(D(log(slow, DBG, ...BUSY(40, 69, 1))).F, STUCK), '29 s on VeryLongSlow');
+  ok(find(D(log(slow, DBG, ...BUSY(40, 81, 1))).F, STUCK));
+});
+t('custom slow settings stretch the wait: the preamble time in the log is 16 symbols', () => {
+  // "Slot time: %u msec, preamble time: %u msec" (applyModemConfig, v2.7.26 and v2.8.3): SF12 at 62.5 kHz is 1048 ms.
+  const pre = ms => `INFO  | ??:??:?? 0 Slot time: 400 msec, preamble time: ${ms} msec`;
+  ok(!find(D(log(pre(1048), DBG, ...BUSY(40, 69, 1))).F, STUCK), 'SF12, 62.5 kHz: one packet takes 29 s');
+  ok(find(D(log(pre(131), DBG, ...BUSY(40, 69, 1))).F, STUCK), 'LongFast');
+});
+t('busyTx while a packet is on the air is normal', () => {
+  const { F } = D(log(...UP, at('DEBUG', 30, pkt('Started Tx', '11111111', '22222222', 5)), ...BUSY(30, 32, 1), at('DEBUG', 33, pkt('Completed sending', '11111111', '22222222', 5)),
+    at('DEBUG', 90, pkt('Started Tx', '33333333', '22222222', 5)), ...BUSY(90, 92, 1), at('DEBUG', 93, pkt('Completed sending', '33333333', '22222222', 5))));
+  ok(!find(F, STUCK) && faults(F).length === 0, list(F));
+});
+t('the DIO1 advice depends on the firmware: 2.8 also polls for the end of a transmission', () => {
+  const f = v => find(D(log(UP[0].replace('2.8.3.65961e2', v), ...UP.slice(1), ...BUSY(40, 92), ...HW(94))).F, STUCK).todo.map(x => x.en).join(' ');
+  ok(/DIO1/.test(f('2.7.26.54e0d8d')) && !/DIO1/.test(f('2.8.3.65961e2')), f('2.8.3.65961e2'));
+  ok(/BUSY/.test(f('2.8.3.65961e2')));
+});
+t('a second start right after a stuck transmission is not "one restart is normal"', () => {
+  const { F } = D(log(...UP, ...BUSY(40, 92), ...HW(94), ...UP));
+  const f = find(F, /started twice|started 2 times/);
+  ok(f && f.sev === 'check' && /stuck transmission/.test(f.means.en), list(F));
+});
+t('missed interrupts again and again point at DIO1', () => {
+  const miss = n => Array.from({ length: n }, (_, i) => at('WARN', 40 + i * 9, 'caught missed ' + (i % 2 ? 'RX' : 'TX') + '_DONE'));
+  const f = find(D(log(...UP, ...miss(4))).F, /DIO1/);
+  ok(f && f.sev === 'check', 'no card');
+  ok(!find(D(log(...UP, ...miss(2))).F, /DIO1/), 'two are only bounded added latency');
+  const rx = n => Array.from({ length: n }, (_, i) => at('DEBUG', 100 + i, pkt('Lora RX', (0x1000 + i).toString(16).padStart(8, '0'), '44444444', 3)));
+  ok(!find(D(log(...UP, ...rx(500), ...miss(4))).F, /DIO1/), 'four late ones among 500 packets are normal');
+  ok(find(D(log(...UP, ...rx(6), ...miss(4))).F, /DIO1/), 'four out of six are not');
+});
+t('a transmission the chip refuses to start names the RadioLib code', () => {
+  const f = find(D(log(...UP, at('ERROR', 40, 'startTransmit failed, error=-705'))).F, /refused to start a transmission/);
+  ok(f && f.sev === 'fault' && /SPI_CMD_TIMEOUT/.test(f.means.en), f && f.means.en);
+});
+t('finished transmissions and received packets are good news, and a packet heard back proves the air path', () => {
+  const own = '22222222', L1 = [...UP, at('DEBUG', 30, pkt('Lora RX', 'aaaaaaaa', '44444444', 0, ' rxSNR=5.5 rxRSSI=-53')),
+    at('DEBUG', 31, pkt('Started Tx', '11111111', own, 5)), at('DEBUG', 33, pkt('Completed sending', '11111111', own, 5))];
+  const a = find(D(log(...L1)).F, SENDS);
+  ok(a && a.sev === 'ok' && /1 transmission finished/.test(a.means.en) && /1 packet/.test(a.means.en) && !/neighbour/.test(a.means.en), a && a.means.en);
+  const b = find(D(log(...L1, at('DEBUG', 43, pkt('Lora RX', '11111111', own, 4, ' rxSNR=4.75 rxRSSI=-56')))).F, SENDS);
+  ok(/neighbour/.test(b.means.en), b.means.en);
+});
+t('a packet this node only relayed is not proof that a neighbour heard it', () => {
+  const f = find(D(log(...UP, at('DEBUG', 40, pkt('Lora RX', 'bbbbbbbb', '44444444', 3)), at('DEBUG', 41, pkt('Started Tx', 'bbbbbbbb', '44444444', 2)),
+    at('DEBUG', 42, pkt('Completed sending', 'bbbbbbbb', '44444444', 2)), at('DEBUG', 50, pkt('Lora RX', 'bbbbbbbb', '44444444', 1)))).F, SENDS);
+  ok(f && !/neighbour/.test(f.means.en), f && f.means.en);
+});
+t('the power-loss example shows both faults, in all three languages', () => {
+  for (const l of ['en', 'ru', 'uk']) { setLang(l); loadSample('power'); }
+  setLang('en');
+  const { F } = D(RH.$('#log').value);
+  ok(find(F, LOSES) && find(F, STUCK), list(F));
+});
+t('the open firmware fix is PR #12718; the closed #12658 is not offered', () => {
+  const f = find(D(SX1268_28).F, /SX1268 was started/);
+  ok(f.links.some(([h]) => /pull\/12718$/.test(h)) && !/12658/.test(APP), JSON.stringify(f.links));
+});
+
+
+// ---- reading the log over USB (Web Serial) ----
+// A fake SerialPort: each open() takes the next session, a list of text chunks; 'lost' makes read() fail like an unplugged device.
+var TextDecoder = class { decode(v) { return v || ''; } };
+function fakePort(info, sessions, openErrors = []) {
+  const p = { log: [], getInfo: () => info, readable: null,
+    async open(o) { if (openErrors.length) { const e = openErrors.shift(); if (e) throw e; } p.log.push('open ' + o.baudRate); const q = sessions.shift() || []; let wake = null, cancelled = false; p.push = x => { q.push(x); if (wake) wake(); };
+      p.readable = { getReader: () => ({ releaseLock() {}, async cancel() { cancelled = true; if (wake) wake(); },
+        async read() { if (cancelled) return { done: true }; while (!q.length && !cancelled) await new Promise(r => { wake = r; }); if (cancelled) return { done: true };
+          const v = q.shift(); if (v === 'lost') { p.readable = null; throw new Error('The device has been lost.'); } return { value: v, done: false }; } }) }; },
+    async setSignals(x) { p.log.push('dtr ' + +x.dataTerminalReady + ' rts ' + +x.requestToSend); },
+    async close() { p.log.push('close'); } };
+  return p;
+}
+const runUsb = (port, o = {}) => { const r = { text: '', err: null, waits: [] }; const job = usbReader(port, { onText: x => { r.text += x; }, sleep: async ms => { r.waits.push(ms); }, find: async () => port, ...o });
+  job.done.then(() => { r.ended = true; }, e => { r.err = e; }); drainMicrotasks(); return { ...r, job, r }; };
+const ESP = { usbVendorId: 0x303a, usbProductId: 0x1001 };
+// The page's own reading, with the timers run by hand.
+const USB = (() => {
+  const timers = new Map(); let n = 0;
+  globalThis.setTimeout = f => { timers.set(++n, f); return n; };
+  globalThis.clearTimeout = i => { timers.delete(i); };
+  const tick = () => { for (let k = 0; k < 8; k++) { drainMicrotasks(); const l = [...timers.values()]; timers.clear(); l.forEach(f => f()); } drainMicrotasks(); };
+  return { tick, run(p) { readUsb({ requestPort: async () => p, getPorts: async () => [p] }); tick(); }, end() { readUsb(); tick(); } };
+})();
+t('an ESP32 with built-in USB is read with DTR and RTS released after one reset pulse', () => {
+  const p = fakePort(ESP, [['line 1\n', 'line 2\n']]), x = runUsb(p);
+  eq(p.log, ['open 115200', 'dtr 0 rts 0', 'dtr 0 rts 1', 'dtr 0 rts 0']);
+  eq(x.r.text, 'line 1\nline 2\n');
+  x.job.stop(); drainMicrotasks();
+  ok(x.r.ended && p.log[p.log.length - 1] === 'close', JSON.stringify(p.log));
+});
+t('USB-UART bridges on ESP32 boards are reset the same way', () => {
+  for (const v of [0x10c4, 0x1a86, 0x0403]) { const p = fakePort({ usbVendorId: v, usbProductId: 1 }, [[]]); runUsb(p); ok(p.log.includes('dtr 0 rts 1'), v.toString(16)); }
+});
+t('nRF52, RP2040 and TinyUSB ports need DTR on and get no reset pulse', () => {
+  for (const i of [{ usbVendorId: 0x239a, usbProductId: 0x8029 }, { usbVendorId: 0x2e8a, usbProductId: 10 }, { usbVendorId: 0x303a, usbProductId: 0x0002 }, {}]) {
+    const p = fakePort(i, [[]]); runUsb(p); eq(p.log, ['open 115200', 'dtr 1 rts 0']); }
+});
+t('a port that goes away with the reset is opened again, without a second reset', () => {
+  const p = fakePort(ESP, [['a\n', 'lost'], ['b\n']], [null, new Error('Failed to open serial port.')]), x = runUsb(p);
+  eq(x.r.text, 'a\nb\n');
+  eq(p.log.filter(l => l === 'dtr 0 rts 1').length, 1);
+});
+t('a port that is busy from the start is an error, and one that never comes back too', () => {
+  ok(/busy/.test(runUsb(fakePort(ESP, [[]], [new Error('busy')])).r.err.message));
+  const gone = fakePort(ESP, [['a\n', 'lost']], [null, ...Array(100).fill(new Error('gone'))]);
+  ok(runUsb(gone).r.err, 'no error');
+});
+t('the USB button only shows where the browser can do it; elsewhere a note says which one can', () => {
+  ok(/<button[^>]*id="usb"[^>]*hidden/.test(BODY) && /id="usbnote"/.test(BODY), 'markup');
+  eq(RH.$('#usb').hidden, true); // the test page has no navigator.serial
+  ok(/Chrome/.test(RH.$('#usbnote').textContent), RH.$('#usbnote').textContent);
+});
+t('Clear while reading over USB leaves only what comes afterwards', () => {
+  const p = fakePort(ESP, [['LINE ONE\n']]); USB.run(p);
+  eq(RH.$('#log').value, 'LINE ONE\n');
+  fire('click', '#clear'); eq(RH.$('#log').value, '');
+  p.push('LINE TWO\n'); USB.tick();
+  eq(RH.$('#log').value, 'LINE TWO\n');
+  USB.end();
+});
+t('an example, an edit or an opened file ends the reading, and the live log does not come back over it', () => {
+  for (const [name, act] of [['example', () => loadSample('power')], ['edit', () => { RH.$('#log').value = 'pasted'; fire('input', '#log'); }], ['file', () => showText('from a file')]]) {
+    const p = fakePort(ESP, [['LIVE\n']]); USB.run(p); p.push('MORE\n');
+    act(); const want = RH.$('#log').value;
+    USB.tick(); p.push('LATE\n'); USB.tick();
+    eq(RH.$('#log').value, want); ok(!/LIVE/.test(want), name);
+    ok(p.log[p.log.length - 1] === 'close', name + ' leaves the port open');
+    eq(RH.$('#snote').hidden, name !== 'example');
+  }
+  loadSample('power');
+});
+t('the copied report hides node numbers written without 0x and in nextHop too', () => {
+  eq(mask('source=2233aabb dest=ffffffff nextHop=0x5c relay=0x5d id=0x11111111'), 'source=0x… dest=ffffffff nextHop=0x… relay=0x… id=0x11111111');
+  eq(mask('source=0x2233aabb dest=0x2233aabc to=0xffffffff to=5 from 3'), 'source=0x… dest=0x… to=0xffffffff to=5 from 3');
+});
+t('the copied report hides node numbers, but keeps the broadcast address', () => {
+  RH.$('#log').value = log(...UP, at('DEBUG', 31, pkt('Started Tx', '11111111', '2233aabb', 5)), at('DEBUG', 33, pkt('Completed sending', '11111111', '2233aabb', 5)));
+  render();
+  const r = report();
+  ok(!/2233aabb/i.test(r) && /to=0xffffffff/.test(r) && /Completed sending/.test(r), r);
 });
 
 print(fails ? fails + ' failed' : 'all passed');

@@ -6,7 +6,8 @@ const PP = 26, LS = 9; // px per pin pitch; px between wire lanes
 
 // Board pictures, seen from the top with the USB end up. cols: pin columns on the board's left ('l') or right
 // ('r') edge, x in pitches from the board's left edge, pins top to bottom. A pin is a key: key(n) turns a build's
-// pin number into one; power pins are names. inner: pads off the edges, [key, x, y, underside].
+// pin number into one; power pins are names. inner: pads off the edges, [key, x, y, underside, label side]: 'r' to the
+// right of the pad, 't' above it, none above and below in turn.
 const XIAO_COLS = [{ side: 'l', x: 0.45, pins: ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6'] },
   { side: 'r', x: 6.45, pins: ['5V', 'GND', '3V3', 'D10', 'D9', 'D8', 'D7'] }];
 const XIAO_DECO = [['usb', 2.25, -0.7, 2.4, 1.7], ['part', 2.4, 2.0, 3.2, 4.4, '']];
@@ -51,6 +52,23 @@ const ART_BOARDS = {
     rails: { v5: ['VSYS'], v3: ['3V3(OUT)'], gnd: ['GND'] },
     deco: [['usb', 3.15, -0.6, 2.0, 1.5], ['btn', 2.5, 2.9, 'BOOTSEL'], ['part', 2.65, 8.4, 3.0, 3.0, 'RP2040 / RP2350']],
   },
+  esp32c3: {
+    title: 'ESP32-C3 Super Mini', fill: '#1d1f24', w: 7, h: 10.4, y0: 1.3, key: n => n,
+    cols: [{ side: 'l', x: 0.5, pins: [5, 6, 7, 8, 9, 10, 20, 21] }, { side: 'r', x: 6.5, pins: ['5V', 'GND', '3V3', 4, 3, 2, 1, 0] }],
+    text: { GND: 'G', '3V3': '3.3' },
+    rails: { v5: ['5V'], v3: ['3V3'], gnd: ['GND'] },
+    deco: [['usb', 2.2, -0.7, 2.6, 1.7], ['part', 2.4, 4.4, 2.2, 2.2, 'C3'], ['ant', 1.6, 9.2, 3.8, 0.9, '2.4 GHz']],
+    note: L('The board prints the bare GPIO number next to each pin.', 'На плате рядом с выводом напечатан просто номер GPIO.', 'На платі поруч із виводом надруковано просто номер GPIO.'),
+  },
+  rp2040_zero: {
+    title: 'Waveshare RP2040-Zero', fill: '#1d3f78', w: 9.4, h: 12.7, y0: 1.3, key: n => n,
+    cols: [{ side: 'l', x: 0.5, pins: ['5V', 'GND', '3V3', 29, 28, 27, 26, 15, 14] }, { side: 'r', x: 8.9, pins: [0, 1, 2, 3, 4, 5, 6, 7, 8] }],
+    inner: [...['GNDu', 25, 24, 23, 22, 21, 20, 19, 18, 17].map((k, i) => [k, 2.35, 1.3 + i, true, 'r']), [16, 4.69, 7.3, false, 't'], ...[13, 12, 11, 10, 9].map((k, i) => [k, 2.7 + i, 11.7, false, 't'])],
+    text: k => (k === 'GNDu' ? 'GND' : k >= 16 && k <= 25 ? `GP${k}` : String(k)),
+    rails: { v5: ['5V'], v3: ['3V3'], gnd: ['GND'] },
+    deco: [['usb', 3.4, -0.7, 2.6, 1.7]],
+    note: L('The dashed circles are pads on the underside, drawn where they sit when you look through the board from above. GP16 is the data leg of the RGB LED.', 'Пунктирные кружки — площадки на обороте; они нарисованы там, где были бы видны сквозь плату сверху. GP16 — это ножка данных RGB-светодиода.', 'Пунктирні кружки — площадки на звороті; вони намальовані там, де були б видні крізь плату згори. GP16 — це ніжка даних RGB-світлодіода.'),
+  },
   xiao_rp2040: { title: 'Seeed XIAO RP2040', fill: '#1b2030', w: 6.9, h: 8.4, y0: 1.2, key: n => `D${XIAO_RP2040[n]}`, cols: XIAO_COLS, deco: XIAO_DECO, rails: { v5: ['5V'], v3: ['3V3'], gnd: ['GND'] } },
   xiao_rp2350: { title: 'Seeed XIAO RP2350', fill: '#1b2030', w: 6.9, h: 8.4, y0: 1.2, key: n => `D${XIAO_RP2350[n]}`, cols: XIAO_COLS, deco: XIAO_DECO, rails: { v5: ['5V'], v3: ['3V3'], gnd: ['GND'] } },
   rpi: {
@@ -85,6 +103,9 @@ const ART_MODULES = {
   e220: { w: 10.4, fill: '#2e7d32', ant: [['bl', 'IPEX']], left: M30S_L,
     right: [[11, 'GND'], [10, 'GND'], [9, 'VCC'], [8, 'DIO2'], [7, 'TXEN'], [6, 'RXEN'], [5, 'DIO3'], [4, 'GND'], null, null, [3, 'GND'], [2, 'GND'], [1, 'GND']],
     vcc: 9, gnd: 10, dont: [21], src: 'Ebyte E220-900M22S user manual v1.0, §3' },
+  dxlr30: { w: 10.4, fill: '#2e7d32', ant: [['bl', 'IPEX']], left: M30S_L,
+    right: [[11, 'GND'], [10, 'GND'], [9, 'VCC'], [8, 'DIO2'], [7, 'TXEN'], [6, 'RXEN'], [5, 'DIO3'], [4, 'GND'], null, null, [3, 'GND'], [2, 'GND'], [1, 'GND']],
+    vcc: 9, gnd: 10, dont: [21], src: L('DX-SMART DX-LR30 pin table (szdx-smart.com)', 'таблица выводов DX-SMART DX-LR30 (szdx-smart.com)', 'таблиця виводів DX-SMART DX-LR30 (szdx-smart.com)') },
   e22p: { w: 10.4, fill: '#2e7d32', ant: [['bl', 'IPEX']], left: M30S_L,
     right: [[11, 'GND'], [10, 'VCC'], [9, 'VCC'], [8, 'DIO2'], [7, 'T/R CTRL'], [6, 'EN'], [5, 'GND'], [4, 'GND'], null, null, [3, 'GND'], [2, 'GND'], [1, 'GND']],
     vcc: 10, gnd: 11, bridge: [[9, 10]], cap: [10, 11], dont: [21], src: 'Ebyte E22P-xxxMxxS specification v1.3, §3.2' },
@@ -117,7 +138,7 @@ const ART_MODULES = {
     right: [[16, 'DIO2'], [15, 'DIO1'], [14, 'DIO0'], [13, '3.3V'], [12, 'DIO4'], [11, 'DIO3'], [10, 'GND'], [9, 'ANT']],
     vcc: 13, gnd: 10, dont: [], src: 'HopeRF RFM95/96/97/98(W) datasheet v1.0, §1.3' },
 };
-const MOD_ART = { e22_900m30s: 'm30s', e22_400m30s: 'm30s', e22_900m33s: 'm30s', e22_900m22s: 'm22s', e22_400m22s: 'm22s', e220_900m22s: 'e220',
+const MOD_ART = { e22_900m30s: 'm30s', e22_400m30s: 'm30s', e22_900m33s: 'm30s', e22_900m22s: 'm22s', e22_400m22s: 'm22s', e220_900m22s: 'e220', dx_lr30_433: 'dxlr30', dx_lr30_900: 'dxlr30',
   e22p_868m30s: 'e22p', e80: 'e80', ra01sh: 'ra62', htra62: 'ra62', lora1262: 'lora1262', core1262: 'core1262', wio_sx1262: 'wio', ra02: 'ra02', rfm95: 'rfm95' };
 
 // Optional parts: a typical pin order (it varies between makers, so the picture says to go by the labels).
@@ -143,7 +164,7 @@ const artShort = (art, k) => (art.short ? art.short(k) : artText(art, k));
 function boardPins(art) {
   const out = [];
   art.cols.forEach((c, ci) => c.pins.forEach((key, i) => { if (key !== null) out.push({ key, ci, i, side: c.side, x: c.x, y: art.y0 + i }); }));
-  (art.inner || []).forEach(([key, x, y, under], k) => out.push({ key, ci: -1, i: k, side: null, x, y, under: !!under }));
+  (art.inner || []).forEach(([key, x, y, under, at], k) => out.push({ key, ci: -1, i: k, side: null, x, y, under: !!under, at }));
   return out;
 }
 // On a numbered header a supply label names its pins ('GND · pin 6'): the wire starts at one of those, so the picture,
@@ -464,9 +485,9 @@ function pictureSVG(buildId, moduleId, extras = new Set()) {
     const lab = artText(art, p.key);
     if (lab) {
       const left = p.side === 'l' || (p.side === null && p.x < art.w / 2);
-      const lx = p.side === null ? x : left ? x + 0.5 * PP : x - 0.5 * PP;
-      const ly = p.side === null ? y + (p.i % 2 ? 0.8 * PP : -0.45 * PP) : y + 4; // pads off the edge: labels above and below in turn
-      g += tx(lx, ly, lab + (p.under ? ' ▫' : ''), ` class="pbl${r ? ' on' : ''}${p.side === null ? ' in' : ''}"${p.side === null ? ' text-anchor="middle"' : left ? '' : ' text-anchor="end"'}`);
+      const beside = p.at === 'r', lx = beside ? x + 0.5 * PP : p.side === null ? x : left ? x + 0.5 * PP : x - 0.5 * PP;
+      const ly = beside ? y + 4 : p.side === null ? y + (p.i % 2 && p.at !== 't' ? 0.8 * PP : -0.45 * PP) : y + 4; // pads off the edge: labels above and below in turn
+      g += tx(lx, ly, lab + (p.under ? ' ▫' : ''), ` class="pbl${r ? ' on' : ''}${p.side === null ? ' in' : ''}"${beside ? '' : p.side === null ? ' text-anchor="middle"' : left ? '' : ' text-anchor="end"'}`);
     }
   }
   // labels on the wires next to the board

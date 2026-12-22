@@ -83,14 +83,14 @@
   {
    "id": "fix",
    "name": {
-    "en": "Fix",
-    "ru": "Починить",
-    "uk": "Полагодити"
+    "en": "Fix and update",
+    "ru": "Починить и обновить",
+    "uk": "Полагодити й оновити"
    },
    "text": {
-    "en": "When a node does not start its radio, the boot log usually says why.",
-    "ru": "Если узел не запускает радио, причина обычно видна в логе загрузки.",
-    "uk": "Якщо вузол не запускає радіо, причину зазвичай видно в журналі завантаження."
+    "en": "When a node does not start its radio, the boot log usually says why. For the move from 2.7 to 2.8 there is a list of steps.",
+    "ru": "Если узел не запускает радио, причина обычно видна в логе загрузки. Для перехода с 2.7 на 2.8 есть список шагов.",
+    "uk": "Якщо вузол не запускає радіо, причину зазвичай видно в журналі завантаження. Для переходу з 2.7 на 2.8 є список кроків."
    }
   }
  ],
@@ -295,16 +295,16 @@
     "uk": "Збирання · розпаювання"
    },
    "lede": {
-    "en": "Pick a board, a firmware build and a radio module: get every wire, the E22's TXEN–DIO2 link, the right power rail and the known pitfalls. Every pin is read from the firmware source. Raspberry Pi radios too.",
-    "ru": "Выберите плату, сборку прошивки и радиомодуль — и получите каждый провод, перемычку TXEN–DIO2 у E22, правильное питание и известные подводные камни. Каждый вывод взят из исходников прошивки. Есть и Raspberry Pi.",
-    "uk": "Оберіть плату, збірку прошивки й радіомодуль — і отримайте кожен дріт, перемичку TXEN–DIO2 на E22, правильне живлення та відомі підводні камені. Кожен вивід узято з вихідного коду прошивки. Є й Raspberry Pi."
+    "en": "Pick a board, a firmware build and a radio module: get every wire, the TXEN–DIO2 link, the right power rail, the known pitfalls and what to check after soldering. Every pin is read from the firmware source. Raspberry Pi radios too.",
+    "ru": "Выберите плату, сборку прошивки и радиомодуль — и получите каждый провод, перемычку TXEN–DIO2, правильное питание, известные подводные камни и список проверок после пайки. Каждый вывод взят из исходников прошивки. Есть и Raspberry Pi.",
+    "uk": "Оберіть плату, збірку прошивки й радіомодуль — і отримайте кожен дріт, перемичку TXEN–DIO2, правильне живлення, відомі підводні камені та список перевірок після паяння. Кожен вивід узято з вихідного коду прошивки. Є й Raspberry Pi."
    },
    "card": {
-    "en": "Wire-by-wire diagrams for 19 DIY builds on nRF52840, ESP32, ESP32-S3, RP2040/RP2350 and Raspberry Pi with 16 radio modules, plus 28 ready Raspberry Pi radios.",
-    "ru": "Схемы провод за проводом для 19 самодельных сборок на nRF52840, ESP32, ESP32-S3, RP2040/RP2350 и Raspberry Pi с 16 радиомодулями, плюс 28 готовых радио для Raspberry Pi.",
-    "uk": "Схеми дріт за дротом для 19 саморобних збірок на nRF52840, ESP32, ESP32-S3, RP2040/RP2350 і Raspberry Pi з 16 радіомодулями, плюс 28 готових радіо для Raspberry Pi."
+    "en": "Wire-by-wire diagrams for 21 DIY builds on nRF52840, ESP32, ESP32-S3, ESP32-C3, RP2040/RP2350 and Raspberry Pi with 18 radio modules, cheap DX-LR30 included, plus 28 ready Raspberry Pi radios.",
+    "ru": "Схемы провод за проводом для 21 самодельной сборки на nRF52840, ESP32, ESP32-S3, ESP32-C3, RP2040/RP2350 и Raspberry Pi с 18 радиомодулями, включая дешёвый DX-LR30, плюс 28 готовых радио для Raspberry Pi.",
+    "uk": "Схеми дріт за дротом для 21 саморобної збірки на nRF52840, ESP32, ESP32-S3, ESP32-C3, RP2040/RP2350 і Raspberry Pi з 18 радіомодулями, зокрема дешевим DX-LR30, плюс 28 готових радіо для Raspberry Pi."
    },
-   "desc": "Meshtastic DIY wiring: pin-by-pin diagrams for Pro Micro nRF52840, XIAO, ESP32, ESP32-S3, Raspberry Pi Pico and Raspberry Pi meshtasticd builds with Ebyte E22, SX1262, LLCC68, RFM95 and LR1121 modules, taken from the firmware's variant.h files."
+   "desc": "Meshtastic DIY wiring: pin-by-pin diagrams for Pro Micro nRF52840, XIAO, ESP32, ESP32-S3, ESP32-C3 Super Mini, RP2040-Zero, Raspberry Pi Pico and Raspberry Pi meshtasticd builds with Ebyte E22, DX-LR30, LLCC68, RFM95 and LR1121 modules, taken from the firmware's variant.h files."
   },
   {
    "slug": "meshtastic-cases",
@@ -360,21 +360,56 @@
     "uk": "Розбір журналу завантаження Meshtastic"
    },
    "kicker": {
-    "en": "Fix · radio does not start",
-    "ru": "Починить · радио не запускается",
-    "uk": "Полагодити · радіо не запускається"
+    "en": "Fix · radio does not start or hangs",
+    "ru": "Починить · радио не запускается или зависает",
+    "uk": "Полагодити · радіо не запускається або зависає"
    },
    "lede": {
-    "en": "Paste a Meshtastic node's serial boot log. The page explains why the LoRa radio did or did not start.",
-    "ru": "Вставьте лог загрузки узла Meshtastic из последовательного порта. Страница объяснит, почему радио LoRa запустилось или нет.",
-    "uk": "Вставте журнал завантаження вузла Meshtastic із послідовного порту. Сторінка пояснить, чому радіо LoRa запустилося чи ні."
+    "en": "Paste a Meshtastic node's serial log or read it over USB. The page explains why the LoRa radio did not start, or why it hangs later.",
+    "ru": "Вставьте лог узла Meshtastic из последовательного порта или прочитайте его по USB. Страница объяснит, почему радио LoRa не запустилось или почему оно зависает позже.",
+    "uk": "Вставте журнал вузла Meshtastic із послідовного порту або прочитайте його через USB. Сторінка пояснить, чому радіо LoRa не запустилося або чому воно зависає згодом."
    },
    "card": {
-    "en": "RadioLib codes, TCXO and crystal mismatches, SPI wiring, region and brownouts, explained in plain language with what to do next.",
-    "ru": "Коды RadioLib, ошибки TCXO и кварца, проводка SPI, регион и просадки питания простыми словами и с подсказкой, что делать.",
-    "uk": "Коди RadioLib, помилки TCXO і кварцу, підключення SPI, регіон і просідання живлення простими словами та з підказкою, що робити."
+    "en": "RadioLib codes, TCXO and crystal mismatches, SPI wiring, region, weak supply and hung transmissions, explained in plain language with what to do next.",
+    "ru": "Коды RadioLib, ошибки TCXO и кварца, проводка SPI, регион, слабое питание и зависшая передача простыми словами и с подсказкой, что делать.",
+    "uk": "Коди RadioLib, помилки TCXO і кварцу, підключення SPI, регіон, слабке живлення й зависле передавання простими словами та з підказкою, що робити."
    },
-   "desc": "Paste a Meshtastic node's serial boot log and get a plain-language diagnosis of why the LoRa radio did or did not start: RadioLib codes, TCXO and crystal mismatches, SPI wiring, region, brownouts. Runs in your browser."
+   "desc": "Paste a Meshtastic node's serial log or read it over USB, and see in plain language why the LoRa radio did not start or why it hangs: RadioLib codes, TCXO and crystal mismatches, SPI wiring, weak supply, busyTx. Runs in your browser."
+  },
+  {
+   "slug": "meshtastic-2-8-upgrade",
+   "group": "fix",
+   "short": {
+    "en": "2.8 upgrade",
+    "ru": "Переход на 2.8",
+    "uk": "Перехід на 2.8"
+   },
+   "name": {
+    "en": "Moving to 2.8",
+    "ru": "Переход на 2.8",
+    "uk": "Перехід на 2.8"
+   },
+   "title": {
+    "en": "Meshtastic 2.8 upgrade checklist",
+    "ru": "Переход на Meshtastic 2.8: список шагов",
+    "uk": "Перехід на Meshtastic 2.8: список кроків"
+   },
+   "kicker": {
+    "en": "Update · from 2.7 to 2.8",
+    "ru": "Обновить · с 2.7 на 2.8",
+    "uk": "Оновити · з 2.7 на 2.8"
+   },
+   "lede": {
+    "en": "Say what board, region and firmware the node has. The page lists what to do before, during and after the move to Meshtastic 2.8, and what stops working if you skip it.",
+    "ru": "Укажите плату, регион и прошивку узла. Страница перечислит, что сделать до, во время и после перехода на Meshtastic 2.8 и что перестанет работать, если это пропустить.",
+    "uk": "Укажіть плату, регіон і прошивку вузла. Сторінка перелічить, що зробити до, під час і після переходу на Meshtastic 2.8 і що перестане працювати, якщо це пропустити."
+   },
+   "card": {
+    "en": "The node number changes, position and telemetry go off, UA_868 disappears. An ordered list for your board and region, with a check of the name length.",
+    "ru": "Номер узла меняется, позиция и телеметрия отключаются, UA_868 исчезает. Список шагов под вашу плату и регион и проверка длины имени.",
+    "uk": "Номер вузла змінюється, позиція й телеметрія вимикаються, UA_868 зникає. Список кроків під вашу плату й регіон і перевірка довжини імені."
+   },
+   "desc": "What to do before, during and after updating a Meshtastic node from 2.7 to 2.8: backup, UA_868 to EU_868, the new node number, position and telemetry that go off, the 24-byte name, and the way out of a boot loop on ESP32, nRF52840, RP2040 and Raspberry Pi."
   }
  ]
 }

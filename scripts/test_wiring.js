@@ -351,5 +351,143 @@ t('the Core1262 polarity hedge is a warning that says what to swap if range is o
   ok(!(MODULES.core1262.notes || []).some(x => /schematic/.test(x.en)), 'the hedge moved out of the grey notes');
 });
 
+// ---- DX-LR30 on an RP2040-Zero and an ESP32-C3 Super Mini ----
+const sigs = ws => Object.fromEntries(ws.filter(w => w.kind !== 'jumper').map(w => [w.sig, w.from && T(w.from)]));
+const both = x => x.en + ' ' + x.ru + ' ' + x.uk;
+t('RP2040-Zero + DX-LR30: every wire of the RP2040 LoRa firmware, TXEN linked to DIO2 on the module', () => {
+  const ws = wires('rp2040_zero', 'dx_lr30_433', new Set());
+  eq(sigs(ws), { VCC: '3V3', GND: 'GND', NSS: 'GP13', SCK: 'GP14', MOSI: 'GP15', MISO: 'GP24 · pad underneath', NRST: 'GP23 · pad underneath',
+    BUSY: 'GP18 · pad underneath', DIO1: 'GP16 · RGB LED', RXEN: 'GP17 · pad underneath' });
+  eq(ws.filter(w => w.kind === 'jumper').map(w => [w.from, w.to]), [['TXEN', 'DIO2']]);
+  eq([find(ws, 'NSS').pad, find(ws, 'RXEN').pad, find(ws, 'VCC').src], [19, 6, 'v3']);
+  eq(T(firmwareLine('rp2040_zero', 'dx_lr30_433')), 'Web flasher: RP2040 LoRa');
+  ok(!checks('rp2040_zero', 'dx_lr30_433').some(c => c.level === 'bad'), JSON.stringify(checks('rp2040_zero', 'dx_lr30_433').filter(c => c.level === 'bad')));
+});
+t('RP2040-Zero: DIO1 goes to the RGB LED pad, and the underside row starts with GND at the USB end', () => {
+  const cs = checks('rp2040_zero', 'dx_lr30_433').filter(c => c.level === 'warn');
+  ok(cs.some(c => /GP16/.test(both(c.text)) && /RGB/.test(c.text.en) && /RGB/.test(c.text.ru) && /RGB/.test(c.text.uk)), 'GP16');
+  const row = cs.find(c => /GP25/.test(c.text.en) && /GP17/.test(c.text.en));
+  ok(row && /multimeter/.test(row.text.en) && /мультиметр/.test(row.text.ru) && /мультиметр/.test(row.text.uk), 'underside order');
+});
+t('RP2040-Zero: this firmware does not power a TCXO, so only crystal modules are listed', () => {
+  eq(BUILDS.rp2040_zero.modules.filter(m => MODULES[m].tcxo), []);
+});
+t('ESP32-C3 Super Mini + DX-LR30: wires of the esp32c3_super_mini target', () => {
+  const ws = wires('c3_supermini', 'dx_lr30_433', new Set());
+  eq(sigs(ws), { VCC: '3V3', GND: 'GND', NSS: 'GPIO 8', SCK: 'GPIO 10', MOSI: 'GPIO 7', MISO: 'GPIO 6', NRST: 'GPIO 5', BUSY: 'GPIO 4', DIO1: 'GPIO 3', RXEN: 'GPIO 2' });
+  eq(ws.filter(w => w.kind === 'jumper').map(w => [w.from, w.to]), [['TXEN', 'DIO2']]);
+});
+t('ESP32-C3 Super Mini: the target does not drive DIO2, so the build command adds the flag and a warning says why', () => {
+  ok(!('SX126X_DIO2_AS_RF_SWITCH' in PINS.esp32c3_super_mini), 'the firmware drives DIO2 by itself now: drop dio2Flag');
+  for (const m of BUILDS.c3_supermini.modules) {
+    ok(/PLATFORMIO_BUILD_FLAGS="-D SX126X_DIO2_AS_RF_SWITCH" pio run -e esp32c3_super_mini -t upload/.test(T(firmwareLine('c3_supermini', m))), m + ': ' + T(firmwareLine('c3_supermini', m)));
+    const cs = checks('c3_supermini', m);
+    ok(cs.some(c => c.level === 'warn' && /-D SX126X_DIO2_AS_RF_SWITCH/.test(c.text.en) && /-D SX126X_DIO2_AS_RF_SWITCH/.test(c.text.uk)), m);
+    ok(!cs.some(c => c.level === 'bad'), m + ': ' + JSON.stringify(cs.filter(c => c.level === 'bad')));
+  }
+  ok(!/DIO2_AS_RF/.test(T(firmwareLine('promicro', 'dx_lr30_433'))), 'not on builds that drive DIO2');
+});
+t('ESP32-C3 Super Mini: the ready Heltec HT62 firmware is named with its missing receive switch, and GPIO 2 and 8 get a warning', () => {
+  const cs = checks('c3_supermini', 'dx_lr30_433');
+  const ht = cs.find(c => /HT62/.test(c.text.en));
+  ok(ht && /RXEN/.test(ht.text.en) && /RXEN/.test(ht.text.ru) && /RXEN/.test(ht.text.uk), 'HT62');
+  ok(cs.some(c => c.level === 'warn' && /GPIO 2/.test(c.text.en)) && cs.some(c => c.level === 'warn' && /GPIO 8/.test(c.text.en)), 'GPIO 2, 8');
+});
+t('DX-LR30: a 433 MHz region hint on the 433 version only, 3.3 V only, and what its RX and TX pads are', () => {
+  const hint = m => checks('promicro', m).some(c => /EU_433/.test(c.text.en));
+  eq([hint('dx_lr30_433'), hint('dx_lr30_900'), hint('e22_400m30s')], [true, false, true]);
+  for (const m of ['dx_lr30_433', 'dx_lr30_900']) {
+    const cs = checks('promicro', m);
+    ok(cs.some(c => c.level === 'warn' && /3\.7 V/.test(c.text.en) && /3,7 В/.test(c.text.ru) && /3,7 В/.test(c.text.uk)), m + ' supply');
+    ok(cs.some(c => /RX and TX/.test(c.text.en) && /serial/.test(c.text.en)), m + ' pads');
+  }
+});
+t('DX-LR30 picture: supply on pad 9, ground on pad 10, pads 7 and 8 linked, antenna pad left alone', () => {
+  for (const id of ['promicro', 'rp2040_zero', 'c3_supermini']) {
+    const L = pictureLayout(id, 'dx_lr30_433', new Set());
+    eq([id, L.routes.find(r => r.w.kind === 'power').end.num, L.routes.find(r => r.w.kind === 'gnd').end.num, L.jumpers, L.a.dont], [id, 9, 10, [[7, 8]], [21]]);
+  }
+});
+t('RP2040-Zero picture: underside pads are marked, labelled at the side, and GP17 is the last of the row', () => {
+  const art = ART_BOARDS.rp2040_zero, under = boardPins(art).filter(p => p.under);
+  eq(under.map(p => p.key === 'GNDu' ? 'GND' : p.key), ['GND', 25, 24, 23, 22, 21, 20, 19, 18, 17]);
+  const svg = pictureSVG('rp2040_zero', 'dx_lr30_433', new Set());
+  const at = lab => { const m = new RegExp(`<text x="([\\d.]+)" y="([\\d.]+)"[^>]*>${lab} ▫<`).exec(svg); ok(m, lab); return [+m[1], +m[2]]; };
+  const ys = ['GP25', 'GP24', 'GP23', 'GP22'].map(l => at(l)[1]);
+  for (let i = 1; i < ys.length; i++) eq(+(ys[i] - ys[i - 1]).toFixed(1), PP);
+});
+
+// ---- the list to go through after soldering ----
+const after = (b, m) => afterSteps(b, m), step = (b, m, id) => after(b, m).find(s => s.id === id);
+t('after soldering: the order is power off, power on, then the log', () => {
+  eq(after('tenergy', 'e22_400m30s').map(s => s.id), ['short', 'inout', 'antenna', 'vcc', 'init', 'tx', 'rx', 'range']);
+  eq(after('rp2040_zero', 'dx_lr30_433').map(s => s.id), ['short', 'link', 'antenna', 'vcc', 'init', 'tx', 'rx', 'range']);
+  eq(after('promicro', 'ra01sh').map(s => s.id), ['short', 'antenna', 'vcc', 'init', 'tx', 'rx']);
+});
+t('after soldering: the link step names the pads that are linked on this module', () => {
+  ok(/TXEN/.test(step('rp2040_zero', 'dx_lr30_433', 'link').text.en) && /DIO2/.test(step('rp2040_zero', 'dx_lr30_433', 'link').text.en));
+  ok(/RXEN.DIO2/.test(step('promicro', 'core1262', 'link').text.en), step('promicro', 'core1262', 'link').text.en);
+  eq(step('tenergy', 'e22_400m30s', 'link'), undefined);
+});
+t('after soldering: the IN-OUT bridge is asked about only when the module takes 5 V from an ESP32-S3 DevKit', () => {
+  const x = step('tenergy', 'e22_900m30s', 'inout');
+  ok(x && /IN-OUT/.test(x.text.en) && /YD-ESP32-S3/.test(x.text.en) && /IN-OUT/.test(x.text.ru) && /IN-OUT/.test(x.text.uk));
+  for (const [b, m] of [['tenergy', 'e22_900m22s'], ['diy_v1_1', 'e22_900m30s'], ['promicro', 'e22_900m30s'], ['lilka', 'e22_400m30s']]) eq([b, m, step(b, m, 'inout')], [b, m, undefined]);
+});
+t('after soldering: the voltage to expect at the module follows its supply', () => {
+  const v = (b, m) => step(b, m, 'vcc').text;
+  ok(/3\.3 V/.test(v('rp2040_zero', 'dx_lr30_433').en) && /3,3 В/.test(v('rp2040_zero', 'dx_lr30_433').uk), v('rp2040_zero', 'dx_lr30_433').en);
+  ok(/about 5 V/.test(v('tenergy', 'e22_900m30s').en) && /около 5 В/.test(v('tenergy', 'e22_900m30s').ru), v('tenergy', 'e22_900m30s').en);
+  ok(/battery/.test(v('promicro', 'e22_900m30s').en), v('promicro', 'e22_900m30s').en);
+  ok(/at the module/.test(v('tenergy', 'e22_900m30s').en), 'where to measure');
+  // The region is still unset at this step, so nothing is transmitted yet: the load test belongs to the tx step.
+  ok(!/transmits/.test(v('tenergy', 'e22_900m30s').en) && /voltage/.test(step('tenergy', 'e22_900m30s', 'tx').text.en), 'load test');
+  ok(!/voltage/.test(step('pico', 'ws_pico_hat', 'tx').text.en), 'a HAT has no pads to measure at');
+});
+t('after soldering: on a Raspberry Pi debug logging comes first, or the packet lines never appear', () => {
+  // meshtasticd ships with "Logging: LogLevel: info" (bin/config-dist.yaml); Started Tx, Completed sending and Lora RX are debug lines.
+  for (const [id, b] of Object.entries(BUILDS)) for (const m of b.modules) {
+    const l = after(id, m).map(s => s.id);
+    eq([id, m, l.includes('loglevel')], [id, m, !!b.pi]);
+    if (b.pi) ok(l.indexOf('loglevel') < l.indexOf('init'), id);
+  }
+  for (const l of ['en', 'ru', 'uk']) { const x = step('pi_meshadv', 'e22_900m30s', 'loglevel').text[l]; ok(/`LogLevel: debug`/.test(x) && /config\.yaml/.test(x), x); }
+});
+t('after soldering: the range step names a wire that is really there, and leaves EN alone', () => {
+  for (const [id, b] of Object.entries(BUILDS)) for (const m of b.modules) {
+    const r = step(id, m, 'range'), w = wires(id, m, new Set()).find(x => x.sig === 'RXEN' || x.sig === 'EN');
+    const real = !!w && w.to !== '—' && MODULES[m].sw !== 'int' && MODULES[m].sw !== 'hat';
+    eq([id, m, !!r], [id, m, real]);
+    if (r) ok(r.text.en.includes(w.to), id + ' ' + m + ': ' + r.text.en);
+  }
+  eq(step('pico', 'e22_900m30s', 'range'), undefined);
+  const e22p = Object.entries(BUILDS).find(([, b]) => b.modules.includes('e22p_868m30s') && true)[0], x = step(e22p, 'e22p_868m30s', 'range');
+  if (x) ok(/EN/.test(x.text.en) && !/to receive/.test(x.text.en) && /high/.test(x.text.en), x.text.en);
+});
+t('after soldering: "No … radio" counts only when no success line follows', () => {
+  // A TCXO_OPTIONAL build tries the TCXO first: a module with a crystal logs one failure and then success (v2.7.26 RadioInterface.cpp:357, 373).
+  ok(/only if/i.test(step('promicro', 'ra01sh', 'init').text.en), step('promicro', 'ra01sh', 'init').text.en);
+});
+t('the DX-LR30 notes say which table to follow where the ESP32-C3 write-up swaps BUSY and RST', () => {
+  for (const l of ['en', 'ru', 'uk']) ok(MODULES.dx_lr30_433.notes.some(n => /62214/.test(n[l]) && /BUSY/.test(n[l]) && /RST/.test(n[l])), l);
+  eq([MODULES.dx_lr30_433.pads.BUSY, MODULES.dx_lr30_433.pads.NRST], [14, 15]);
+});
+t('after soldering: the log line names the chip the firmware prints for this module', () => {
+  const line = (b, m) => (/`([^`]*init success)`/.exec(step(b, m, 'init').text.en) || [])[1];
+  eq([line('rp2040_zero', 'dx_lr30_433'), line('tenergy', 'e22_400m30s'), line('promicro', 'ra02'), line('promicro', 'rfm95'), line('promicro', 'e80'), line('promicro', 'e220_900m22s'), line('pi_meshadv', 'e22_900m30s'), line('pi_meshadv', 'e22_400m30s')],
+    ['SX1262 init success', 'SX1268 init success', 'RF95 init success', 'RF95 init success', 'LR1121 init success', 'LLCC68 init success', 'sx1262 init success', 'sx1268 init success']);
+  const tx = step('tenergy', 'e22_400m30s', 'tx').text;
+  for (const l of ['en', 'ru', 'uk']) ok(/`Started Tx`/.test(tx[l]) && /`Completed sending`/.test(tx[l]), l);
+  ok(/`Lora RX`/.test(step('tenergy', 'e22_400m30s', 'rx').text.en));
+});
+t('after soldering: the log lines are the ones the firmware prints and the boot log tool reads', () => {
+  const doc = readFile('pages/meshtastic-boot-log-doctor/app.js');
+  for (const l of ['Started Tx', 'Completed sending', 'Lora RX', 'init success']) ok(doc.includes(l), l);
+});
+t('after soldering: every build and module has the list in three languages; the HAT skips the soldering steps', () => {
+  for (const [id, b] of Object.entries(BUILDS)) for (const m of b.modules) for (const s of after(id, m)) for (const l of ['en', 'ru', 'uk']) ok(s.text[l] && !/undefined|null/.test(s.text[l]), `${id} ${m} ${s.id} ${l}`);
+  eq(after('pico', 'ws_pico_hat').map(s => s.id), ['antenna', 'init', 'tx', 'rx']);
+});
+
 print(fails ? fails + ' failed' : 'all passed');
 if (fails) throw new Error(fails + ' test(s) failed');
