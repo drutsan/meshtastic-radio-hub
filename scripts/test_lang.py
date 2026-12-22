@@ -135,7 +135,7 @@ class Languages(unittest.TestCase):
                         self.assertEqual(got, squash(v[lang] if isinstance(v, dict) else v), f'{lang}/{slug}: {t["attrs"][attr]}')
 
     # Names, units and code that read the same in every language.
-    SAME = re.compile(r'^(?:[\d\s.,:;·–—+%°±×≈/|()→↓#-]|https://meshtastic\.org/e/#…|CC BY-NC|Natural Earth|EN|UA|RU|Perunlight|Meshtastic|LoRa|GPS|SMA|USB|E22|STL|3MF|STEP|DIY|MHz|dBi?|dBm|mm|km|JSON|CLI|YAML|RAK|SX\d+|WisBlock)*$')
+    SAME = re.compile(r'^(?:[\d\s.,:;·–—+%°±×≈/|()→↓#-]|https://meshtastic\.org/e/#…|CC BY-NC|Natural Earth|EN|UA|RU|Perunlight|Meshtastic|LoRa|GPS|SMA|USB|E22|STL|3MF|STEP|DIY|JSON|CLI|YAML|RAK|SX\d+|WisBlock)*$')
 
     def test_no_english_is_left_in_the_page_text(self):
         # The text a crawler reads before any script runs. Text marked lang="en" (the Copernicus notice) is quoted as it is.

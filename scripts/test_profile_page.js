@@ -130,7 +130,7 @@ t('loading another path clears the flags', () => {
 });
 // A built-in cell that fails to load is asked for again on the next calculation, not only after a reload.
 t('a built-in cell that failed to load is tried again on the next calculation', () => {
-  const url = 'terrain/N48E030.bin', asked = () => FETCHES.filter(u => u === url).length;
+  const url = '/hub/terrain/N48E030.bin', asked = () => FETCHES.filter(u => u === url).length;
   FAIL_FETCH.add(url);
   go('#a=48.3,30.2&b=48.6,30.6&ha=10&hb=10');
   ok(/N48E030 could not be loaded/.test(html('#tstatus')) && !/<svg/.test(html('#profile')), html('#tstatus'));
@@ -145,7 +145,7 @@ t('a built-in cell that failed to load is tried again on the next calculation', 
   ok(/<svg/.test(html('#profile')) && !/could not be loaded/.test(html('#tstatus')), html('#tstatus'));
 });
 t('a built-in cell that failed to load is land: no open-sea button for it', () => {
-  const url = 'terrain/N48E030.bin';
+  const url = '/hub/terrain/N48E030.bin';
   FAIL_FETCH.add(url);
   go('#a=48.3,30.2&b=48.6,30.6&ha=10&hb=10');
   ok(!/data-sea="N48E030"/.test(html('#cells')), html('#cells'));
@@ -337,7 +337,7 @@ t('after Open sea or Try again the keyboard focus goes to the next button, or to
   for (const c of cells()) { fire('click', '#cells', { target: { dataset: { sea: c } } }); settle(); }
   eq2(FOCUSED, '#tstatus');
   ok(/tabindex="-1"[^>]*id="tstatus"|id="tstatus"[^>]*tabindex="-1"/.test(read('pages/lora-path-profile/body.html')), 'the status line cannot take focus');
-  const url = 'terrain/N48E030.bin';
+  const url = '/hub/terrain/N48E030.bin';
   FAIL_FETCH.add(url);
   go('#a=48.3,30.2&b=48.6,30.6&ha=10&hb=10');
   FOCUSED = null;

@@ -50,7 +50,8 @@ class El {
     if (!ev.defaultPrevented && this.attrs.href && this.attrs.href.startsWith('#')) location.hash = this.attrs.href;
     return ev;
   }
-  focus() { document.activeElement = this; }
+  fire(type) { (this.on[type] || []).forEach(fn => fn({ type, target: this })); }
+  focus() { document.activeElement = this; this.fire('focus'); }
   scrollIntoView() { this.scrolled = true; }
 }
 function compound(el, c) {
@@ -85,8 +86,8 @@ function pageIn(lang, address, ...kids) {
     querySelector: sel => document.querySelectorAll(sel)[0] || null,
   };
 }
-const boot = (language, saved) => {
-  navigator = { language }; store = saved ? { 'rh-lang': saved } : {}; WIN = {}; location = { hash: '', search: '' };
+const boot = (language, saved, at = { hash: '', search: '' }) => {
+  navigator = { language }; store = saved ? { 'rh-lang': saved } : {}; WIN = {}; location = { ...at };
   if (!fresh) page();
   fresh = false;
   (0, eval)(SRC);
@@ -176,6 +177,51 @@ t('a click with a modifier key opens the link as usual', () => {
   const s = switchFrom('en'); page(s.box); const RH = boot('en-US');
   for (const keys of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }]) {
     ok(!s.ru.click(keys).defaultPrevented, JSON.stringify(keys)); eq(RH.lang, 'en');
+  }
+});
+// A new tab reads the English address like any visit: in the saved or the browser's language. The link of the switch
+// says that English was picked.
+const opened = href => { const [, q, h] = href.match(/^[^?#]*(\?[^#]*)?(#.*)?$/); return { search: q || '', hash: h || '' }; };
+t('the English link opened in a new tab gives English, and the choice is kept', () => {
+  for (const [nav, saved] of [['ru-RU', undefined], ['en-US', 'uk'], ['uk-UA', 'ru']]) {
+    const s = switchFrom('ru'); pageIn('ru', RU, s.box); boot(nav, saved);
+    s.en.fire('pointerdown');
+    const href = s.en.href, at = opened(href);
+    const t2 = switchFrom('en'); pageIn('en', href, t2.box);
+    const RH = boot(nav, saved, at);
+    eq([nav, saved, RH.lang, current(t2), store['rh-lang']], [nav, saved, 'en', 'en', 'en']);
+    eq(ADDRESS, 'https://x.test/tools/lora-link-budget/'); // the mark is gone from the address: it is not for sharing
+  }
+});
+t('the links are plain until used, as crawlers read them; a click with a modifier alone is enough', () => {
+  const s = switchFrom('ru'); pageIn('ru', RU, s.box); boot('ru-RU');
+  eq(s.en.href, 'https://x.test/tools/lora-link-budget/');
+  ok(!s.en.click({ metaKey: true }).defaultPrevented); eq(s.en.href, 'https://x.test/tools/lora-link-budget/?lang=en');
+});
+t('the mark leaves other queries and the hash alone', () => {
+  pageIn('en', 'https://x.test/tools/lora-link-budget/?utm=a&lang=en#d=12');
+  eq(boot('ru-RU', undefined, { search: '?utm=a&lang=en', hash: '#d=12' }).lang, 'en');
+  eq(ADDRESS, 'https://x.test/tools/lora-link-budget/?utm=a#d=12');
+});
+t('a language address ignores the mark, and an unknown mark changes nothing', () => {
+  pageIn('ru', RU); eq(boot('uk-UA', undefined, { search: '?lang=en', hash: '' }).lang, 'ru');
+  ok(!('rh-lang' in store), 'saved from a language address');
+  page(); eq(boot('uk-UA', undefined, { search: '?lang=de', hash: '' }).lang, 'uk'); ok(!('rh-lang' in store), 'saved');
+});
+t('without storage the mark stays in the address, so a reload is still English', () => {
+  const real = localStorage.setItem; localStorage.setItem = () => { throw new Error('SecurityError'); };
+  try {
+    const at = 'https://x.test/tools/lora-link-budget/?lang=en';
+    pageIn('en', at); eq(boot('ru-RU', undefined, { search: '?lang=en', hash: '' }).lang, 'en'); eq(ADDRESS, at);
+  } finally { localStorage.setItem = real; }
+});
+t('a switch link opened in a new tab carries the settings of the tool', () => {
+  for (const how of ['pointerdown', 'focus', 'contextmenu']) {
+    const s = switchFrom('en'); page(s.box); boot('en-US');
+    location.hash = '#d=12&tx=20'; s.ru.fire(how); eq([how, s.ru.href], [how, RU + '#d=12&tx=20']);
+    location.hash = '#d=13'; s.ru.fire(how); eq([how, s.ru.href], [how, RU + '#d=13']);
+    s.ru.click(); eq(ADDRESS, RU + '#d=13');
+    s.en.fire(how); s.en.click(); eq(ADDRESS, 'https://x.test/tools/lora-link-budget/#d=13');
   }
 });
 t('a browser that refuses to change the address still switches the text', () => {

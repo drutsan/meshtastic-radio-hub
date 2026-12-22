@@ -11,6 +11,16 @@
   // own: the one they picked before, else their browser's.
   const written = document.documentElement.lang;
   let lang = written === 'en' ? null : written;
+  // ?lang=en comes from the switch's English link opened in a new tab: a choice, so it is kept like a click on the
+  // switch, and it leaves the address.
+  if (!lang && /[?&]lang=en(&|$)/.test(location.search)) {
+    lang = 'en';
+    try {
+      localStorage.setItem(KEY, lang);
+      const rest = location.search.replace(/([?&])lang=en(&|$)/, '$1').replace(/[?&]$/, '');
+      history.replaceState(history.state, '', './' + rest + location.hash);
+    } catch (e) { /* private mode or a file: the mark stays, so a reload is English too */ }
+  }
   if (!lang) { try { lang = localStorage.getItem(KEY); } catch (e) { /* private mode */ } }
   if (!LANGS.includes(lang)) lang = guess;
   const subs = [];
@@ -30,7 +40,10 @@
   // stays, and moves the address to that language's page. Relative links are read from the address: the switch's own
   // are made absolute here, and those between the tools are the same in every language folder.
   const switches = $$('.lang a');
-  switches.forEach(a => { a.href = a.href; });
+  const pageOf = new Map(switches.map(a => [a, a.href]));
+  switches.forEach(a => { a.href = pageOf.get(a); });
+  // A link about to be opened in a new tab takes the tool's settings along, and English its mark (see above).
+  const forNewTab = a => { a.href = pageOf.get(a) + (a.dataset.lang === 'en' ? '?lang=en' : '') + location.hash; };
 
   function applyShell() {
     document.documentElement.lang = lang;
@@ -51,15 +64,18 @@
     lang = l;
     try { localStorage.setItem(KEY, l); } catch (e) { /* private mode */ }
     const to = switches.find(a => a.dataset.lang === l);
-    if (to) { try { history.replaceState(history.state, '', to.href + location.search + location.hash); } catch (e) { /* opened from a file */ } }
+    if (to) { try { history.replaceState(history.state, '', pageOf.get(to) + location.search + location.hash); } catch (e) { /* opened from a file */ } }
     applyShell();
     subs.forEach(f => f(l));
   }
-  switches.forEach(a => a.addEventListener('click', e => {
-    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    setLang(a.dataset.lang);
-  }));
+  switches.forEach(a => {
+    ['pointerdown', 'focus', 'contextmenu'].forEach(type => a.addEventListener(type, () => forNewTab(a)));
+    a.addEventListener('click', e => {
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { forNewTab(a); return; }
+      e.preventDefault();
+      setLang(a.dataset.lang);
+    });
+  });
 
   // Skip link: focus the main region without going to #main. The tools keep their settings in
   // location.hash and reread it on hashchange, so a jump to #main would reset them.

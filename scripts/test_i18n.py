@@ -148,7 +148,7 @@ def check_js_source(src, rel, nested=False):
         if ph_ru != ph_uk:
             problems.append(f'{rel}:{line}: placeholders differ: ru {ph_ru} vs uk {ph_uk}')
         ru_text = _literal_text(ru)
-        if ru_text and ru_text == uk_text and re.search('[а-яА-ЯіїєґІЇЄҐ]', ru_text) and len(ru_text.split()) > 2:
+        if ru_text and ru_text == uk_text and re.search('[а-яА-ЯіїєґІЇЄҐ]', ru_text) and sum(bool(re.search(r'[^\W\d_]', w)) for w in ru_text.split()) > 2:
             problems.append(f'{rel}:{line}: Ukrainian text is the Russian text copied: {ru_text[:80]}')
     for line, keys in objects(src, toks):
         if 'en' in keys and 'ru' in keys and 'uk' not in keys:
@@ -237,6 +237,10 @@ class Ukrainian(unittest.TestCase):
 
     def test_a_dropped_placeholder_is_caught(self):
         self.assertTrue(check_js_source("L(`${a} b`, `${a} б`, `в`);", 'probe.js'))
+
+    def test_a_copied_russian_text_is_caught_but_a_size_may_be_the_same(self):
+        self.assertTrue(check_js_source("L('a new case for it', 'корпус для платы', 'корпус для платы');", 'probe.js'))
+        self.assertEqual(check_js_source("L('75 × 78 × 15.5 mm', '75 × 78 × 15,5 мм', '75 × 78 × 15,5 мм');", 'probe.js'), [])
 
     def test_every_script_string_has_ukrainian(self):
         problems = [p for f in js_files() for p in check_js(f)]
