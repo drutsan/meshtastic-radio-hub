@@ -360,21 +360,21 @@
     "uk": "Розбір журналу завантаження Meshtastic"
    },
    "kicker": {
-    "en": "Fix · radio does not start",
-    "ru": "Починить · радио не запускается",
-    "uk": "Полагодити · радіо не запускається"
+    "en": "Fix · radio does not start or hangs",
+    "ru": "Починить · радио не запускается или зависает",
+    "uk": "Полагодити · радіо не запускається або зависає"
    },
    "lede": {
-    "en": "Paste a Meshtastic node's serial boot log. The page explains why the LoRa radio did or did not start.",
-    "ru": "Вставьте лог загрузки узла Meshtastic из последовательного порта. Страница объяснит, почему радио LoRa запустилось или нет.",
-    "uk": "Вставте журнал завантаження вузла Meshtastic із послідовного порту. Сторінка пояснить, чому радіо LoRa запустилося чи ні."
+    "en": "Paste a Meshtastic node's serial log or read it over USB. The page explains why the LoRa radio did not start, or why it hangs later.",
+    "ru": "Вставьте лог узла Meshtastic из последовательного порта или прочитайте его по USB. Страница объяснит, почему радио LoRa не запустилось или почему оно зависает позже.",
+    "uk": "Вставте журнал вузла Meshtastic із послідовного порту або прочитайте його через USB. Сторінка пояснить, чому радіо LoRa не запустилося або чому воно зависає згодом."
    },
    "card": {
-    "en": "RadioLib codes, TCXO and crystal mismatches, SPI wiring, region and brownouts, explained in plain language with what to do next.",
-    "ru": "Коды RadioLib, ошибки TCXO и кварца, проводка SPI, регион и просадки питания простыми словами и с подсказкой, что делать.",
-    "uk": "Коди RadioLib, помилки TCXO і кварцу, підключення SPI, регіон і просідання живлення простими словами та з підказкою, що робити."
+    "en": "RadioLib codes, TCXO and crystal mismatches, SPI wiring, region, weak supply and hung transmissions, explained in plain language with what to do next.",
+    "ru": "Коды RadioLib, ошибки TCXO и кварца, проводка SPI, регион, слабое питание и зависшая передача простыми словами и с подсказкой, что делать.",
+    "uk": "Коди RadioLib, помилки TCXO і кварцу, підключення SPI, регіон, слабке живлення й зависле передавання простими словами та з підказкою, що робити."
    },
-   "desc": "Paste a Meshtastic node's serial boot log and get a plain-language diagnosis of why the LoRa radio did or did not start: RadioLib codes, TCXO and crystal mismatches, SPI wiring, region, brownouts. Runs in your browser."
+   "desc": "Paste a Meshtastic node's serial log or read it over USB, and see in plain language why the LoRa radio did not start or why it hangs: RadioLib codes, TCXO and crystal mismatches, SPI wiring, weak supply, busyTx. Runs in your browser."
   }
  ]
 }

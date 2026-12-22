@@ -2,11 +2,13 @@
   <section class="panel">
     <div class="bar">
       <label for="log" class="panel-h lbl-h" data-i="logLabel">Serial log</label><span class="sp"></span>
+      <button id="usb" class="btn btn-ghost btn-sm" type="button" hidden>Read over USB</button>
       <label class="btn btn-ghost btn-sm file" for="file"><input type="file" id="file" accept=".txt,.log,text/plain"><span data-i="open">Open file</span></label>
       <button id="clear" class="btn btn-ghost btn-sm" type="button" data-i="clear">Clear</button>
     </div>
     <textarea id="log" spellcheck="false" autocomplete="off" data-ip="ph" placeholder="Paste the log here, or drop a .txt or .log file"></textarea>
     <div class="samples bar" id="samples"><span data-i="samples">Examples:</span></div>
+    <p class="note" id="usbnote" role="status"></p>
     <p class="note" id="snote" data-i="sampleNote">The log shown is a made-up example. Paste your own to replace it.</p>
   </section>
   <section class="panel" id="out">

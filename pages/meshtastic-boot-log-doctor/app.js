@@ -4,7 +4,8 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = n => n < 0 ? '−' + (-n) : String(n);
 const ISSUE = 'https://github.com/meshtastic/firmware/issues/12657';
-const PR = 'https://github.com/meshtastic/firmware/pull/12658';
+const PR = 'https://github.com/meshtastic/firmware/pull/12718';
+const WIRING = '../meshtastic-wiring/';
 
 let lang = RH.lang;
 const T = x => x == null ? '' : typeof x === 'string' ? x : (x[lang] ?? x.en);
@@ -16,6 +17,14 @@ const fnum = n => RH.fmt(+n, Math.min(3, (String(+(+n).toFixed(3)).split('.')[1]
 const UI = {
   tag: {en: 'For Meshtastic nodes · unofficial', ru: 'Для узлов Meshtastic · неофициально', uk: 'Для вузлів Meshtastic · неофіційно'},
   sub: {en: "Paste a Meshtastic node's serial boot log. The page explains why the LoRa radio did or did not start. It runs entirely in your browser; nothing is uploaded.", ru: 'Вставьте лог загрузки узла Meshtastic из последовательного порта. Страница объяснит, почему LoRa-радио запустилось или нет. Всё работает в вашем браузере: лог никуда не отправляется.', uk: 'Вставте журнал завантаження вузла Meshtastic із послідовного порту. Сторінка пояснить, чому LoRa-радіо запустилося чи ні. Усе працює у вашому браузері, журнал нікуди не надсилається.'},
+  usb: {en: 'Read over USB', ru: 'Прочитать по USB', uk: 'Прочитати через USB'},
+  usbStop: {en: 'Stop reading', ru: 'Остановить чтение', uk: 'Зупинити читання'},
+  usbHint: {en: 'Reading over USB restarts an ESP32 board to catch the log from the first line. Close other programs that use the port: the web flasher, a serial monitor, the Meshtastic web client.', ru: 'При чтении по USB плата на ESP32 перезапускается, чтобы лог начался с первой строки. Закройте другие программы, занявшие порт: вебфлешер, монитор порта, веб-клиент Meshtastic.', uk: 'Під час читання через USB плата на ESP32 перезапускається, щоб журнал почався з першого рядка. Закрийте інші програми, що зайняли порт: вебфлешер, монітор порту, вебклієнт Meshtastic.'},
+  usbNo: {en: 'This page can read the log over USB itself in Chrome or Edge on a computer. Your browser does not support that.', ru: 'В Chrome или Edge на компьютере эта страница сама читает лог по USB. Ваш браузер этого не умеет.', uk: 'У Chrome або Edge на комп’ютері ця сторінка сама читає журнал через USB. Ваш браузер цього не вміє.'},
+  usbOn: {en: 'Reading. If nothing appears within a few seconds, press the reset button on the board.', ru: 'Идёт чтение. Если за несколько секунд ничего не появилось, нажмите кнопку сброса на плате.', uk: 'Триває читання. Якщо за кілька секунд нічого не з’явилося, натисніть кнопку скидання на платі.'},
+  usbEnd: {en: 'Reading stopped.', ru: 'Чтение остановлено.', uk: 'Читання зупинено.'},
+  usbBusy: {en: 'The port did not open. Another program is probably using it: close it and try again.', ru: 'Порт не открылся. Скорее всего, его занимает другая программа: закройте её и попробуйте снова.', uk: 'Порт не відкрився. Найімовірніше, його займає інша програма: закрийте її та спробуйте знову.'},
+  usbLost: {en: 'The board disconnected and did not come back within 10 s. The log so far is kept.', ru: 'Плата отключилась и не вернулась за 10 с. Уже прочитанный лог сохранён.', uk: 'Плата від’єдналася й не повернулася за 10 с. Уже прочитаний журнал збережено.'},
   logLabel: {en: 'Serial log', ru: 'Лог из порта', uk: 'Журнал із порту'},
   open: {en: 'Open file', ru: 'Открыть файл', uk: 'Відкрити файл'},
   clear: {en: 'Clear', ru: 'Очистить', uk: 'Очистити'},
@@ -185,7 +194,31 @@ INFO  | ??:??:?? 0 Power output set to 22
 INFO  | ??:??:?? 0 SX1262 init success
 ESP-ROM:esp32s3-20210327
 rst:0xf (BROWN_OUT_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
-INFO  | ??:??:?? 0 Booted, wake cause 0 (boot count 1), reset_reason=brownout`}
+INFO  | ??:??:?? 0 Booted, wake cause 0 (boot count 1), reset_reason=brownout`},
+  {id: 'power', label: L('Hangs while sending', 'Зависает при передаче', 'Зависає під час передавання'), text:
+`INFO  | ??:??:?? 0 Booted, wake cause 0 (boot count 1), reset_reason=reset
+INFO  | ??:??:?? 0 S:B:54,2.8.3.0a1b2c3,t-energy-s3_e22,meshtastic/firmware
+INFO  | ??:??:?? 0 Wanted region 2, using EU_433
+DEBUG | ??:??:?? 0 TCXO start-up delay 1000 us
+INFO  | ??:??:?? 0 SX126x init result 0
+INFO  | ??:??:?? 0 Frequency set to 433.125000
+INFO  | ??:??:?? 0 Bandwidth set to 250.000000
+INFO  | ??:??:?? 0 Power output set to 10
+INFO  | ??:??:?? 1 SX1268 init success
+WARN  | ??:??:?? 1 RadioLib err=0 from getTimeOnAir, use configured modem
+WARN  | ??:??:?? 2 RadioLib err=0 from getTimeOnAir, use configured modem
+WARN  | ??:??:?? 3 RadioLib err=0 from getTimeOnAir, use configured modem
+ERROR | ??:??:?? 34 [RadioIf] NOTE! Record critical error 7 at src/mesh/RadioLibInterface.cpp:1204
+ERROR | ??:??:?? 34 [RadioIf] Radio chip state lost mid-operation, re-init
+INFO  | ??:??:?? 34 [RadioIf] SX126x init result 0
+INFO  | ??:??:?? 34 [RadioIf] Radio re-init succeeded
+DEBUG | ??:??:?? 34 [RadioIf] Started Tx (id=0x0a1b2c3d fr=0x11223344 to=0xffffffff, transport = 0, WantAck=0, HopLim=3 Ch=8 encrypted len=50 hopStart=3 relay=0x44)
+WARN  | ??:??:?? 41 [RadioIf] Can not send yet, busyTx
+WARN  | ??:??:?? 58 [RadioIf] Can not send yet, busyTx
+WARN  | ??:??:?? 77 [RadioIf] Can not send yet, busyTx
+WARN  | ??:??:?? 94 [RadioIf] Can not send yet, busyTx
+ERROR | ??:??:?? 94 [RadioIf] Hardware Failure! busyTx >60s
+ERROR | ??:??:?? 94 [RadioIf] NOTE! Record critical error 8 at src/mesh/RadioLibInterface.cpp:146`}
 ];
 
 // meshtasticd logs the module names of its config.yaml, mostly lower case: "sx1262 init success", "No sx1268 radio"
@@ -200,9 +233,12 @@ const STAMP = /^\s*(?:\[(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d(?:[.,]\d+)?\]|(?:
 
 function parse(text) {
   const lines = text.split(/\r\n|\r|\n/).map(s => s.replace(COLOUR, '').replace(STAMP, ''));
-  const P = {lines, at: [], crit: [], fx: {}, boots: [], rom: [], bod: [], misfit: [], starts: [], reboot: [], unset: [], crash: [], down: [], no24: [], xosc: [], tcxoRetry: []};
+  const P = {lines, at: [], crit: [], fx: {}, boots: [], rom: [], bod: [], misfit: [], starts: [], reboot: [], unset: [], crash: [], down: [], no24: [], xosc: [], tcxoRetry: [],
+    toa: [], lost: [], deaf: [], busy: [], hw: [], missed: [], txFail: [], sent: [], got: [], echo: []};
+  const onAir = new Map(), heard = new Set();
+  let wait = null;
   let tcxoSeen = false, cur = null, start = null, rec = null, dio3 = null, m;
-  const newStart = i => (rec = null, start = {i, lines: []}, P.starts.push(start), start);
+  const newStart = i => (rec = null, wait = null, start = {i, lines: []}, P.starts.push(start), start);
   lines.forEach((s, i) => {
     if ((m = s.match(/S:B:(\d+),([^,\s]+)(?:,([^,\s]+))?/))) { P.fx.fw = m[2]; P.fx.env = m[3]; P.fx.fwLine = i; if (m[1] === '37' || /^native/.test(m[3] || '')) P.native = true; }
     // meshtasticd (Linux, HW_VENDOR 37 = PORTDUINO, envs native, native-tft…): "Activate %s radio on SPI port %s" (RadioInterface.cpp:273).
@@ -239,6 +275,34 @@ function parse(text) {
     // src/mesh/SX126xInterface.cpp:361-366; RF95Interface.cpp:313-318, LR11x0Interface.cpp:500-505, SX128xInterface.cpp:216-221).
     // The re-init logs "init result" again: that is part of the recovery, not a new probe.
     if (/rejected modem params, chip state lost\? Full re-init/.test(s)) rec = [i];
+    // The chip refused to go back to receive: maybeRecoverChipStateLoss() records critical error 7, logs this line, runs begin()
+    // again and ends with "Radio re-init succeeded" or "… failed" (src/mesh/RadioLibInterface.cpp, 2.8.1 and newer). After three
+    // failures: "Radio still deaf after %u re-inits, rebooting".
+    if (/Radio chip state lost mid-operation, re-init/.test(s)) { P.lost.push(i); rec = [i]; }
+    if ((m = s.match(/Radio re-init (succeeded|failed)/))) { if (m[1] === 'failed') P.deaf.push(i); rec = null; }
+    if (/Radio still deaf after \d+ re-inits/.test(s)) P.deaf.push(i);
+    // A chip that kept its settings answers with the LoRa packet type; one that was reset answers with its power-on default, and
+    // the airtime cannot be read ("RadioLib err=%d from getTimeOnAir, use configured modem", RadioLibInterface.h, 2.8.1 and newer).
+    if (/from getTimeOnAir, use configured modem/.test(s)) P.toa.push(i);
+    // "busyTx": a packet waits because the one before it has not been reported as sent. That is normal while a packet is on the
+    // air, which takes seconds; after 60 s the firmware logs "Hardware Failure! busyTx …" and restarts 5 s later.
+    const up = (s.match(/^\s*[A-Z]+\s*\|\s*\S+\s+(\d+)\s/) || [])[1];
+    if (/Can not send yet, busyTx/.test(s)) {
+      if (!wait) P.busy.push(wait = {from: null, to: null, n: 0, lines: []});
+      if (up != null) { if (wait.from == null) wait.from = +up; wait.to = +up; }
+      wait.n++; wait.lines.push(i);
+    }
+    if (/Hardware Failure! busyTx/.test(s)) P.hw.push(i);
+    if (/caught missed [RT]X_DONE/.test(s)) P.missed.push(i);
+    if ((m = s.match(/startTransmit failed, error=(-?\d+)/))) P.txFail.push({i, code: +m[1]});
+    // printPacket(): "Started Tx (id=0x… fr=0x… to=0x…, transport = …, HopLim=5 …", "Completed sending (…", "Lora RX (…". A packet
+    // that starts here and later comes in over the air with fewer hops left was repeated by another node.
+    if ((m = s.match(/\b(Started Tx|Completed sending|Lora RX) \(id=(0x[0-9a-f]+)\b.*?HopLim=(\d+)/i))) {
+      const id = m[2].toLowerCase(), hop = +m[3];
+      if (m[1] === 'Started Tx') { wait = null; if (!heard.has(id) && !/via MQTT/.test(s)) onAir.set(id, {hop, i}); }
+      else if (m[1] === 'Completed sending') { wait = null; P.sent.push(i); }
+      else { P.got.push(i); const tx = onAir.get(id); if (tx && hop < tx.hop) P.echo.push(tx.i, i); heard.add(id); }
+    }
     if (/recovered after re-init/.test(s)) rec = null;
     // "STM32WLx init result %d": src/mesh/STM32WLE5JCInterface.cpp (v2.7.26 and develop), the RAK3172 and Wio-E5.
     if ((m = s.match(/\b(SX126x|SX128x|RF95|LR11x0|LR20x0|LR2021|STM32WLx) init result (-?\d+)/)) && rec) rec.push(i);
@@ -354,10 +418,10 @@ function diagnose(P) {
         todo: [L('Build the firmware yourself with the TCXO_OPTIONAL flag: PLATFORMIO_BUILD_FLAGS="-D TCXO_OPTIONAL" pio run -e <your env> -t upload. The firmware then starts the SX1268 with its TCXO (src/mesh/RadioInterface.cpp). The wiring page gives the full command for each build.',
                  'Соберите прошивку сами с флагом TCXO_OPTIONAL: PLATFORMIO_BUILD_FLAGS="-D TCXO_OPTIONAL" pio run -e <ваша сборка> -t upload. Тогда прошивка запускает SX1268 с его TCXO (src/mesh/RadioInterface.cpp). Полная команда для каждой сборки есть на странице распайки.',
                  'Зберіть прошивку самі з прапорцем TCXO_OPTIONAL: PLATFORMIO_BUILD_FLAGS="-D TCXO_OPTIONAL" pio run -e <ваша збірка> -t upload. Тоді прошивка запускає SX1268 з його TCXO (src/mesh/RadioInterface.cpp). Повна команда для кожної збірки є на сторінці розпаювання.'),
-               L('A fix in the firmware itself is proposed in PR #12658 but not merged yet; until it is, web-flasher builds keep this bug.', 'Исправление в самой прошивке предложено в PR #12658, но ещё не принято; пока его нет, сборки из веб-флешера сохраняют эту ошибку.', 'Виправлення в самій прошивці запропоновано в PR #12658, але ще не прийнято; доки його немає, збірки з вебфлешера мають цю помилку.'),
+               L('A fix in the firmware itself is proposed in PR #12718 but not merged yet; until it is, web-flasher builds keep this bug.', 'Исправление в самой прошивке предложено в PR #12718, но ещё не принято; пока его нет, сборки из веб-флешера сохраняют эту ошибку.', 'Виправлення в самій прошивці запропоновано в PR #12718, але ще не прийнято; доки його немає, збірки з вебфлешера мають цю помилку.'),
                L('Nothing in the app changes this: the TCXO voltage is set at build time.', 'Из приложения это не исправить: напряжение TCXO задаётся при сборке.', 'У застосунку цього не виправити: напруга TCXO задається під час збирання.')],
         ev: at.slice(0, idx + 1).flatMap(x => x.lines),
-        links: [[ISSUE, L('Issue #12657', 'Issue #12657', 'Issue #12657')], [PR, L('Proposed fix: PR #12658 (draft)', 'Предложенное исправление: PR #12658 (черновик)', 'Запропоноване виправлення: PR #12658 (чернетка)')]]});
+        links: [[ISSUE, L('Issue #12657', 'Issue #12657', 'Issue #12657')], [PR, L('Proposed fix: PR #12718', 'Предложенное исправление: PR #12718', 'Запропоноване виправлення: PR #12718')]]});
     } else if (a.name === 'LLCC68' && a.osc !== 'TCXO' && !a.old && hadNF(idx)) {
       covered.add(-707); covered.add(-2);
       const n = tcxoNote(a, idx);
@@ -462,6 +526,64 @@ function diagnose(P) {
     means: L('The radio stopped accepting settings and a re-initialisation failed. It stays down until reboot.', 'Радио перестало принимать настройки, а повторная инициализация не удалась. До перезагрузки оно не работает.', 'Радіо перестало приймати налаштування, а повторна ініціалізація не вдалася. До перезавантаження воно не працюватиме.'),
     todo: [L('Check the radio supply under transmit load and the wiring.', 'Проверьте питание радио под нагрузкой передачи и проводку.', 'Перевірте живлення радіо під навантаженням передачі та підключення.'), L('If it repeats, report it with this log.', 'Если повторяется, сообщите об этом с логом.', 'Якщо повторюється, повідомте про це й додайте журнал.')], ev: P.down});
 
+  // The chip was reset behind the firmware's back. On a healthy board neither line appears at all.
+  const nLoss = P.toa.length + P.lost.length;
+  if (nLoss || P.deaf.length) {
+    const once = nLoss === 1 && !P.lost.length && !P.deaf.length;
+    const times = L(nLoss === 1 ? 'once' : nLoss + ' times', nLoss + ' ' + plural(nLoss, 'раз', 'раза', 'раз'), nLoss + ' ' + plural(nLoss, 'раз', 'рази', 'разів'));
+    const dead = P.deaf.length ? L(' Starting it again could not bring it back.', ' Повторный запуск радио не помог.', ' Повторний запуск радіо не допоміг.') : L('', '', '');
+    F.push({sev: once ? 'check' : 'fault', big: 'RST',
+      title: L('The radio chip keeps resetting', 'Радиочип сбрасывается', 'Радіочип скидається'),
+      means: L(`After a good start the chip lost its LoRa settings: the firmware noticed it ${times.en}. The usual reason is the supply of the radio module: with too little or no power of its own, the chip can still answer at start-up through the signal wires, then it resets as soon as it has to work.${dead.en}`,
+               `После нормального запуска чип потерял настройки LoRa: прошивка заметила это ${times.ru}. Обычная причина — питание радиомодуля: без своего питания или при слабом питании чип ещё отвечает при запуске, получая ток через сигнальные провода, но сбрасывается, как только ему нужно работать.${dead.ru}`,
+               `Після нормального запуску чип втратив налаштування LoRa: прошивка помітила це ${times.uk}. Звична причина — живлення радіомодуля: без власного живлення або зі слабким живленням чип ще відповідає під час запуску, бо отримує струм через сигнальні проводи, але скидається, щойно має працювати.${dead.uk}`),
+      todo: [L('Measure the voltage between VCC and GND at the module itself, first at rest and then while the node transmits. It must stay within the module’s range.', 'Измерьте напряжение между VCC и GND на самом модуле: сначала в покое, потом во время передачи. Оно должно оставаться в пределах, допустимых для модуля.', 'Виміряйте напругу між VCC і GND на самому модулі: спершу у спокої, потім під час передавання. Вона має лишатися в межах, припустимих для модуля.'),
+             L('On a YD-ESP32-S3 (VCC-GND) board the 5Vin pin gets USB power only after you bridge the IN-OUT pads with solder. Without the bridge a module on that pin has no supply.', 'На плате YD-ESP32-S3 (VCC-GND) вывод 5Vin получает питание от USB, только если замкнуть припоем площадки IN-OUT. Без этой перемычки модуль на этом выводе остаётся без питания.', 'На платі YD-ESP32-S3 (VCC-GND) вивід 5Vin отримує живлення від USB, лише якщо замкнути припоєм майданчики IN-OUT. Без цієї перемички модуль на цьому виводі лишається без живлення.'),
+             L('Add a low-ESR capacitor (100–470 µF) close to the module’s supply pins and use short, thick supply wires.', 'Поставьте конденсатор с низким ESR (100–470 мкФ) у выводов питания модуля и возьмите короткие толстые провода питания.', 'Поставте конденсатор із низьким ESR (100–470 мкФ) біля виводів живлення модуля й візьміть короткі товсті проводи живлення.'),
+             L('If the supply is steady, check the RESET wire: a loose one resets the chip too.', 'Если питание стабильно, проверьте провод RESET: при плохом контакте чип тоже сбрасывается.', 'Якщо живлення стабільне, перевірте провід RESET: через поганий контакт чип теж скидається.')],
+      ev: [...P.toa.slice(0, 2), ...P.lost.slice(0, 2), ...P.deaf.slice(-2)],
+      links: [[WIRING, L('Wiring for your board', 'Распайка для вашей платы', 'Розпаювання для вашої плати')]]});
+  }
+
+  // The longest packet (255 bytes) is on the air for 14 s with LongSlow (SF12, 125 kHz, 4/8) and 29 s with VeryLongSlow (62.5 kHz).
+  const longest = P.fx.preset === 'VeryLongSlow' ? 40 : 20;
+  const held = P.busy.filter(b => b.to != null && b.to - b.from >= longest).sort((a, b) => (b.to - b.from) - (a.to - a.from))[0];
+  if (P.hw.length || held) {
+    // 2.8.0 and newer also ask the chip once a second whether it has finished (checkTxDoneIrqFlag), so there a dead DIO1 wire
+    // alone does not hold a transmission up; 2.7.x relies on the interrupt.
+    const polls = /^2\.(?:[89]|\d\d)\.|^[3-9]\./.test(P.fx.fw || '');
+    const span = held ? L(` Here a packet waited at least ${held.to - held.from} s.`, ` Здесь пакет ждал не меньше ${held.to - held.from} с.`, ` Тут пакет чекав щонайменше ${held.to - held.from} с.`) : L('', '', '');
+    F.push({sev: 'fault', big: 'TX',
+      title: L('A transmission never finished', 'Передача так и не завершилась', 'Передавання так і не завершилося'),
+      means: L(`The firmware told the radio to send a packet, and the radio never reported that it was done. Everything after it waits (“busyTx”).${span.en} After 60 s the firmware gives up and restarts the node, so it comes back and hangs again.`,
+               `Прошивка дала радио команду отправить пакет, а оно так и не сообщило, что закончило. Все следующие пакеты ждут («busyTx»).${span.ru} Через 60 с прошивка сдаётся и перезапускает узел, поэтому он включается и зависает снова.`,
+               `Прошивка дала радіо команду надіслати пакет, а воно так і не повідомило, що закінчило. Усі наступні пакети чекають («busyTx»).${span.uk} За 60 с прошивка здається й перезапускає вузол, тому він вмикається й зависає знову.`),
+      todo: [L('Check the module’s supply first: sending takes the most current, and a module that loses power then never finishes. Measure VCC at the module while the node transmits.', 'Сначала проверьте питание модуля: при передаче ток самый большой, и если питание в этот момент пропадает, передача не закончится. Измерьте VCC на модуле во время передачи.', 'Спершу перевірте живлення модуля: під час передавання струм найбільший, і якщо живлення тоді зникає, передавання не завершиться. Виміряйте VCC на модулі під час передавання.'),
+             polls ? L('Check the BUSY and RESET wires: a broken BUSY wire stops the radio in the same way.', 'Проверьте провода BUSY и RESET: обрыв BUSY останавливает радио точно так же.', 'Перевірте проводи BUSY і RESET: обрив BUSY зупиняє радіо так само.')
+                   : L('Check the DIO1 wire: it carries the “sent” signal, and firmware 2.7 has no other way to learn it. Then check BUSY and RESET.', 'Проверьте провод DIO1: по нему приходит сигнал «отправлено», и у прошивки 2.7 нет другого способа о нём узнать. Затем проверьте BUSY и RESET.', 'Перевірте провід DIO1: ним надходить сигнал «надіслано», і прошивка 2.7 не має іншого способу про нього дізнатися. Потім перевірте BUSY і RESET.'),
+             L('To tell the two apart, lower the Tx power in the app: if the packets then go out, it is the supply.', 'Чтобы различить причины, снизьте мощность передачи в приложении: если пакеты начнут уходить, дело в питании.', 'Щоб розрізнити причини, зменште потужність передавання в застосунку: якщо пакети почнуть відправлятися, річ у живленні.')],
+      ev: [...(held ? [held.lines[0], held.lines[held.lines.length - 1]] : []), ...P.hw.slice(0, 2)],
+      links: [[WIRING, L('Wiring for your board', 'Распайка для вашей платы', 'Розпаювання для вашої плати')]]});
+  }
+
+  if (P.txFail.length) {
+    const x = P.txFail[P.txFail.length - 1], r = RL[String(x.code)];
+    F.push({sev: 'fault', big: num(x.code),
+      title: L('The radio refused to start a transmission', 'Радио отказалось начать передачу', 'Радіо відмовилося почати передавання'),
+      means: r ? L(`${r[0]}: ${r[1].en}`, `${r[0]}: ${r[1].ru}`, `${r[0]}: ${r[1].uk}`) : L(`RadioLib code ${x.code}.`, `Код ошибки RadioLib: ${x.code}.`, `Код помилки RadioLib: ${x.code}.`),
+      todo: [L('Check the supply at the radio module under load, then the BUSY, RESET and SPI wires.', 'Проверьте питание на радиомодуле под нагрузкой, затем провода BUSY, RESET и SPI.', 'Перевірте живлення на радіомодулі під навантаженням, потім проводи BUSY, RESET і SPI.')],
+      ev: P.txFail.slice(0, 3).map(y => y.i)});
+  }
+
+  // One or two are only a late interrupt that the poll picked up; again and again means the interrupt does not arrive.
+  if (P.missed.length > 2) F.push({sev: 'check', big: 'DIO1',
+    title: L('The DIO1 signal does not reach the processor', 'Сигнал DIO1 не доходит до процессора', 'Сигнал DIO1 не доходить до процесора'),
+    means: L(`The radio reports on DIO1 that a packet was sent or received. ${P.missed.length} times in this log the firmware missed that signal and found the packet only by asking the chip. The node works, but slower, and it can lose packets.`,
+             `О принятом или отправленном пакете радио сообщает по DIO1. В этом логе прошивка ${P.missed.length} ${plural(P.missed.length, 'раз', 'раза', 'раз')} не увидела этот сигнал и узнала о пакете, только опросив чип. Узел работает, но медленнее и может терять пакеты.`,
+             `Про прийнятий або надісланий пакет радіо повідомляє через DIO1. У цьому журналі прошивка ${P.missed.length} ${plural(P.missed.length, 'раз', 'рази', 'разів')} не побачила цей сигнал і дізналася про пакет, лише опитавши чип. Вузол працює, але повільніше й може губити пакети.`),
+    todo: [L('Check the DIO1 wire and its solder joints, and that the pin matches the build.', 'Проверьте провод DIO1 и его пайку, а также что вывод совпадает со сборкой.', 'Перевірте провід DIO1 і його паяння, а також чи збігається вивід зі збіркою.')],
+    ev: P.missed.slice(0, 3)});
+
   const brown = [...P.boots.filter(b => /brownout/i.test(b.why)), ...P.rom.filter(r => /BROWN_?OUT/i.test(r.why)), ...P.bod];
   if (brown.length) F.push({sev: 'fault', big: 'Vcc',
     title: L('The board reset on low supply voltage', 'Плата сбрасывается из-за просадки питания', 'Плата перезавантажується через просідання живлення'),
@@ -485,6 +607,10 @@ function diagnose(P) {
       ? L('It keeps rebooting.' + why.en, 'Узел перезагружается по кругу.' + why.ru, 'Вузол перезавантажується знову й знову.' + why.uk)
       : L('It restarted on its own, not from the reset button or a settings change.' + why.en, 'Узел перезапустился сам, а не от кнопки сброса или смены настроек.' + why.ru, 'Вузол перезапустився сам, а не від кнопки скидання чи зміни налаштувань.' + why.uk),
     todo: [L('brownout points to power; a watchdog reason to a hang, often a radio pin the firmware waits on forever; panic to a crash.', 'brownout указывает на питание; watchdog — на зависание, часто из-за вывода радио, которого прошивка ждёт вечно; panic — на падение прошивки.', 'brownout вказує на живлення; watchdog — на зависання, часто через вивід радіо, на який прошивка чекає вічно; panic — на збій прошивки.')],
+    ev: bootEv});
+  else if (nBoots === 2 && P.hw.some(i => i < st[1].i)) F.push({sev: 'check', big: '×2',
+    title: L('The node started twice in this capture', 'В этом логе узел стартовал дважды', 'У цьому журналі вузол запускався двічі'),
+    means: L('The firmware restarted the node itself, because of the stuck transmission above.', 'Прошивка сама перезапустила узел из-за зависшей передачи, о которой сказано выше.', 'Прошивка сама перезапустила вузол через зависле передавання, про яке сказано вище.'),
     ev: bootEv});
   else if (nBoots === 2) F.push({sev: 'ok', big: '×2',
     title: L('The node started twice in this capture', 'В этом логе узел стартовал дважды', 'У цьому журналі вузол запускався двічі'),
@@ -542,6 +668,10 @@ function diagnose(P) {
       ev: [...slot.map(y => y.i), ...ce7]});
   }
 
+  // Critical error 7 is recorded right before "Radio chip state lost" and 8 right after "Hardware Failure! busyTx": the cards
+  // above explain them, and the reference text of 7 (a region or preset the radio does not support) would be wrong here.
+  ce7.push(...P.crit.filter(c => c.code === 7 && P.lost.some(i => i > c.i && i - c.i <= 2) || c.code === 8 && P.hw.some(i => c.i > i && c.i - i <= 2)).map(c => c.i));
+
   const critSeen = new Set();
   P.crit.forEach(c => {
     if (ce7.includes(c.i) || critSeen.has(c.code)) return; critSeen.add(c.code);
@@ -562,10 +692,22 @@ function diagnose(P) {
              [ok.osc && ('генератор: ' + ok.osc), ok.freq && (fnum(ok.freq) + ' МГц'), ok.bw && ('смуга ' + fnum(ok.bw) + ' кГц'), ok.pwr != null && (ok.pwr + ' дБм')].filter(Boolean).join(' · ') || 'Ініціалізація пройшла успішно.'),
     ev: ok.lines});
 
+  if (P.sent.length) {
+    const n = P.sent.length, g = P.got.length;
+    const back = P.echo.length ? L(' One of this node’s own packets came back over the air from a neighbour, so another node hears it.', ' Один из собственных пакетов узла вернулся по эфиру от соседа: значит, его слышит другой узел.', ' Один із власних пакетів вузла повернувся ефіром від сусіда: отже, його чує інший вузол.') : L('', '', '');
+    F.push({sev: 'ok', big: 'TX',
+      title: L('The radio sends' + (g ? ' and receives' : ''), 'Радио передаёт' + (g ? ' и принимает' : ''), 'Радіо передає' + (g ? ' і приймає' : '')),
+      means: L(`${n} ${n === 1 ? 'transmission' : 'transmissions'} finished, ${g} ${g === 1 ? 'packet' : 'packets'} received.${back.en}`,
+               `Завершено передач: ${n}, принято пакетов: ${g}.${back.ru}`,
+               `Завершено передавань: ${n}, прийнято пакетів: ${g}.${back.uk}`),
+      ev: [...P.sent.slice(0, 1), ...P.got.slice(0, 1), ...P.echo.slice(0, 2)]});
+  }
+
   if (!at.length) F.push({sev: 'check', big: '?',
     title: L('No radio start-up lines in this log', 'В логе нет строк запуска радио', 'У журналі немає рядків запуску радіо'),
     means: L('There is no “init result” or “init success” line, so the capture probably started too late.', 'Нет строк «init result» или «init success» — скорее всего, запись начата слишком поздно.', 'Немає рядків «init result» чи «init success» — найімовірніше, запис почато надто пізно.'),
-    todo: [L('Open a serial monitor at 115200 baud first, then press the board’s reset button, and copy everything from the first line.', 'Сначала откройте монитор порта на 115200 бод, затем нажмите кнопку сброса на плате и скопируйте всё с первой строки.', 'Спершу відкрийте монітор порту на 115200 бод, потім натисніть кнопку скидання на платі й скопіюйте все з першого рядка.'),
+    todo: [L('In Chrome or Edge on a computer, press “Read over USB” above the log: the page restarts an ESP32 board and reads from the first line.', 'В Chrome или Edge на компьютере нажмите «Прочитать по USB» над логом: страница перезапустит плату на ESP32 и прочитает лог с первой строки.', 'У Chrome або Edge на комп’ютері натисніть «Прочитати через USB» над журналом: сторінка перезапустить плату на ESP32 і прочитає журнал із першого рядка.'),
+           L('Open a serial monitor at 115200 baud first, then press the board’s reset button, and copy everything from the first line.', 'Сначала откройте монитор порта на 115200 бод, затем нажмите кнопку сброса на плате и скопируйте всё с первой строки.', 'Спершу відкрийте монітор порту на 115200 бод, потім натисніть кнопку скидання на платі й скопіюйте все з першого рядка.'),
            L('Some apps filter device logs; a plain serial monitor (for example pio device monitor -b 115200) shows everything.', 'Некоторые приложения фильтруют логи; обычный монитор порта (например, pio device monitor -b 115200) показывает всё.', 'Деякі застосунки фільтрують журнали; звичайний монітор порту (наприклад, pio device monitor -b 115200) показує все.')], ev: []});
 
   const rank = {fault: 0, check: 1, ok: 2};
@@ -623,6 +765,8 @@ function render() {
   $('#fallback').hidden = true; $('#copied').textContent = '';
 }
 
+// The report is made to be posted, so node numbers stay out of it; ffffffff is the broadcast address and says nothing about anyone.
+const mask = s => s.replace(/\b(fr|to|from|source|dest|relay|next)=0x(?!f{8}\b)[0-9a-f]+/gi, '$1=0x…').replace(/![0-9a-f]{8}\b/gi, '!…');
 function report() {
   const fx = P.fx, out = ['### Boot log doctor report', ''];
   const row = (k, v) => v != null && v !== '' && out.push(`- ${k}: ${v}`);
@@ -634,8 +778,9 @@ function report() {
     out.push('', `**${EN(UI[f.sev])}: ${EN(f.title)}**`, EN(f.means));
     if (f.todo && f.todo.length) f.todo.forEach(t => out.push('- ' + EN(t)));
     const u = [...new Set(f.ev || [])].sort((a, b) => a - b).slice(0, 14);
-    if (u.length) out.push('```', ...u.map(i => P.lines[i].trim()), '```');
-    if (f.links) out.push(f.links.map(([h, l]) => `${EN(l)}: ${h}`).join(' · '));
+    if (u.length) out.push('```', ...u.map(i => mask(P.lines[i].trim())), '```');
+    const web = (f.links || []).filter(([h]) => /^https:/.test(h));
+    if (web.length) out.push(web.map(([h, l]) => `${EN(l)}: ${h}`).join(' · '));
   });
   return out.join('\n');
 }
@@ -662,12 +807,84 @@ function renderSamples() {
   $('#snote').hidden = !sampleId;
 }
 
+// ---- reading the log over USB (Web Serial: Chrome and Edge on a computer) ----
+// DTR and RTS drive the boot and reset pins of an ESP32 board: through two transistors behind a USB-UART bridge (CP210x, CH34x,
+// FTDI), and inside the chip on the built-in USB-Serial-JTAG port (303a:1001). There both are released, and one pulse on RTS
+// restarts the board. nRF52, RP2040 and TinyUSB ports send nothing until DTR is on, and have no reset pulse.
+const resetsByRts = i => [0x10c4, 0x1a86, 0x0403].includes(i.usbVendorId) || i.usbVendorId === 0x303a && i.usbProductId === 0x1001;
+function usbReader(port, {onText, sleep = ms => new Promise(r => setTimeout(r, ms)), find = async () => port}) {
+  const esp = resetsByRts(port.getInfo()), dec = new TextDecoder();
+  let stopped = false, reader = null, opened = false;
+  const lines = (dtr, rts) => port.setSignals({dataTerminalReady: dtr, requestToSend: rts});
+  const open = async () => {
+    await port.open({baudRate: 115200});
+    const first = !opened; opened = true;
+    // The board may drop off the bus while it restarts: that shows up as a lost port when reading starts.
+    try {
+      await lines(!esp, false);
+      if (esp && first) { await lines(false, true); await sleep(100); await lines(false, false); }
+    } catch (e) {}
+  };
+  // Returns when the port is gone or stop() was called. A framing error or an overrun only replaces port.readable.
+  const read = async () => {
+    while (port.readable && !stopped) {
+      reader = port.readable.getReader();
+      try { for (;;) { const r = await reader.read(); if (r.done) return; onText(dec.decode(r.value, {stream: true})); } }
+      catch (e) {} finally { reader.releaseLock(); reader = null; }
+    }
+  };
+  const close = async () => { try { await port.close(); } catch (e) {} };
+  const reopen = async () => {
+    for (let n = 1; !stopped; n++) {
+      await sleep(250);
+      try { port = await find() || port; await open(); return; } catch (e) { if (n >= 40) throw e; }
+    }
+  };
+  const done = (async () => {
+    await open();
+    for (;;) { await read(); await close(); if (stopped) return; await reopen(); }
+  })();
+  return {done, opened: () => opened, stop() { stopped = true; if (reader) reader.cancel().catch(() => {}); }};
+}
+
+const serial = typeof navigator !== 'undefined' && navigator.serial;
+let usbJob = null, usbMsg = null;
+function renderUsb() {
+  $('#usb').hidden = !serial;
+  $('#usb').textContent = T(usbJob ? UI.usbStop : UI.usb);
+  $('#usbnote').textContent = T(usbMsg || (serial ? UI.usbHint : UI.usbNo));
+}
+async function readUsb() {
+  if (usbJob) return usbJob.stop();
+  let port;
+  try { port = await serial.requestPort(); } catch (e) { return; } // the port list was closed
+  const id = port.getInfo(), box = $('#log');
+  let raw = '', due = null;
+  const show = () => {
+    due = null;
+    const end = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    box.value = raw.replace(/\x1b\[[0-9;]*m/g, '').replace(/\r/g, '');
+    if (end) box.scrollTop = box.scrollHeight;
+    render();
+  };
+  sampleId = ''; box.value = ''; renderSamples(); render();
+  const job = usbJob = usbReader(port, {
+    onText: x => { raw = (raw + x).slice(-2e6); if (!due) due = setTimeout(show, 300); },
+    // A board that restarts can come back as a new port object with the same identity.
+    find: async () => (await serial.getPorts()).find(p => { const i = p.getInfo(); return p.connected !== false && i.usbVendorId === id.usbVendorId && i.usbProductId === id.usbProductId; }),
+  });
+  usbMsg = UI.usbOn; renderUsb();
+  try { await job.done; usbMsg = UI.usbEnd; } catch (e) { usbMsg = job.opened() ? UI.usbLost : UI.usbBusy; }
+  if (due) { clearTimeout(due); show(); }
+  usbJob = null; renderUsb();
+}
+
 function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i]').forEach(e => { const v = UI[e.dataset.i]; if (v) e.textContent = T(v); });
   document.querySelectorAll('[data-ip]').forEach(e => { const v = UI[e.dataset.ip]; if (v) e.placeholder = T(v); });
   document.querySelectorAll('[data-il]').forEach(e => { const v = UI[e.dataset.il]; if (v) e.setAttribute('aria-label', T(v)); });
-  renderSamples(); render(); renderRef();
+  renderSamples(); renderUsb(); render(); renderRef();
 }
 
 function loadSample(id) {
@@ -679,6 +896,7 @@ let tmr;
 $('#log').addEventListener('input', () => { if (sampleId) { sampleId = ''; renderSamples(); } clearTimeout(tmr); tmr = setTimeout(render, 200); });
 $('#samples').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) loadSample(b.dataset.s); });
 $('#clear').addEventListener('click', () => { $('#log').value = ''; sampleId = ''; renderSamples(); render(); $('#log').focus(); });
+$('#usb').addEventListener('click', readUsb);
 $('#q').addEventListener('input', renderRef);
 RH.onLang(() => { lang = RH.lang; applyLang(); });
 const readFile = f => { if (!f) return; const r = new FileReader(); r.onload = () => { $('#log').value = String(r.result); sampleId = ''; renderSamples(); render(); }; r.readAsText(f); };
