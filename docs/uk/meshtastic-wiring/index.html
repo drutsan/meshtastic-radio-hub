@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Розпаювання Meshtastic: E22, SX1262 і Raspberry Pi | Perunlight</title>
+<meta name="description" content="Схеми розпаювання Meshtastic дріт за дротом: Pro Micro nRF52840, XIAO, ESP32, ESP32-S3, ESP32-C3 Super Mini, RP2040-Zero, Raspberry Pi Pico і Raspberry Pi з модулями Ebyte E22, DX-LR30, LLCC68, RFM95 і LR1121. Виводи взято з вихідного коду прошивки.">
+<link rel="canonical" href="https://perunlight.com/tools/uk/meshtastic-wiring/">
+<link rel="alternate" hreflang="en" href="https://perunlight.com/tools/meshtastic-wiring/">
+<link rel="alternate" hreflang="uk" href="https://perunlight.com/tools/uk/meshtastic-wiring/">
+<link rel="alternate" hreflang="ru" href="https://perunlight.com/tools/ru/meshtastic-wiring/">
+<link rel="alternate" hreflang="x-default" href="https://perunlight.com/tools/meshtastic-wiring/">
+<meta property="og:site_name" content="Perunlight">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:title" content="Розпаювання Meshtastic: E22, SX1262 і Raspberry Pi | Perunlight">
+<meta property="og:description" content="Схеми розпаювання Meshtastic дріт за дротом: Pro Micro nRF52840, XIAO, ESP32, ESP32-S3, ESP32-C3 Super Mini, RP2040-Zero, Raspberry Pi Pico і Raspberry Pi з модулями Ebyte E22, DX-LR30, LLCC68, RFM95 і LR1121. Виводи взято з вихідного коду прошивки.">
+<meta property="og:url" content="https://perunlight.com/tools/uk/meshtastic-wiring/">
+<meta name="theme-color" content="#f6f6f3">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../hub.css?v=f02f3de897f9">
+</head>
+<body data-title="tools.meshtastic-wiring.title" data-page="meshtastic-wiring">
+<a class="skip" href="#main" data-s="shell.skip">Перейти до вмісту</a>
+<div class="topbar"><div class="wrap"><p><strong data-s="shell.top1">Радіохаб.</strong> <span data-s="shell.top2">Безкоштовні інструменти для Meshtastic і LoRa. Усе працює в браузері.</span></p></div></div>
+<header class="site-head"><div class="wrap head-row"><a class="mark" href="https://perunlight.com/" data-sl="shell.home" aria-label="Perunlight: головна"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><nav class="nav" data-sl="shell.primary" aria-label="Основне меню"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Знайти програму</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Посібники</a></li><li><a href="../" data-s="hub.name">Радіохаб</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Відновити завантаження</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Підтримка</a></li></ul></nav><details class="menu"><summary><svg viewBox="0 0 20 20" aria-hidden="true"><path class="menu-open" d="M3 6h14M3 10h14M3 14h14"/><path class="menu-close" d="m5 5 10 10M15 5 5 15"/></svg><span data-s="shell.menu">Меню</span></summary><nav class="menu-panel" data-sl="shell.primary" aria-label="Основне меню"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Знайти програму</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Посібники</a></li><li><a href="../" data-s="hub.name">Радіохаб</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Відновити завантаження</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Підтримка</a></li></ul></nav></details></div></header>
+<nav class="hub-bar" data-sl="hub.name" aria-label="Радіохаб"><div class="wrap hub-row"><ul><li><a class="hub-home" href="../" data-s="hub.name">Радіохаб</a></li><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.short">Конструктор</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.short">Канал</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.short">Радіолінія</a></li><li><a href="../lora-path-profile/" data-s="tools.lora-path-profile.short">Траса</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.short">Антена</a></li><li><a href="../meshtastic-wiring/" aria-current="page" data-s="tools.meshtastic-wiring.short">Розпаювання</a></li><li><a href="../meshtastic-cases/" data-s="tools.meshtastic-cases.short">Корпуси</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.short">Журнал завантаження</a></li><li><a href="../meshtastic-2-8-upgrade/" data-s="tools.meshtastic-2-8-upgrade.short">Перехід на 2.8</a></li></ul><div class="lang" role="group" aria-label="Language / Мова / Язык"><a href="../../meshtastic-wiring/" hreflang="en" data-lang="en" lang="en" aria-label="EN, English">EN</a><a href="./" hreflang="uk" data-lang="uk" lang="uk" aria-label="UA, Українська" aria-current="true">UA</a><a href="../../ru/meshtastic-wiring/" hreflang="ru" data-lang="ru" lang="ru" aria-label="RU, Русский">RU</a></div></div></nav>
+<main id="main" tabindex="-1">
+<section class="doc-hero"><div class="wrap">
+<nav class="crumbs" data-sl="shell.crumbs" aria-label="Навігаційний ланцюжок"><ol><li><a href="https://perunlight.com/">Perunlight</a></li><li><a href="../" data-s="hub.name">Радіохаб</a></li><li aria-current="page" data-s="tools.meshtastic-wiring.name">Розпаювання DIY</li></ol></nav>
+<p class="eyebrow" data-s="tools.meshtastic-wiring.kicker">Збирання · розпаювання</p>
+<h1 data-s="tools.meshtastic-wiring.name">Розпаювання DIY</h1>
+<p class="lede" data-s="tools.meshtastic-wiring.lede">Оберіть плату, збірку прошивки й радіомодуль — і отримайте кожен дріт, перемичку TXEN–DIO2, правильне живлення, відомі підводні камені та список перевірок після паяння. Кожен вивід узято з вихідного коду прошивки. Є й Raspberry Pi.</p>
+</div></section>
+<div class="wrap tool even">
+  <form id="form" class="panel" autocomplete="off">
+    <fieldset>
+      <legend><span class="n">1</span><span id="q1L" data-i="q1">Плата й збірка прошивки</span></legend>
+      <div class="opts three" id="fam" role="radiogroup" aria-labelledby="q1L"></div>
+      <label for="build" class="hint" data-i="q1h">Кожна збірка — це ціль прошивки з заданими виводами. Виберіть ту, що підходить до вашої плати.</label>
+      <select id="build"></select>
+    </fieldset>
+    <fieldset>
+      <legend><span class="n">2</span><span data-i="q2">Радіомодуль</span></legend>
+      <label for="module" class="hint" data-i="q2h">Модулі, з якими ця збірка працює. Деяким потрібен додатковий крок — про нього кажуть перевірки поруч із розпаюванням.</label>
+      <select id="module"></select>
+    </fieldset>
+    <fieldset id="xfs">
+      <legend><span class="n">3</span><span data-i="q3">Що ще під’єднати</span></legend>
+      <div class="checks" id="extras"></div>
+    </fieldset>
+  </form>
+  <section class="panel" aria-live="polite" id="out">
+    <p class="eyebrow" id="kicker"></p>
+    <h2 id="title"></h2>
+    <p class="out-lede" id="lede"></p>
+    <dl id="facts" class="stats"></dl>
+    <div id="checks"></div>
+  </section>
+</div>
+<div class="wrap tool-more">
+  <section class="panel" id="picband">
+    <h2 class="panel-h" data-i="picH">Як паяти: вигляд згори</h2>
+    <p class="hint" data-i="picSub">Обидві деталі — вигляд згори, як ви тримаєте їх під час паяння. Кожен дріт починається біля виводу плати, підписаного на ньому, і йде до площадки модуля, номер якої вказано.</p>
+    <div class="scroll pic" id="pic"></div>
+    <p class="key" id="picKey"></p>
+    <p class="hint pic-note" id="picNote"></p>
+  </section>
+  <section class="panel" id="diagband">
+    <div class="bar"><h2 class="panel-h" data-i="diagH">Схема</h2><span class="sp"></span><button id="print" class="btn btn-ghost btn-sm no-print" type="button" data-i="print">Надрукувати</button></div>
+    <p class="key" id="key"></p>
+    <div class="scroll wd" id="diag"></div>
+  </section>
+  <section class="panel" id="hdrband" hidden>
+    <h2 class="panel-h" id="hdrH"></h2>
+    <p class="hint" data-i="hdrSub">Вигляд згори, торець плати з USB або SD-карткою вгорі. Кольором позначено виводи, які ви використовуєте.</p>
+    <div class="hdr" id="hdr"></div>
+  </section>
+  <section class="panel" id="tblband">
+    <div class="bar"><h2 class="panel-h" data-i="tblH">Дріт за дротом</h2><span class="sp"></span><button id="copy" class="btn btn-sm no-print" type="button" data-i="copy">Скопіювати список</button><span id="copied" class="fine" role="status"></span></div>
+    <p class="hint" data-i="tblSub">Позначайте кожен дріт, коли припаяєте його. Ліворуч вивід плати, праворуч вивід модуля.</p>
+    <div class="scroll"><table class="data stack" id="tbl"></table></div>
+    <textarea id="fallback" readonly hidden data-il="fbL" aria-label="Список проводів"></textarea>
+  </section>
+  <section class="panel" id="fwband">
+    <h2 class="panel-h" data-i="fwH">Прошивка</h2>
+    <div id="fw"></div>
+  </section>
+  <section class="panel" id="afterband">
+    <h2 class="panel-h" data-i="afterH">Після паяння: перевірте по черзі</h2>
+    <ol class="list" id="after"></ol>
+    <p class="note" id="afterLog"></p>
+  </section>
+  <section class="panel" id="hatsband" hidden>
+    <h2 class="panel-h" data-i="hatsH">Готові радіомодулі для Raspberry Pi</h2>
+    <p class="hint" data-i="hatsSub">HAT-плати й USB-радіо, для яких у meshtasticd уже є конфіг: під’єднати, скопіювати файл, перезапустити. Без паяння.</p>
+    <div class="scroll"><table class="data stack" id="hats"></table></div>
+  </section>
+  <section class="panel" id="srcband">
+    <h2 class="panel-h" data-i="srcH">Звідки кожен вивід</h2>
+    <p class="hint" id="srcSub"></p>
+    <ul class="list" id="srcs"></ul>
+  </section>
+</div>
+<div class="wrap">
+  <div class="about">
+    <section><h2 data-i="safeH">Перед першим увімкненням</h2><ul><li data-i="safe1">Під’єднайте антену до першого ввімкнення: передача без антени може вбити підсилювач модуля.</li><li data-i="safe2">Продзвоніть кожен дріт за таблицею. Однієї переплутаної лінії SPI вистачить для «No radio».</li><li data-i="safe3">Усі сигнальні виводи — логіка 3,3 В: ніколи не під’єднуйте їх до 5 В. Лише VCC модуля на 1 Вт бере живлення від акумулятора або 5 В.</li></ul></section>
+    <section><h2 data-s="hub.linksH">Посилання</h2><ul><li><a href="../meshtastic-node-planner/" data-i="lPlan">Підібрати деталі: конструктор вузла</a></li><li><a href="../lora-antenna-calculator/" data-i="lAnt">Зробити антену: калькулятор антен</a></li><li><a href="../meshtastic-boot-log-doctor/" data-i="lDoc">Радіо не знайдено? Розбір журналу завантаження</a></li><li><a href="https://meshtastic.org/docs/software/linux/installation/" data-i="lPi">meshtasticd на Linux (офіційна документація)</a></li></ul></section>
+  </div>
+</div>
+
+</main>
+<footer class="site-foot"><div class="wrap foot-grid"><div class="foot-intro"><a class="mark" href="https://perunlight.com/"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><p data-s="shell.footIntro">Безкоштовні браузерні інструменти для Meshtastic і LoRa. Усе рахується на вашому пристрої, нічого нікуди не надсилається.</p></div>
+<nav class="foot-nav" data-sl="hub.name" aria-label="Радіохаб"><h2 class="foot-h" data-s="hub.name">Радіохаб</h2><ul><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.name">Конструктор вузла</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.name">Калькулятор каналу</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.name">Калькулятор радіолінії</a></li><li><a href="../lora-path-profile/" data-s="tools.lora-path-profile.name">Профіль траси</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.name">Калькулятор антен</a></li><li><a href="../meshtastic-wiring/" data-s="tools.meshtastic-wiring.name">Розпаювання DIY</a></li><li><a href="../meshtastic-cases/" data-s="tools.meshtastic-cases.name">Корпуси для друку</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.name">Розбір журналу завантаження</a></li><li><a href="../meshtastic-2-8-upgrade/" data-s="tools.meshtastic-2-8-upgrade.name">Перехід на 2.8</a></li><li><a href="https://github.com/drutsan/meshtastic-radio-hub" data-s="shell.source">Вихідний код (MIT)</a></li></ul></nav>
+<nav class="foot-nav" aria-label="Perunlight"><h2 class="foot-h">Perunlight</h2><ul><li><a href="https://perunlight.com/support/" data-s="shell.support">Підтримка</a></li><li><a href="https://perunlight.com/privacy/" data-s="shell.privacy">Конфіденційність</a></li><li><a href="https://perunlight.com/license/" data-s="shell.license">Ліцензії</a></li><li><a href="https://perunlight.com/terms/" data-s="shell.terms">Умови</a></li></ul></nav></div>
+<div class="wrap foot-base"><p data-s="shell.tm">Неофіційні інструменти спільноти, не пов’язані з Meshtastic LLC і не схвалені нею. Meshtastic® — зареєстрована торговельна марка Meshtastic LLC.</p><p data-s="shell.ghBase">© 2026 Perunlight. Вихідний код за ліцензією MIT.</p></div></footer>
+<script src="../../hub.js?v=52b49d03fd7a"></script>
+<script src="../../meshtastic-wiring/app.js?v=636fa33ffcde"></script>
+</body>
+</html>

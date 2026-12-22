@@ -11,7 +11,11 @@
    "ru": "Радиохаб: бесплатные инструменты для Meshtastic и LoRa",
    "uk": "Радіохаб: безкоштовні інструменти для Meshtastic і LoRa"
   },
-  "desc": "Free browser tools for Meshtastic and LoRa radio: pick a board, wire it and print a case for it, find your channel frequency and airtime, work out a link budget, a terrain profile and antenna lengths, and read a boot log. Nothing is uploaded.",
+  "desc": {
+   "en": "Free browser tools for Meshtastic and LoRa radio: pick a board, wire it and print a case for it, find your channel frequency and airtime, work out a link budget, a terrain profile and antenna lengths, and read a boot log. Nothing is uploaded.",
+   "ru": "Бесплатные инструменты для Meshtastic и LoRa: выбрать плату, распаять её и напечатать корпус, узнать частоту канала и время в эфире, рассчитать радиолинию, профиль трассы и антенну, разобрать лог загрузки. Всё работает в браузере, ничего никуда не отправляется.",
+   "uk": "Безкоштовні інструменти для Meshtastic і LoRa: обрати плату, розпаяти її й надрукувати корпус, дізнатися частоту каналу та час в ефірі, розрахувати радіолінію, профіль траси й антену, розібрати журнал завантаження. Усе працює в браузері, нічого нікуди не надсилається."
+  },
   "kicker": {
    "en": "Free tools · Meshtastic and LoRa",
    "ru": "Бесплатные инструменты · Meshtastic и LoRa",
@@ -128,7 +132,11 @@
     "ru": "На входе регион, задача и способ сборки; на выходе подходящая плата, нужная частотная версия, список деталей и расчёт солнечной панели.",
     "uk": "На вході регіон, завдання і спосіб збирання; на виході відповідна плата, потрібна частотна версія, список деталей і розрахунок сонячної панелі."
    },
-   "desc": "Pick a Meshtastic board for your region and use: the band version to buy, a parts list, a solar and battery estimate and a setup checklist. Runs in your browser."
+   "desc": {
+    "en": "Pick a Meshtastic board for your region and use: the band version to buy, a parts list, a solar and battery estimate and a setup checklist. Runs in your browser.",
+    "ru": "Какую плату купить для узла Meshtastic: подбор под ваш регион и задачу, нужная частотная версия, список деталей, расчёт солнечной панели и аккумулятора и чек-лист настройки. Работает в браузере.",
+    "uk": "Яку плату купити для вузла Meshtastic: підбір під ваш регіон і завдання, потрібна частотна версія, список деталей, розрахунок сонячної панелі й акумулятора та чек-лист налаштування. Працює в браузері."
+   }
   },
   {
    "slug": "meshtastic-channel-calculator",
@@ -163,7 +171,11 @@
     "ru": "Частотный слот, который выбирает имя канала, эфирное время для каждого пресета, лимит передачи в регионе и разбор ссылок каналов из QR-кодов.",
     "uk": "Частотний слот, який вибирає назва каналу, ефірний час для кожного пресету, ліміт передачі в регіоні та розбір посилань каналів із QR-кодів."
    },
-   "desc": "Meshtastic channel calculator: the frequency slot and MHz your region, preset and channel name give, time on air per message, duty-cycle budget, and a decoder that compares two channel links."
+   "desc": {
+    "en": "Meshtastic channel calculator: the frequency slot and MHz your region, preset and channel name give, time on air per message, duty-cycle budget, and a decoder that compares two channel links.",
+    "ru": "Калькулятор канала Meshtastic: частотный слот и частота в МГц для вашего региона, пресета и имени канала, эфирное время сообщения, лимит передачи и разбор ссылок каналов: видно, почему два узла не слышат друг друга.",
+    "uk": "Калькулятор каналу Meshtastic: частотний слот і частота в МГц для вашого регіону, пресету й назви каналу, ефірний час повідомлення, ліміт передачі та розбір посилань каналів: видно, чому два вузли не чують один одного."
+   }
   },
   {
    "slug": "lora-link-budget",
@@ -198,7 +210,11 @@
     "ru": "Запас радиолинии для пресета Meshtastic, дальность в свободном пространстве и до горизонта, потери в кабеле и разъёмах и просвет зоны Френеля.",
     "uk": "Запас радіолінії для пресету Meshtastic, дальність у вільному просторі й до горизонту, втрати в кабелі та роз’ємах і просвіт зони Френеля."
    },
-   "desc": "LoRa and Meshtastic link budget calculator: link margin per preset, free-space range, radio horizon, coax and connector loss, and Fresnel zone clearance. Runs in your browser."
+   "desc": {
+    "en": "LoRa and Meshtastic link budget calculator: link margin per preset, free-space range, radio horizon, coax and connector loss, and Fresnel zone clearance. Runs in your browser.",
+    "ru": "Калькулятор радиолинии LoRa и Meshtastic: запас по затуханию для каждого пресета, дальность в прямой видимости, радиогоризонт, потери в кабеле и разъёмах и просвет зоны Френеля. Работает в браузере.",
+    "uk": "Калькулятор радіолінії LoRa і Meshtastic: запас за загасанням для кожного пресету, дальність у прямій видимості, радіогоризонт, втрати в кабелі та роз’ємах і просвіт зони Френеля. Працює в браузері."
+   }
   },
   {
    "slug": "lora-path-profile",
@@ -233,7 +249,11 @@
     "ru": "Реальный рельеф между двумя точками с зоной Френеля: свободна, частично или полностью закрыта, дифракционные потери и подъём антенны, который её освобождает. Украина встроена, другие места — из тайлов Copernicus или SRTM, которые вы добавите.",
     "uk": "Реальний рельєф між двома точками із зоною Френеля: вільна, частково чи повністю закрита, дифракційні втрати й підйом антени, який її звільняє. Україну вбудовано, інші місця — з тайлів Copernicus або SRTM, які ви додасте."
    },
-   "desc": "LoRa and Meshtastic path profile: the terrain between two points with Earth curvature and the first Fresnel zone, a clear or blocked verdict, the diffraction loss and the antenna raise needed. Built-in terrain for Ukraine; runs in your browser.",
+   "desc": {
+    "en": "LoRa and Meshtastic path profile: the terrain between two points with Earth curvature and the first Fresnel zone, a clear or blocked verdict, the diffraction loss and the antenna raise needed. Built-in terrain for Ukraine; runs in your browser.",
+    "ru": "Профиль трассы для LoRa и Meshtastic: рельеф между двумя точками с кривизной Земли и зоной Френеля, свободна трасса или закрыта, дифракционные потери и на сколько поднять антенну. Рельеф Украины уже встроен.",
+    "uk": "Профіль траси для LoRa і Meshtastic: рельєф між двома точками з кривиною Землі та зоною Френеля, вільна траса чи закрита, дифракційні втрати й на скільки підняти антену. Рельєф України вже вбудовано."
+   },
    "notice": "produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-90."
   },
   {
@@ -269,7 +289,11 @@
     "ru": "Длины элементов и противовесов для популярных самодельных антенн на вашу частоту, с учётом коэффициента укорочения кабеля и того, во что обходится КСВ.",
     "uk": "Довжини елементів і противаг для популярних саморобних антен на вашу частоту, з урахуванням коефіцієнта вкорочення кабелю і того, чого коштує КСХ."
    },
-   "desc": "Antenna calculator for LoRa and Meshtastic: ground plane, dipole, J-pole and coaxial collinear lengths at your frequency, velocity factor, and SWR to mismatch loss."
+   "desc": {
+    "en": "Antenna calculator for LoRa and Meshtastic: ground plane, dipole, J-pole and coaxial collinear lengths at your frequency, velocity factor, and SWR to mismatch loss.",
+    "ru": "Калькулятор самодельных антенн для LoRa и Meshtastic: размеры GP, диполя, J-pole и коаксиального коллинеара на вашу частоту (433 и 868 МГц и другие), коэффициент укорочения и потери из-за КСВ.",
+    "uk": "Калькулятор саморобних антен для LoRa і Meshtastic: розміри GP, диполя, J-pole і коаксіального колінеара на вашу частоту (433 і 868 МГц та інші), коефіцієнт вкорочення і втрати через КСХ."
+   }
   },
   {
    "slug": "meshtastic-wiring",
@@ -304,7 +328,11 @@
     "ru": "Схемы провод за проводом для 21 самодельной сборки на nRF52840, ESP32, ESP32-S3, ESP32-C3, RP2040/RP2350 и Raspberry Pi с 18 радиомодулями, включая дешёвый DX-LR30, плюс 28 готовых радио для Raspberry Pi.",
     "uk": "Схеми дріт за дротом для 21 саморобної збірки на nRF52840, ESP32, ESP32-S3, ESP32-C3, RP2040/RP2350 і Raspberry Pi з 18 радіомодулями, зокрема дешевим DX-LR30, плюс 28 готових радіо для Raspberry Pi."
    },
-   "desc": "Meshtastic DIY wiring: pin-by-pin diagrams for Pro Micro nRF52840, XIAO, ESP32, ESP32-S3, ESP32-C3 Super Mini, RP2040-Zero, Raspberry Pi Pico and Raspberry Pi meshtasticd builds with Ebyte E22, DX-LR30, LLCC68, RFM95 and LR1121 modules, taken from the firmware's variant.h files."
+   "desc": {
+    "en": "Meshtastic DIY wiring: pin-by-pin diagrams for Pro Micro nRF52840, XIAO, ESP32, ESP32-S3, ESP32-C3 Super Mini, RP2040-Zero, Raspberry Pi Pico and Raspberry Pi meshtasticd builds with Ebyte E22, DX-LR30, LLCC68, RFM95 and LR1121 modules, taken from the firmware's variant.h files.",
+    "ru": "Схемы распайки Meshtastic провод за проводом: Pro Micro nRF52840, XIAO, ESP32, ESP32-S3, ESP32-C3 Super Mini, RP2040-Zero, Raspberry Pi Pico и Raspberry Pi с модулями Ebyte E22, DX-LR30, LLCC68, RFM95 и LR1121. Выводы взяты из исходников прошивки.",
+    "uk": "Схеми розпаювання Meshtastic дріт за дротом: Pro Micro nRF52840, XIAO, ESP32, ESP32-S3, ESP32-C3 Super Mini, RP2040-Zero, Raspberry Pi Pico і Raspberry Pi з модулями Ebyte E22, DX-LR30, LLCC68, RFM95 і LR1121. Виводи взято з вихідного коду прошивки."
+   }
   },
   {
    "slug": "meshtastic-cases",
@@ -339,7 +367,11 @@
     "ru": "49 проверенных моделей для 11 плат с отбором по аккумулятору, GPS, антенне SMA и лицензии, и генератор коробки, который пишет STL прямо в браузере.",
     "uk": "49 перевірених моделей для 11 плат з добором за акумулятором, GPS, антеною SMA та ліцензією, і генератор коробки, що пише STL просто в браузері."
    },
-   "desc": "3D-printable cases for Meshtastic boards: Printables models for Heltec V3, V4, T114 and Wireless Tracker, LILYGO T-Beam Supreme and T3-S3, RAK19007, Seeed XIAO and Wio Tracker L1 and the Faketec board, filtered by battery and licence, plus an STL generator for a plain box to your own sizes."
+   "desc": {
+    "en": "3D-printable cases for Meshtastic boards: Printables models for Heltec V3, V4, T114 and Wireless Tracker, LILYGO T-Beam Supreme and T3-S3, RAK19007, Seeed XIAO and Wio Tracker L1 and the Faketec board, filtered by battery and licence, plus an STL generator for a plain box to your own sizes.",
+    "ru": "Корпуса для Meshtastic на 3D-принтере: модели с Printables для Heltec V3, V4 и T114, LILYGO T-Beam Supreme и T3-S3, RAK19007, Seeed XIAO, Wio Tracker L1 и Faketec с отбором по аккумулятору и лицензии, шесть наших корпусов и генератор коробки в STL под свои размеры.",
+    "uk": "Корпуси для Meshtastic на 3D-принтері: моделі з Printables для Heltec V3, V4 і T114, LILYGO T-Beam Supreme і T3-S3, RAK19007, Seeed XIAO, Wio Tracker L1 і Faketec з добором за акумулятором і ліцензією, шість наших корпусів і генератор коробки в STL під власні розміри."
+   }
   },
   {
    "slug": "meshtastic-boot-log-doctor",
@@ -374,7 +406,11 @@
     "ru": "Коды RadioLib, ошибки TCXO и кварца, проводка SPI, регион, слабое питание и зависшая передача простыми словами и с подсказкой, что делать.",
     "uk": "Коди RadioLib, помилки TCXO і кварцу, підключення SPI, регіон, слабке живлення й зависле передавання простими словами та з підказкою, що робити."
    },
-   "desc": "Paste a Meshtastic node's serial log or read it over USB, and see in plain language why the LoRa radio did not start or why it hangs: RadioLib codes, TCXO and crystal mismatches, SPI wiring, weak supply, busyTx. Runs in your browser."
+   "desc": {
+    "en": "Paste a Meshtastic node's serial log or read it over USB, and see in plain language why the LoRa radio did not start or why it hangs: RadioLib codes, TCXO and crystal mismatches, SPI wiring, weak supply, busyTx. Runs in your browser.",
+    "ru": "Почему не запускается или зависает радио LoRa в узле Meshtastic: вставьте лог из порта или прочитайте его по USB и получите объяснение простыми словами. Коды RadioLib, TCXO и кварц, проводка SPI, слабое питание, busyTx.",
+    "uk": "Чому не запускається або зависає радіо LoRa у вузлі Meshtastic: вставте журнал із порту або прочитайте його через USB й отримайте пояснення простими словами. Коди RadioLib, TCXO і кварц, підключення SPI, слабке живлення, busyTx."
+   }
   },
   {
    "slug": "meshtastic-2-8-upgrade",
@@ -409,7 +445,11 @@
     "ru": "Номер узла меняется, позиция и телеметрия отключаются, UA_868 исчезает. Список шагов под вашу плату и регион и проверка длины имени.",
     "uk": "Номер вузла змінюється, позиція й телеметрія вимикаються, UA_868 зникає. Список кроків під вашу плату й регіон і перевірка довжини імені."
    },
-   "desc": "What to do before, during and after updating a Meshtastic node from 2.7 to 2.8: backup, UA_868 to EU_868, the new node number, position and telemetry that go off, the 24-byte name, and the way out of a boot loop on ESP32, nRF52840, RP2040 and Raspberry Pi."
+   "desc": {
+    "en": "What to do before, during and after updating a Meshtastic node from 2.7 to 2.8: backup, UA_868 to EU_868, the new node number, position and telemetry that go off, the 24-byte name, and the way out of a boot loop on ESP32, nRF52840, RP2040 and Raspberry Pi.",
+    "ru": "Что сделать до, во время и после обновления узла Meshtastic с 2.7 до 2.8: резервная копия, переход с UA_868 на EU_868, новый номер узла, отключённые позиция и телеметрия, имя до 24 байт и выход из бесконечной перезагрузки.",
+    "uk": "Що зробити до, під час і після оновлення вузла Meshtastic з 2.7 до 2.8: резервна копія, перехід з UA_868 на EU_868, новий номер вузла, вимкнені позиція й телеметрія, назва до 24 байтів і вихід із нескінченного перезавантаження."
+   }
   }
  ]
 }

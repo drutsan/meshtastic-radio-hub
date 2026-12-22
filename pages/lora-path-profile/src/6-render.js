@@ -95,7 +95,7 @@ function pointNote(text, id) {
 
 function fetchCell(cell) {
   loading.add(cell);
-  fetch('terrain/' + cell + '.bin')
+  fetch(RH.asset('terrain/' + cell + '.bin'))
     .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.arrayBuffer(); })
     .then(buf => { const g = readTerrainBin(new Uint8Array(buf)); if (g.cell !== cell) throw new Error('wrong cell'); TS.add(g); })
     .catch(() => failed.add(cell))

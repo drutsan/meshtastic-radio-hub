@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Калькулятор радиолинии LoRa: запас и дальность | Perunlight</title>
+<meta name="description" content="Калькулятор радиолинии LoRa и Meshtastic: запас по затуханию для каждого пресета, дальность в прямой видимости, радиогоризонт, потери в кабеле и разъёмах и просвет зоны Френеля. Работает в браузере.">
+<link rel="canonical" href="https://perunlight.com/tools/ru/lora-link-budget/">
+<link rel="alternate" hreflang="en" href="https://perunlight.com/tools/lora-link-budget/">
+<link rel="alternate" hreflang="uk" href="https://perunlight.com/tools/uk/lora-link-budget/">
+<link rel="alternate" hreflang="ru" href="https://perunlight.com/tools/ru/lora-link-budget/">
+<link rel="alternate" hreflang="x-default" href="https://perunlight.com/tools/lora-link-budget/">
+<meta property="og:site_name" content="Perunlight">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="Калькулятор радиолинии LoRa: запас и дальность | Perunlight">
+<meta property="og:description" content="Калькулятор радиолинии LoRa и Meshtastic: запас по затуханию для каждого пресета, дальность в прямой видимости, радиогоризонт, потери в кабеле и разъёмах и просвет зоны Френеля. Работает в браузере.">
+<meta property="og:url" content="https://perunlight.com/tools/ru/lora-link-budget/">
+<meta name="theme-color" content="#f6f6f3">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../hub.css?v=f02f3de897f9">
+</head>
+<body data-title="tools.lora-link-budget.title" data-page="lora-link-budget">
+<a class="skip" href="#main" data-s="shell.skip">Перейти к содержимому</a>
+<div class="topbar"><div class="wrap"><p><strong data-s="shell.top1">Радиохаб.</strong> <span data-s="shell.top2">Бесплатные инструменты для Meshtastic и LoRa. Всё работает в браузере.</span></p></div></div>
+<header class="site-head"><div class="wrap head-row"><a class="mark" href="https://perunlight.com/" data-sl="shell.home" aria-label="Perunlight: главная"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><nav class="nav" data-sl="shell.primary" aria-label="Основное меню"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Найти программу</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Руководства</a></li><li><a href="../" data-s="hub.name">Радиохаб</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Восстановить загрузку</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Поддержка</a></li></ul></nav><details class="menu"><summary><svg viewBox="0 0 20 20" aria-hidden="true"><path class="menu-open" d="M3 6h14M3 10h14M3 14h14"/><path class="menu-close" d="m5 5 10 10M15 5 5 15"/></svg><span data-s="shell.menu">Меню</span></summary><nav class="menu-panel" data-sl="shell.primary" aria-label="Основное меню"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Найти программу</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Руководства</a></li><li><a href="../" data-s="hub.name">Радиохаб</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Восстановить загрузку</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Поддержка</a></li></ul></nav></details></div></header>
+<nav class="hub-bar" data-sl="hub.name" aria-label="Радиохаб"><div class="wrap hub-row"><ul><li><a class="hub-home" href="../" data-s="hub.name">Радиохаб</a></li><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.short">Конструктор</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.short">Канал</a></li><li><a href="../lora-link-budget/" aria-current="page" data-s="tools.lora-link-budget.short">Радиолиния</a></li><li><a href="../lora-path-profile/" data-s="tools.lora-path-profile.short">Трасса</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.short">Антенна</a></li><li><a href="../meshtastic-wiring/" data-s="tools.meshtastic-wiring.short">Распайка</a></li><li><a href="../meshtastic-cases/" data-s="tools.meshtastic-cases.short">Корпуса</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.short">Лог загрузки</a></li><li><a href="../meshtastic-2-8-upgrade/" data-s="tools.meshtastic-2-8-upgrade.short">Переход на 2.8</a></li></ul><div class="lang" role="group" aria-label="Language / Мова / Язык"><a href="../../lora-link-budget/" hreflang="en" data-lang="en" lang="en" aria-label="EN, English">EN</a><a href="../../uk/lora-link-budget/" hreflang="uk" data-lang="uk" lang="uk" aria-label="UA, Українська">UA</a><a href="./" hreflang="ru" data-lang="ru" lang="ru" aria-label="RU, Русский" aria-current="true">RU</a></div></div></nav>
+<main id="main" tabindex="-1">
+<section class="doc-hero"><div class="wrap">
+<nav class="crumbs" data-sl="shell.crumbs" aria-label="Навигационная цепочка"><ol><li><a href="https://perunlight.com/">Perunlight</a></li><li><a href="../" data-s="hub.name">Радиохаб</a></li><li aria-current="page" data-s="tools.lora-link-budget.name">Калькулятор радиолинии</li></ol></nav>
+<p class="eyebrow" data-s="tools.lora-link-budget.kicker">План · дальность</p>
+<h1 data-s="tools.lora-link-budget.name">Калькулятор радиолинии</h1>
+<p class="lede" data-s="tools.lora-link-budget.lede">На входе мощность, антенны, кабель и пресет; на выходе запас по затуханию, дальность в прямой видимости, радиогоризонт и высота мачты, при которой зона Френеля свободна.</p>
+</div></section>
+<div class="wrap tool">
+  <form class="panel sticky" id="form" autocomplete="off" novalidate>
+    <h2 class="panel-h" data-i="setH">Радиолиния</h2>
+    <label class="field"><span data-i="region">Регион</span><select id="region"></select></label>
+    <div class="row">
+      <label class="field"><span data-i="preset">Пресет</span><select id="preset"></select></label>
+      <label class="field"><span data-i="freq">Частота, МГц</span><input id="f" type="number" min="137" max="1000" step="0.001" inputmode="decimal" aria-describedby="fErr"><small id="fErr" hidden></small></label>
+    </div>
+    <label class="field"><span data-i="chip">Радиочип</span><select id="chip"></select><small id="sensNote"></small></label>
+    <label class="field" id="customSens" hidden><span data-i="sensIn">Чувствительность приёмника, дБм</span><input id="sens" type="number" min="-160" max="-80" step="0.5" inputmode="decimal" aria-describedby="sensErr"><small id="sensErr" hidden></small></label>
+    <label class="field"><span data-i="tx">Мощность передатчика, дБм</span><input id="tx" type="number" min="0" max="36" step="1" inputmode="numeric" aria-describedby="txErr txNote"><small id="txErr" hidden></small><small id="txNote"></small></label>
+    <label class="check"><input type="checkbox" id="ham"><span data-i="ham">Лицензированный радиолюбитель: без предела мощности региона</span></label>
+    <fieldset class="side"><legend data-i="sideA">Узел A</legend>
+      <div class="row">
+        <label class="field"><span data-i="gain">Усиление антенны, дБи</span><input id="ga" type="number" min="-10" max="20" step="0.5" inputmode="decimal" aria-describedby="gaErr"><small id="gaErr" hidden></small></label>
+        <label class="field"><span data-i="height">Высота над землёй, м</span><input id="ha" type="number" min="0.5" max="500" step="0.5" inputmode="decimal" aria-describedby="haErr"><small id="haErr" hidden></small></label>
+        <label class="field"><span data-i="cable">Кабель</span><select id="ca"></select></label>
+        <label class="field"><span data-i="len">Длина кабеля, м</span><input id="la" type="number" min="0" max="200" step="0.5" inputmode="decimal" aria-describedby="laErr"><small id="laErr" hidden></small></label>
+        <label class="field"><span data-i="conn">Пар разъёмов</span><input id="na" type="number" min="0" max="10" step="1" inputmode="numeric" aria-describedby="naErr"><small id="naErr" hidden></small></label>
+      </div>
+    </fieldset>
+    <fieldset class="side"><legend data-i="sideB">Узел B</legend>
+      <div class="row">
+        <label class="field"><span data-i="gain">Усиление антенны, дБи</span><input id="gb" type="number" min="-10" max="20" step="0.5" inputmode="decimal" aria-describedby="gbErr"><small id="gbErr" hidden></small></label>
+        <label class="field"><span data-i="height">Высота над землёй, м</span><input id="hb" type="number" min="0.5" max="500" step="0.5" inputmode="decimal" aria-describedby="hbErr"><small id="hbErr" hidden></small></label>
+        <label class="field"><span data-i="cable">Кабель</span><select id="cb"></select></label>
+        <label class="field"><span data-i="len">Длина кабеля, м</span><input id="lb" type="number" min="0" max="200" step="0.5" inputmode="decimal" aria-describedby="lbErr"><small id="lbErr" hidden></small></label>
+        <label class="field"><span data-i="conn">Пар разъёмов</span><input id="nb" type="number" min="0" max="10" step="1" inputmode="numeric" aria-describedby="nbErr"><small id="nbErr" hidden></small></label>
+      </div>
+    </fieldset>
+    <label class="field"><span data-i="dist">Расстояние между ними, км</span><input id="d" type="number" min="0.05" max="500" step="0.1" inputmode="decimal" aria-describedby="dErr"><small id="dErr" hidden></small></label>
+    <div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="reset" data-i="reset">Сбросить</button></div>
+  </form>
+  <div>
+    <div id="stale" aria-live="polite"></div>
+    <section class="panel" aria-live="polite">
+      <p class="eyebrow" id="marginH" data-i="marginH">Запас</p>
+      <p class="big" id="margin"></p>
+      <div id="verdict"></div>
+      <dl class="stats" id="bstats"></dl>
+    </section>
+    <section class="panel">
+      <p class="eyebrow" data-i="rangeH">Дальность</p>
+      <p class="big" id="range"></p>
+      <p class="hint" id="rangeLbl"></p>
+      <dl class="stats" id="rstats"></dl>
+      <div id="rnotes"></div>
+    </section>
+  </div>
+</div>
+<div class="wrap tool-more">
+  <section class="panel">
+    <h2 class="panel-h" data-i="pathH">Трасса и зона Френеля</h2>
+    <p class="hint" id="pathHint" data-i="pathHint">Ровная земля с учётом кривизны Земли (k = 4/3), без реального рельефа. Высоты растянуты, чтобы зону было видно; заливка — первая зона Френеля, пунктир — её 60%, которые должны быть свободны.</p>
+    <div class="profile" id="profile"></div>
+    <dl class="stats" id="pstats"></dl>
+    <div id="pnotes"></div>
+    <p class="hint"><a href="../lora-path-profile/" id="terrA" data-i="terrLink">Проверить реальную трассу по рельефу в профиле трассы</a> →</p>
+  </section>
+  <section class="panel">
+    <h2 class="panel-h" id="cmpH" data-i="cmpH">Сравнение пресетов</h2>
+    <p class="hint" data-i="cmpHint">Те же антенны, кабели и расстояние. Каждый шаг к более медленному пресету даёт около 2,5 дБ запаса и стоит больше времени в эфире.</p>
+    <p class="hint" id="cmpNote" hidden></p>
+    <div class="scroll"><table class="data stack" id="cmp"></table></div>
+  </section>
+  <section class="panel">
+    <h2 class="panel-h" id="coaxH" data-i="coaxH">Потери в кабеле</h2>
+    <p class="hint" data-i="coaxHint">Потери распространённых кабелей на указанной выше частоте. Тонкий кабель быстро съедает дальность: каждые потерянные 6 дБ вдвое сокращают дальность в свободном пространстве.</p>
+    <div class="scroll"><table class="data stack" id="coax"></table></div>
+  </section>
+</div>
+<div class="wrap">
+  <div class="about">
+    <section><h2 data-i="ab1h">Как считается</h2><p data-i="ab1">Энергетика линии = мощность передатчика + усиление обеих антенн − потери в кабелях и разъёмах − чувствительность приёмника. Потери в свободном пространстве = 32,45 + 20·lg(км) + 20·lg(МГц). Радиогоризонт = 4,12·(√h1 + √h2) км при высотах в метрах (МСЭ-R P.526, k = 4/3). Радиус первой зоны Френеля = 17,32·√(d1·d2 / (f·d)) м при f в ГГц и d в км (МСЭ-R P.530); свободными должны быть хотя бы 60%. Свободное пространство — лучший случай: деревья, дома и холмы добавляют десятки децибел, поэтому для реальных трасс нужен расчёт по рельефу.</p></section>
+    <section><h2 data-i="ab2h">Источники</h2><p data-i="ab2">Чувствительность: даташит Semtech SX1261/2 Rev 2.1 (точки SF7 и SF12, режим повышенного усиления приёма (boosted gain), который Meshtastic включает по умолчанию в NodeDB.cpp; для SX1268 взяты те же значения), LLCC68 Rev 1.1 (SF7 и наибольший SF для каждой полосы), даташит SX1276 Rev 4 (таблица 863–1020 МГц; для SX1278 взяты те же значения), LR1110 Rev 1.3, LR1121 Rev 2.0 и LR2021 Rev 2.2 (полная таблица, с повышенным усилением приёма на 1 дБ лучше); между опубликованными точками значение интерполируется, за последней экстраполируется по 2,5 дБ на шаг SF. Пределы чипов (полосы, SF, диапазон частот): те же даташиты и RadioLib. Мощность передачи — как её задаёт RadioInterface.cpp: не выше предела региона, если не включён режим радиолюбителя, и не выше предела самого чипа (22 дБм; у SX127x — 20, причём его выход PA_BOOST принимает 2–17 или 20: при 18 или 19 прошивка 2.8 передаёт 17 (RF95Interface.cpp), а на 2.7.x радио не запускается, потому что RadioLib отвергает это значение). Кабели: даташиты Times Microwave LMR, таблицы Belden для RG, типовые справочные значения для РК. Разъёмы: 0,15 дБ на пару — максимум для N (Amphenol RF); у SMA меньше, у пары U.FL до 0,24 дБ (TE).</p></section>
+  </div>
+</div>
+
+</main>
+<footer class="site-foot"><div class="wrap foot-grid"><div class="foot-intro"><a class="mark" href="https://perunlight.com/"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><p data-s="shell.footIntro">Бесплатные браузерные инструменты для Meshtastic и LoRa. Всё считается на вашем устройстве, ничего никуда не отправляется.</p></div>
+<nav class="foot-nav" data-sl="hub.name" aria-label="Радиохаб"><h2 class="foot-h" data-s="hub.name">Радиохаб</h2><ul><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.name">Конструктор узла</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.name">Калькулятор канала</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.name">Калькулятор радиолинии</a></li><li><a href="../lora-path-profile/" data-s="tools.lora-path-profile.name">Профиль трассы</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.name">Калькулятор антенн</a></li><li><a href="../meshtastic-wiring/" data-s="tools.meshtastic-wiring.name">Распайка DIY</a></li><li><a href="../meshtastic-cases/" data-s="tools.meshtastic-cases.name">Корпуса для печати</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.name">Разбор лога загрузки</a></li><li><a href="../meshtastic-2-8-upgrade/" data-s="tools.meshtastic-2-8-upgrade.name">Переход на 2.8</a></li><li><a href="https://github.com/drutsan/meshtastic-radio-hub" data-s="shell.source">Исходный код (MIT)</a></li></ul></nav>
+<nav class="foot-nav" aria-label="Perunlight"><h2 class="foot-h">Perunlight</h2><ul><li><a href="https://perunlight.com/support/" data-s="shell.support">Поддержка</a></li><li><a href="https://perunlight.com/privacy/" data-s="shell.privacy">Конфиденциальность</a></li><li><a href="https://perunlight.com/license/" data-s="shell.license">Лицензии</a></li><li><a href="https://perunlight.com/terms/" data-s="shell.terms">Условия</a></li></ul></nav></div>
+<div class="wrap foot-base"><p data-s="shell.tm">Неофициальные инструменты сообщества, не связаны с Meshtastic LLC и не одобрены ею. Meshtastic® — зарегистрированная торговая марка Meshtastic LLC.</p><p data-s="shell.ghBase">© 2026 Perunlight. Исходный код под лицензией MIT.</p></div></footer>
+<script src="../../hub.js?v=52b49d03fd7a"></script>
+<script src="../../lora-link-budget/app.js?v=3806f77af8a5"></script>
+</body>
+</html>

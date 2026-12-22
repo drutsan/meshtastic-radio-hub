@@ -145,7 +145,9 @@ class Pages(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp())
         build.build('github', cls.tmp)
-        cls.pages = {p.parent.name if p.parent != cls.tmp else '': p.read_text() for p in cls.tmp.rglob('index.html')}
+        # The English pages; scripts/test_lang.py checks the ones in uk/ and ru/.
+        cls.pages = {p.parent.name if p.parent != cls.tmp else '': p.read_text() for p in cls.tmp.rglob('index.html')
+                     if p.relative_to(cls.tmp).parts[0] not in ('uk', 'ru')}
 
     @classmethod
     def tearDownClass(cls):
@@ -165,12 +167,12 @@ class Pages(unittest.TestCase):
             self.assertEqual(main[0]['attrs'].get('id'), 'main', slug)
             self.assertEqual(main[0]['attrs'].get('tabindex'), '-1', slug)
 
-    def test_language_buttons_are_named_by_their_visible_text(self):
+    def test_language_links_are_named_by_their_visible_text(self):
         # WCAG 2.5.3: "click UA" has to work in voice control, so the name starts with the visible text.
         for slug, page in self.pages.items():
-            buttons = [t for t in Tags(page).tags if t['tag'] == 'button' and 'data-lang' in t['attrs']]
-            self.assertEqual([b['text'] for b in buttons], ['EN', 'UA', 'RU'], slug)
-            for b in buttons:
+            links = [t for t in Tags(page).tags if t['tag'] == 'a' and 'data-lang' in t['attrs']]
+            self.assertEqual([b['text'] for b in links], ['EN', 'UA', 'RU'], slug)
+            for b in links:
                 name = b['attrs'].get('aria-label', b['text'])
                 self.assertTrue(name.startswith(b['text'] + ', '), f'{slug}: {name!r}')
                 self.assertEqual(b['attrs'].get('lang'), b['attrs']['data-lang'], slug)
@@ -318,7 +320,7 @@ class HubText(unittest.TestCase):
 
     def test_the_hub_description_and_lede_name_the_cases(self):
         hub = build.DATA['hub']
-        self.assertIn('case', hub['desc'])
+        self.assertIn('case', hub['desc']['en'])
         for lang, stem in {'en': 'case', 'ru': 'корпус', 'uk': 'корпус'}.items():
             self.assertIn(stem, hub['lede'][lang], lang)
 

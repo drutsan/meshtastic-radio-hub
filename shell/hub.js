@@ -7,24 +7,36 @@
   const LOCALE = { en: 'en-US', uk: 'uk-UA', ru: 'ru-RU' };
   const nav = navigator.language || '';
   const guess = /^uk\b/i.test(nav) ? 'uk' : /^(ru|be|kk)\b/i.test(nav) ? 'ru' : 'en';
-  let lang;
-  try { lang = localStorage.getItem(KEY); } catch (e) { lang = null; }
+  // Pages under uk/ and ru/ are written in their language and keep it. The English address opens in the visitor's
+  // own: the one they picked before, else their browser's.
+  const written = document.documentElement.lang;
+  let lang = written === 'en' ? null : written;
+  if (!lang) { try { lang = localStorage.getItem(KEY); } catch (e) { /* private mode */ } }
   if (!LANGS.includes(lang)) lang = guess;
   const subs = [];
   const T = x => x == null ? '' : typeof x === 'string' ? x : (x[lang] ?? x.en ?? '');
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // The folder of hub.js, where every tool keeps its own files (models, terrain) once for all languages.
+  const HOME = (document.currentScript?.src || '').replace(/hub\.js(\?.*)?$/, '');
+  const asset = path => `${HOME}${document.body.dataset.page}/${path}`;
   const lookup = key => key.split('.').reduce((v, k) => (v == null ? v : v[k]), HUB);
   const fmt = (n, d = 0) => (typeof n === 'number' && isFinite(n))
     ? n.toLocaleString(LOCALE[lang], { minimumFractionDigits: d, maximumFractionDigits: d })
     : '—';
 
+  // The switch links this page in each language. A click changes the text in place, so a pasted log or an added file
+  // stays, and moves the address to that language's page. Relative links are read from the address: the switch's own
+  // are made absolute here, and those between the tools are the same in every language folder.
+  const switches = $$('.lang a');
+  switches.forEach(a => { a.href = a.href; });
+
   function applyShell() {
     document.documentElement.lang = lang;
     $$('[data-s]').forEach(e => { const v = lookup(e.dataset.s); if (v) e.textContent = T(v); });
     $$('[data-sl]').forEach(e => { const v = lookup(e.dataset.sl); if (v) e.setAttribute('aria-label', T(v)); });
-    $$('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    switches.forEach(a => { if (a.dataset.lang === lang) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
     const t = document.body.dataset.title;
     if (t) { const v = lookup(t); if (v) document.title = `${T(v)} | Perunlight`; }
   }
@@ -38,10 +50,16 @@
     if (!LANGS.includes(l)) return;
     lang = l;
     try { localStorage.setItem(KEY, l); } catch (e) { /* private mode */ }
+    const to = switches.find(a => a.dataset.lang === l);
+    if (to) { try { history.replaceState(history.state, '', to.href + location.search + location.hash); } catch (e) { /* opened from a file */ } }
     applyShell();
     subs.forEach(f => f(l));
   }
-  $$('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+  switches.forEach(a => a.addEventListener('click', e => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    setLang(a.dataset.lang);
+  }));
 
   // Skip link: focus the main region without going to #main. The tools keep their settings in
   // location.hash and reread it on hashchange, so a jump to #main would reset them.
@@ -72,6 +90,6 @@
       c.dataset.label = c.closest('table').rows[0]?.cells[i]?.textContent || '';
     }
   }).observe(document.documentElement, { childList: true, subtree: true });
-  window.RH = { get lang() { return lang; }, T, $, $$, esc, fmt, lookup, applyDict, setLang, copyText, onLang: f => subs.push(f) };
+  window.RH = { get lang() { return lang; }, T, $, $$, esc, fmt, lookup, asset, applyDict, setLang, copyText, onLang: f => subs.push(f) };
   applyShell();
 })();

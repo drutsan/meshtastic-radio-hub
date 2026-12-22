@@ -4,6 +4,10 @@
 dist/perunlight/  served at https://perunlight.com/tools/ (site-relative links, the site's own footer)
 docs/             served from GitHub Pages (absolute links back to perunlight.com, no personal details)
 
+Every page is written three times: in English at <slug>/, which opens in the visitor's own language, and in Ukrainian
+and Russian at uk/<slug>/ and ru/<slug>/, whose text is translated here so that search engines find it. Scripts, styles
+and a tool's own files (static/) exist once, beside the English page.
+
 Each tool lives in pages/<slug>/: body.html (everything under the hero) and either app.js or src/*.js
 (joined in name order into one strict-mode block). Anything in pages/<slug>/static/ is copied as it is. The shell (header, hub bar, hero, footer) and the
 shared strings come from tools.json and shell/.
@@ -11,14 +15,19 @@ shared strings come from tools.json and shell/.
 import hashlib
 import html
 import json
+import re
 import shutil
 from pathlib import Path
+
+import jstext
 
 ROOT = Path(__file__).resolve().parent
 DATA = json.loads((ROOT / 'tools.json').read_text())
 TOOLS = DATA['tools']
 BY_SLUG = {t['slug']: t for t in TOOLS}
 SITE = 'https://perunlight.com'
+# The languages, in the order of the switch: code, button, name, og:locale.
+LANGS = {'en': ('EN', 'English', 'en_US'), 'uk': ('UA', 'Українська', 'uk_UA'), 'ru': ('RU', 'Русский', 'ru_RU')}
 
 SHELL = {
     'skip': {'en': 'Skip to content', 'ru': 'Перейти к содержимому', 'uk': 'Перейти до вмісту'},
@@ -41,6 +50,7 @@ SHELL = {
     'open': {'en': 'Open', 'ru': 'Открыть', 'uk': 'Відкрити'},
     'ghBase': {'en': '© 2026 Perunlight. Source code under the MIT license.', 'ru': '© 2026 Perunlight. Исходный код под лицензией MIT.', 'uk': '© 2026 Perunlight. Вихідний код за ліцензією MIT.'},
 }
+HOME_CRUMB = {'en': 'Home', 'ru': 'Главная', 'uk': 'Головна'}
 # The perunlight.com footer names the site operator. Those details live in an untracked file
 # (perunlight.local.json: {"legal": ..., "mail": ...}); without it only the GitHub Pages target is built.
 LOCAL = Path(__file__).resolve().parent / 'perunlight.local.json'
@@ -68,7 +78,7 @@ def label(key, value):
 def hub_data():
     return {
         'shell': SHELL,
-        'hub': DATA['hub'],
+        'hub': {k: v for k, v in DATA['hub'].items() if k != 'desc'},
         'groups': {g['id']: g for g in DATA['groups']},
         'tools': {t['slug']: {k: v for k, v in t.items() if k not in ('slug', 'group', 'desc')} for t in TOOLS},
     }
@@ -78,47 +88,72 @@ def sha(b):
     return hashlib.sha256(b).hexdigest()[:12]
 
 
-def ld_json(slug, title, desc, canonical):
+def folder(lang, slug):
+    """A page's folder under the hub: '', 'ru/', 'lora-link-budget/', 'ru/lora-link-budget/'."""
+    return ('' if lang == 'en' else lang + '/') + (slug + '/' if slug else '')
+
+
+def address(lang, slug):
+    return f'{SITE}/tools/{folder(lang, slug)}'
+
+
+def ld_json(slug, title, desc, canonical, lang='en'):
     """Structured data for the perunlight copy: the WebPage and its breadcrumbs. No WebApplication node: search
     engines read it as an app listing that needs ratings or reviews, which a free tool page does not have."""
-    hub_url = f'{SITE}/tools/'
+    hub_url = address(lang, '')
     graph = [{'@type': 'WebPage', '@id': canonical + '#page', 'url': canonical, 'name': title, 'description': desc,
-              'inLanguage': 'en', 'isPartOf': {'@id': SITE + '/#website'}}]
-    crumbs = [{'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': SITE + '/'},
-              {'@type': 'ListItem', 'position': 2, 'name': en(DATA['hub']['name']), 'item': hub_url}]
+              'inLanguage': lang, 'isPartOf': {'@id': SITE + '/#website'}}]
+    crumbs = [{'@type': 'ListItem', 'position': 1, 'name': HOME_CRUMB[lang], 'item': SITE + '/'},
+              {'@type': 'ListItem', 'position': 2, 'name': DATA['hub']['name'][lang], 'item': hub_url}]
     if slug:
         t = BY_SLUG[slug]
-        crumbs.append({'@type': 'ListItem', 'position': 3, 'name': en(t['name']), 'item': canonical})
+        crumbs.append({'@type': 'ListItem', 'position': 3, 'name': t['name'][lang], 'item': canonical})
     graph.append({'@type': 'BreadcrumbList', 'itemListElement': crumbs})
     data = json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False, separators=(',', ':'))
     return '<script type="application/ld+json">' + data.replace('</', '<\\/') + '</script>\n'
 
 
-def head(title, desc, canonical, rel, versions, target, slug=''):
-    icon = '/favicon.svg' if target == 'perunlight' else f'{rel}favicon.svg'
+def head(title, desc, files, versions, target, lang, slug):
+    """files: the way from this page to the folder that holds hub.css and hub.js."""
+    canonical = address(lang, slug)
+    icon = '/favicon.svg' if target == 'perunlight' else f'{files}favicon.svg'
+    versions_of_page = ''.join(f'<link rel="alternate" hreflang="{code}" href="{address(at, slug)}">\n'
+                               for code, at in [*((c, c) for c in LANGS), ('x-default', 'en')])
     full = f'{title} | Perunlight'
-    extra = ('<meta name="robots" content="index, follow">\n' + ld_json(slug, full, desc, canonical)) if target == 'perunlight' else ''
+    extra = ('<meta name="robots" content="index, follow">\n' + ld_json(slug, full, desc, canonical, lang)) if target == 'perunlight' else ''
     return f'''<!DOCTYPE html>
-<html lang="en">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(full)}</title>
 <meta name="description" content="{E(desc)}">
 <link rel="canonical" href="{canonical}">
-<meta property="og:site_name" content="Perunlight">
+{versions_of_page}<meta property="og:site_name" content="Perunlight">
 <meta property="og:type" content="website">
+<meta property="og:locale" content="{LANGS[lang][2]}">
 <meta property="og:title" content="{E(full)}">
 <meta property="og:description" content="{E(desc)}">
 <meta property="og:url" content="{canonical}">
 <meta name="theme-color" content="#f6f6f3">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="{icon}" type="image/svg+xml">
-<link rel="stylesheet" href="{rel}hub.css?v={versions['hub.css']}">
+<link rel="stylesheet" href="{files}hub.css?v={versions['hub.css']}">
 {extra}</head>'''
 
 
-def header(site, rel, current):
+def switch(lang, files, slug):
+    """The language switch: links to this page in each language. shell/hub.js changes the text in place instead."""
+    out = []
+    for code, (button, name, _) in LANGS.items():
+        href = './' if code == lang else (files + folder(code, slug) or './')
+        cur = ' aria-current="true"' if code == lang else ''
+        out.append(f'<a href="{href}" hreflang="{code}" data-lang="{code}" lang="{code}" aria-label="{button}, {name}"{cur}>{button}</a>')
+    return f'<div class="lang" role="group" aria-label="Language / Мова / Язык">{"".join(out)}</div>'
+
+
+def header(site, rel, current, lang='en', files=None):
+    files = rel if files is None else files
     nav = [('store', f'{site}/store/'), ('guides', f'{site}/guides/'), ('recover', f'{site}/checkout/?recover=1'), ('support', f'{site}/support/')]
     items = ''.join(f'<li><a href="{href}" data-s="shell.{k}">{E(en(SHELL[k]))}</a></li>' for k, href in nav)
     # The site menu's Radio hub item (perunlight menu since 2026-12-12) sits after Guides.
@@ -134,7 +169,7 @@ def header(site, rel, current):
 <a class="skip" href="#main" data-s="shell.skip">Skip to content</a>
 <div class="topbar"><div class="wrap"><p><strong data-s="shell.top1">{E(en(SHELL['top1']))}</strong> <span data-s="shell.top2">{E(en(SHELL['top2']))}</span></p></div></div>
 <header class="site-head"><div class="wrap head-row"><a class="mark" href="{site}/" {label('shell.home', SHELL['home'])}>{MARK_SVG}<span>Perunlight</span></a><nav class="nav" {label('shell.primary', SHELL['primary'])}><ul>{items}</ul></nav><details class="menu"><summary><svg viewBox="0 0 20 20" aria-hidden="true"><path class="menu-open" d="M3 6h14M3 10h14M3 14h14"/><path class="menu-close" d="m5 5 10 10M15 5 5 15"/></svg><span data-s="shell.menu">Menu</span></summary><nav class="menu-panel" {label('shell.primary', SHELL['primary'])}><ul>{items}</ul></nav></details></div></header>
-<nav class="hub-bar" {label('hub.name', DATA['hub']['name'])}><div class="wrap hub-row"><ul>{''.join(hub_items)}</ul><div class="lang" role="group" aria-label="Language / Мова / Язык"><button id="l-en" type="button" data-lang="en" lang="en" aria-label="EN, English" aria-pressed="true">EN</button><button id="l-uk" type="button" data-lang="uk" lang="uk" aria-label="UA, Українська" aria-pressed="false">UA</button><button id="l-ru" type="button" data-lang="ru" lang="ru" aria-label="RU, Русский" aria-pressed="false">RU</button></div></div></nav>'''
+<nav class="hub-bar" {label('hub.name', DATA['hub']['name'])}><div class="wrap hub-row"><ul>{''.join(hub_items)}</ul>{switch(lang, files, current)}</div></nav>'''
 
 
 def hero(site, slug):
@@ -200,6 +235,78 @@ def tool_js(slug):
     return None
 
 
+VOID = {'meta', 'link', 'input', 'br', 'img', 'hr', 'source'}
+TAG = re.compile(r'<(/?)([a-zA-Z][\w-]*)((?:[^>"]|"[^"]*")*)>')
+
+
+def end_of(page, tag, pos):
+    """Where the closing tag of an element starts, whose content begins at pos."""
+    depth = 1
+    for m in TAG.finditer(page, pos):
+        if m.group(2) == tag:
+            depth += -1 if m.group(1) else 1
+            if depth == 0:
+                return m.start()
+    raise ValueError(f'<{tag}> is not closed')
+
+
+def translate(page, lang, texts):
+    """The page's HTML with every text in `lang`, from the same strings and by the same marks as in the browser:
+    data-s and data-sl (shell/hub.js applyShell), data-i, data-ih, data-ip and data-il (applyDict). A text without a mark
+    that the page's script sets by itself is found by its English; scripts/test_lang.py finds any that is missed."""
+    shell = hub_data()
+    words = texts.dictionary() if texts else {}
+    by_english = texts.by_english() if texts else {}
+
+    def shared(key):
+        v = shell
+        for k in key.split('.'):
+            v = v[k]
+        return v[lang] if isinstance(v, dict) else v
+
+    out, pos = '', 0
+    while m := TAG.search(page, pos):
+        out += page[pos:m.start()]
+        pos = m.end()
+        if m.group(1):
+            out += m.group(0)
+            continue
+        attrs = dict(re.findall(r'([\w-]+)="([^"]*)"', m.group(3)))
+        new = {}
+        if 'data-ip' in attrs:
+            new['placeholder'] = words[attrs['data-ip']][lang]
+        if 'data-il' in attrs:
+            new['aria-label'] = words[attrs['data-il']][lang]
+        if 'data-sl' in attrs:
+            new['aria-label'] = shared(attrs['data-sl'])
+        if attrs.get('alt'):
+            new['alt'] = by_english[html.unescape(attrs['alt'])][lang]
+        tag = m.group(0)
+        for name, value in new.items():
+            tag = re.sub(rf'\s{name}="[^"]*"', '', tag)[:-1] + f' {name}="{E(value)}">'
+        out += tag
+        # The body closes after the scripts; text marked with its own lang is quoted as it is.
+        if m.group(2) in VOID or tag.endswith('/>') or m.group(2) == 'body' or 'lang' in attrs:
+            continue
+        end = end_of(page, m.group(2), pos)
+        english = page[pos:end]
+        if 'data-s' in attrs:
+            inner = E(shared(attrs['data-s']))
+        elif 'data-i' in attrs:
+            inner = E(words[attrs['data-i']][lang])
+        elif 'data-ih' in attrs:
+            inner = words[attrs['data-ih']][lang]
+        elif english in by_english:
+            inner = by_english[english][lang]
+        elif '<' not in english and html.unescape(english) in by_english:
+            inner = E(by_english[html.unescape(english)][lang])
+        else:
+            continue
+        out += inner
+        pos = end
+    return out + page[pos:]
+
+
 def build(target, out=None):
     out = out or (ROOT / 'docs' if target == 'github' else ROOT / 'dist' / target)
     if out.exists():
@@ -213,34 +320,39 @@ def build(target, out=None):
     if target == 'github':
         shutil.copy(ROOT / 'shell/favicon.svg', out / 'favicon.svg')
     versions = {'hub.css': sha(css), 'hub.js': sha(hubjs.encode())}
-    pages = [''] + [t['slug'] for t in TOOLS]
-    for slug in pages:
+    for slug in [''] + [t['slug'] for t in TOOLS]:
         rel = '' if slug == '' else '../'
-        if slug == '':
-            title, desc = en(DATA['hub']['title']), DATA['hub']['desc']
-            body = (ROOT / 'pages/index/body.html').read_text().replace('{{GROUPS}}', groups_html())
-            js = None
-        else:
-            t = BY_SLUG[slug]
-            title, desc = en(t['title']), t['desc']
-            src = ROOT / 'pages' / slug / 'body.html'
-            if not src.exists():
-                continue
-            body = src.read_text()
-            js = tool_js(slug)
-        canonical = f'{SITE}/tools/{slug + "/" if slug else ""}'
-        dest = out / slug if slug else out
-        dest.mkdir(parents=True, exist_ok=True)
-        scripts = f'<script src="{rel}hub.js?v={versions["hub.js"]}"></script>'
+        info = BY_SLUG[slug] if slug else DATA['hub']
+        src = ROOT / 'pages' / (slug or 'index') / 'body.html'
+        if not src.exists():
+            continue
+        js = tool_js(slug) if slug else None
         if js:
-            (dest / 'app.js').write_text(js)
-            scripts += f'\n<script src="app.js?v={sha(js.encode())}"></script>'
-        page = '\n'.join([head(title, desc, canonical, rel, versions, target, slug), header(site, rel, slug),
-                          f'<main id="main" tabindex="-1">\n{hero(site, slug)}\n{body}\n</main>', footer(site, rel, target, slug), scripts, '</body>\n</html>\n'])
-        (dest / 'index.html').write_text(page)
+            (out / slug).mkdir(parents=True, exist_ok=True)
+            (out / slug / 'app.js').write_text(js)
+        for lang in LANGS:
+            # From uk/ and ru/ the shared files are one folder further up; links between pages stay the same.
+            files = rel if lang == 'en' else '../' + rel
+            own = '' if lang == 'en' else f'{files}{slug}/'
+            body = src.read_text()
+            if slug:
+                body = re.sub(r'\b(src|href)="(?![a-z]+:|[./#])', rf'\1="{own}', body)
+            else:
+                body = body.replace('{{GROUPS}}', groups_html())
+            scripts = f'<script src="{files}hub.js?v={versions["hub.js"]}"></script>'
+            if js:
+                scripts += f'\n<script src="{own}app.js?v={sha(js.encode())}"></script>'
+            content = '\n'.join([header(site, rel, slug, lang, files), f'<main id="main" tabindex="-1">\n{hero(site, slug)}\n{body}\n</main>',
+                                 footer(site, rel, target, slug)])
+            if lang != 'en':
+                content = translate(content, lang, jstext.Texts(js, lambda path: own + path) if js else None)
+            dest = out / folder(lang, slug)
+            dest.mkdir(parents=True, exist_ok=True)
+            (dest / 'index.html').write_text('\n'.join([head(info['title'][lang], info['desc'][lang], files, versions, target, lang, slug),
+                                                        content, scripts, '</body>\n</html>\n']))
         static = ROOT / 'pages' / slug / 'static' if slug else None
         if static and static.is_dir():
-            shutil.copytree(static, dest, dirs_exist_ok=True)
+            shutil.copytree(static, out / slug, dirs_exist_ok=True)
             copied = sum(1 for p in static.rglob('*') if p.is_file())
             print(f'{target}: {slug}/static: {copied} files copied')
     files = sorted(p.relative_to(out).as_posix() for p in out.rglob('*') if p.is_file())

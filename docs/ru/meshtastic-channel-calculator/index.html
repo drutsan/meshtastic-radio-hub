@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Калькулятор канала Meshtastic: частота, эфир, ссылки каналов | Perunlight</title>
+<meta name="description" content="Калькулятор канала Meshtastic: частотный слот и частота в МГц для вашего региона, пресета и имени канала, эфирное время сообщения, лимит передачи и разбор ссылок каналов: видно, почему два узла не слышат друг друга.">
+<link rel="canonical" href="https://perunlight.com/tools/ru/meshtastic-channel-calculator/">
+<link rel="alternate" hreflang="en" href="https://perunlight.com/tools/meshtastic-channel-calculator/">
+<link rel="alternate" hreflang="uk" href="https://perunlight.com/tools/uk/meshtastic-channel-calculator/">
+<link rel="alternate" hreflang="ru" href="https://perunlight.com/tools/ru/meshtastic-channel-calculator/">
+<link rel="alternate" hreflang="x-default" href="https://perunlight.com/tools/meshtastic-channel-calculator/">
+<meta property="og:site_name" content="Perunlight">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="Калькулятор канала Meshtastic: частота, эфир, ссылки каналов | Perunlight">
+<meta property="og:description" content="Калькулятор канала Meshtastic: частотный слот и частота в МГц для вашего региона, пресета и имени канала, эфирное время сообщения, лимит передачи и разбор ссылок каналов: видно, почему два узла не слышат друг друга.">
+<meta property="og:url" content="https://perunlight.com/tools/ru/meshtastic-channel-calculator/">
+<meta name="theme-color" content="#f6f6f3">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../hub.css?v=f02f3de897f9">
+</head>
+<body data-title="tools.meshtastic-channel-calculator.title" data-page="meshtastic-channel-calculator">
+<a class="skip" href="#main" data-s="shell.skip">Перейти к содержимому</a>
+<div class="topbar"><div class="wrap"><p><strong data-s="shell.top1">Радиохаб.</strong> <span data-s="shell.top2">Бесплатные инструменты для Meshtastic и LoRa. Всё работает в браузере.</span></p></div></div>
+<header class="site-head"><div class="wrap head-row"><a class="mark" href="https://perunlight.com/" data-sl="shell.home" aria-label="Perunlight: главная"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><nav class="nav" data-sl="shell.primary" aria-label="Основное меню"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Найти программу</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Руководства</a></li><li><a href="../" data-s="hub.name">Радиохаб</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Восстановить загрузку</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Поддержка</a></li></ul></nav><details class="menu"><summary><svg viewBox="0 0 20 20" aria-hidden="true"><path class="menu-open" d="M3 6h14M3 10h14M3 14h14"/><path class="menu-close" d="m5 5 10 10M15 5 5 15"/></svg><span data-s="shell.menu">Меню</span></summary><nav class="menu-panel" data-sl="shell.primary" aria-label="Основное меню"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Найти программу</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Руководства</a></li><li><a href="../" data-s="hub.name">Радиохаб</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Восстановить загрузку</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Поддержка</a></li></ul></nav></details></div></header>
+<nav class="hub-bar" data-sl="hub.name" aria-label="Радиохаб"><div class="wrap hub-row"><ul><li><a class="hub-home" href="../" data-s="hub.name">Радиохаб</a></li><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.short">Конструктор</a></li><li><a href="../meshtastic-channel-calculator/" aria-current="page" data-s="tools.meshtastic-channel-calculator.short">Канал</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.short">Радиолиния</a></li><li><a href="../lora-path-profile/" data-s="tools.lora-path-profile.short">Трасса</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.short">Антенна</a></li><li><a href="../meshtastic-wiring/" data-s="tools.meshtastic-wiring.short">Распайка</a></li><li><a href="../meshtastic-cases/" data-s="tools.meshtastic-cases.short">Корпуса</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.short">Лог загрузки</a></li><li><a href="../meshtastic-2-8-upgrade/" data-s="tools.meshtastic-2-8-upgrade.short">Переход на 2.8</a></li></ul><div class="lang" role="group" aria-label="Language / Мова / Язык"><a href="../../meshtastic-channel-calculator/" hreflang="en" data-lang="en" lang="en" aria-label="EN, English">EN</a><a href="../../uk/meshtastic-channel-calculator/" hreflang="uk" data-lang="uk" lang="uk" aria-label="UA, Українська">UA</a><a href="./" hreflang="ru" data-lang="ru" lang="ru" aria-label="RU, Русский" aria-current="true">RU</a></div></div></nav>
+<main id="main" tabindex="-1">
+<section class="doc-hero"><div class="wrap">
+<nav class="crumbs" data-sl="shell.crumbs" aria-label="Навигационная цепочка"><ol><li><a href="https://perunlight.com/">Perunlight</a></li><li><a href="../" data-s="hub.name">Радиохаб</a></li><li aria-current="page" data-s="tools.meshtastic-channel-calculator.name">Калькулятор канала</li></ol></nav>
+<p class="eyebrow" data-s="tools.meshtastic-channel-calculator.kicker">План · частота и эфир</p>
+<h1 data-s="tools.meshtastic-channel-calculator.name">Калькулятор канала</h1>
+<p class="lede" data-s="tools.meshtastic-channel-calculator.lede">Узнайте точную частоту вашей сети, сколько эфира занимает сообщение и сколько разрешает передавать регион. Вставьте ссылку канала, чтобы увидеть её настройки, или сравните два узла, которые не слышат друг друга.</p>
+</div></section>
+<div class="wrap tool">
+  <form class="panel sticky" id="form" autocomplete="off" novalidate>
+    <h2 class="panel-h" data-i="setH">Ваши настройки</h2>
+    <label class="field"><span data-i="fw">Прошивка</span><select id="fw"><option value="27" data-i="fw27">2.7.x (стабильная)</option><option value="28" data-i="fw28">2.8 (только альфа-сборки)</option></select></label>
+    <label class="field"><span data-i="region">Регион</span><select id="region"></select><small id="rnote"></small></label>
+    <label class="field"><span data-i="preset">Пресет модема</span><select id="preset"></select></label>
+    <label class="field" id="pcrField"><span data-i="pcr">Скорость кодирования</span><select id="pcr"></select><small id="pcrNote"></small></label>
+    <div id="custom" class="row" hidden>
+      <label class="field"><span data-i="bw">Полоса, кГц</span><select id="bw" aria-describedby="bwErr"></select><small id="bwErr" hidden></small></label>
+      <label class="field"><span data-i="sf">Коэффициент расширения (SF)</span><input id="sf" type="number" min="5" max="12" step="1" inputmode="numeric" aria-describedby="sfErr"><small id="sfErr" hidden></small></label>
+      <label class="field"><span data-i="cr">Скорость кодирования 4/x</span><input id="cr" type="number" min="5" max="8" step="1" inputmode="numeric" aria-describedby="crErr"><small id="crErr" hidden></small></label>
+    </div>
+    <label class="field"><span data-i="name">Имя основного канала</span><input id="name" type="text" maxlength="11" spellcheck="false"><small data-i="nameHint">Оставьте пустым для канала по умолчанию. Частоту может сдвинуть только имя основного канала.</small><small id="nameInfo"></small></label>
+    <label class="field"><span data-i="msg">Сообщение для расчёта</span><textarea id="msg" rows="3" maxlength="600"></textarea><small id="msgInfo"></small></label>
+    <label class="check"><input type="checkbox" id="pki"><span data-i="pki">Личное сообщение с шифрованием по открытому ключу (+12 байт)</span></label>
+    <label class="check"><input type="checkbox" id="sig"><span data-i="sig">Подписанное сообщение в канал: прошивка 2.8 (альфа), политика подписи Balanced или Strict (+66 байт)</span></label>
+    <details class="more-opts" id="adv"><summary data-i="adv">Закреплённый слот и своя частота</summary>
+      <label class="field"><span data-i="slotIn">Частотный слот (0 = по имени канала)</span><input id="slot" type="number" min="0" step="1" inputmode="numeric" aria-describedby="slotErr"><small id="slotErr" hidden></small></label>
+      <label class="field"><span data-i="ovr">Своя частота, МГц (0 = нет)</span><input id="ovr" type="number" min="0" step="0.001" inputmode="decimal" aria-describedby="ovrErr"><small id="ovrErr" hidden></small></label>
+      <label class="field"><span data-i="off">Сдвиг частоты, МГц</span><input id="off" type="number" step="0.001" inputmode="decimal" aria-describedby="offErr"><small id="offErr" hidden></small><small data-i="offHint">Поправка на неточный кварц. Обычно 0.</small></label>
+    </details>
+    <div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="reset" data-i="reset">Сбросить</button></div>
+  </form>
+  <div>
+    <div id="stale" aria-live="polite"></div>
+    <p class="visually-hidden" role="status" id="live"></p>
+    <section class="panel">
+      <p class="eyebrow" data-i="freqH">Частота</p>
+      <p class="big" id="freq"></p>
+      <dl class="stats" id="fstats"></dl>
+      <div class="strip" id="strip"></div>
+      <div id="fnotes"></div>
+    </section>
+    <section class="panel">
+      <p class="eyebrow" data-i="airH">Время в эфире</p>
+      <p class="big" id="air"></p>
+      <dl class="stats" id="astats"></dl>
+      <div id="duty"></div>
+      <div id="anotes"></div>
+    </section>
+  </div>
+</div>
+<div class="wrap tool-more">
+  <section class="panel">
+    <h2 class="panel-h" id="tblH" data-i="tblH">Пресеты</h2>
+    <p class="hint" data-i="tblHint">Все пресеты, доступные в регионе, для сообщения и имени канала выше. Чем ниже скорость, тем дальше связь, но тем дольше занят эфир.</p>
+    <div class="scroll"><table class="data stack" id="tbl"></table></div>
+  </section>
+  <section class="panel" id="links">
+    <h2 class="panel-h" data-i="linkH">Проверить ссылку канала</h2>
+    <p class="hint" data-i="linkHint">Вставьте ссылку из QR-кода или кнопки «Поделиться» в приложении; она начинается с https://meshtastic.org/e/. Добавьте вторую ссылку, чтобы сравнить два узла. Ссылки остаются на этой странице: они нигде не сохраняются и никуда не отправляются.</p>
+    <div class="pair">
+      <label class="field"><span data-i="linkA">Ссылка A</span><textarea id="la" rows="3" spellcheck="false" data-ip="linkPh" placeholder="https://meshtastic.org/e/#…"></textarea></label>
+      <label class="field"><span data-i="linkB">Ссылка B, необязательно</span><textarea id="lb" rows="3" spellcheck="false" data-ip="linkPh" placeholder="https://meshtastic.org/e/#…"></textarea></label>
+    </div>
+    <div class="actions"><button class="btn btn-ghost btn-sm" type="button" id="sample" data-i="sample">Показать пример</button><button class="btn btn-ghost btn-sm" type="button" id="clearLinks" data-i="clearLinks">Очистить ссылки</button></div>
+    <p class="visually-hidden" role="status" id="linkLive"></p>
+    <div id="cmp"></div>
+    <div class="pair" id="lout"></div>
+  </section>
+</div>
+<div class="wrap">
+  <div class="about">
+    <section><h2 data-i="ab1h">Как выбирается частота</h2><p data-i="ab1">Прошивка делит полосу региона на слоты шириной в полосу пресета. Если слот не закреплён, она берёт хэш имени основного канала (djb2) и остаток от деления на число слотов. У канала по умолчанию имени нет, поэтому хэшируется имя пресета, например LongFast. Переименуйте основной канал, и весь узел уйдёт на другую частоту.</p></section>
+    <section><h2 data-i="ab2h">Источники</h2><p data-i="ab2">Прошивка Meshtastic 2.8: src/mesh/RadioInterface.cpp (таблица регионов, слоты, время в эфире, преамбула 16 символов), src/mesh/MeshRadio.h (пресеты), src/mesh/Channels.cpp (имена и ключи по умолчанию), src/mesh/Router.cpp и src/airtime.cpp (лимиты передачи) и protobuf ChannelSet для ссылок. Прошивка 2.7.x считает слоты через floor(), а не round(); страница считает по выбранной версии.</p></section>
+  </div>
+</div>
+
+</main>
+<footer class="site-foot"><div class="wrap foot-grid"><div class="foot-intro"><a class="mark" href="https://perunlight.com/"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><p data-s="shell.footIntro">Бесплатные браузерные инструменты для Meshtastic и LoRa. Всё считается на вашем устройстве, ничего никуда не отправляется.</p></div>
+<nav class="foot-nav" data-sl="hub.name" aria-label="Радиохаб"><h2 class="foot-h" data-s="hub.name">Радиохаб</h2><ul><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.name">Конструктор узла</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.name">Калькулятор канала</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.name">Калькулятор радиолинии</a></li><li><a href="../lora-path-profile/" data-s="tools.lora-path-profile.name">Профиль трассы</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.name">Калькулятор антенн</a></li><li><a href="../meshtastic-wiring/" data-s="tools.meshtastic-wiring.name">Распайка DIY</a></li><li><a href="../meshtastic-cases/" data-s="tools.meshtastic-cases.name">Корпуса для печати</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.name">Разбор лога загрузки</a></li><li><a href="../meshtastic-2-8-upgrade/" data-s="tools.meshtastic-2-8-upgrade.name">Переход на 2.8</a></li><li><a href="https://github.com/drutsan/meshtastic-radio-hub" data-s="shell.source">Исходный код (MIT)</a></li></ul></nav>
+<nav class="foot-nav" aria-label="Perunlight"><h2 class="foot-h">Perunlight</h2><ul><li><a href="https://perunlight.com/support/" data-s="shell.support">Поддержка</a></li><li><a href="https://perunlight.com/privacy/" data-s="shell.privacy">Конфиденциальность</a></li><li><a href="https://perunlight.com/license/" data-s="shell.license">Лицензии</a></li><li><a href="https://perunlight.com/terms/" data-s="shell.terms">Условия</a></li></ul></nav></div>
+<div class="wrap foot-base"><p data-s="shell.tm">Неофициальные инструменты сообщества, не связаны с Meshtastic LLC и не одобрены ею. Meshtastic® — зарегистрированная торговая марка Meshtastic LLC.</p><p data-s="shell.ghBase">© 2026 Perunlight. Исходный код под лицензией MIT.</p></div></footer>
+<script src="../../hub.js?v=52b49d03fd7a"></script>
+<script src="../../meshtastic-channel-calculator/app.js?v=a5e71e2cbea3"></script>
+</body>
+</html>

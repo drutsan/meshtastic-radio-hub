@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Конструктор вузла Meshtastic | Perunlight</title>
+<meta name="description" content="Яку плату купити для вузла Meshtastic: підбір під ваш регіон і завдання, потрібна частотна версія, список деталей, розрахунок сонячної панелі й акумулятора та чек-лист налаштування. Працює в браузері.">
+<link rel="canonical" href="https://perunlight.com/tools/uk/meshtastic-node-planner/">
+<link rel="alternate" hreflang="en" href="https://perunlight.com/tools/meshtastic-node-planner/">
+<link rel="alternate" hreflang="uk" href="https://perunlight.com/tools/uk/meshtastic-node-planner/">
+<link rel="alternate" hreflang="ru" href="https://perunlight.com/tools/ru/meshtastic-node-planner/">
+<link rel="alternate" hreflang="x-default" href="https://perunlight.com/tools/meshtastic-node-planner/">
+<meta property="og:site_name" content="Perunlight">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:title" content="Конструктор вузла Meshtastic | Perunlight">
+<meta property="og:description" content="Яку плату купити для вузла Meshtastic: підбір під ваш регіон і завдання, потрібна частотна версія, список деталей, розрахунок сонячної панелі й акумулятора та чек-лист налаштування. Працює в браузері.">
+<meta property="og:url" content="https://perunlight.com/tools/uk/meshtastic-node-planner/">
+<meta name="theme-color" content="#f6f6f3">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../hub.css?v=f02f3de897f9">
+</head>
+<body data-title="tools.meshtastic-node-planner.title" data-page="meshtastic-node-planner">
+<a class="skip" href="#main" data-s="shell.skip">Перейти до вмісту</a>
+<div class="topbar"><div class="wrap"><p><strong data-s="shell.top1">Радіохаб.</strong> <span data-s="shell.top2">Безкоштовні інструменти для Meshtastic і LoRa. Усе працює в браузері.</span></p></div></div>
+<header class="site-head"><div class="wrap head-row"><a class="mark" href="https://perunlight.com/" data-sl="shell.home" aria-label="Perunlight: головна"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><nav class="nav" data-sl="shell.primary" aria-label="Основне меню"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Знайти програму</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Посібники</a></li><li><a href="../" data-s="hub.name">Радіохаб</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Відновити завантаження</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Підтримка</a></li></ul></nav><details class="menu"><summary><svg viewBox="0 0 20 20" aria-hidden="true"><path class="menu-open" d="M3 6h14M3 10h14M3 14h14"/><path class="menu-close" d="m5 5 10 10M15 5 5 15"/></svg><span data-s="shell.menu">Меню</span></summary><nav class="menu-panel" data-sl="shell.primary" aria-label="Основне меню"><ul><li><a href="https://perunlight.com/store/" data-s="shell.store">Знайти програму</a></li><li><a href="https://perunlight.com/guides/" data-s="shell.guides">Посібники</a></li><li><a href="../" data-s="hub.name">Радіохаб</a></li><li><a href="https://perunlight.com/checkout/?recover=1" data-s="shell.recover">Відновити завантаження</a></li><li><a href="https://perunlight.com/support/" data-s="shell.support">Підтримка</a></li></ul></nav></details></div></header>
+<nav class="hub-bar" data-sl="hub.name" aria-label="Радіохаб"><div class="wrap hub-row"><ul><li><a class="hub-home" href="../" data-s="hub.name">Радіохаб</a></li><li><a href="../meshtastic-node-planner/" aria-current="page" data-s="tools.meshtastic-node-planner.short">Конструктор</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.short">Канал</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.short">Радіолінія</a></li><li><a href="../lora-path-profile/" data-s="tools.lora-path-profile.short">Траса</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.short">Антена</a></li><li><a href="../meshtastic-wiring/" data-s="tools.meshtastic-wiring.short">Розпаювання</a></li><li><a href="../meshtastic-cases/" data-s="tools.meshtastic-cases.short">Корпуси</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.short">Журнал завантаження</a></li><li><a href="../meshtastic-2-8-upgrade/" data-s="tools.meshtastic-2-8-upgrade.short">Перехід на 2.8</a></li></ul><div class="lang" role="group" aria-label="Language / Мова / Язык"><a href="../../meshtastic-node-planner/" hreflang="en" data-lang="en" lang="en" aria-label="EN, English">EN</a><a href="./" hreflang="uk" data-lang="uk" lang="uk" aria-label="UA, Українська" aria-current="true">UA</a><a href="../../ru/meshtastic-node-planner/" hreflang="ru" data-lang="ru" lang="ru" aria-label="RU, Русский">RU</a></div></div></nav>
+<main id="main" tabindex="-1">
+<section class="doc-hero"><div class="wrap">
+<nav class="crumbs" data-sl="shell.crumbs" aria-label="Навігаційний ланцюжок"><ol><li><a href="https://perunlight.com/">Perunlight</a></li><li><a href="../" data-s="hub.name">Радіохаб</a></li><li aria-current="page" data-s="tools.meshtastic-node-planner.name">Конструктор вузла</li></ol></nav>
+<p class="eyebrow" data-s="tools.meshtastic-node-planner.kicker">План · залізо</p>
+<h1 data-s="tools.meshtastic-node-planner.name">Конструктор вузла</h1>
+<p class="lede" data-s="tools.meshtastic-node-planner.lede">Дайте відповідь на чотири запитання. Сторінка підбере плату, підкаже, яку частотну версію брати, складе список інших деталей і чек-лист налаштування.</p>
+</div></section>
+<div class="wrap tool even">
+  <form id="form" class="panel" autocomplete="off">
+    <fieldset>
+      <legend><span class="n">1</span><span data-i="q1">Де працюватиме?</span></legend>
+      <label for="region" class="hint" data-i="q1h">Регіон Meshtastic. Беріть той самий, що й у мережі навколо вас.</label>
+      <select id="region"></select>
+      <p class="rinfo" id="rinfo"></p>
+    </fieldset>
+    <fieldset>
+      <legend><span class="n">2</span><span id="q2t" data-i="q2">Для чого?</span></legend>
+      <div class="opts" id="use" role="radiogroup" aria-labelledby="q2t"></div>
+    </fieldset>
+    <fieldset>
+      <legend><span class="n">3</span><span id="q3t" data-i="q3">Як збирати?</span></legend>
+      <div class="opts three" id="build" role="radiogroup" aria-labelledby="q3t"></div>
+    </fieldset>
+    <fieldset>
+      <legend><span class="n">4</span><span data-i="q4">Обов’язково</span></legend>
+      <div class="checks" id="musts"></div>
+    </fieldset>
+  </form>
+  <p class="visually-hidden" role="status" id="planLive"></p>
+  <section class="panel" id="out" tabindex="-1">
+    <p class="eyebrow" id="kicker"></p>
+    <h2 id="verdict"></h2>
+    <p class="out-lede" id="lede"></p>
+    <dl id="facts" class="stats"></dl>
+    <div id="why"></div>
+    <div id="alts"></div>
+  </section>
+</div>
+<div class="wrap tool-more">
+  <section class="panel dark" id="partsband">
+    <div class="bar"><h2 class="panel-h" data-i="partsH">Список деталей</h2><span class="sp"></span><button id="copy" class="btn btn-light" type="button" data-i="copy">Скопіювати список</button><span id="copied" class="fine" role="status"></span></div>
+    <ol id="parts"></ol>
+    <textarea id="fallback" readonly hidden data-il="fbL" aria-label="Список деталей"></textarea>
+  </section>
+  <section class="panel power" id="powerband">
+    <div>
+      <h2 class="panel-h" data-i="powH">Сонце й акумулятор</h2>
+      <p class="hint" data-i="powSub">Грубий розрахунок для автономного вузла. Виміряйте реальний середній струм свого вузла USB-тестером і впишіть його: від нього залежить усе інше.</p>
+      <div class="row">
+        <label class="field" for="ma"><span data-i="pMa">Середній струм, мА</span><input id="ma" type="number" min="1" max="2000" step="1" inputmode="decimal"><small class="callout bad" id="maErr" hidden></small></label>
+        <label class="field" for="sun" id="sunF"><span data-i="pSun">Годин сонця в поганий місяць</span><input id="sun" type="number" min="0.1" max="12" step="0.1" inputmode="decimal"><small class="callout bad" id="sunErr" hidden></small></label>
+        <label class="field" for="days" id="daysF"><span data-i="pDays">Скільки днів протриматися без сонця</span><input id="days" type="number" min="1" max="14" step="1" inputmode="numeric"><small class="callout bad" id="daysErr" hidden></small></label>
+      </div>
+      <p class="note" id="maNote"></p>
+      <p class="note" id="sunNote"></p>
+    </div>
+    <div class="res" id="powres"></div>
+  </section>
+  <section class="panel" id="stepsband">
+    <h2 class="panel-h" data-i="stepsH">Чек-лист налаштування</h2>
+    <ol id="steps"></ol>
+  </section>
+  <section class="panel" id="all">
+    <h2 class="panel-h" data-i="refH">Усі плати в конструкторі</h2>
+    <p class="hint" data-i="refSub">Радіочипи та назви прошивок узято з вихідного коду прошивки Meshtastic. Частотні версії взято зі сторінок виробників: перед покупкою звірте версію на сторінці магазину.</p>
+    <input id="q" type="search" class="search" data-ip="q" data-il="qL" placeholder="Пошук за платою, чипом або діапазоном, наприклад 433 або nRF52" aria-label="Пошук за платами">
+    <div class="scroll"><table class="data stack" id="tbl"></table></div>
+  </section>
+</div>
+<div class="wrap">
+  <div class="about">
+    <section><h2 data-s="hub.srcH">Джерела</h2><p data-i="foot2">Обмеження регіонів узято з таблиці регіонів прошивки (src/mesh/RadioInterface.cpp) станом на грудень 2026 року. Закони в різних країнах різні й змінюються: вибір регіону в прошивці не робить потужність чи діапазон законними там, де ви перебуваєте.</p></section>
+    <section><h2 data-s="hub.linksH">Посилання</h2><ul><li><a href="https://meshtastic.org/docs/hardware/devices/" data-i="docs">Офіційний список пристроїв</a></li><li><a href="../meshtastic-boot-log-doctor/" data-i="doc">Вузол не запускається? Розбір журналу завантаження</a></li></ul></section>
+  </div>
+</div>
+<a id="jump" href="#" hidden><span id="jumpT"></span><b aria-hidden="true">↓</b></a>
+
+</main>
+<footer class="site-foot"><div class="wrap foot-grid"><div class="foot-intro"><a class="mark" href="https://perunlight.com/"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="currentColor"/><path d="M16.4 4.5 6.8 15h6l-1.2 8.5L21.2 13h-6z" class="brand-bolt"/></svg><span>Perunlight</span></a><p data-s="shell.footIntro">Безкоштовні браузерні інструменти для Meshtastic і LoRa. Усе рахується на вашому пристрої, нічого нікуди не надсилається.</p></div>
+<nav class="foot-nav" data-sl="hub.name" aria-label="Радіохаб"><h2 class="foot-h" data-s="hub.name">Радіохаб</h2><ul><li><a href="../meshtastic-node-planner/" data-s="tools.meshtastic-node-planner.name">Конструктор вузла</a></li><li><a href="../meshtastic-channel-calculator/" data-s="tools.meshtastic-channel-calculator.name">Калькулятор каналу</a></li><li><a href="../lora-link-budget/" data-s="tools.lora-link-budget.name">Калькулятор радіолінії</a></li><li><a href="../lora-path-profile/" data-s="tools.lora-path-profile.name">Профіль траси</a></li><li><a href="../lora-antenna-calculator/" data-s="tools.lora-antenna-calculator.name">Калькулятор антен</a></li><li><a href="../meshtastic-wiring/" data-s="tools.meshtastic-wiring.name">Розпаювання DIY</a></li><li><a href="../meshtastic-cases/" data-s="tools.meshtastic-cases.name">Корпуси для друку</a></li><li><a href="../meshtastic-boot-log-doctor/" data-s="tools.meshtastic-boot-log-doctor.name">Розбір журналу завантаження</a></li><li><a href="../meshtastic-2-8-upgrade/" data-s="tools.meshtastic-2-8-upgrade.name">Перехід на 2.8</a></li><li><a href="https://github.com/drutsan/meshtastic-radio-hub" data-s="shell.source">Вихідний код (MIT)</a></li></ul></nav>
+<nav class="foot-nav" aria-label="Perunlight"><h2 class="foot-h">Perunlight</h2><ul><li><a href="https://perunlight.com/support/" data-s="shell.support">Підтримка</a></li><li><a href="https://perunlight.com/privacy/" data-s="shell.privacy">Конфіденційність</a></li><li><a href="https://perunlight.com/license/" data-s="shell.license">Ліцензії</a></li><li><a href="https://perunlight.com/terms/" data-s="shell.terms">Умови</a></li></ul></nav></div>
+<div class="wrap foot-base"><p data-s="shell.tm">Неофіційні інструменти спільноти, не пов’язані з Meshtastic LLC і не схвалені нею. Meshtastic® — зареєстрована торговельна марка Meshtastic LLC.</p><p data-s="shell.ghBase">© 2026 Perunlight. Вихідний код за ліцензією MIT.</p></div></footer>
+<script src="../../hub.js?v=52b49d03fd7a"></script>
+<script src="../../meshtastic-node-planner/app.js?v=44782bba176c"></script>
+</body>
+</html>

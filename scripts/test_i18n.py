@@ -15,139 +15,17 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from jstext import _skip_braced_code, tokenize  # noqa: E402
+
 CALLS = {'L': 3, 'HF': 3, 'fileError': 3, 'bad': 3}
 RUSSIAN_ONLY = re.compile('[ыэъёЫЭЪЁ]')
-REGEX_BEFORE_WORDS = {'return', 'typeof', 'case', 'of', 'in', 'delete', 'void', 'throw', 'new', 'else', 'do', 'yield', 'await'}
 
 
 def js_files():
     files = sorted(ROOT.glob('shared/*.js')) + sorted(ROOT.glob('pages/*/src/*.js'))
     files.append(ROOT / 'pages' / 'meshtastic-boot-log-doctor' / 'app.js')
     return files
-
-
-# ---- a small JavaScript tokenizer: enough to find calls, arguments and object keys ----
-
-def _skip_string(src, i):
-    q = src[i]
-    i += 1
-    while i < len(src):
-        c = src[i]
-        if c == '\\':
-            i += 2
-            continue
-        if c == q:
-            return i + 1
-        i += 1
-    raise ValueError('unterminated string')
-
-
-def _skip_braced_code(src, i):
-    """i just after '${'; returns the index after the matching '}'."""
-    depth = 1
-    while i < len(src):
-        c = src[i]
-        if c in '\'"':
-            i = _skip_string(src, i)
-            continue
-        if c == '`':
-            i = _skip_template(src, i)
-            continue
-        if c == '{':
-            depth += 1
-        elif c == '}':
-            depth -= 1
-            if depth == 0:
-                return i + 1
-        i += 1
-    raise ValueError('unterminated ${')
-
-
-def _skip_template(src, i):
-    i += 1
-    while i < len(src):
-        c = src[i]
-        if c == '\\':
-            i += 2
-            continue
-        if c == '`':
-            return i + 1
-        if c == '$' and src[i + 1:i + 2] == '{':
-            i = _skip_braced_code(src, i + 2)
-            continue
-        i += 1
-    raise ValueError('unterminated template')
-
-
-def _skip_regex(src, i):
-    i += 1
-    cls = False
-    while i < len(src):
-        c = src[i]
-        if c == '\\':
-            i += 2
-            continue
-        if cls:
-            if c == ']':
-                cls = False
-        elif c == '[':
-            cls = True
-        elif c == '/':
-            i += 1
-            while i < len(src) and src[i].isalpha():
-                i += 1
-            return i
-        elif c == '\n':
-            raise ValueError('unterminated regex')
-        i += 1
-    raise ValueError('unterminated regex')
-
-
-def tokenize(src):
-    """Tokens (kind, text, start) with kind in ident, num, str, tpl, regex, punct."""
-    toks, i, n = [], 0, len(src)
-    while i < n:
-        c = src[i]
-        if c.isspace():
-            i += 1
-        elif src.startswith('//', i):
-            i = src.find('\n', i)
-            i = n if i < 0 else i
-        elif src.startswith('/*', i):
-            i = src.index('*/', i) + 2
-        elif c in '\'"':
-            j = _skip_string(src, i)
-            toks.append(('str', src[i:j], i))
-            i = j
-        elif c == '`':
-            j = _skip_template(src, i)
-            toks.append(('tpl', src[i:j], i))
-            i = j
-        elif c == '/':
-            prev = toks[-1] if toks else None
-            if prev is None or (prev[0] == 'punct' and prev[1] not in ')]}') or (prev[0] == 'ident' and prev[1] in REGEX_BEFORE_WORDS):
-                j = _skip_regex(src, i)
-                toks.append(('regex', src[i:j], i))
-                i = j
-            else:
-                toks.append(('punct', c, i))
-                i += 1
-        elif c.isalpha() or c in '_$':
-            j = i
-            while j < n and (src[j].isalnum() or src[j] in '_$'):
-                j += 1
-            toks.append(('ident', src[i:j], i))
-            i = j
-        elif c.isdigit():
-            j = i
-            while j < n and (src[j].isalnum() or src[j] in '._'):
-                j += 1
-            toks.append(('num', src[i:j], i))
-            i = j
-        else:
-            toks.append(('punct', c, i))
-            i += 1
-    return toks
 
 
 def _line(src, pos):
@@ -310,7 +188,7 @@ def check_data():
 
 
 # Labels the shell may leave as they are: the brand, the switch's own trilingual name, and the language
-# buttons, each named in its own language (and marked with lang).
+# links, each named in its own language (and marked with lang).
 FIXED_LABELS = re.compile(r'^(Perunlight|Language / Мова / Язык|EN, English|UA, Українська|RU, Русский)$')
 
 

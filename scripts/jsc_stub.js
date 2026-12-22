@@ -8,6 +8,7 @@ var RH = {
   fmt: n => String(n),
   onLang() {},
   applyDict() {},
+  asset: p => p,
 };
 // Browser globals JavaScriptCore lacks, as far as the hub pages use them.
 var navigator = globalThis.navigator || { language: 'en' };

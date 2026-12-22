@@ -2,7 +2,7 @@
 
 Free, unofficial tools for Meshtastic and LoRa, in Ukrainian, English and Russian. Every page is a small static app: inputs, logs and channel links stay in your browser. There is no account, no tracking and no server-side processing.
 
-Pages open in the visitor's browser language (Ukrainian for `uk`, Russian for `ru`, `be` and `kk`, English otherwise) until they pick one with the UA / EN / RU switch. Every tool starts on Ukraine's region, EU_433, where the national Meshtastic network runs (LongFast with Frequency slot 1 pinned, 433.125 MHz, as its QR code at meshtastic.kyiv.ua/join sets it); the channel calculator and the node planner say so when a node would miss it. Every text is written as `L(en, ru, uk)`; `scripts/test_i18n.py` fails if a string anywhere lacks its Ukrainian.
+Every page has three addresses: `<tool>/`, `uk/<tool>/` and `ru/<tool>/`. The Ukrainian and Russian ones are written in their language and keep it, so search engines can index them. The plain one is English in the HTML and opens in the visitor's browser language (Ukrainian for `uk`, Russian for `ru`, `be` and `kk`, English otherwise) until they pick one. The EN / UA / RU switch changes the text in place, so a pasted log stays, and moves the address to that language. Every tool starts on Ukraine's region, EU_433, where the national Meshtastic network runs (LongFast with Frequency slot 1 pinned, 433.125 MHz, as its QR code at meshtastic.kyiv.ua/join sets it); the channel calculator and the node planner say so when a node would miss it. Every text is written as `L(en, ru, uk)`; `scripts/test_i18n.py` fails if a string anywhere lacks its Ukrainian.
 
 **Live:** https://drutsan.github.io/meshtastic-radio-hub/
 
@@ -38,7 +38,7 @@ Each page lists its own sources. Results are starting points: check them against
 python3 build.py
 ```
 
-Pages live in `pages/<slug>/` (`body.html` plus `app.js` or `src/*.js`), the shared shell in `shell/`, the shared radio and cable data in `shared/`, and titles and descriptions in `tools.json`. The build writes `docs/` for GitHub Pages and `dist/perunlight/` for the copy hosted at perunlight.com/tools/. No dependencies beyond Python 3.
+Pages live in `pages/<slug>/` (`body.html` plus `app.js` or `src/*.js`), the shared shell in `shell/`, the shared radio and cable data in `shared/`, and titles and descriptions in `tools.json`. The build translates the HTML of the `uk/` and `ru/` pages with the same texts the scripts use (`jstext.py` reads them out of the JavaScript); a tool's own files (`static/`) and scripts are written once, beside the English page, and the scripts reach them through `RH.asset()`. The build writes `docs/` for GitHub Pages and `dist/perunlight/` for the copy hosted at perunlight.com/tools/. No dependencies beyond Python 3.
 
 The perunlight.com copy needs an untracked `perunlight.local.json` with the operator's footer details; without it only `docs/` is built.
 
@@ -57,7 +57,7 @@ sh scripts/test_wiring.sh
 
 ```
 for t in scripts/test_*.sh; do sh "$t" || echo "FAILED $t"; done
-python3 -m unittest scripts/test_terrain_build.py scripts/test_build.py scripts/test_i18n.py
+python3 -m unittest scripts/test_terrain_build.py scripts/test_build.py scripts/test_lang.py scripts/test_i18n.py
 python3 -m unittest scripts/test_wiring_extract.py
 ```
 
